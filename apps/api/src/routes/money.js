@@ -407,6 +407,7 @@ export function moneyRouter(deps, authenticate) {
               action: "update",
               entity: "expense_head",
               entityId: String(h._id),
+              oldValue: h.renamedFrom ? { name: h.renamedFrom } : undefined,
               newValue: patch,
             },
             { critical: true },

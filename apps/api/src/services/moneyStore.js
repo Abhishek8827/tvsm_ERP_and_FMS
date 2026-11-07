@@ -424,14 +424,44 @@ export function makeMoneyStore() {
         set.nameLower = patch.name.trim().toLowerCase();
       }
       if (patch.active !== undefined) set.active = patch.active;
+      const renamed =
+        current && set.name !== undefined && set.name !== current.name;
       try {
-        const saved = await ExpenseHead.findOneAndUpdate(
-          { tenantId, _id: id },
-          { $set: set },
-          { returnDocument: "after" },
-        ).lean();
-        if (saved && audit) await audit(saved);
-        return saved;
+        // A rename is copied onto every voucher, payment and petty entry of the head in the SAME
+        // transaction, so reports and the cashbook never show two names for one head.
+        return await runTxn(tenantId, async (session) => {
+          const saved = await ExpenseHead.findOneAndUpdate(
+            { tenantId, _id: id },
+            { $set: set },
+            { returnDocument: "after", session },
+          ).lean();
+          if (saved && renamed) {
+            await ExpenseVoucher.updateMany(
+              { tenantId, headId: saved._id },
+              { $set: { headName: saved.name } },
+              { session },
+            );
+            await ExpensePayment.updateMany(
+              { tenantId, headName: current.name },
+              { $set: { headName: saved.name } },
+              { session },
+            );
+            await PettyEntry.updateMany(
+              {
+                tenantId,
+                $or: [{ headId: saved._id }, { headName: current.name }],
+              },
+              { $set: { headName: saved.name } },
+              { session },
+            );
+          }
+          if (saved && audit)
+            await audit({
+              ...saved,
+              ...(renamed ? { renamedFrom: current.name } : {}),
+            });
+          return saved;
+        });
       } catch (err) {
         if (isDuplicateKey(err))
           fail("HEAD_EXISTS", "This expense head already exists.", "name");

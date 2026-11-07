@@ -285,6 +285,29 @@ describe.skipIf(!haveDb)("money store on a real database", () => {
     expect(await rule(store.updateHead({ tenantId: T, id: petty._id, patch: { name: 'X' } }))).toBe('HEAD_LOCKED'); // prettier-ignore
   });
 
+  it("renaming an expense head renames it on its vouchers and payments too; the old name is gone", async () => {
+    const T = fresh();
+    await setup(T, { cash: rs(100000), bank: 0, petty: 0 });
+    const head = await store.createHead({ tenantId: T, name: "Repairs", user });
+    const v = await approved(T, String(head._id), rs(2000));
+    await pay(T, v, { amountPaise: rs(2000) });
+    const saved = await store.updateHead({ tenantId: T, id: head._id, patch: { name: 'Repairs & Upkeep' } }); // prettier-ignore
+    expect(saved.name).toBe("Repairs & Upkeep");
+    const vouchers = await store.listVouchers({
+      tenantId: T,
+      page: 1,
+      pageSize: 5,
+    });
+    expect(vouchers.rows[0].headName).toBe("Repairs & Upkeep");
+    const payments = await store.listPayments({
+      tenantId: T,
+      page: 1,
+      pageSize: 5,
+    });
+    expect(payments.rows[0].headName).toBe("Repairs & Upkeep");
+    expect(await rule(store.createHead({ tenantId: T, name: 'repairs & upkeep', user }))).toBe('HEAD_EXISTS'); // prettier-ignore
+  });
+
   it('paying a voucher under "Petty Cash" is an expense for the school and fills the petty fund; reversing it takes it back', async () => {
     const T = fresh();
     await setup(T, { cash: rs(10000), bank: 0, petty: 0 });

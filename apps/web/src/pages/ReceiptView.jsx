@@ -33,7 +33,6 @@ const ROWS = {
     ["late", "Late Fees", ["late"]],
   ],
 };
-const MODE_LABEL = { cash: "Cash", upi: "UPI / QR" };
 const when = (iso) =>
   new Date(iso).toLocaleString("en-IN", {
     timeZone: "Asia/Kolkata",
@@ -44,7 +43,16 @@ const when = (iso) =>
     minute: "2-digit",
   });
 
-/** One copy (Student copy or Office copy), laid out like the Figma "Fee Receipt (A4 half)" design. */
+const PAY_LABEL = { cash: "Cash", upi: "Online (UPI)" };
+const plain = (paise) =>
+  formatINR(paise, { hideZeroPaise: true }).replace("₹", "");
+
+/**
+ * One copy (Student copy or Office copy) of the receipt. Look follows the school's approved
+ * "School Fees Receipt" design; the size (half of an A4 sheet, two copies side by side) and the
+ * school's own logo are unchanged. Every fee row of the receipt book is printed, with a dash when
+ * nothing was paid under it.
+ */
 function Copy({ r, copyName, duplicate, cancelled }) {
   const rows = ROWS[r.kind];
   const amountOf = (heads) => {
@@ -54,147 +62,205 @@ function Copy({ r, copyName, duplicate, cancelled }) {
   const otherLabel = r.lines.find((l) => l.head === "other")?.label;
   const s = r.student;
   const periodRows = new Set(["tuition", "transport"]);
-  const shown = rows
-    .map(([key, label, heads]) => ({ key, label, amount: amountOf(heads) }))
-    .filter((x) => x.amount !== null);
+  // Old receipts may carry no payments[]: then the one mode covers the whole total.
+  const pays = r.payments?.length
+    ? r.payments
+    : [{ mode: r.mode, amountPaise: r.totalPaise, reference: r.reference }];
   return (
     <div className="copy">
       <div className="rh">
         <img src="/logo.jpg" alt="" />
         <div>
           <div className="rh-name">{SCHOOL.name}</div>
-          <div className="rh-addr">
-            {SCHOOL.addressLine} · MPBSE Affiliation No. {SCHOOL.affiliationNo}{" "}
-            · School Code {SCHOOL.schoolCode}
-          </div>
+          <div className="rh-addr">{SCHOOL.addressLine}</div>
+          <div className="rh-addr">Affiliation No. {SCHOOL.affiliationNo}</div>
         </div>
       </div>
-      <div className="title">FEE RECEIPT</div>
-      <div className="tags">
+      <div className="title">
         <span>
-          {copyName} ·{" "}
-          {r.kind === "transport" ? "Transport fees" : "School fees"}
+          {r.kind === "transport"
+            ? "TRANSPORT FEES RECEIPT"
+            : "SCHOOL FEES RECEIPT"}
         </span>
+      </div>
+      <div className="tags">
+        <span className="pill">{copyName}</span>
         {cancelled && <span className="dup">CANCELLED</span>}
         {duplicate && <span className="dup">DUPLICATE</span>}
-      </div>
-      <div className="grid2">
-        <span>
+        <span className="pill no">
           Receipt No. <b>{r.number}</b>
         </span>
-        <span>
-          Student <b>{s.name}</b>
-        </span>
-        <span>Date and time {when(r.issuedAt)}</span>
-        <span>
-          Admission No. <b>{s.admissionNo}</b>
-        </span>
-        <span>Academic year {r.fy}</span>
-        <span>
-          Class / Section {classLabel(s.classKey)}
-          {s.section ? `-${s.section}` : ""}
-        </span>
-        <span />
-        <span>Father&apos;s name {s.fatherName || "-"}</span>
+      </div>
+      <div className="info">
+        <div>
+          <p>
+            <i>Session</i>
+            <span>{r.fy}</span>
+          </p>
+          <p>
+            <i>Sch. No.</i>
+            <b>{s.admissionNo}</b>
+          </p>
+          <p>
+            <i>Student</i>
+            <b>{s.name}</b>
+          </p>
+          <p>
+            <i>Father</i>
+            <span>{s.fatherName || "-"}</span>
+          </p>
+          <p>
+            <i>Address</i>
+            <span>{s.address || "-"}</span>
+          </p>
+        </div>
+        <div>
+          <p>
+            <i>Date</i>
+            <span>{when(r.issuedAt)}</span>
+          </p>
+          <p>
+            <i>Class</i>
+            <span>
+              {classLabel(s.classKey)}
+              {s.section ? `-${s.section}` : ""}
+            </span>
+          </p>
+          <p>
+            <i>Mobile</i>
+            <span>{s.contactNo || "-"}</span>
+          </p>
+          <p>
+            <i>Month</i>
+            <span>{r.monthLabel || "-"}</span>
+          </p>
+        </div>
       </div>
       <table>
         <thead>
           <tr>
-            <th>Fee head</th>
-            <th style={{ width: "30%" }}>Period</th>
-            <th style={{ width: "24%" }}>Amount (₹)</th>
+            <th style={{ width: "9mm" }}>S.No.</th>
+            <th>Particulars</th>
+            <th style={{ width: "24mm" }}>Amount (₹)</th>
           </tr>
         </thead>
         <tbody>
-          {shown.map((x) => (
-            <tr key={x.key}>
-              <td>
-                {x.key === "other" && otherLabel
-                  ? `Other: ${otherLabel}`
-                  : x.label}
-              </td>
-              <td>{periodRows.has(x.key) ? r.monthLabel || "-" : "-"}</td>
-              <td className="num">
-                {formatINR(x.amount, { hideZeroPaise: true }).replace("₹", "")}
-              </td>
-            </tr>
-          ))}
+          {rows.map(([key, label, heads], i) => {
+            const amount = amountOf(heads);
+            return (
+              <tr key={key}>
+                <td className="c">{i + 1}</td>
+                <td>
+                  {key === "other" && otherLabel
+                    ? `Other: ${otherLabel}`
+                    : label}
+                  {amount !== null && periodRows.has(key) && r.monthLabel ? (
+                    <small> ({r.monthLabel})</small>
+                  ) : null}
+                </td>
+                <td className="num">{amount === null ? "–" : plain(amount)}</td>
+              </tr>
+            );
+          })}
         </tbody>
       </table>
+      <div className="pay">
+        <b className="pay-h">Payment Details</b>
+        <table>
+          <thead>
+            <tr>
+              <th>Mode of Payment</th>
+              <th style={{ width: "16mm" }}>Amount (₹)</th>
+              <th>Reference No. / Details</th>
+            </tr>
+          </thead>
+          <tbody>
+            {pays.map((p, i) => (
+              <tr key={`${p.mode}-${i}`}>
+                <td>{PAY_LABEL[p.mode] ?? p.mode}</td>
+                <td className="num">
+                  <b>{plain(p.amountPaise)}</b>
+                </td>
+                <td className="c">
+                  {p.reference ? `Ref: ${p.reference}` : "–"}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
       <div className="total">
-        <span>Total received</span>
+        <span>Total Fees Paid</span>
         <b>{formatINR(r.totalPaise, { hideZeroPaise: true })}</b>
       </div>
       <div className="words">{rupeesInWords(r.totalPaise)}</div>
-      <div className="line">
-        <span>
-          Payment mode{" "}
-          <b>
-            {r.mode === "split"
-              ? r.payments
-                  .map(
-                    (p) =>
-                      `${MODE_LABEL[p.mode]} ${formatINR(p.amountPaise, { hideZeroPaise: true })}`,
-                  )
-                  .join(" + ")
-              : MODE_LABEL[r.mode]}
-          </b>
-        </span>
-        <span>
-          {r.payments
-            ?.filter((p) => p.reference)
-            .map((p) => `Reference ${p.reference}`)
-            .join(", ") || (r.reference ? `Reference ${r.reference}` : "")}
-        </span>
-        <span>
-          Balance due after this receipt{" "}
-          <b>{formatINR(r.dueAfterPaise ?? 0, { hideZeroPaise: true })}</b>
-        </span>
-      </div>
-      <div className="line sub">
-        <span>
+      <div className="dues">
+        <span className="old">
           Old Dues:{" "}
           <b>{formatINR(r.dueAfterOldPaise ?? 0, { hideZeroPaise: true })}</b>
         </span>
-        <span>
+        <span className="new">
           New Dues:{" "}
           <b>{formatINR(r.dueAfterNewPaise ?? 0, { hideZeroPaise: true })}</b>
         </span>
       </div>
       <div className="note">
-        Fees once paid are non-refundable except as per school policy.
-        {r.cashierName ? ` Cashier: ${r.cashierName}` : ""}
+        Balance due after this receipt{" "}
+        <b>{formatINR(r.dueAfterPaise ?? 0, { hideZeroPaise: true })}</b>. Fees
+        once paid are non-refundable except as per school policy.
       </div>
-      <div className="note">
-        Computer generated receipt. Reprints are marked DUPLICATE.
+      <div className="sign">
+        <span>Depositor&apos;s Sign</span>
+        <span>
+          Authorised Sign
+          {r.cashierName ? <small> (Cashier: {r.cashierName})</small> : null}
+        </span>
       </div>
     </div>
   );
 }
 
 // Layout of the receipt, used on screen AND inside the clean print page.
+// The sheet size (A4 half, two copies of 105 x 148.5 mm) is the school's existing size.
 const SHEET_CSS = `
-.sheet{display:flex;width:210mm;height:148.5mm;background:#fff;color:#000;font-size:8.5pt;line-height:1.25}
-.copy{width:105mm;height:148.5mm;padding:5mm;box-sizing:border-box;border-right:1px dashed #666;display:flex;flex-direction:column;gap:1.4mm}
+.sheet{display:flex;width:210mm;height:148.5mm;background:#fff;color:#111;font-size:7.6pt;line-height:1.2;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.copy{width:105mm;height:148.5mm;padding:4mm;box-sizing:border-box;border-right:1px dashed #666;display:flex;flex-direction:column;gap:1.3mm;overflow:hidden}
 .copy:last-child{border-right:0}
-.rh{display:flex;align-items:center;gap:2mm;border-bottom:1.5px solid #1e3a8a;padding-bottom:1.5mm}
+.rh{display:flex;align-items:center;gap:2mm}
 .rh img{width:11mm;height:11mm;object-fit:contain;flex:none}
-.rh-name{font-weight:800;font-size:9pt;color:#1e3a8a;line-height:1.15}
-.rh-addr{font-size:6pt;color:#333;line-height:1.25}
-.title{text-align:center;font-weight:700;font-size:10pt;letter-spacing:.6px}
-.tags{display:flex;justify-content:space-between;font-size:7.5pt;font-weight:700}
-.dup{border:1.5px solid #b00;color:#b00;padding:0 2mm;transform:rotate(-4deg)}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:.6mm 3mm;font-size:7.8pt}
-.line{display:flex;justify-content:space-between;gap:2mm;font-size:7.8pt}
-.line.sub{font-size:7pt;color:#333}
-table{width:100%;border-collapse:collapse;font-size:8pt}
-th,td{border:1px solid #000;padding:.7mm 1.2mm}
-th{text-align:left;background:#eef2ff}
+.rh-name{font-weight:800;font-size:8.6pt;color:#12306b;line-height:1.12}
+.rh-addr{font-size:6.4pt;color:#222;line-height:1.25}
+.title{display:flex;align-items:center;gap:2mm}
+.title:before,.title:after{content:"";flex:1;border-top:1.2px solid #1d4ed8}
+.title span{background:#0b3d91;color:#fff;font-weight:800;font-size:9pt;letter-spacing:.4px;padding:.8mm 4mm;border-radius:2.4mm}
+.tags{display:flex;justify-content:space-between;align-items:center;gap:2mm;font-size:7pt}
+.pill{background:#cfe3fb;color:#12306b;font-weight:800;padding:.5mm 2.4mm;border-radius:2mm}
+.pill.no{background:#fff;border:1px solid #b6c4d8;color:#111;font-weight:500}
+.dup{border:1.5px solid #b00;color:#b00;font-weight:700;padding:0 2mm;transform:rotate(-4deg)}
+.info{display:grid;grid-template-columns:1.2fr 1fr;gap:0 2mm;border:1px solid #b6c4d8;border-radius:2mm;padding:1.2mm 2mm}
+.info p{display:flex;gap:1mm;margin:.2mm 0;min-width:0}
+.info i{font-style:normal;flex:none;width:12mm}
+.info span,.info b{min-width:0;overflow-wrap:anywhere}
+table{width:100%;border-collapse:collapse;font-size:7.4pt}
+th,td{border:1px solid #333;padding:.45mm 1.2mm}
+th{text-align:left;background:#bcd7f5;color:#0b1f4a}
+td.c{text-align:center}
 .num{text-align:right}
-.total{display:flex;justify-content:space-between;border:1px solid #000;padding:1mm 1.5mm;font-size:9.5pt}
-.words{font-size:7.5pt;font-style:italic}
-.note{font-size:6.5pt;color:#333}
-.note:last-child{margin-top:auto}
+small{font-size:6.2pt;color:#333}
+.pay{display:flex;border:1px solid #b6c4d8;background:#d6e6fa}
+.pay-h{flex:none;width:15mm;display:flex;align-items:center;justify-content:center;text-align:center;font-size:7.2pt;padding:0 1mm;color:#12306b}
+.pay table{flex:1;background:#fff}
+.total{display:flex;justify-content:space-between;align-items:center;border:1px solid #0b3d91;background:#bcd7f5;font-size:9pt;font-weight:800;border-radius:1mm;overflow:hidden}
+.total span{padding:.9mm 2mm}
+.total b{background:#0b3d91;color:#fff;padding:.9mm 3mm;font-size:10.5pt}
+.words{font-size:7pt;font-style:italic}
+.dues{display:grid;grid-template-columns:1fr 1fr;gap:1mm;font-size:8pt;text-align:center}
+.dues span{padding:1mm;border-radius:1.4mm}
+.dues .old{background:#e3f4e1}
+.dues .new{background:#fbe4e6}
+.note{font-size:6.2pt;color:#333}
+.sign{margin-top:auto;display:flex;justify-content:space-between;gap:6mm;font-size:7pt;text-align:center}
+.sign span{flex:1;border-top:1px solid #333;padding-top:.8mm}
 `;
 // Only for the clean print page: A4 sheet with no margins, nothing else.
 const PAGE_CSS = `@page{size:A4 portrait;margin:0}html,body{margin:0;background:#fff}`;

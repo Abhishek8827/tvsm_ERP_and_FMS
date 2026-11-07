@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import {
+  BILLING_MONTHS,
   classLabel,
   formatINR,
   paiseToRupeesString,
@@ -9,6 +10,7 @@ import {
 } from "@erp/shared";
 import { api, newIdempotencyKey } from "../api/client";
 import { Icon, IconTile } from "../components/Icons";
+import { WalkInCollect } from "./WalkInCollect";
 import {
   Badge,
   Button,
@@ -116,6 +118,28 @@ function FindStudentArt() {
   );
 }
 
+/** A read-only box with a small label, same height and look as the inputs beside it. */
+function ReadField({ label, value }) {
+  return (
+    <div>
+      <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
+        {label}
+      </p>
+      <p className="flex h-11 items-center truncate rounded-lg border border-line bg-app px-3 text-sm font-medium text-ink">
+        {value || "-"}
+      </p>
+    </div>
+  );
+}
+
+const paymentDateLabel = () =>
+  new Date().toLocaleDateString("en-GB", {
+    timeZone: "Asia/Kolkata",
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  });
+
 /** Cashier: find a student, pick School fees or Transport fees, enter amounts, take payment. */
 export function CollectFee() {
   const [search, setSearch] = useState("");
@@ -123,6 +147,7 @@ export function CollectFee() {
   const [picked, setPicked] = useState(null);
   const [dismissed, setDismissed] = useState(false);
   const [kind, setKind] = useState("school");
+  const [walkIn, setWalkIn] = useState(false);
 
   useEffect(() => {
     const t = setTimeout(() => setQ(search.trim()), 300);
@@ -147,6 +172,8 @@ export function CollectFee() {
       api(`/api/students?status=active&pageSize=8&q=${encodeURIComponent(q)}`),
     enabled: q.length >= 2 && !student,
   });
+
+  if (walkIn) return <WalkInCollect onBack={() => setWalkIn(false)} />;
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-4">
@@ -211,6 +238,11 @@ export function CollectFee() {
               onChange={(e) => setSearch(e.target.value)}
               autoFocus
             />
+            <div>
+              <Button variant="secondary" onClick={() => setWalkIn(true)}>
+                New student, not in the system
+              </Button>
+            </div>
             {q.length < 2 && (
               <>
                 <p className="text-sm text-ink-muted">
@@ -587,7 +619,7 @@ function CollectForm({ student, kind }) {
     })),
   ];
 
-  // Month rows: the whole financial year, April to March. Months with no fee posted say so.
+  // Month rows: the school session, June to March. Months with no fee posted say so.
   const rows = monthRows(d.instalments, d.fy, d.asOf);
   const totalPending = rows.reduce(
     (n, i) => n + (i.notPosted ? 0 : (i.due ?? 0)),
@@ -616,6 +648,7 @@ function CollectForm({ student, kind }) {
     </button>
   );
   const money = (n) => formatINR(n, { hideZeroPaise: true });
+  const paymentDate = paymentDateLabel();
 
   return (
     <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_440px]">
@@ -623,7 +656,7 @@ function CollectForm({ student, kind }) {
         <Card
           icon="calendar"
           title="Fee Schedule"
-          subtitle={`${kind === "school" ? "School fees" : "Transport fees"} · all 12 months, April to March`}
+          subtitle={`${kind === "school" ? "School fees" : "Transport fees"} · all 10 months, June to March`}
           actions={
             kind === "transport" && !student.usesTransport && !rem[oldHead] ? (
               <Badge tone="warning">Student does not use the bus</Badge>
@@ -720,8 +753,35 @@ function CollectForm({ student, kind }) {
           icon="card"
           title="Collect & Pay"
           subtitle="Fees in, receipt out. No haggling, no hide-and-seek."
+          actions={
+            <div className="text-right">
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
+                Payment date
+              </p>
+              <p className="text-sm font-bold text-ink">{paymentDate}</p>
+            </div>
+          }
         >
-          <div className="flex flex-col gap-4">
+          {/* Field labels here are small, muted capitals (as in the approved design); only the
+              labels tied to an input (label[for]) are touched, not the checkbox tiles. */}
+          <div className="flex flex-col gap-5 [&_label[for]]:text-[11px] [&_label[for]]:font-semibold [&_label[for]]:uppercase [&_label[for]]:tracking-wide [&_label[for]]:text-ink-muted">
+            <section
+              aria-label="Student details"
+              className="flex flex-col gap-3"
+            >
+              <h3 className="text-sm font-semibold text-ink">
+                Student Details
+              </h3>
+              <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2">
+                <ReadField label="Student name" value={student.name} />
+                <ReadField label="Receipt no." value="Auto generated" />
+                <ReadField label="Scholar no." value={student.admissionNo} />
+                <ReadField label="Class" value={classLabel(student.classKey)} />
+              </div>
+            </section>
+            <h3 className="-mb-2 text-sm font-semibold text-ink">
+              Fee Details
+            </h3>
             <p className="rounded-xl bg-blue-200 px-4 py-3 text-2xl font-bold text-brand">
               Total to collect:{" "}
               {total === null ? "-" : formatINR(total, { hideZeroPaise: true })}
@@ -733,7 +793,7 @@ function CollectForm({ student, kind }) {
               </p>
             )}
 
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-1 items-start gap-3 min-[420px]:grid-cols-2">
               {rem[oldHead] > 0 &&
                 amountBox("old", "Old fees (₹)", rem[oldHead], {
                   field: "oldPaise",
@@ -771,7 +831,7 @@ function CollectForm({ student, kind }) {
               />
             )}
             {lateCalc > 0 && (
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid grid-cols-1 items-start gap-3 min-[420px]:grid-cols-2">
                 <Input
                   label="Late fee to charge (₹)"
                   inputMode="decimal"
@@ -795,12 +855,12 @@ function CollectForm({ student, kind }) {
             )}
 
             <div className="border-t border-line pt-4">
-              <p className="mb-2 text-sm font-semibold text-ink">
-                How is the parent paying?{" "}
+              <h3 className="mb-2 text-sm font-semibold text-ink">
+                Payment Mode{" "}
                 <span className="font-normal text-ink-muted">
                   (pick one, or both)
                 </span>
-              </p>
+              </h3>
               <div className="grid grid-cols-2 gap-3">
                 {modeTile(
                   f.useCash,
@@ -880,6 +940,37 @@ function CollectForm({ student, kind }) {
               </Button>
             )}
 
+            <dl
+              aria-label="Payment summary"
+              className="rounded-xl border border-line bg-app p-4 text-sm"
+            >
+              <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-ink-muted">
+                Payment summary
+              </p>
+              {[
+                ["Total payable", total ?? 0],
+                ["Cash received", cashPaise],
+                ["Online received", paidSum - cashPaise],
+              ].map(([k, v]) => (
+                <div key={k} className="flex justify-between py-1">
+                  <dt className="text-ink-muted">{k}</dt>
+                  <dd className="font-semibold text-ink">{money(v)}</dd>
+                </div>
+              ))}
+              <div className="mt-1 flex justify-between border-t border-line py-1.5">
+                <dt className="font-semibold text-ink">Total received</dt>
+                <dd className="text-lg font-bold text-success">
+                  {money(paidSum)}
+                </dd>
+              </div>
+              <div className="flex justify-between py-1">
+                <dt className="text-ink-muted">Balance due</dt>
+                <dd className="font-semibold text-ink">
+                  {money(Math.max(0, (total ?? 0) - paidSum))}
+                </dd>
+              </div>
+            </dl>
+
             {total > 0 && diff !== null && (
               <p
                 className={`rounded-xl px-4 py-2 text-sm font-medium ${
@@ -919,7 +1010,7 @@ function CollectForm({ student, kind }) {
 }
 
 /**
- * Month rows for the dues table: the whole financial year, April to March, for school and transport.
+ * Month rows for the dues table: the 10 session months, June to March, for school and transport.
  * A month with no fee posted is "Not due yet" when it is still to come and "No fee posted" when it has passed.
  */
 function monthRows(instalments, fy, asOf) {
@@ -928,9 +1019,8 @@ function monthRows(instalments, fy, asOf) {
   const byPeriod = new Map(instalments.map((i) => [i.period, i]));
   const nowPeriod = /^\d{4}-\d{2}/.test(asOf ?? "") ? asOf.slice(0, 7) : null;
   const rows = [];
-  for (let n = 0; n < 12; n += 1) {
-    const month = ((3 + n) % 12) + 1; // April first
-    const year = month >= 4 ? start : start + 1;
+  for (const month of BILLING_MONTHS) {
+    const year = month >= 4 ? start : start + 1; // June..December, then January..March
     const period = `${year}-${String(month).padStart(2, "0")}`;
     rows.push(
       byPeriod.get(period) ?? {

@@ -79,24 +79,68 @@ describe("Receipt view", () => {
   it("prints a Student copy and an Office copy with the number, title, month and total", async () => {
     api.mockResolvedValue(receipt);
     show({ fresh: true });
-    expect(await screen.findAllByText("FEE RECEIPT")).toHaveLength(2);
+    // The title now follows the approved design: "SCHOOL FEES RECEIPT" (transport: "TRANSPORT FEES RECEIPT").
+    expect(await screen.findAllByText("SCHOOL FEES RECEIPT")).toHaveLength(2);
     expect(screen.getByText(/STUDENT COPY/)).toBeInTheDocument();
     expect(screen.getByText(/OFFICE COPY/)).toBeInTheDocument();
     expect(screen.getAllByText("S-FY2026-27/2054")).toHaveLength(2);
-    // Letterhead as in the Figma receipt design: name, address, affiliation no. and school code.
+    // Letterhead of the approved design: name, address line, affiliation no. (school code is no longer printed).
     expect(
       screen.getAllByText("THAKUR VIRENDRA SINGH MEMORIAL SCHOOL"),
     ).toHaveLength(2);
     expect(
-      screen.getAllByText(
-        /MPBSE Affiliation No\. 572078 · School Code 23480513302/,
-      ),
+      screen.getAllByText("NEPANAGAR, Dist. Burhanpur (M.P.) 450221"),
     ).toHaveLength(2);
-    expect(screen.getAllByText("Total received")).toHaveLength(2);
+    expect(screen.getAllByText("Affiliation No. 572078")).toHaveLength(2);
+    expect(screen.getAllByText("Total Fees Paid")).toHaveLength(2);
+    expect(screen.getAllByText("Payment Details")).toHaveLength(2);
+    expect(screen.getAllByText("Depositor's Sign")).toHaveLength(2);
     expect(screen.getAllByText(/Balance due after this receipt/)).toHaveLength(
       2,
     );
     expect(screen.queryByText("DUPLICATE")).toBeNull();
+  });
+
+  it("prints every fee row of the receipt book (a dash when unpaid) and one row per payment", async () => {
+    api.mockResolvedValue({
+      ...receipt,
+      mode: "split",
+      payments: [
+        { mode: "cash", amountPaise: 100000 },
+        { mode: "upi", amountPaise: 50000, reference: "TXN123456" },
+      ],
+    });
+    show({ fresh: true });
+    await screen.findAllByText("SCHOOL FEES RECEIPT");
+    for (const label of [
+      "Form Fees",
+      "Admission Fees",
+      "Tuition Fees",
+      "Old Fees",
+      "Late Fees",
+      "T.C.",
+      "Other",
+    ])
+      expect(screen.getAllByText(label)).toHaveLength(2);
+    expect(screen.getAllByText("–").length).toBeGreaterThanOrEqual(2 * 5); // 5 unpaid rows per copy
+    expect(screen.getAllByText("Cash")).toHaveLength(2);
+    expect(screen.getAllByText("Online (UPI)")).toHaveLength(2);
+    expect(screen.getAllByText("Ref: TXN123456")).toHaveLength(2);
+  });
+
+  it("a transport receipt has its own title and rows", async () => {
+    api.mockResolvedValue({
+      ...receipt,
+      kind: "transport",
+      lines: [{ head: "transport", amountPaise: 30000 }],
+      totalPaise: 30000,
+    });
+    show({ fresh: true });
+    expect(await screen.findAllByText("TRANSPORT FEES RECEIPT")).toHaveLength(
+      2,
+    );
+    expect(screen.getAllByText("Transport Fees (New)").length).toBe(2);
+    expect(screen.queryByText("Admission Fees")).toBeNull();
   });
 
   it("a fresh receipt prints once as the original; after that only a DUPLICATE print is offered", async () => {

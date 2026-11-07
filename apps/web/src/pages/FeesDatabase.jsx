@@ -1,7 +1,13 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { CLASSES, classLabel, formatINR, getFinancialYear } from "@erp/shared";
+import {
+  BILLING_MONTHS,
+  CLASSES,
+  classLabel,
+  formatINR,
+  getFinancialYear,
+} from "@erp/shared";
 import { api } from "../api/client";
 import { useAuth } from "../auth/AuthContext";
 import {
@@ -91,13 +97,12 @@ const MONTH_NAMES = [
   "Dec",
 ];
 
-// April .. March of the financial year ("2026-27" -> 2026-04 .. 2027-03).
+// The 10 fee months, June .. March ("2026-27" -> 2026-06 .. 2027-03).
 function monthOptions(fy) {
   const start = Number(String(fy).slice(0, 4));
   const out = [{ value: "", label: "Till today" }];
-  for (let i = 0; i < 12; i += 1) {
-    const m = ((3 + i) % 12) + 1;
-    const y = start + (3 + i >= 12 ? 1 : 0);
+  for (const m of BILLING_MONTHS) {
+    const y = m >= 4 ? start : start + 1;
     out.push({
       value: `${y}-${String(m).padStart(2, "0")}`,
       label: `Up to ${MONTH_NAMES[m - 1]} ${y}`,

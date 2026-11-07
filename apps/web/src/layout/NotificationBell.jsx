@@ -19,20 +19,24 @@ export function NotificationBell() {
   });
   if (role !== "admin") return null;
   const p = q.data?.pending;
-  const waiting = p
+  const approvals = p
     ? (p.cancellations ?? 0) + (p.vouchers ?? 0) + (p.reversals ?? 0)
     : 0;
+  const unlinked = p?.unlinkedPayers ?? 0; // new students who paid but are not admitted yet
+  const waiting = approvals + unlinked;
+  const note = [
+    approvals ? `${approvals} waiting for a decision` : "",
+    unlinked
+      ? `${unlinked} new student${unlinked === 1 ? "" : "s"} paid but not linked yet`
+      : "",
+  ]
+    .filter(Boolean)
+    .join(" · ");
   return (
     <Link
-      to="/approvals"
-      aria-label={
-        waiting ? `Approvals: ${waiting} waiting` : "Approvals: nothing waiting"
-      }
-      title={
-        waiting
-          ? `${waiting} waiting for a decision`
-          : "Nothing is waiting for a decision"
-      }
+      to={approvals || !unlinked ? "/approvals" : "/new-admissions"}
+      aria-label={waiting ? `Alerts: ${note}` : "Alerts: nothing waiting"}
+      title={waiting ? note : "Nothing is waiting for a decision"}
       className="relative flex h-10 w-10 items-center justify-center rounded-xl text-ink transition-colors hover:bg-blue-100"
     >
       <svg

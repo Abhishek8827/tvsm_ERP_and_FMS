@@ -5,11 +5,11 @@ import {
   Badge,
   Button,
   Card,
+  Dialog,
   Input,
   Table,
   useToast,
 } from "../../components/ui";
-import { errorText } from "../../lib/rupees";
 
 /** Admin: expense heads. A deactivated head stays on old vouchers. */
 export function ExpenseHeadSettings() {
@@ -34,15 +34,7 @@ export function ExpenseHeadSettings() {
     },
     onError: (e) => setError(e.fields?.name ?? e.message),
   });
-  const toggle = useMutation({
-    mutationFn: (h) =>
-      api(`/api/expense-heads/${h.id}`, {
-        method: "PATCH",
-        body: { active: !h.active },
-      }),
-    onSuccess: refresh,
-    onError: (e) => notify(errorText(e), "error"),
-  });
+  const [editing, setEditing] = useState(null);
   const columns = [
     { key: "name", header: "Head", render: (h) => h.name },
     {
@@ -59,15 +51,9 @@ export function ExpenseHeadSettings() {
       key: "act",
       header: "",
       render: (h) =>
-        h.system ? (
-          <Badge tone="info">Made by the system: fills petty cash</Badge>
-        ) : (
-          <Button
-            variant="secondary"
-            loading={toggle.isPending && toggle.variables?.id === h.id}
-            onClick={() => toggle.mutate(h)}
-          >
-            {h.active ? "Stop using" : "Use again"}
+        h.system ? null : (
+          <Button variant="secondary" onClick={() => setEditing(h)}>
+            Edit
           </Button>
         ),
     },
@@ -107,6 +93,79 @@ export function ExpenseHeadSettings() {
         emptyTitle="No heads yet"
         emptyDescription="Add the first head above, for example the kind of expense you make most often."
       />
+      {editing && (
+        <EditHeadDialog
+          head={editing}
+          onClose={() => setEditing(null)}
+          onSaved={async () => {
+            setEditing(null);
+            // A rename shows up everywhere: vouchers, payments, petty cash, reports.
+            await queryClient.invalidateQueries();
+            notify("Head saved.", "success");
+          }}
+        />
+      )}
     </div>
+  );
+}
+
+function EditHeadDialog({ head, onClose, onSaved }) {
+  const [name, setName] = useState(head.name);
+  const [active, setActive] = useState(head.active);
+  const [error, setError] = useState("");
+  const changed = name.trim() !== head.name || active !== head.active;
+  const save = useMutation({
+    mutationFn: () =>
+      api(`/api/expense-heads/${head.id}`, {
+        method: "PATCH",
+        body: {
+          ...(name.trim() !== head.name ? { name: name.trim() } : {}),
+          active,
+        },
+      }),
+    onSuccess: onSaved,
+    onError: (e) => setError(e.fields?.name ?? e.message),
+  });
+  return (
+    <Dialog
+      open
+      title={`Edit head: ${head.name}`}
+      onClose={onClose}
+      footer={
+        <>
+          <Button variant="secondary" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button
+            loading={save.isPending}
+            disabled={!changed || name.trim().length < 2}
+            onClick={() => save.mutate()}
+          >
+            Save
+          </Button>
+        </>
+      }
+    >
+      <div className="flex flex-col gap-3">
+        <Input
+          label="Head name"
+          value={name}
+          error={error}
+          onChange={(e) => setName(e.target.value)}
+        />
+        <label className="flex items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            checked={active}
+            onChange={(e) => setActive(e.target.checked)}
+          />
+          In use (untick to stop using it for new vouchers)
+        </label>
+        <p className="text-sm text-ink-muted">
+          A new name is copied onto every old voucher, payment, petty entry and
+          report of this head.
+        </p>
+      </div>
+    </Dialog>
   );
 }

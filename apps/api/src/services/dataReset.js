@@ -18,6 +18,7 @@ import { NewAdmission } from "../models/NewAdmission.js";
 import { OldFeeAdjustment } from "../models/OldFeeAdjustment.js";
 import { PettyEntry } from "../models/PettyEntry.js";
 import { Rebate } from "../models/Rebate.js";
+import { RebateHead } from "../models/RebateHead.js";
 import { Receipt } from "../models/Receipt.js";
 import { ReceiptCancellation } from "../models/ReceiptCancellation.js";
 import { ReportSettings } from "../models/ReportSettings.js";
@@ -87,6 +88,7 @@ export const PLAN = [
   { name: "Receipt", model: Receipt, action: "wipe" },
   { name: "ReceiptCancellation", model: ReceiptCancellation, action: "wipe" },
   { name: "Rebate", model: Rebate, action: "wipe" },
+  { name: "RebateHead", model: RebateHead, action: "keep", why: "setup" },
   { name: "DayClose", model: DayClose, action: "wipe" },
   { name: "ExpenseVoucher", model: ExpenseVoucher, action: "wipe" },
   { name: "ExpensePayment", model: ExpensePayment, action: "wipe" },

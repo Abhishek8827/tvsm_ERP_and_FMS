@@ -1,3 +1,5 @@
+import { BILLING_MONTHS } from "./fees.js";
+
 /**
  * Transport helpers shared by the server and the screen.
  * A student's ADDRESS is the village. Matches it with the fee chart's villages:
@@ -22,11 +24,10 @@ export function matchVillage(address, villages) {
   return part.length === 1 ? part[0] : null;
 }
 
-/** "2026-27" -> ["2026-04", ... "2027-03"] (the months a student can be on the bus). */
+/** "2026-27" -> ["2026-06", ... "2027-03"] (the 10 fee months: the school session is June to March). */
 export function fyMonths(fy) {
   const start = Number(String(fy).slice(0, 4));
-  return Array.from({ length: 12 }, (_, i) => {
-    const m = ((3 + i) % 12) + 1;
+  return BILLING_MONTHS.map((m) => {
     const y = m >= 4 ? start : start + 1;
     return `${y}-${String(m).padStart(2, "0")}`;
   });

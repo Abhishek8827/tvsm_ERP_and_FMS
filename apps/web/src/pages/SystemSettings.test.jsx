@@ -231,6 +231,7 @@ describe("System Settings: all settings on one page", () => {
       "Accounts & opening balances",
       "Expense heads",
       "Transport account",
+      "Fee due date",
       "TC numbering",
       "Backup & safety",
     ])
@@ -289,6 +290,43 @@ describe("System Settings: all settings on one page", () => {
         expect.objectContaining({
           method: "POST",
           body: { name: "Electricity" },
+        }),
+      ),
+    );
+  });
+
+  it('expense heads: Edit renames a head; no "Stop using" button; system head has no text or button', async () => {
+    settingsApi({
+      "/api/expense-heads": (u, o) =>
+        o?.method === "PATCH"
+          ? { id: "h1" }
+          : {
+              heads: [
+                { id: "h1", name: "Stationery", active: true },
+                { id: "hp", name: "Petty Cash", active: true, system: true },
+              ],
+            },
+      "/api/expense-heads/h1": { id: "h1" },
+    });
+    wrap(<SystemSettings />);
+    await userEvent.click(screen.getByRole("tab", { name: "Expense heads" }));
+    await screen.findByText("Stationery");
+    expect(screen.queryByText(/Stop using/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Made by the system/)).not.toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: "Edit" })).toHaveLength(1);
+    await userEvent.click(screen.getByRole("button", { name: "Edit" }));
+    const dlg = within(await screen.findByRole("dialog"));
+    const save = dlg.getByRole("button", { name: "Save" });
+    expect(save).toBeDisabled();
+    await userEvent.clear(dlg.getByLabelText("Head name"));
+    await userEvent.type(dlg.getByLabelText("Head name"), "Stationery & Print");
+    await userEvent.click(save);
+    await waitFor(() =>
+      expect(api).toHaveBeenCalledWith(
+        "/api/expense-heads/h1",
+        expect.objectContaining({
+          method: "PATCH",
+          body: { name: "Stationery & Print", active: true },
         }),
       ),
     );

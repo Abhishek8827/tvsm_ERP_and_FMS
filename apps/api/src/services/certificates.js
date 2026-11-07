@@ -1,5 +1,4 @@
 import {
-  REBATE_CATEGORIES,
   classInWords,
   classPlainLabel,
   computeDues,
@@ -9,6 +8,7 @@ import {
   lateSettledFromReceipts,
   monthYearLabel,
   nextClassKey,
+  rebateCategoryLabel,
 } from "@erp/shared";
 
 const isoDate = (d) => (d ? new Date(d).toISOString().slice(0, 10) : null);
@@ -44,7 +44,7 @@ export async function concessionText({ deps, tenantId, student, fy }) {
       (r) => r.status === "active" && r.fy === fy && r.kind !== "late_fee",
     )
     .map((r) => {
-      const cat = REBATE_CATEGORIES[r.category]?.label ?? "Concession";
+      const cat = rebateCategoryLabel(r) || "Concession";
       return r.reason ? `${cat} - ${r.reason}` : cat;
     });
   return [...new Set(parts)].join("; ") || "None";

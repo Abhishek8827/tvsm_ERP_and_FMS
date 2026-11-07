@@ -12,7 +12,10 @@ import {
   makeUserStore,
 } from "./services/stores.js";
 import { makeOldFeeStore } from "./services/oldFeeStore.js";
-import { makeRebateStore } from "./services/rebateStore.js";
+import {
+  makeRebateHeadStore,
+  makeRebateStore,
+} from "./services/rebateStore.js";
 import { makeAdmissionStore } from "./services/admissionStore.js";
 import { startAuditRetentionJob } from "./services/auditRetention.js";
 import { startDayAutoLockJob } from "./services/dayAutoLock.js";
@@ -49,6 +52,7 @@ async function main() {
         receiptStore,
         moneyStore: makeMoneyStore(),
         rebateStore: makeRebateStore(),
+        rebateHeadStore: makeRebateHeadStore(),
         oldFeeStore: makeOldFeeStore(),
         dayCloseStore: makeDayCloseStore(),
         cashbookStore: makeCashbookStore(),

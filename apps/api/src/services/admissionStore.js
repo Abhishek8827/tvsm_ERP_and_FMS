@@ -156,6 +156,22 @@ export function makeAdmissionStore() {
       return { rows, total };
     },
 
+    /**
+     * Forms that took money but are still "Decision Pending": the payer is not yet linked to a
+     * student. The Admin is reminded about these until each one is admitted (or cancelled).
+     */
+    async countUnlinkedPaid(tenantId) {
+      const pending = await NewAdmission.find({ tenantId, status: "pending" })
+        .select("_id")
+        .lean();
+      if (pending.length === 0) return 0;
+      const paid = await liveReceipts(
+        tenantId,
+        pending.map((a) => a._id),
+      );
+      return new Set(paid.map((r) => String(r.studentId))).size;
+    },
+
     /** Live (not cancelled) admission receipts, for one form or many. */
     receiptsFor: (tenantId, ids) => liveReceipts(tenantId, ids),
 

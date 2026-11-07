@@ -129,6 +129,63 @@ describe("Collect Fee", () => {
     });
   });
 
+  it("New student, not in the system: saves the form first, then collects, with separate keys", async () => {
+    api.mockImplementation(async (url, opts) => {
+      if (url === "/api/admissions" && opts?.method === "POST")
+        return {
+          id: "a1",
+          formNo: "NEW/2026-27/001",
+          dues: {
+            form: { leftPaise: 10000 },
+            admission: { leftPaise: 250000 },
+          },
+        };
+      if (url === "/api/admissions/a1/receipts")
+        return { receipt: { id: "r9", number: "A-FY2026-27/0001" } };
+      if (url === "/api/banks/options") return { banks: [] };
+      throw new Error(`unexpected ${url} ${opts?.method}`);
+    });
+    show();
+    await userEvent.click(
+      await screen.findByRole("button", {
+        name: "New student, not in the system",
+      }),
+    );
+    const save = screen.getByRole("button", {
+      name: "Save details and continue",
+    });
+    expect(save).toBeDisabled();
+    await userEvent.type(screen.getByLabelText("Student name"), "Riya Sen");
+    await userEvent.selectOptions(screen.getByLabelText("Class"), "LKG");
+    await userEvent.type(screen.getByLabelText("Contact no."), "9876543210");
+    await userEvent.type(screen.getByLabelText("Address"), "Nepanagar");
+    expect(screen.getByLabelText("Form no.")).toHaveValue("Auto generated");
+    await userEvent.click(save);
+    expect(
+      await screen.findByDisplayValue("NEW/2026-27/001"),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText("Form fee (₹)")).toHaveValue("100");
+    expect(screen.getByLabelText("Admission fee (₹)")).toHaveValue("2500");
+    expect(screen.getByText("Total to collect: ₹2,600")).toBeInTheDocument();
+    await userEvent.click(
+      screen.getByRole("button", { name: /Collect ₹2,600/ }),
+    );
+    expect(await screen.findByText("Receipt page")).toBeInTheDocument();
+    const [form, rec] = ["/api/admissions", "/api/admissions/a1/receipts"].map(
+      (u) => api.mock.calls.find((c) => c[0] === u && c[1]?.method === "POST"),
+    );
+    expect(form[1].body).toMatchObject({
+      name: "Riya Sen",
+      classKey: "LKG",
+      contactNo: "9876543210",
+    });
+    expect(rec[1].body).toMatchObject({
+      mode: "cash",
+      input: { formPaise: 10000, admissionPaise: 250000 },
+    });
+    expect(form[1].idempotencyKey).toBeTruthy();
+  });
+
   const banksReply = (defaults = ["upi"]) => ({
     banks: [
       { id: "b1", name: "IDFC", last4: "1234", defaultForModes: defaults },
@@ -357,7 +414,7 @@ describe("Collect Fee", () => {
     expect(screen.getByRole("button", { name: /Collect/ })).toBeDisabled();
   });
 
-  it('school also shows all 12 months; passed months with no fee say "No fee posted"', async () => {
+  it('school shows only the 10 session months, June to March; passed months with no fee say "No fee posted"', async () => {
     api.mockImplementation(async (url) =>
       String(url).startsWith("/api/students?")
         ? { rows: [student] }
@@ -366,13 +423,15 @@ describe("Collect Fee", () => {
     show();
     await pickStudent();
     await screen.findByLabelText(/Tuition fees/);
-    expect(screen.getByText("Apr 2026")).toBeInTheDocument();
+    expect(screen.getByText("Jun 2026")).toBeInTheDocument();
     expect(screen.getByText("Mar 2027")).toBeInTheDocument();
-    expect(screen.getAllByText("No fee posted")).toHaveLength(6); // Apr-May and Jul-Oct
+    expect(screen.queryByText("Apr 2026")).toBeNull(); // April and May are not fee months
+    expect(screen.queryByText("May 2026")).toBeNull();
+    expect(screen.getAllByText("No fee posted")).toHaveLength(4); // Jul-Oct
     expect(screen.getAllByText("Not due yet")).toHaveLength(5); // Nov-Mar
   });
 
-  it('transport shows all 12 months; months with no fee posted are "Not due yet"', async () => {
+  it('transport shows the 10 session months; months with no fee posted are "Not due yet"', async () => {
     api.mockImplementation(async (url) =>
       String(url).startsWith("/api/students?")
         ? { rows: [student] }
@@ -396,8 +455,8 @@ describe("Collect Fee", () => {
       await screen.findByRole("tab", { name: "Transport Fees" }),
     );
     await screen.findByLabelText(/Transport fees \(₹\)/);
-    expect(screen.getByText("Apr 2026")).toBeInTheDocument();
+    expect(screen.queryByText("Apr 2026")).toBeNull();
     expect(screen.getByText("Mar 2027")).toBeInTheDocument();
-    expect(screen.getAllByText("Not due yet")).toHaveLength(11);
+    expect(screen.getAllByText("Not due yet")).toHaveLength(9); // Jul-Mar
   });
 });

@@ -114,7 +114,7 @@ export function AppShell() {
   const menu = (
     <nav
       aria-label="Main"
-      className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto overscroll-contain pr-1"
+      className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
     >
       {layout.map((e) =>
         e.type === "link" ? (

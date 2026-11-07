@@ -215,6 +215,89 @@ function FeeRow({ label, tone, t }) {
   );
 }
 
+/** Cash | Online | Total for one kind of fee, each as its own small box. */
+function CashOnlineTotal({ label, t, testId }) {
+  return (
+    <div
+      className="rounded-card bg-white/70 p-3 shadow-card"
+      data-testid={testId}
+    >
+      <p className="mb-2 text-sm font-semibold text-ink">{label}</p>
+      <div className="grid grid-cols-3 gap-2">
+        <StatCard label="Cash" value={money(t.cashPaise)} />
+        <StatCard label="Online" value={money(t.onlinePaise)} />
+        <StatCard label="Total" value={money(t.totalPaise)} />
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Today's fee collection, live: School and Bus apart (Cash / Online / Total), then the overall
+ * row. Cancelled receipts are left out. It asks the server again every 10 seconds, so a payment
+ * taken at any counter shows up here without reloading the page.
+ */
+function CollectionCard() {
+  const q = useQuery({
+    queryKey: ["dashboard", "collection"],
+    queryFn: () => api("/api/dashboard/collection"),
+    refetchInterval: 10_000,
+    retry: false,
+  });
+  return (
+    <Card title="Fee Collection" subtitle="TODAY, LIVE">
+      {q.isPending && <Spinner label="Loading today's collection" />}
+      {q.isError && (
+        <ErrorState
+          message={errorText(q.error)}
+          onRetry={() => void q.refetch()}
+        />
+      )}
+      {q.data && (
+        <div className="flex flex-col gap-3" data-testid="collection-card">
+          <div className="grid gap-3 md:grid-cols-2">
+            <CashOnlineTotal
+              label="School Fees"
+              t={q.data.school}
+              testId="coll-school"
+            />
+            <CashOnlineTotal
+              label="Bus Fees"
+              t={q.data.bus}
+              testId="coll-bus"
+            />
+          </div>
+          <div
+            className="rounded-card bg-white/70 p-3 shadow-card"
+            data-testid="coll-overall"
+          >
+            <div className="grid gap-2 sm:grid-cols-3">
+              <StatCard
+                label="Overall Cash"
+                value={money(q.data.overall.cashPaise)}
+              />
+              <StatCard
+                label="Overall Online"
+                value={money(q.data.overall.onlinePaise)}
+              />
+              <StatCard
+                label="Grand Total"
+                value={money(q.data.overall.totalPaise)}
+              />
+            </div>
+          </div>
+          <p className="text-sm text-ink-muted">
+            Collected today:{" "}
+            <b className="text-ink">{money(q.data.overall.totalPaise)}</b> ·{" "}
+            <b className="text-ink">{q.data.overall.receipts}</b> receipt
+            {q.data.overall.receipts === 1 ? "" : "s"} generated
+          </p>
+        </div>
+      )}
+    </Card>
+  );
+}
+
 /** One balance in the Funds strip: icon, label (a <p>), then the amount (the next <p>). */
 function FundTile({ icon, label, value, extra }) {
   return (
@@ -292,21 +375,13 @@ function Overview() {
         </div>
         <div className="mt-4 flex items-center gap-4 rounded-card bg-linear-to-r from-purple-100 to-purple-200/70 px-4 py-3">
           <IconTile name="coins" tone="purple" box="h-10 w-10" size={20} />
-          <p className="flex-1 font-medium text-ink">
-            Petty cash{" "}
-            <span className="text-sm font-normal text-ink-muted">
-              (separate fund, not part of Total funds)
-            </span>
-          </p>
+          <p className="flex-1 font-medium text-ink">Petty cash</p>
           <p className="text-xl font-bold text-purple-700">
             {money(d.funds.pettyPaise)}
           </p>
         </div>
-        <p className="mt-3 text-sm text-ink-muted">
-          Collected today: <b className="text-ink">{money(d.today?.paise)}</b> (
-          {d.today?.count ?? 0} receipts)
-        </p>
       </Card>
+      <CollectionCard />
       <Card title={`Fees ${d.fy}`}>
         <div className="flex flex-col gap-3">
           <FeeRow label="School" tone="blue" t={d.feesByKind.school} />
@@ -360,6 +435,13 @@ function Overview() {
               count={d.pending.vouchers}
               caption="awaiting approval"
               to="/approvals"
+            />
+            <WaitingRow
+              icon="cap"
+              label="New students paid, not linked"
+              count={d.pending.unlinkedPayers ?? 0}
+              caption="admit them to link the receipt to a student"
+              to="/new-admissions"
             />
             <WaitingRow
               icon="refresh"

@@ -36,6 +36,35 @@ const strengthQuery = z.object({
   status: z.enum(["active", "inactive", "all"]).default("active"),
 });
 
+/** Today's receipts split into School / Bus x Cash / Online (everything that is not cash). */
+export function collectionFromGroups(groups) {
+  const blank = () => ({
+    cashPaise: 0,
+    onlinePaise: 0,
+    totalPaise: 0,
+    receipts: 0,
+  });
+  const out = { school: blank(), bus: blank() };
+  for (const g of groups) {
+    const t = g.kind === "transport" ? out.bus : out.school;
+    if (g.mode === "cash") t.cashPaise += g.paise;
+    else t.onlinePaise += g.paise;
+    t.totalPaise += g.paise;
+    t.receipts += g.count;
+  }
+  const cashPaise = out.school.cashPaise + out.bus.cashPaise;
+  const onlinePaise = out.school.onlinePaise + out.bus.onlinePaise;
+  return {
+    ...out,
+    overall: {
+      cashPaise,
+      onlinePaise,
+      totalPaise: cashPaise + onlinePaise,
+      receipts: out.school.receipts + out.bus.receipts,
+    },
+  };
+}
+
 /**
  * Admin / Principal overview: funds, fees, class-wise students and dues, pending approvals.
  * Every number is computed from the real records (nothing typed in). Transfer Certificates
@@ -52,7 +81,7 @@ export function adminDashboardRouter(deps, authenticate) {
         const tenantId = req.user.tenantId;
         const fy = getFinancialYear(new Date());
         const today = todayIst();
-        const [funds, pending, rows, todayReceipts, cancellations] =
+        const [funds, pending, rows, todayReceipts, cancellations, unlinked] =
           await Promise.all([
             deps.moneyStore.overview(tenantId),
             deps.moneyStore.pendingCounts(tenantId),
@@ -71,6 +100,7 @@ export function adminDashboardRouter(deps, authenticate) {
               pageSize: 1,
             }),
             deps.receiptStore.countPendingCancellations(tenantId),
+            deps.admissionStore?.countUnlinkedPaid(tenantId) ?? 0,
           ]);
         const byClass = new Map();
         for (const r of rows) {
@@ -95,13 +125,34 @@ export function adminDashboardRouter(deps, authenticate) {
           classes: CLASS_KEYS.filter((k) => byClass.has(k)).map((k) =>
             byClass.get(k),
           ),
-          pending: { ...pending, cancellations },
+          pending: { ...pending, cancellations, unlinkedPayers: unlinked },
           // The store returns groups (kind x mode); a total of only what still counts is summed here.
           today: {
             paise: todayReceipts.groups.reduce((n, g) => n + g.paise, 0),
             count: todayReceipts.groups.reduce((n, g) => n + g.count, 0),
           },
         });
+      } catch (err) {
+        next(err);
+      }
+    },
+  );
+  // Light, fast numbers for the live "Fee Collection" card (polled every few seconds).
+  router.get(
+    "/dashboard/collection",
+    authenticate,
+    requireRole("admin", "principal"),
+    async (req, res, next) => {
+      try {
+        const today = todayIst();
+        const out = await deps.receiptStore.list({
+          tenantId: req.user.tenantId,
+          from: today,
+          to: today,
+          page: 1,
+          pageSize: 1,
+        });
+        res.json({ date: today, ...collectionFromGroups(out.groups) });
       } catch (err) {
         next(err);
       }

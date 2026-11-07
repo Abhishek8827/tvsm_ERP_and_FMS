@@ -53,6 +53,7 @@ function build(forFees = async () => [], charges = []) {
       countPendingCancellations: async () => 4,
     },
     rebateStore: { activeForStudents: async () => [] },
+    admissionStore: { countUnlinkedPaid: async () => 2 },
   };
   return createApp(env, createLogger("silent"), deps);
 }
@@ -78,8 +79,59 @@ describe("dashboard overview", () => {
       vouchers: 3,
       reversals: 1,
       cancellations: 4,
+      unlinkedPayers: 2,
     });
     expect(r.body.funds.cashPaise).toBe(1);
+  });
+});
+
+describe("dashboard live collection", () => {
+  it("splits today into School / Bus x Cash / Online, with an overall row and the receipt count", async () => {
+    const deps = build();
+    const r = await request(deps)
+      .get("/api/dashboard/collection")
+      .set(as("admin"));
+    expect(r.status).toBe(200);
+    expect(r.body.school).toEqual({
+      cashPaise: 700,
+      onlinePaise: 300,
+      totalPaise: 1000,
+      receipts: 3,
+    });
+    expect(r.body.bus).toEqual({
+      cashPaise: 0,
+      onlinePaise: 0,
+      totalPaise: 0,
+      receipts: 0,
+    });
+    expect(r.body.overall).toEqual({
+      cashPaise: 700,
+      onlinePaise: 300,
+      totalPaise: 1000,
+      receipts: 3,
+    });
+  });
+  it("adds School + Bus for the overall row; Cashier is refused", async () => {
+    const { collectionFromGroups } = await import("./adminDashboard.js");
+    const o = collectionFromGroups([
+      { kind: "school", mode: "cash", paise: 500, count: 2 },
+      { kind: "school", mode: "upi", paise: 200, count: 1 },
+      { kind: "transport", mode: "cash", paise: 300, count: 1 },
+      { kind: "transport", mode: "upi", paise: 100, count: 1 },
+    ]).overall;
+    expect(o).toEqual({
+      cashPaise: 800,
+      onlinePaise: 300,
+      totalPaise: 1100,
+      receipts: 5,
+    });
+    expect(
+      (
+        await request(build())
+          .get("/api/dashboard/collection")
+          .set(as("cashier"))
+      ).status,
+    ).toBe(403);
   });
 });
 

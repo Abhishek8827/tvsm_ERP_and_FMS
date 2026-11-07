@@ -170,14 +170,28 @@ describe("Shell", () => {
     pending = { cancellations: 1, vouchers: 2, reversals: 0 };
     at("/");
     expect(
-      await screen.findByRole("link", { name: /3 waiting/ }),
+      await screen.findByRole("link", { name: /3 waiting for a decision/ }),
     ).toBeInTheDocument();
+    expect(screen.getByTestId("bell-dot")).toBeInTheDocument();
+  });
+  it("the bell also warns about new students who paid but are not linked to a student yet", async () => {
+    pending = {
+      cancellations: 0,
+      vouchers: 0,
+      reversals: 0,
+      unlinkedPayers: 2,
+    };
+    at("/");
+    const bell = await screen.findByRole("link", {
+      name: /2 new students paid but not linked/,
+    });
+    expect(bell).toHaveAttribute("href", "/new-admissions");
     expect(screen.getByTestId("bell-dot")).toBeInTheDocument();
   });
   it("the bell is not shown to the Cashier", () => {
     role = "cashier";
     at("/");
-    expect(screen.queryByRole("link", { name: /Approvals:/ })).toBeNull();
+    expect(screen.queryByRole("link", { name: /Alerts:/ })).toBeNull();
   });
   it("shows the breadcrumb trail on inner pages but not on the Dashboard", () => {
     const dash = at("/");

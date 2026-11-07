@@ -125,6 +125,28 @@ describe("Dashboard (Admin)", () => {
         return String(url).endsWith('inactive')
           ? { status: 'inactive', rows: [{ classKey: '5', students: 2 }], totalStudents: 2 }
           : { status: 'active', rows: [{ classKey: 'LKG', students: 31 }, { classKey: '1', students: 40 }], totalStudents: 71 }; // prettier-ignore
+      if (url === "/api/dashboard/collection")
+        return {
+          date: "2026-11-07",
+          school: {
+            cashPaise: 500000,
+            onlinePaise: 250000,
+            totalPaise: 750000,
+            receipts: 4,
+          },
+          bus: {
+            cashPaise: 100000,
+            onlinePaise: 50000,
+            totalPaise: 150000,
+            receipts: 2,
+          },
+          overall: {
+            cashPaise: 600000,
+            onlinePaise: 300000,
+            totalPaise: 900000,
+            receipts: 6,
+          },
+        };
       if (url === "/api/health") return { status: "ok", db: "connected" };
       return {};
     });
@@ -168,6 +190,35 @@ describe("Dashboard (Admin)", () => {
     expect(screen.getByText(/Petty cash/).closest("div")).toHaveTextContent(
       "₹2,000",
     );
+  });
+  it("Fee Collection card sits below Funds: School and Bus Cash/Online/Total, then the overall row, today total and receipts", async () => {
+    show(<Dashboard />);
+    const card = within(await screen.findByTestId("collection-card"));
+    const school = within(card.getByTestId("coll-school"));
+    expect(school.getByText("Cash").nextSibling).toHaveTextContent("₹5,000");
+    expect(school.getByText("Online").nextSibling).toHaveTextContent("₹2,500");
+    expect(school.getByText("Total").nextSibling).toHaveTextContent("₹7,500");
+    const bus = within(card.getByTestId("coll-bus"));
+    expect(bus.getByText("Total").nextSibling).toHaveTextContent("₹1,500");
+    const all = within(card.getByTestId("coll-overall"));
+    expect(all.getByText("Overall Cash").nextSibling).toHaveTextContent(
+      "₹6,000",
+    ); // 5,000 + 1,000
+    expect(all.getByText("Overall Online").nextSibling).toHaveTextContent(
+      "₹3,000",
+    ); // 2,500 + 500
+    expect(all.getByText("Grand Total").nextSibling).toHaveTextContent(
+      "₹9,000",
+    );
+    expect(card.getByText(/receipts generated/).closest("p")).toHaveTextContent(
+      "6 receipts",
+    );
+    // Order on the page: Funds first, then Fee Collection.
+    const funds = screen.getByTestId("funds-total");
+    expect(
+      funds.compareDocumentPosition(screen.getByTestId("collection-card")),
+    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(screen.queryByText(/not part of Total funds/)).toBeNull();
   });
   it("the School / Bus fee summary tables are no longer on the Dashboard", async () => {
     show(<Dashboard />);

@@ -284,6 +284,8 @@ export function makeReportsStore() {
         transfer: "Transfer",
         petty_entry: "Petty cash spent",
         petty_reversal: "Petty cash reversed",
+        petty_topup: "Petty cash topped up (voucher)",
+        petty_topup_reversal: "Petty cash top-up reversed",
         expense_payment: "Expense paid",
         payment_reversal: "Expense payment reversed",
       };

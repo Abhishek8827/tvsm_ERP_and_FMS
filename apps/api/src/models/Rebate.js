@@ -37,8 +37,21 @@ const rebateSchema = new mongoose.Schema(
     // Why it was given (bc | otp | rte | management | scholarship | other). Older rows have none.
     category: {
       type: String,
-      enum: ["bc", "otp", "rte", "management", "scholarship", "other", null],
+      enum: [
+        "bc",
+        "otp",
+        "rte",
+        "management",
+        "scholarship",
+        "bad_debt",
+        "other",
+        "custom",
+        null,
+      ],
     },
+    // category 'custom': the Admin-made rebate head (name is copied here and kept in step on rename)
+    rebateHeadId: { type: mongoose.Schema.Types.ObjectId },
+    categoryName: String,
     // BC: the sibling whose fee the rebate is for. OTP: the receipt of the one-time payment.
     sibling: {
       _id: false,

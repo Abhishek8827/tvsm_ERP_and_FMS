@@ -100,6 +100,9 @@ describe("Rebates screen", () => {
     "/api/rebates/lookup/7": asha,
     "/api/rebates/lookup/8": ravi,
     "/api/rebates": { created: [rebate()], failed: [] },
+    "/api/rebate-heads": {
+      heads: [{ id: "h1", name: "Staff child", adjustOn: "all", active: true }],
+    },
   });
   it("scholar number shows the details; ticking a type opens its amount box; paise + reason are sent", async () => {
     route(giveRoutes());
@@ -140,6 +143,62 @@ describe("Rebates screen", () => {
       category: "other",
       adjustOn: "last",
     });
+  });
+  it("Bad Debts and an Admin-made head are in the category list; a custom head sends its id", async () => {
+    route(giveRoutes());
+    show();
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Give rebate" }),
+    );
+    const dlg = within(await screen.findByRole("dialog"));
+    expect(dlg.getByRole("option", { name: "Bad Debts" })).toBeInTheDocument();
+    await userEvent.type(dlg.getByLabelText("Scholar number (Sch. ID)"), "7");
+    await dlg.findByText("Dhanora");
+    await userEvent.click(dlg.getByLabelText("School fees"));
+    await userEvent.type(dlg.getByLabelText("School fees rebate (₹)"), "500");
+    await userEvent.type(dlg.getByLabelText(/Reason/), "Staff");
+    await userEvent.selectOptions(
+      await dlg.findByLabelText("Rebate category"),
+      await dlg.findByRole("option", { name: "Staff child" }),
+    );
+    await userEvent.click(dlg.getByRole("button", { name: "Give rebate" }));
+    const post = api.mock.calls.find(
+      (c) => c[0] === "/api/rebates" && c[1]?.method === "POST",
+    );
+    expect(post[1].body).toMatchObject({
+      category: "custom",
+      rebateHeadId: "h1",
+    });
+    expect(post[1].body.adjustOn).toBeDefined();
+  });
+  it("Rebate heads: Admin adds a head with a rule and can edit an existing one", async () => {
+    route({
+      ...giveRoutes(),
+      "/api/rebate-heads/h1": { id: "h1" },
+    });
+    show();
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Rebate heads" }),
+    );
+    const dlg = within(await screen.findByRole("dialog"));
+    expect(await dlg.findByText("Staff child")).toBeInTheDocument();
+    await userEvent.click(dlg.getByRole("button", { name: "Edit" }));
+    const name = dlg.getByLabelText("Head name");
+    await userEvent.clear(name);
+    await userEvent.type(name, "Staff ward");
+    await userEvent.click(dlg.getByRole("button", { name: "Save head" }));
+    const patch = api.mock.calls.find((c) => c[0] === "/api/rebate-heads/h1");
+    expect(patch[1]).toMatchObject({
+      method: "PATCH",
+      body: { name: "Staff ward", adjustOn: "all", active: true },
+    });
+  });
+  it("the Principal has no Rebate heads button", async () => {
+    mockRole = "principal";
+    route({ "/api/rebates?": list });
+    show();
+    await screen.findByText("Asha");
+    expect(screen.queryByRole("button", { name: "Rebate heads" })).toBeNull();
   });
   it("BC asks for the sibling (shows name and class) and OTP asks for the receipt number", async () => {
     route(giveRoutes());

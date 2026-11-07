@@ -52,6 +52,7 @@ function build({
 } = {}) {
   const audit = [];
   const rebates = [];
+  const heads = [];
   const students = [
     {
       _id: ID,
@@ -122,6 +123,8 @@ function build({
         rebateType,
         adjustOn,
         category,
+        categoryName,
+        rebateHeadId,
         sibling,
         receiptNo,
         audit: log,
@@ -136,6 +139,8 @@ function build({
           rebateType,
           adjustOn,
           category,
+          categoryName,
+          rebateHeadId,
           sibling,
           receiptNo,
           status: "active",
@@ -154,12 +159,32 @@ function build({
         active: { paise: 0, count: rebates.length },
       }),
     },
+    rebateHeadStore: {
+      list: async () => heads,
+      findActive: async (_t, id) =>
+        heads.find((h) => String(h._id) === id && h.active) ?? null,
+      create: async ({ name, adjustOn }) => {
+        const h = {
+          _id: "e".repeat(23) + String(heads.length),
+          name,
+          adjustOn,
+          active: true,
+        };
+        heads.push(h);
+        return h;
+      },
+      update: async ({ id, patch }) => {
+        const h = heads.find((x) => String(x._id) === id);
+        return h ? Object.assign(h, patch) : null;
+      },
+    },
   };
   return {
     app: createApp(env, createLogger("silent"), deps),
     audit,
     rebates,
     charges,
+    heads,
   };
 }
 const body = (over = {}) => ({
@@ -315,6 +340,96 @@ describe("Give rebate", () => {
     expect(added).toHaveLength(1);
     expect(added[0].dueDate.startsWith("2027-03")).toBe(true);
     expect(rebates[0].lines[0].period).toBe(added[0].period);
+  });
+});
+
+describe("Rebate heads: Bad Debts and Admin-made heads", () => {
+  it("Bad Debts is a built-in category that lowers the oldest unpaid fee", async () => {
+    const { app, rebates } = build();
+    const res = await request(app)
+      .post("/api/rebates")
+      .set(as("admin"))
+      .send(body({ category: "bad_debt", reason: "Family left town" }));
+    expect(res.status).toBe(201);
+    expect(rebates[0]).toMatchObject({
+      category: "bad_debt",
+      adjustOn: "oldest",
+    });
+  });
+  it("Admin adds, renames and switches off a head; Principal can only read; Cashier is blocked", async () => {
+    const { app, heads } = build();
+    const add = await request(app)
+      .post("/api/rebate-heads")
+      .set(as("admin"))
+      .send({ name: "Staff child", adjustOn: "all" });
+    expect(add.status).toBe(201);
+    const id = add.body.id;
+    const ren = await request(app)
+      .patch(`/api/rebate-heads/${id}`)
+      .set(as("admin"))
+      .send({ name: "Staff ward", active: false });
+    expect(ren.body).toMatchObject({ name: "Staff ward", active: false });
+    expect(heads).toHaveLength(1);
+    expect(
+      (await request(app).get("/api/rebate-heads").set(as("principal"))).status,
+    ).toBe(200);
+    expect(
+      (
+        await request(app)
+          .post("/api/rebate-heads")
+          .set(as("principal"))
+          .send({ name: "Xx" })
+      ).status,
+    ).toBe(403);
+    expect(
+      (await request(app).get("/api/rebate-heads").set(as("cashier"))).status,
+    ).toBe(403);
+    expect(
+      (
+        await request(app)
+          .post("/api/rebate-heads")
+          .set(as("admin"))
+          .send({ name: "x" })
+      ).status,
+    ).toBe(400);
+  });
+  it("a custom head uses its own rule and its name is saved with the rebate; an inactive head is refused", async () => {
+    const { app, rebates } = build();
+    const head = (
+      await request(app)
+        .post("/api/rebate-heads")
+        .set(as("admin"))
+        .send({ name: "Staff child", adjustOn: "last" })
+    ).body;
+    const ok = await request(app)
+      .post("/api/rebates")
+      .set(as("admin"))
+      .send(
+        body({ category: "custom", rebateHeadId: head.id, reason: "Staff" }),
+      );
+    expect(ok.status).toBe(201);
+    expect(rebates[0]).toMatchObject({
+      category: "custom",
+      categoryName: "Staff child",
+      adjustOn: "last",
+    });
+    expect(ok.body.created[0].categoryName).toBe("Staff child");
+    await request(app)
+      .patch(`/api/rebate-heads/${head.id}`)
+      .set(as("admin"))
+      .send({ active: false });
+    const bad = await request(app)
+      .post("/api/rebates")
+      .set(as("admin"))
+      .send(
+        body({ category: "custom", rebateHeadId: head.id, reason: "Again" }),
+      );
+    expect(bad.status).toBe(422);
+    const none = await request(app)
+      .post("/api/rebates")
+      .set(as("admin"))
+      .send(body({ category: "custom", reason: "No head" }));
+    expect(none.status).toBe(422);
   });
 });
 

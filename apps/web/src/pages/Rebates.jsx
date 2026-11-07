@@ -7,10 +7,12 @@ import {
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import {
+  CUSTOM_REBATE,
   REBATE_CATEGORIES,
   REBATE_CATEGORY_KEYS,
   classLabel,
   formatINR,
+  rebateCategoryLabel,
 } from "@erp/shared";
 import { api } from "../api/client";
 import { useAuth } from "../auth/AuthContext";
@@ -82,6 +84,7 @@ export function Rebates() {
   const { notify } = useToast();
   const [mode, setMode] = useState("list"); // 'list' | 'import'
   const [giving, setGiving] = useState(false);
+  const [headsOpen, setHeadsOpen] = useState(false);
   const [reversing, setReversing] = useState(null);
   const [reason, setReason] = useState("");
   const [search, setSearch] = useState("");
@@ -190,7 +193,7 @@ export function Rebates() {
       header: "Category",
       render: (r) => (
         <div>
-          {r.category ? REBATE_CATEGORIES[r.category]?.label : "-"}
+          {rebateCategoryLabel(r) || "-"}
           {r.sibling && (
             <p className="text-xs text-ink-muted">
               Sibling: {r.sibling.name} (Sch. {r.sibling.admissionNo},{" "}
@@ -255,6 +258,11 @@ export function Rebates() {
         <div className="flex flex-wrap gap-2">
           {isAdmin && (
             <Button onClick={() => setGiving(true)}>Give rebate</Button>
+          )}
+          {isAdmin && (
+            <Button variant="secondary" onClick={() => setHeadsOpen(true)}>
+              Rebate heads
+            </Button>
           )}
           {isAdmin && (
             <Button
@@ -371,6 +379,7 @@ export function Rebates() {
       )}
 
       {giving && <GiveDialog onClose={() => setGiving(false)} />}
+      {headsOpen && <RebateHeadsDialog onClose={() => setHeadsOpen(false)} />}
       <ConfirmDialog
         open={!!reversing}
         title="Reverse this rebate?"
@@ -418,7 +427,15 @@ function GiveDialog({ onClose }) {
   const { notify } = useToast();
   const queryClient = useQueryClient();
   const [schNo, setSchNo] = useState("");
-  const [category, setCategory] = useState("other");
+  const [category, setCategory] = useState("other"); // a key, or "custom:<head id>"
+  const headsQuery = useQuery({
+    queryKey: ["rebate-heads"],
+    queryFn: () => api("/api/rebate-heads"),
+  });
+  const customHeads = (headsQuery.data?.heads ?? []).filter((h) => h.active);
+  const customHead = category.startsWith("custom:")
+    ? customHeads.find((h) => `custom:${h.id}` === category)
+    : null;
   const [sibNo, setSibNo] = useState("");
   const [receiptNo, setReceiptNo] = useState("");
   const [ticked, setTicked] = useState({}); // type -> amount text
@@ -427,7 +444,9 @@ function GiveDialog({ onClose }) {
   const main = useScholar(schNo);
   const sib = useScholar(sibNo);
   const student = main.student;
-  const needs = REBATE_CATEGORIES[category].needs;
+  const needs = customHead
+    ? null
+    : (REBATE_CATEGORIES[category]?.needs ?? null);
   const items = Object.entries(ticked).map(([type, text]) => ({
     type,
     parsed: parseRupees(text),
@@ -437,6 +456,7 @@ function GiveDialog({ onClose }) {
     items.length > 0 &&
     items.every((i) => !i.parsed.error && i.parsed.paise > 0) &&
     reason.trim().length >= 2 &&
+    (!category.startsWith("custom:") || !!customHead) &&
     (needs !== "sibling" || (!!sib.student && sib.student.id !== student.id)) &&
     (needs !== "receipt" || receiptNo.trim().length > 0);
   const save = useMutation({
@@ -450,7 +470,8 @@ function GiveDialog({ onClose }) {
             amountPaise: i.parsed.paise,
           })),
           reason: reason.trim(),
-          category,
+          category: customHead ? CUSTOM_REBATE : category,
+          ...(customHead ? { rebateHeadId: customHead.id } : {}),
           ...(needs === "sibling"
             ? { siblingNo: sib.student.admissionNo }
             : {}),
@@ -565,13 +586,25 @@ function GiveDialog({ onClose }) {
           label="Rebate category"
           value={category}
           onChange={(e) => setCategory(e.target.value)}
-          options={REBATE_CATEGORY_KEYS.map((k) => ({
-            value: k,
-            label: REBATE_CATEGORIES[k].label,
-          }))}
+          options={[
+            ...REBATE_CATEGORY_KEYS.map((k) => ({
+              value: k,
+              label: REBATE_CATEGORIES[k].label,
+            })),
+            ...customHeads.map((h) => ({
+              value: `custom:${h.id}`,
+              label: h.name,
+            })),
+          ]}
         />
         <p className="-mt-2 text-xs text-ink-muted">
-          {ADJUST_HINT[REBATE_CATEGORIES[category].adjustOn ?? "other"]}
+          {
+            ADJUST_HINT[
+              customHead
+                ? customHead.adjustOn
+                : (REBATE_CATEGORIES[category]?.adjustOn ?? "other")
+            ]
+          }
         </p>
 
         {needs === "sibling" && (
@@ -796,5 +829,138 @@ function ImportPanel({ onDone }) {
         </Card>
       )}
     </div>
+  );
+}
+
+/** Admin: the rebate heads made by the school (e.g. "Staff child"), each with its own rule. */
+function RebateHeadsDialog({ onClose }) {
+  const { notify } = useToast();
+  const queryClient = useQueryClient();
+  const query = useQuery({
+    queryKey: ["rebate-heads"],
+    queryFn: () => api("/api/rebate-heads"),
+  });
+  const [editing, setEditing] = useState(null); // null = adding
+  const [name, setName] = useState("");
+  const [adjustOn, setAdjustOn] = useState("oldest");
+  const [active, setActive] = useState(true);
+  const [error, setError] = useState("");
+  const reset = () => {
+    setEditing(null);
+    setName("");
+    setAdjustOn("oldest");
+    setActive(true);
+    setError("");
+  };
+  const save = useMutation({
+    mutationFn: () =>
+      editing
+        ? api(`/api/rebate-heads/${editing.id}`, {
+            method: "PATCH",
+            body: { name: name.trim(), adjustOn, active },
+          })
+        : api("/api/rebate-heads", {
+            method: "POST",
+            body: { name: name.trim(), adjustOn },
+          }),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["rebate-heads"] });
+      await queryClient.invalidateQueries({ queryKey: ["rebates"] });
+      notify(editing ? "Rebate head saved." : "Rebate head added.", "success");
+      reset();
+    },
+    onError: (e) => setError(e.fields?.name ?? errorText(e)),
+  });
+  const heads = query.data?.heads ?? [];
+  return (
+    <Dialog
+      open
+      title="Rebate heads"
+      onClose={onClose}
+      footer={
+        <Button variant="secondary" onClick={onClose}>
+          Close
+        </Button>
+      }
+    >
+      <div className="flex flex-col gap-4">
+        <p className="text-sm text-ink-muted">
+          Built-in heads (BC, OTP, RTE, By Management, Scholarship, Bad Debts,
+          Other) are fixed. Add your own below; each one decides which fee it
+          lowers.
+        </p>
+        <ul className="divide-y divide-line rounded-lg border border-line">
+          {heads.length === 0 && (
+            <li className="p-3 text-sm text-ink-muted">
+              No custom rebate heads yet.
+            </li>
+          )}
+          {heads.map((h) => (
+            <li
+              key={h.id}
+              className="flex items-center justify-between gap-3 p-3 text-sm"
+            >
+              <span>
+                <b>{h.name}</b> · {ADJUST_LABEL[h.adjustOn]}
+                {!h.active && <Badge tone="neutral"> Not in use</Badge>}
+              </span>
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  setEditing(h);
+                  setName(h.name);
+                  setAdjustOn(h.adjustOn);
+                  setActive(h.active);
+                  setError("");
+                }}
+              >
+                Edit
+              </Button>
+            </li>
+          ))}
+        </ul>
+        <div className="flex flex-col gap-3 rounded-lg border border-line bg-app p-3">
+          <p className="text-sm font-medium">
+            {editing ? `Edit: ${editing.name}` : "Add a head"}
+          </p>
+          <Input
+            label="Head name"
+            value={name}
+            error={error}
+            onChange={(e) => setName(e.target.value)}
+          />
+          <Select
+            label="Reduces which fee"
+            options={ADJUST_OPTIONS}
+            value={adjustOn}
+            onChange={(e) => setAdjustOn(e.target.value)}
+          />
+          {editing && (
+            <label className="flex items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                checked={active}
+                onChange={(e) => setActive(e.target.checked)}
+              />
+              In use
+            </label>
+          )}
+          <div className="flex gap-2">
+            <Button
+              loading={save.isPending}
+              disabled={name.trim().length < 2}
+              onClick={() => save.mutate()}
+            >
+              {editing ? "Save head" : "Add head"}
+            </Button>
+            {editing && (
+              <Button variant="secondary" onClick={reset}>
+                Cancel edit
+              </Button>
+            )}
+          </div>
+        </div>
+      </div>
+    </Dialog>
   );
 }

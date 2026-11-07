@@ -4,8 +4,9 @@ import writeXlsxFile from "write-excel-file/node";
 import { z } from "zod";
 import {
   REBATE_ADJUST_KEYS,
-  REBATE_CATEGORIES,
+  CUSTOM_REBATE,
   REBATE_CATEGORY_KEYS,
+  rebateCategoryLabel,
   classLabel,
   getFinancialYear,
   istDateString,
@@ -55,7 +56,8 @@ const createBody = z.object({
   // min 2: short real reasons like "BC" must be allowed.
   reason: z.string().trim().min(2, "Write the reason").max(300),
   // Why it is given. BC needs siblingNo, OTP needs receiptNo (checked against real records).
-  category: z.enum(REBATE_CATEGORY_KEYS).default("other"),
+  category: z.enum([...REBATE_CATEGORY_KEYS, CUSTOM_REBATE]).default("other"),
+  rebateHeadId: objectId.optional(),
   siblingNo: z.string().trim().max(30).optional(),
   receiptNo: z.string().trim().max(40).optional(),
   // Only used for category "other"; the other categories decide it themselves.
@@ -167,7 +169,7 @@ export function rebatesRouter(deps, authenticate) {
           r.student?.classKey ? classLabel(r.student.classKey) : "",
           label(r.type) ?? r.type,
           r.totalPaise / 100,
-          r.category ? (REBATE_CATEGORIES[r.category]?.label ?? "") : "",
+          rebateCategoryLabel(r),
           r.sibling?.admissionNo ?? "",
           r.receiptNo ?? "",
           r.type === "late_fee"
@@ -219,6 +221,73 @@ export function rebatesRouter(deps, authenticate) {
     }),
   );
 
+  // ----- rebate heads (Admin-made categories) -----
+  const headShape = (h) => ({
+    id: String(h._id),
+    name: h.name,
+    adjustOn: h.adjustOn,
+    active: h.active,
+  });
+  const headName = z.string().trim().min(2, "Write the head name").max(60);
+  router.get(
+    "/rebate-heads",
+    ...view,
+    wrap(async (req, res) => {
+      const rows = await deps.rebateHeadStore.list(req.user.tenantId);
+      res.json({ heads: rows.map(headShape) });
+    }),
+  );
+  router.post(
+    "/rebate-heads",
+    ...adminOnly,
+    wrap(async (req, res) => {
+      const input = z
+        .object({
+          name: headName,
+          adjustOn: z.enum(REBATE_ADJUST_KEYS).default("oldest"),
+        })
+        .parse(req.body);
+      const head = await deps.rebateHeadStore.create({
+        tenantId: req.user.tenantId,
+        ...input,
+        user: req.user,
+      });
+      await recordAudit(deps, req, {
+        action: "create",
+        entity: "rebate_head",
+        entityId: String(head._id),
+        newValue: input,
+      });
+      res.status(201).json(headShape(head));
+    }),
+  );
+  router.patch(
+    "/rebate-heads/:id",
+    ...adminOnly,
+    wrap(async (req, res) => {
+      const patch = z
+        .object({
+          name: headName.optional(),
+          adjustOn: z.enum(REBATE_ADJUST_KEYS).optional(),
+          active: z.boolean().optional(),
+        })
+        .parse(req.body);
+      const head = await deps.rebateHeadStore.update({
+        tenantId: req.user.tenantId,
+        id: objectId.parse(req.params.id),
+        patch,
+      });
+      if (!head) throw notFound("Rebate head");
+      await recordAudit(deps, req, {
+        action: "update",
+        entity: "rebate_head",
+        entityId: String(head._id),
+        newValue: patch,
+      });
+      res.json(headShape(head));
+    }),
+  );
+
   // One screen, up to three rebates (school / transport / admission) for one student.
   router.post(
     "/rebates",
@@ -247,6 +316,27 @@ export function rebatesRouter(deps, authenticate) {
         siblingNo: body.siblingNo,
         receiptNo: body.receiptNo,
       });
+      // An Admin-made head carries its own rule (which fee it lowers).
+      let custom = {};
+      if (body.category === CUSTOM_REBATE) {
+        if (!body.rebateHeadId)
+          throw new AppError("HEAD_REQUIRED", 422, "Choose the rebate head.");
+        const head = await deps.rebateHeadStore.findActive(
+          tenantId,
+          body.rebateHeadId,
+        );
+        if (!head)
+          throw new AppError(
+            "HEAD_NOT_FOUND",
+            422,
+            "Choose an active rebate head.",
+          );
+        custom = {
+          adjustOn: head.adjustOn,
+          categoryName: head.name,
+          rebateHeadId: head._id,
+        };
+      }
       const created = [];
       const failed = [];
       for (const item of body.items) {
@@ -262,6 +352,7 @@ export function rebatesRouter(deps, authenticate) {
             adjustOn: body.adjustOn,
             category: body.category,
             ...extras,
+            ...custom,
           });
           created.push(shapeRebate(saved));
         } catch (err) {

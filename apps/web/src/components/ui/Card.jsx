@@ -7,10 +7,13 @@ export function Card({
   icon,
   center = false,
   className = "",
+  padding = "p-5",
   children,
 }) {
   return (
-    <section className={`glass rounded-card p-5 shadow-card ${className}`}>
+    <section
+      className={`glass rounded-card ${padding} shadow-card ${className}`}
+    >
       {(title || actions) && (
         <header
           className={`mb-4 flex items-start gap-3 ${center ? "justify-center text-center" : "justify-between"}`}

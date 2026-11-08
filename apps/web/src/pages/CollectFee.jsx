@@ -163,10 +163,10 @@ export function CollectFee() {
   if (walkIn) return <WalkInCollect onBack={() => setWalkIn(false)} />;
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-4">
-      <h1 className="flex items-center gap-3 text-2xl font-bold text-ink">
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-2 lg:h-[calc(100dvh-8rem)]">
+      <h1 className="flex items-center gap-2 text-xl font-bold text-ink">
         <span className="text-brand">
-          <Icon name="stack" size={28} />
+          <Icon name="stack" size={24} />
         </span>
         Collect Fee
       </h1>
@@ -183,35 +183,21 @@ export function CollectFee() {
 
       {student ? (
         // Student details live ONLY here (not repeated in the payment panel) and stay in view.
-        <div className="sticky top-0 z-20 flex flex-col gap-2 rounded-card border border-line bg-white p-3 shadow-card">
-          <div className="flex flex-wrap items-center gap-3">
-            <IconTile name="cap" box="h-10 w-10" size={20} />
-            <div className="min-w-0 flex-1">
-              <p className="flex flex-wrap items-center gap-2 text-base font-bold uppercase text-ink">
-                {student.name}
-                <Badge tone="success">Active</Badge>
-              </p>
-              <p className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-ink-muted">
-                <span>Adm. No. {student.admissionNo}</span>
-                <span>
-                  Class {classLabel(student.classKey)}
-                  {student.section ? ` - ${student.section}` : ""}
-                </span>
-                {student.fatherName && (
-                  <span>Father: {student.fatherName}</span>
-                )}
-              </p>
-            </div>
-            <Button
-              variant="secondary"
-              onClick={() => {
-                setPicked(null);
-                setDismissed(true);
-                setSearch("");
-              }}
-            >
-              Change student
-            </Button>
+        <div className="sticky top-0 z-20 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-card border border-line bg-white px-3 py-1.5">
+          <IconTile name="cap" box="h-8 w-8" size={16} />
+          <div className="min-w-0 flex-1">
+            <p className="flex flex-wrap items-center gap-2 text-sm font-bold uppercase text-ink">
+              {student.name}
+              <Badge tone="success">Active</Badge>
+            </p>
+            <p className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-ink-muted">
+              <span>Adm. No. {student.admissionNo}</span>
+              <span>
+                Class {classLabel(student.classKey)}
+                {student.section ? ` - ${student.section}` : ""}
+              </span>
+              {student.fatherName && <span>Father: {student.fatherName}</span>}
+            </p>
           </div>
           <div role="tablist" aria-label="Fee type" className="flex gap-2">
             {[
@@ -224,17 +210,28 @@ export function CollectFee() {
                 role="tab"
                 aria-selected={kind === k}
                 onClick={() => setKind(k)}
-                className={`inline-flex min-h-9 items-center gap-2 rounded-lg px-4 text-sm font-semibold transition ${
+                className={`inline-flex min-h-8 items-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition ${
                   kind === k
-                    ? "bg-brand text-white shadow-glow"
-                    : "border border-line bg-white text-ink hover:shadow-lift"
+                    ? "bg-brand text-white"
+                    : "border border-line bg-white text-ink hover:bg-app"
                 }`}
               >
-                <Icon name={icon} size={16} />
+                <Icon name={icon} size={14} />
                 {label}
               </button>
             ))}
           </div>
+          <Button
+            variant="plain"
+            className="!min-h-8 !px-3 text-xs"
+            onClick={() => {
+              setPicked(null);
+              setDismissed(true);
+              setSearch("");
+            }}
+          >
+            Change student
+          </Button>
         </div>
       ) : (
         <Card title="Student" center>
@@ -347,6 +344,9 @@ function CollectForm({ student, kind }) {
   const oldHead = kind === "school" ? "old_fees" : "transport_old";
   const curHead = kind === "school" ? "tuition" : "transport";
   const lateCalc = d?.lateFeeCalculatedPaise ?? 0;
+  // Months not posted yet (priced from the fee chart): they can be paid in advance.
+  const upcoming = d?.upcoming ?? [];
+  const upcomingTotal = upcoming.reduce((n, u) => n + u.amountPaise, 0);
 
   // What is due today, per fee head: this is what the amount boxes start with.
   const dueTodayOf = (head) =>
@@ -389,7 +389,7 @@ function CollectForm({ student, kind }) {
   // Same checks the server makes, shown beside the box so nothing is refused after the click.
   const pendingOf = {
     old: rem[oldHead] ?? 0,
-    current: rem[curHead] ?? 0,
+    current: (rem[curHead] ?? 0) + upcomingTotal,
     admission: rem.admission ?? 0,
     form: rem.form ?? 0,
   };
@@ -487,14 +487,12 @@ function CollectForm({ student, kind }) {
       "Choose the bank account for each UPI / QR amount.") ||
     (upiUsed.some((u) => u.reference.trim().length < 4) &&
       "Enter the UPI / QR reference for each UPI / QR amount.") ||
-    (lateWaived > 0 &&
-      f.lateRemark.trim().length < 3 &&
-      "Write the reason for reducing the late fee.") ||
     (p.other.paise > 0 &&
       f.otherNote.trim().length < 2 &&
       'Write what the "Other" fee is for.') ||
     null;
-  const canSubmit = !bad && total > 0 && !missing;
+  const lateReasonMissing = lateWaived > 0 && f.lateRemark.trim().length < 3;
+  const canSubmit = !bad && total > 0 && !missing && !lateReasonMissing;
 
   // The server gets the legacy single-mode shape when one payment pays it all, else payments[].
   const paymentBody = () => {
@@ -556,14 +554,17 @@ function CollectForm({ student, kind }) {
       navigate(`/receipts/${receipt.id}`, { state: { fresh: true } });
     },
     onError: (e) => {
-      setFieldErrors(e.fields ?? {});
+      // Keys like "input.newPaise" are stored as "newPaise" so the box with the problem lights up.
+      setFieldErrors(
+        Object.fromEntries(
+          Object.entries(e.fields ?? {}).map(([k, m]) => [fieldKey(k), m]),
+        ),
+      );
+      focusFirstField(e.fields);
       // A refused payment saved nothing, so the next try may use a new key.
       if (e.status >= 400 && e.status < 500)
         keyRef.current = newIdempotencyKey();
-      notify(
-        `${e.message}${e.requestId ? ` (ref ${e.requestId})` : ""}`,
-        "error",
-      );
+      notify(fieldsText(e), "error");
     },
   });
 
@@ -589,30 +590,52 @@ function CollectForm({ student, kind }) {
     rem[oldHead] ||
     rem[curHead] ||
     rem.admission ||
-    rem.form
+    rem.form ||
+    upcomingTotal
   );
-  const amountBox = (key, label, icon, pending, extra = {}) => (
-    <div className="flex items-start gap-3 rounded-xl border border-line bg-white p-3">
-      <span className="mt-0.5 shrink-0 text-brand">
-        <Icon name={icon} size={20} />
-      </span>
-      <div className="min-w-0 flex-1">
-        <Input
-          label={label}
-          inputMode="decimal"
-          placeholder="0"
-          value={eff(key)}
-          hint={
-            pending !== undefined
-              ? `Pending ${formatINR(pending, { hideZeroPaise: true })}`
-              : undefined
-          }
-          error={p[key]?.error ?? fieldErrors[extra.field]}
-          onChange={(e) => set({ [key]: e.target.value })}
-        />
+  // One small box: icon, label with its "Pending" hint on the same line, and a short input.
+  const amountBox = (key, label, icon, pending, extra = {}) => {
+    const err = p[key]?.error ?? fieldErrors[extra.field];
+    return (
+      <div className="flex items-start gap-2 rounded-md border border-line/70 bg-white px-2 py-0.5">
+        <span className="mt-0.5 shrink-0 text-brand">
+          <Icon name={icon} size={16} />
+        </span>
+        <div className="min-w-0 flex-1">
+          <div className="flex items-baseline justify-between gap-2">
+            <label
+              htmlFor={`fee-${key}`}
+              className="truncate text-[11px] font-medium text-ink"
+            >
+              {label}
+            </label>
+            {(extra.hint ?? pending !== undefined) && (
+              <span className="shrink-0 text-[10px] text-ink-muted">
+                {extra.hint ??
+                  `Pending ${formatINR(pending, { hideZeroPaise: true })}`}
+              </span>
+            )}
+          </div>
+          <input
+            id={`fee-${key}`}
+            inputMode="decimal"
+            placeholder="0"
+            value={extra.value ?? eff(key)}
+            aria-invalid={err ? true : undefined}
+            onChange={(e) =>
+              (extra.onChange ?? ((v) => set({ [key]: v })))(e.target.value)
+            }
+            className={`${FIELD} !min-h-7 w-full !px-2 !text-[13px] ${err ? "border-danger" : ""}`}
+          />
+          {err && (
+            <p role="alert" className="text-[10px] text-danger">
+              {err}
+            </p>
+          )}
+        </div>
       </div>
-    </div>
-  );
+    );
+  };
   const bankOptions = [
     {
       value: "",
@@ -629,7 +652,7 @@ function CollectForm({ student, kind }) {
   ];
 
   // Month rows: the school session, June to March. Months with no fee posted say so.
-  const rows = monthRows(d.instalments, d.fy, d.asOf);
+  const rows = monthRows(d.instalments, d.fy, d.asOf, upcoming);
   const totalPending = rows.reduce(
     (n, i) => n + (i.notPosted ? 0 : (i.due ?? 0)),
     0,
@@ -655,7 +678,16 @@ function CollectForm({ student, kind }) {
         );
         left -= take;
       }
+    if (head === curHead)
+      for (const u of upcoming) {
+        if (left <= 0) break;
+        const take = Math.min(u.amountPaise, left);
+        takeByPeriod.set(u.period, (takeByPeriod.get(u.period) ?? 0) + take);
+        left -= take;
+      }
   }
+  // "Total to collect" shows the fees only; the late fee has its own box.
+  const feesTotal = total === null ? null : total - p.late.paise;
   const collectedHeads = bad
     ? 0
     : p.old.paise + p.current.paise + p.admission.paise + p.form.paise;
@@ -665,13 +697,15 @@ function CollectForm({ student, kind }) {
   );
 
   return (
-    <div className="grid items-stretch gap-4 lg:grid-cols-[minmax(0,1fr)_480px]">
-      <div className="flex min-w-0 flex-col">
+    <div className="grid items-stretch gap-2 lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,1fr)_480px]">
+      <div className="flex min-h-0 min-w-0 flex-col">
         <Card
-          className="flex h-full flex-col"
+          padding="p-3"
+          className="flex h-full min-h-0 flex-col"
           icon="calendar"
-          title="Fee Schedule"
-          subtitle={`${kind === "school" ? "School fees" : "Transport fees"} · all 10 months, June to March`}
+          title={
+            kind === "school" ? "School fee schedule" : "Transport fee schedule"
+          }
           actions={
             kind === "transport" && !student.usesTransport && !rem[oldHead] ? (
               <Badge tone="warning">Student does not use the bus</Badge>
@@ -684,154 +718,145 @@ function CollectForm({ student, kind }) {
               description="No fees are posted for this student in this year. The Admin posts the fee plan from the student's profile."
             />
           ) : (
-            <div className="mb-4 overflow-x-auto rounded-xl border border-line">
-              <table className="w-full text-left text-sm">
-                <thead className="bg-blue-200 text-xs uppercase text-blue-800">
-                  <tr>
-                    <th className="px-4 py-2 font-medium">Month</th>
-                    <th className="px-4 py-2 font-medium">Due date</th>
-                    <th className="px-4 py-2 text-right font-medium">
+            <div className="min-h-0 flex-1 overflow-auto">
+              <table className="w-full border-collapse text-left text-sm tabular-nums">
+                <thead className="sticky top-0 bg-white text-[11px] uppercase tracking-wide text-ink-muted">
+                  <tr className="border-b border-line">
+                    <th className="px-2 py-1.5 font-semibold">Month</th>
+                    <th className="px-2 py-1.5 font-semibold">Due date</th>
+                    <th className="px-2 py-1.5 text-right font-semibold">
                       Pending
                     </th>
-                    <th className="px-4 py-2 text-right font-medium">
+                    <th className="px-2 py-1.5 text-right font-semibold">
                       Paying now
                     </th>
-                    <th className="px-4 py-2 text-right font-medium">
+                    <th className="px-2 py-1.5 text-right font-semibold">
                       Left after
                     </th>
-                    <th className="px-4 py-2 font-medium">Status</th>
+                    <th className="px-2 py-1.5 font-semibold">Status</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-line">
-                  {rows.map((i) => (
-                    <tr
-                      key={`${i.dueDate ?? ""}-${i.period}`}
-                      className={i.notPosted ? "text-ink-muted" : ""}
-                    >
-                      <td className="whitespace-nowrap px-4 py-2">
-                        {periodLabel(i.period)}
-                      </td>
-                      <td className="whitespace-nowrap px-4 py-2">
-                        {i.dueDate ?? "-"}
-                      </td>
-                      <td className="px-4 py-2 text-right">
-                        {i.notPosted
-                          ? "-"
-                          : formatINR(i.due, { hideZeroPaise: true })}
-                      </td>
-                      <td className="px-4 py-2 text-right font-medium text-brand">
-                        {takeByPeriod.get(i.period)
-                          ? money(takeByPeriod.get(i.period))
-                          : "-"}
-                      </td>
-                      <td className="px-4 py-2 text-right">
-                        {i.notPosted
-                          ? "-"
-                          : money(i.due - (takeByPeriod.get(i.period) ?? 0))}
-                      </td>
-                      <td className="px-4 py-2">
-                        {i.notPosted ? (
-                          <Badge>
-                            {i.past ? "No fee posted" : "Not due yet"}
-                          </Badge>
-                        ) : i.due === 0 ? (
-                          <Badge tone="success">Paid</Badge>
-                        ) : i.isOverdue ? (
-                          <Badge tone="danger">Overdue</Badge>
-                        ) : i.isDue ? (
-                          <Badge tone="warning">Due</Badge>
-                        ) : (
-                          <Badge>Not due yet</Badge>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
+                <tbody>
+                  {rows.map((i) => {
+                    const take = takeByPeriod.get(i.period) ?? 0;
+                    return (
+                      <tr
+                        key={`${i.dueDate ?? ""}-${i.period}`}
+                        className="border-b border-line/50 last:border-0"
+                      >
+                        <td className="whitespace-nowrap px-2 py-1 font-medium text-ink">
+                          {periodLabel(i.period)}
+                        </td>
+                        <td className="whitespace-nowrap px-2 py-1 text-ink-muted">
+                          {i.dueDate ?? "-"}
+                        </td>
+                        <td className="px-2 py-1 text-right">
+                          {i.notPosted ? "-" : money(i.due)}
+                        </td>
+                        <td className="px-2 py-1 text-right font-semibold text-brand">
+                          {take ? money(take) : "-"}
+                        </td>
+                        <td className="px-2 py-1 text-right">
+                          {i.notPosted ? "-" : money(i.due - take)}
+                        </td>
+                        <td className="whitespace-nowrap px-2 py-1 text-xs font-medium">
+                          {i.notPosted ? (
+                            <span className="text-ink-muted">
+                              {i.past ? "No fee posted" : "Not due yet"}
+                            </span>
+                          ) : i.due === 0 ? (
+                            <span className="text-success">Paid</span>
+                          ) : i.isOverdue ? (
+                            <span className="text-danger">Overdue</span>
+                          ) : i.isDue ? (
+                            <span className="text-warning">Due</span>
+                          ) : (
+                            <span className="text-ink-muted">Not due yet</span>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
+                <tfoot className="sticky bottom-0 bg-app text-sm font-semibold text-ink">
+                  <tr className="border-t border-line">
+                    <td className="px-2 py-1.5" colSpan={2}>
+                      Total
+                      <span className="ml-2 text-xs font-normal text-ink-muted">
+                        due till today {money(d.dueNowPaise ?? 0)}
+                      </span>
+                    </td>
+                    <td className="px-2 py-1.5 text-right">
+                      {money(totalPending)}
+                    </td>
+                    <td className="px-2 py-1.5 text-right text-brand">
+                      {money(
+                        [...takeByPeriod.values()].reduce((n, v) => n + v, 0),
+                      )}
+                    </td>
+                    <td className="px-2 py-1.5 text-right">
+                      {money(
+                        totalPending -
+                          [...takeByPeriod.values()].reduce((n, v) => n + v, 0),
+                      )}
+                    </td>
+                    <td />
+                  </tr>
+                </tfoot>
               </table>
             </div>
           )}
-          {rows.length > 0 && (
-            <div className="mt-auto flex flex-wrap items-center gap-x-8 gap-y-3 rounded-xl bg-blue-100 px-4 py-3">
-              <div>
-                <p className="text-xs text-ink-muted">
-                  Total pending (whole year)
-                </p>
-                <p className="text-xl font-bold text-ink">
-                  {money(totalPending)}
-                </p>
-              </div>
-              <div>
-                <p className="text-xs text-ink-muted">Due till today</p>
-                <p className="text-xl font-bold text-ink">
-                  {money(d.dueNowPaise ?? 0)}
-                </p>
-              </div>
-              <div>
-                <p className="text-xs text-ink-muted">Collecting now</p>
-                <p className="text-xl font-bold text-brand">
-                  {total === null ? "-" : money(total)}
-                </p>
-              </div>
-            </div>
-          )}
           {nothingPending && rows.length > 0 && (
-            <p className="mt-3 text-sm text-ink-muted">
+            <p className="mt-2 text-sm text-ink-muted">
               Everything posted for this year is paid.
             </p>
           )}
         </Card>
       </div>
 
-      <div className="min-w-0">
-        <Card className="h-full">
-          <div className="flex flex-col gap-3 border-b border-line pb-4">
-            <div className="flex items-center gap-3">
-              <IconTile name="card" box="h-12 w-12" size={26} />
-              <h2 className="whitespace-nowrap text-xl font-bold text-ink">
+      <div className="min-w-0 lg:min-h-0">
+        <Card
+          padding="p-3"
+          className="flex h-full min-h-0 flex-col lg:overflow-y-auto"
+        >
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line pb-1.5">
+            <div className="flex min-w-0 flex-1 items-center gap-2">
+              <IconTile name="card" box="h-8 w-8" size={16} />
+              <h2 className="whitespace-nowrap text-base font-bold text-ink">
                 Collect &amp; Pay
               </h2>
             </div>
-            <div className="grid grid-cols-2 divide-x divide-line">
-              <div className="flex items-center gap-2.5 pr-3">
-                <span className="text-ink-muted">
-                  <Icon name="receipt" size={24} />
-                </span>
-                <div className="min-w-0">
-                  <p className="text-xs text-ink-muted">Receipt No.</p>
-                  <p className="truncate text-sm font-bold text-ink">
-                    {d.nextReceiptNumber ?? "-"}
-                  </p>
-                </div>
+            <div className="flex items-center gap-4 text-xs">
+              <div>
+                <p className="text-[10px] text-ink-muted">Receipt No.</p>
+                <p className="font-bold text-ink">
+                  {d.nextReceiptNumber ?? "-"}
+                </p>
               </div>
-              <div className="flex items-center gap-2.5 pl-4">
-                <span className="text-ink-muted">
-                  <Icon name="calendar" size={24} />
-                </span>
-                <div className="min-w-0">
-                  <p className="text-xs text-ink-muted">Payment Date</p>
-                  <p className="text-sm font-bold text-ink">{paymentDate}</p>
-                </div>
+              <div className="border-l border-line pl-4">
+                <p className="text-[10px] text-ink-muted">Payment Date</p>
+                <p className="font-bold text-ink">{paymentDate}</p>
               </div>
             </div>
           </div>
 
-          <div className="mt-4 flex flex-col gap-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="text-lg font-bold text-ink">Fee Details</h3>
-              <p className="rounded-lg bg-blue-100 px-3 py-1.5 text-base font-bold text-brand">
+          <div className="mt-1.5 flex flex-col gap-1">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-sm font-bold text-ink">Fee Details</h3>
+              <p className="rounded-md bg-blue-100 px-2 py-1 text-sm font-bold text-brand">
                 Total to collect:{" "}
-                {total === null
+                {feesTotal === null
                   ? "-"
-                  : formatINR(total, { hideZeroPaise: true })}
+                  : formatINR(feesTotal, { hideZeroPaise: true })}
               </p>
             </div>
 
-            <div className="grid grid-cols-1 items-start gap-3 min-[420px]:grid-cols-2">
+            <div className="grid grid-cols-1 items-start gap-2 min-[400px]:grid-cols-2">
               {amountBox(
                 "current",
                 kind === "school" ? "Tuition fees (₹)" : "Transport fees (₹)",
                 kind === "school" ? "cap" : "bus",
-                rem[curHead] ?? 0,
+                pendingOf.current,
                 { field: "newPaise" },
               )}
               {amountBox(
@@ -863,181 +888,191 @@ function CollectForm({ student, kind }) {
                   })}
                 </>
               )}
-            </div>
-            {kind === "school" && p.other.paise > 0 && (
-              <Input
-                label="Other: what is it for?"
-                required
-                value={f.otherNote}
-                error={fieldErrors.otherNote}
-                onChange={(e) => set({ otherNote: e.target.value })}
-              />
-            )}
-            {lateCalc > 0 && (
-              <div className="grid grid-cols-1 items-start gap-3 min-[420px]:grid-cols-2">
-                <div className="flex items-start gap-3 rounded-xl border border-red-200 bg-red-100/60 p-3">
-                  <span className="mt-0.5 shrink-0 text-danger">
-                    <Icon name="clock" size={20} />
+              {lateCalc > 0 &&
+                amountBox("late", "Late fee (₹)", "clock", undefined, {
+                  field: "lateFeePaise",
+                  hint: `Calculated ${formatINR(lateCalc, { hideZeroPaise: true })}`,
+                  value:
+                    f.late === null ? paiseToRupeesString(lateCalc) : f.late,
+                  onChange: (v) => set({ late: v }),
+                })}
+              {lateCalc > 0 && lateWaived > 0 && (
+                <div className="flex items-start gap-2 rounded-lg border border-line bg-white px-2 py-1.5">
+                  <span className="mt-0.5 shrink-0 text-brand">
+                    <Icon name="tag" size={16} />
                   </span>
                   <div className="min-w-0 flex-1">
-                    <Input
-                      label="Late fee to charge (₹)"
-                      inputMode="decimal"
-                      hint={`Calculated ${formatINR(lateCalc, { hideZeroPaise: true })}`}
-                      value={
-                        f.late === null ? paiseToRupeesString(lateCalc) : f.late
+                    <label
+                      htmlFor="late-reason"
+                      className="block truncate text-[11px] font-medium text-ink"
+                    >
+                      Reason for reducing <span className="text-danger">*</span>
+                    </label>
+                    <input
+                      id="late-reason"
+                      value={f.lateRemark}
+                      aria-invalid={
+                        fieldErrors.lateFeeRemark ? true : undefined
                       }
-                      error={p.late.error ?? fieldErrors.lateFeePaise}
-                      onChange={(e) => set({ late: e.target.value })}
+                      onChange={(e) => set({ lateRemark: e.target.value })}
+                      className={`${FIELD} !min-h-8 w-full !px-2`}
                     />
+                    {fieldErrors.lateFeeRemark && (
+                      <p role="alert" className="text-[10px] text-danger">
+                        {fieldErrors.lateFeeRemark}
+                      </p>
+                    )}
                   </div>
                 </div>
-                {lateWaived > 0 && (
-                  <div className="flex items-start gap-3 rounded-xl border border-blue-200 bg-blue-100/60 p-3">
-                    <span className="mt-0.5 shrink-0 text-brand">
-                      <Icon name="tag" size={20} />
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <Input
-                        label="Reason for reducing"
-                        required
-                        value={f.lateRemark}
-                        error={fieldErrors.lateFeeRemark}
-                        onChange={(e) => set({ lateRemark: e.target.value })}
-                      />
-                    </div>
-                  </div>
+              )}
+            </div>
+            {kind === "school" && p.other.paise > 0 && (
+              <div className="rounded-lg border border-line bg-white px-2 py-1.5">
+                <label
+                  htmlFor="other-note"
+                  className="block text-[11px] font-medium text-ink"
+                >
+                  Other: what is it for? <span className="text-danger">*</span>
+                </label>
+                <input
+                  id="other-note"
+                  value={f.otherNote}
+                  onChange={(e) => set({ otherNote: e.target.value })}
+                  className={`${FIELD} !min-h-8 w-full !px-2`}
+                />
+                {fieldErrors.otherNote && (
+                  <p role="alert" className="text-[10px] text-danger">
+                    {fieldErrors.otherNote}
+                  </p>
                 )}
               </div>
             )}
 
-            <div className="border-t border-line pt-4">
-              <h3 className="text-lg font-bold text-ink">Payment Mode</h3>
-              <p className="mb-3 text-sm text-ink-muted">
-                Select one or more payment modes
-              </p>
-              <div className="divide-y divide-line rounded-xl border border-line bg-white">
-                <div className="flex flex-wrap items-center gap-3 p-3">
-                  <label className="flex min-w-28 items-center gap-3 text-base font-semibold text-ink">
-                    <input
-                      type="checkbox"
-                      aria-label="Cash"
-                      checked={f.useCash}
-                      onChange={() =>
-                        set({ useCash: !f.useCash, cashAmt: null })
-                      }
-                      className="h-5 w-5 accent-brand"
-                    />
-                    <span className="text-brand">
-                      <Icon name="cash" size={22} />
-                    </span>
-                    Cash
-                  </label>
-                  {f.useCash && (
-                    <input
-                      aria-label="Cash amount (₹)"
-                      inputMode="decimal"
-                      placeholder="₹ 0"
-                      value={shown("cash", f.cashAmt)}
-                      onChange={(e) => set({ cashAmt: e.target.value })}
-                      className={`${FIELD} w-36`}
-                    />
-                  )}
-                </div>
-                <div className="flex flex-wrap items-center gap-3 p-3">
-                  <label className="flex min-w-28 items-center gap-3 text-base font-semibold text-ink">
-                    <input
-                      type="checkbox"
-                      aria-label="UPI / QR"
-                      checked={f.useUpi}
-                      onChange={() => set({ useUpi: !f.useUpi })}
-                      className="h-5 w-5 accent-brand"
-                    />
-                    <span className="text-brand">
-                      <Icon name="qr" size={22} />
-                    </span>
-                    UPI / QR
-                  </label>
-                  {f.useUpi && (
-                    <div className="flex min-w-0 flex-1 flex-wrap items-end gap-2">
-                      <select
-                        aria-label="Bank account"
-                        value={f.upiParts[0].bankId || defaultBank}
-                        onChange={(e) => setPart(0, { bankId: e.target.value })}
-                        className={`${FIELD} w-32`}
-                      >
-                        {bankOptions.map((o) => (
-                          <option key={o.value} value={o.value}>
-                            {o.label}
-                          </option>
-                        ))}
-                      </select>
-                      <input
-                        aria-label="Bank amount (₹)"
-                        inputMode="decimal"
-                        placeholder="₹ 0"
-                        value={shown("u0", f.upiParts[0].amount)}
-                        onChange={(e) => setPart(0, { amount: e.target.value })}
-                        className={`${FIELD} w-28`}
-                      />
-                      <div className="min-w-32 flex-1">
-                        <label
-                          htmlFor="upi-ref"
-                          className="block text-[10px] font-semibold uppercase tracking-wide text-ink-muted"
-                        >
-                          UPI / QR reference no.
-                        </label>
-                        <input
-                          id="upi-ref"
-                          value={f.upiParts[0].reference}
-                          onChange={(e) =>
-                            setPart(0, { reference: e.target.value })
-                          }
-                          className={`${FIELD} w-full`}
-                        />
-                      </div>
-                    </div>
-                  )}
-                </div>
+            <h3 className="mt-0.5 border-t border-line pt-1.5 text-sm font-bold text-ink">
+              Payment Mode{" "}
+              <span className="text-xs font-normal text-ink-muted">
+                (select one or more)
+              </span>
+            </h3>
+            <div className="divide-y divide-line/60 rounded-md border border-line/70 bg-white">
+              <div className="flex flex-wrap items-center gap-2 px-2 py-1 sm:flex-nowrap">
+                <label className="flex w-28 shrink-0 items-center gap-2 whitespace-nowrap text-sm font-semibold text-ink">
+                  <input
+                    type="checkbox"
+                    aria-label="Cash"
+                    checked={f.useCash}
+                    onChange={() => set({ useCash: !f.useCash, cashAmt: null })}
+                    className="h-4 w-4 accent-brand"
+                  />
+                  <span className="text-brand">
+                    <Icon name="cash" size={16} />
+                  </span>
+                  Cash
+                </label>
+                <input
+                  id="pay-cash"
+                  aria-label="Cash amount (₹)"
+                  inputMode="decimal"
+                  placeholder="₹ Amount"
+                  disabled={!f.useCash}
+                  value={f.useCash ? shown("cash", f.cashAmt) : ""}
+                  onChange={(e) => set({ cashAmt: e.target.value })}
+                  className={`${FIELD} !min-h-7 w-28 !px-2 disabled:bg-app`}
+                />
               </div>
-              {boxes.some((b) => b.typed?.error) && (
-                <p role="alert" className="mt-2 text-xs text-danger">
-                  Enter a valid amount in the payment boxes.
-                </p>
-              )}
+              <div className="flex flex-wrap items-center gap-2 px-2 py-1 sm:flex-nowrap">
+                <label className="flex w-28 shrink-0 items-center gap-2 whitespace-nowrap text-sm font-semibold text-ink">
+                  <input
+                    type="checkbox"
+                    aria-label="UPI / QR"
+                    checked={f.useUpi}
+                    onChange={() => set({ useUpi: !f.useUpi })}
+                    className="h-4 w-4 accent-brand"
+                  />
+                  <span className="text-brand">
+                    <Icon name="qr" size={16} />
+                  </span>
+                  UPI / QR
+                </label>
+                <select
+                  id="upi-bank"
+                  aria-label="Bank account"
+                  disabled={!f.useUpi}
+                  value={f.upiParts[0].bankId || defaultBank}
+                  onChange={(e) => setPart(0, { bankId: e.target.value })}
+                  className={`${FIELD} !min-h-7 w-28 min-w-0 !px-1 disabled:bg-app`}
+                >
+                  {bankOptions.map((o) => (
+                    <option key={o.value} value={o.value}>
+                      {o.label}
+                    </option>
+                  ))}
+                </select>
+                <input
+                  id="upi-amount"
+                  aria-label="Bank amount (₹)"
+                  inputMode="decimal"
+                  placeholder="₹ Amount"
+                  disabled={!f.useUpi}
+                  value={f.useUpi ? shown("u0", f.upiParts[0].amount) : ""}
+                  onChange={(e) => setPart(0, { amount: e.target.value })}
+                  className={`${FIELD} !min-h-7 w-24 !px-2 disabled:bg-app`}
+                />
+                <input
+                  id="upi-ref"
+                  aria-label="UPI / QR reference no."
+                  placeholder="UPI / QR reference no."
+                  disabled={!f.useUpi}
+                  value={f.upiParts[0].reference}
+                  onChange={(e) => setPart(0, { reference: e.target.value })}
+                  className={`${FIELD} !min-h-7 min-w-0 flex-1 !px-2 disabled:bg-app`}
+                />
+              </div>
             </div>
+            {["mode", "reference", "bankId", "amountPaise", "payments"].some(
+              (k) => fieldErrors[k],
+            ) && (
+              <p role="alert" className="text-xs text-danger">
+                {["mode", "reference", "bankId", "amountPaise", "payments"]
+                  .filter((k) => fieldErrors[k])
+                  .map((k) => `${fieldLabel(k)} - ${fieldErrors[k]}`)
+                  .join("; ")}
+              </p>
+            )}
+            {boxes.some((b) => b.typed?.error) && (
+              <p role="alert" className="text-xs text-danger">
+                Enter a valid amount in the payment boxes.
+              </p>
+            )}
 
-            <p
-              className={`flex items-center justify-center gap-2 rounded-xl px-3 py-3 text-lg font-bold ${
+            <div
+              className={`flex items-center justify-between gap-2 rounded-lg px-3 py-1.5 text-sm font-bold ${
                 total > 0 && payMismatch
                   ? "bg-red-100 text-danger"
                   : "bg-green-100 text-success"
               }`}
             >
-              <Icon name="check" size={22} />
-              Received: {money(paidSum)}
-            </p>
-            {total > 0 && diff !== null && payMismatch && (
-              <p
-                role="status"
-                className="-mt-2 text-sm font-medium text-danger"
-              >
-                {diff < 0
-                  ? `${money(-diff)} still missing.`
-                  : `${money(diff)} extra.`}
-              </p>
-            )}
-            {change > 0 && (
-              <p
-                role="status"
-                className="-mt-2 text-sm font-medium text-success"
-              >
-                Change to return: {money(change)}
-              </p>
-            )}
+              <span className="flex items-center gap-2">
+                <Icon name="check" size={16} />
+                Received: {money(paidSum)}
+              </span>
+              {total > 0 && diff !== null && payMismatch && (
+                <span role="status" className="text-xs font-medium">
+                  {diff < 0
+                    ? `${money(-diff)} still missing.`
+                    : `${money(diff)} extra.`}
+                </span>
+              )}
+              {change > 0 && (
+                <span role="status" className="text-xs font-medium">
+                  Change to return: {money(change)}
+                </span>
+              )}
+            </div>
 
             <Button
-              className="w-full"
+              variant="solid"
+              className="w-full !min-h-9"
               loading={collect.isPending}
               disabled={!canSubmit}
               onClick={() => collect.mutate()}
@@ -1050,31 +1085,9 @@ function CollectForm({ student, kind }) {
               <p className="text-xs text-danger">{missing}</p>
             )}
 
-            <dl
-              aria-label="Payment summary"
-              className="flex flex-wrap items-baseline gap-x-4 gap-y-1 rounded-lg border border-line bg-app px-3 py-2 text-xs"
-            >
-              {[
-                ["Payable", total ?? 0],
-                ["Cash", cashPaise],
-                ["Online", paidSum - cashPaise],
-                ["Received", paidSum],
-                ["Balance", Math.max(0, (total ?? 0) - paidSum)],
-              ].map(([k, v]) => (
-                <div key={k} className="flex items-baseline gap-1">
-                  <dt className="text-ink-muted">{k}</dt>
-                  <dd className="font-semibold text-ink">{money(v)}</dd>
-                </div>
-              ))}
-            </dl>
-
-            <p className="rounded-xl bg-green-100 px-3 py-3 text-center text-lg font-bold text-success">
-              <span className="text-danger">DUES:- </span>
-              {student.name}
-              <span className="text-ink"> : {money(duesAfter)}</span>
-              <span className="block text-xs font-normal text-ink-muted">
-                pending after this payment
-              </span>
+            <p className="rounded-md bg-green-100 px-3 py-0.5 text-center text-sm font-semibold text-ink">
+              Dues after payment:{" "}
+              <span className="text-success">{money(duesAfter)}</span>
             </p>
           </div>
         </Card>
@@ -1084,6 +1097,71 @@ function CollectForm({ student, kind }) {
 }
 
 const money = (n) => formatINR(n, { hideZeroPaise: true });
+
+// Names for the server's field keys, so a refused form says WHERE the problem is.
+const FIELD_LABELS = {
+  oldPaise: "Old fees",
+  newPaise: "Tuition / transport fees",
+  admissionPaise: "Admission fees",
+  formPaise: "Form fees",
+  tcPaise: "T.C. fees",
+  otherPaise: "Other fees",
+  otherNote: "Other: what is it for",
+  lateFeePaise: "Late fee",
+  lateFeeRemark: "Reason for reducing",
+  studentId: "Student",
+  kind: "Fee type",
+  mode: "Payment mode",
+  reference: "UPI / QR reference",
+  bankId: "Bank account",
+  name: "Child name",
+  classKey: "Class",
+  contactNo: "Contact no.",
+  address: "Address",
+  fatherName: "Father's name",
+};
+/** "input.newPaise" -> "newPaise"; "payments.0.reference" -> "reference". */
+const fieldKey = (k) =>
+  k.replace(/^input\./, "").replace(/^payments\.\d+\./, "");
+const fieldLabel = (k) =>
+  k.startsWith("payments.") && k.endsWith("amountPaise")
+    ? "Payment amount"
+    : (FIELD_LABELS[fieldKey(k)] ?? k);
+/** The refused fields as one readable sentence: "Please correct: Old fees: ...; Bank account: ...". */
+function fieldsText(e) {
+  const entries = Object.entries(e.fields ?? {});
+  if (entries.length === 0) return errorText(e);
+  return `Please correct: ${entries.map(([k, m]) => `${fieldLabel(k)} - ${m}`).join("; ")}`;
+}
+const FIELD_IDS = {
+  newPaise: "fee-current",
+  oldPaise: "fee-old",
+  admissionPaise: "fee-admission",
+  formPaise: "fee-form",
+  tcPaise: "fee-tc",
+  otherPaise: "fee-other",
+  lateFeePaise: "fee-late",
+  lateFeeRemark: "late-reason",
+  otherNote: "other-note",
+  reference: "upi-ref",
+  bankId: "upi-bank",
+  amountPaise: "upi-amount",
+  name: "wi-name",
+  classKey: "wi-class",
+  contactNo: "wi-contact",
+  address: "wi-address",
+};
+/** Move the cursor to the first refused field so the cashier sees where the problem is. */
+function focusFirstField(fields) {
+  for (const k of Object.keys(fields ?? {})) {
+    const el = document.getElementById(FIELD_IDS[fieldKey(k)] ?? "");
+    if (el) {
+      el.focus();
+      return;
+    }
+  }
+}
+
 const CLASS_OPTIONS = [
   { value: "", label: "Choose class" },
   ...CLASSES.map((c) => ({ value: c.key, label: c.label })),
@@ -1247,6 +1325,7 @@ export function WalkInCollect({ onBack }) {
           <h3 className="text-sm font-semibold text-ink">Student Details</h3>
           <div className="grid grid-cols-1 items-start gap-3 min-[420px]:grid-cols-2">
             <Input
+              id="wi-name"
               label="Student name"
               value={f.name}
               disabled={locked}
@@ -1261,6 +1340,7 @@ export function WalkInCollect({ onBack }) {
               onChange={() => {}}
             />
             <Select
+              id="wi-class"
               label="Class"
               options={CLASS_OPTIONS}
               value={f.classKey}
@@ -1275,6 +1355,7 @@ export function WalkInCollect({ onBack }) {
               onChange={set("fatherName")}
             />
             <Input
+              id="wi-contact"
               label="Contact no."
               inputMode="tel"
               value={f.contactNo}
@@ -1283,6 +1364,7 @@ export function WalkInCollect({ onBack }) {
               onChange={set("contactNo")}
             />
             <Input
+              id="wi-address"
               label="Address"
               value={f.address}
               disabled={locked}
@@ -1415,21 +1497,34 @@ export function WalkInCollect({ onBack }) {
  * Month rows for the dues table: the 10 session months, June to March, for school and transport.
  * A month with no fee posted is "Not due yet" when it is still to come and "No fee posted" when it has passed.
  */
-function monthRows(instalments, fy, asOf) {
+function monthRows(instalments, fy, asOf, upcoming = []) {
   if (!/^\d{4}-\d{2}$/.test(fy ?? "")) return instalments;
   const start = Number(fy.slice(0, 4));
   const byPeriod = new Map(instalments.map((i) => [i.period, i]));
+  // Not posted yet, but priced: shown with their amount (paid in advance they get posted).
+  const projected = new Map(
+    upcoming.map((u) => [
+      u.period,
+      {
+        period: u.period,
+        dueDate: u.dueDate,
+        due: u.amountPaise,
+        projected: true,
+      },
+    ]),
+  );
   const nowPeriod = /^\d{4}-\d{2}/.test(asOf ?? "") ? asOf.slice(0, 7) : null;
   const rows = [];
   for (const month of BILLING_MONTHS) {
     const year = month >= 4 ? start : start + 1; // June..December, then January..March
     const period = `${year}-${String(month).padStart(2, "0")}`;
     rows.push(
-      byPeriod.get(period) ?? {
-        period,
-        notPosted: true,
-        past: nowPeriod !== null && period < nowPeriod,
-      },
+      byPeriod.get(period) ??
+        projected.get(period) ?? {
+          period,
+          notPosted: true,
+          past: nowPeriod !== null && period < nowPeriod,
+        },
     );
   }
   // Old-fee / one-time rows stay visible too.

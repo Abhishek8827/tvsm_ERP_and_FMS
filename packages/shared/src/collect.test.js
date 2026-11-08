@@ -32,8 +32,10 @@ const ask = (extra) => {
 
 describe("receipt numbers", () => {
   it("uses S for school and T for transport", () => {
-    expect(receiptNumber("school", "2026-27", 2054)).toBe("S-FY2026-27/2054");
-    expect(receiptNumber("transport", "2026-27", 123)).toBe("T-FY2026-27/0123");
+    expect(receiptNumber("school", "2026-27", 2054)).toBe("2026-27/S-2054");
+    expect(receiptNumber("transport", "2026-27", 123)).toBe("2026-27/T-0123");
+    // Short, with the year first: 2026-27/S-0001 (never the old S-FY2026-27/0001 for new receipts).
+    expect(receiptNumber("school", "2026-27", 1)).toBe("2026-27/S-0001");
   });
 });
 

@@ -229,7 +229,9 @@ describe("Collect Fee", () => {
     ]) {
       expect(screen.queryByText(joke)).toBeNull();
     }
-    expect(screen.getByLabelText("Payment summary")).toBeInTheDocument();
+    // The Payable / Cash / Online / Received line was removed on request (2026-11-08).
+    expect(screen.queryByLabelText("Payment summary")).toBeNull();
+    expect(screen.queryByText("Payable")).toBeNull();
   });
 
   it("any amount up to what is pending can be collected, and more than pending is refused before the click", async () => {
@@ -300,7 +302,7 @@ describe("Collect Fee", () => {
     expect(august).toHaveTextContent("₹1,000-₹1,000");
   });
 
-  it('has no "add another bank" function, and shows the dues left after this payment', async () => {
+  it('has no "add another bank" function, keeps the Cash and Bank rows a fixed single line, and shows the dues left after this payment', async () => {
     api.mockImplementation(async (url) => {
       if (String(url).startsWith("/api/students?")) return { rows: [student] };
       if (url === "/api/banks/options") return banksReply();
@@ -311,10 +313,16 @@ describe("Collect Fee", () => {
     const tuition = await screen.findByLabelText(/Tuition fees/);
     await userEvent.clear(tuition);
     await userEvent.type(tuition, "4000");
+    // The Bank row is always there (greyed out) so the layout never jumps when UPI is ticked.
+    expect(screen.getByLabelText("Bank account")).toBeDisabled();
+    expect(screen.getByLabelText(/UPI \/ QR reference/)).toBeDisabled();
     await userEvent.click(screen.getByRole("checkbox", { name: "UPI / QR" }));
+    expect(screen.getByLabelText("Bank account")).toBeEnabled();
     expect(screen.queryByText(/Add another bank/)).toBeNull();
     expect(screen.queryByText(/Remove this bank/)).toBeNull();
-    expect(screen.getByText(/DUES:-/).closest("p")).toHaveTextContent("₹2,000");
+    expect(
+      screen.getByText(/Dues after payment/).closest("p"),
+    ).toHaveTextContent("₹2,000");
   });
 
   it("UPI needs a reference and a bank (the default bank is preselected) before Collect is allowed", async () => {
@@ -476,10 +484,13 @@ describe("Collect Fee", () => {
     await pickStudent();
     await userEvent.type(await screen.findByLabelText(/Tuition fees/), "1000");
     expect(screen.queryByLabelText(/Reason for reducing/)).toBeNull();
-    const late = screen.getByLabelText(/Late fee to charge/);
+    const late = screen.getByLabelText(/Late fee \(₹\)/);
     await userEvent.clear(late);
     await userEvent.type(late, "40");
     expect(screen.getByRole("button", { name: /Collect/ })).toBeDisabled();
+    expect(
+      screen.queryByText("Write the reason for reducing the late fee."),
+    ).toBeNull(); // the box itself is marked required
     await userEvent.type(
       screen.getByLabelText(/Reason for reducing/),
       "Bank delay",
@@ -503,6 +514,87 @@ describe("Collect Fee", () => {
         api.mock.calls.some((c) => String(c[0]).includes("kind=transport")),
       ).toBe(true),
     );
+  });
+
+  it('a refused field is shown at the field with its name, not as a bare "Some fields are invalid"', async () => {
+    api.mockImplementation(async (url) => {
+      if (String(url).startsWith("/api/students?")) return { rows: [student] };
+      if (String(url).includes("/dues")) return dues();
+      throw Object.assign(new Error("Some fields are invalid."), {
+        status: 400,
+        requestId: "abc-123",
+        fields: { "input.oldPaise": "Too small: expected number to be >=0" },
+      });
+    });
+    show();
+    await pickStudent();
+    await userEvent.type(await screen.findByLabelText(/Tuition fees/), "1000");
+    await userEvent.click(
+      screen.getByRole("button", { name: /Collect ₹1,000/ }),
+    );
+    // The toast names the box, the box itself shows the reason and gets the cursor.
+    expect(
+      await screen.findByText(/Please correct: Old fees - Too small/),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Some fields are invalid/)).toBeNull();
+    expect(screen.getByLabelText(/Old fees/)).toHaveAttribute(
+      "aria-invalid",
+      "true",
+    );
+    expect(screen.getByLabelText(/Old fees/)).toHaveFocus();
+  });
+
+  it("months that are not posted yet are listed with their fee, can be paid in advance and the amount is divided over them", async () => {
+    const posted = { period: '2026-06', dueDate: '2026-06-10', due: 100000, isDue: true, isOverdue: true, items: [{ head: 'tuition', due: 100000 }] }; // prettier-ignore
+    const next = (period) => ({
+      period,
+      dueDate: `${period}-10`,
+      amountPaise: 100000,
+    });
+    api.mockImplementation(async (url) => {
+      if (String(url).startsWith("/api/students?")) return { rows: [student] };
+      return dues({
+        remaining: { tuition: 100000, old_fees: 0 },
+        instalments: [posted],
+        upcoming: ["2026-07", "2026-08", "2026-09"].map(next),
+      });
+    });
+    show();
+    await pickStudent();
+    const tuition = await screen.findByLabelText(/Tuition fees/);
+    expect(screen.getByText(/Pending ₹4,000/)).toBeInTheDocument(); // 1 posted + 3 coming months
+    await userEvent.clear(tuition);
+    await userEvent.type(tuition, "2500");
+    expect(screen.queryByText(/More than pending/)).toBeNull();
+    expect(screen.getByText("Jun 2026").closest("tr")).toHaveTextContent(
+      "₹1,000₹1,000₹0",
+    );
+    expect(screen.getByText("Jul 2026").closest("tr")).toHaveTextContent(
+      "₹1,000₹1,000₹0",
+    );
+    expect(screen.getByText("Aug 2026").closest("tr")).toHaveTextContent(
+      "₹1,000₹500₹500",
+    );
+    expect(screen.getByText("Sep 2026").closest("tr")).toHaveTextContent(
+      "₹1,000-₹1,000",
+    );
+  });
+
+  it('"Total to collect" shows the fees only; the late fee lives in its own box and is still charged', async () => {
+    api.mockImplementation(async (url) =>
+      String(url).startsWith("/api/students?")
+        ? { rows: [student] }
+        : dues({ lateFeeCalculatedPaise: 10000 }),
+    );
+    show();
+    await pickStudent();
+    await userEvent.type(await screen.findByLabelText(/Tuition fees/), "750");
+    expect(screen.getByText("Total to collect: ₹750")).toBeInTheDocument();
+    expect(screen.getByLabelText(/Late fee \(₹\)/)).toHaveValue("100.00");
+    // What is actually collected (and printed on the receipt) includes the late fee.
+    expect(
+      screen.getByRole("button", { name: /Collect ₹850/ }),
+    ).toBeInTheDocument();
   });
 
   it("shows the server message when the payment is refused", async () => {

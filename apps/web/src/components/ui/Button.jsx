@@ -2,6 +2,9 @@ import { forwardRef } from "react";
 const styles = {
   primary:
     "bg-linear-to-b from-brand to-brand-dark text-white shadow-glow hover:brightness-110 disabled:from-brand/50 disabled:to-brand/50 disabled:shadow-none",
+  solid: "bg-brand text-white hover:bg-brand-dark disabled:bg-brand/50",
+  plain:
+    "bg-white text-ink border border-line hover:bg-app disabled:text-ink-muted",
   secondary:
     "bg-surface/80 text-ink border border-line shadow-sm backdrop-blur hover:bg-surface hover:shadow-card disabled:text-ink-muted",
   danger:

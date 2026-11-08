@@ -56,3 +56,39 @@
     transform: translateY(-2px);
   }
 }
+
+/* Welcome screen after sign-in: the words rise in, then the white screen fades out. */
+@keyframes welcome-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes welcome-fade {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+.welcome-screen {
+  animation: welcome-fade 600ms ease-in 1500ms forwards;
+}
+.welcome-text {
+  animation: welcome-rise 700ms ease-out both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .welcome-screen {
+    animation-duration: 1ms;
+    animation-delay: 800ms;
+  }
+  .welcome-text {
+    animation: none;
+  }
+}

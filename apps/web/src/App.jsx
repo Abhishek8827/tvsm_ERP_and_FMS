@@ -36,6 +36,37 @@ import { StudentProfile } from "./pages/StudentProfile";
 import { StudentForm } from "./pages/StudentForm";
 import { Students } from "./pages/Students";
 
+const ROLE_NAME = {
+  admin: "Admin",
+  cashier: "Cashier",
+  principal: "Principal",
+};
+
+/**
+ * Shown once, right after a fresh sign-in (not on a page reload): a plain white screen that says
+ * "Welcome, Cashier", then fades away to show the app that is already loaded underneath.
+ */
+function WelcomeSplash({ role, onDone }) {
+  useEffect(() => {
+    const calm = window.matchMedia?.(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+    const timer = setTimeout(onDone, calm ? 1000 : 2200);
+    return () => clearTimeout(timer);
+  }, [onDone]);
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      className="welcome-screen fixed inset-0 z-[100] flex items-center justify-center bg-white"
+    >
+      <p className="welcome-text text-3xl font-semibold text-ink md:text-5xl">
+        Welcome, {ROLE_NAME[role] ?? "User"}
+      </p>
+    </div>
+  );
+}
+
 function FullPage({ children }) {
   return (
     <div className="mx-auto flex min-h-full max-w-md items-center p-6">
@@ -50,7 +81,7 @@ function FullPage({ children }) {
  * through to "/".
  */
 export function App() {
-  const { status, role, loadError, retry } = useAuth();
+  const { status, role, loadError, retry, welcome, dismissWelcome } = useAuth();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
 
@@ -88,107 +119,110 @@ export function App() {
 
   const items = navForRole(role).filter((i) => i.path !== "/");
   return (
-    <Routes>
-      <Route element={<AppShell />}>
-        <Route index element={<Dashboard />} />
-        {items
-          .filter(
-            (i) =>
-              i.key !== "students" &&
-              i.key !== "data-import" &&
-              i.key !== "fee-structure" &&
-              i.key !== "collect-fee" &&
-              i.key !== "receipts" &&
-              i.key !== "expenses" &&
-              i.key !== "petty-cash" &&
-              i.key !== "bank-cash" &&
-              i.key !== "fees-receipts" &&
-              i.key !== "fees-database" &&
-              i.key !== "rebates" &&
-              i.key !== "transport" &&
-              i.key !== "cashbook" &&
-              i.key !== "reports" &&
-              i.key !== "audit-log" &&
-              i.key !== "tc-bonafide" &&
-              i.key !== "day-close" &&
-              i.key !== "approvals" &&
-              i.key !== "users-settings" &&
-              i.key !== "system-settings" &&
-              i.key !== "new-admissions",
-          )
-          .map((i) => (
-            <Route key={i.key} path={i.path} element={<ComingSoon />} />
-          ))}
-        {(role === "admin" || role === "principal") && (
-          <Route path="/petty-cash" element={<PettyCash />} />
-        )}
-        {(role === "admin" || role === "principal") && (
-          <Route path="/bank-cash" element={<BankCash />} />
-        )}
-        {(role === "admin" || role === "principal") && (
-          <Route path="/expenses" element={<Expenses />} />
-        )}
-        {(role === "admin" || role === "principal") && (
-          <Route path="/expenses/:id" element={<ExpenseVoucher />} />
-        )}
-        <Route path="/fees-database" element={<FeesDatabase />} />
-        <Route
-          path="/fees-database/students/:id"
-          element={<StudentFeeDetails />}
-        />
-        {(role === "admin" || role === "principal") && (
-          <Route path="/rebates" element={<Rebates />} />
-        )}
-        <Route path="/transport" element={<Transport />} />
-        <Route path="/cashbook" element={<Cashbook />} />
-        {(role === "admin" || role === "principal") && (
-          <Route path="/reports" element={<Reports />} />
-        )}
-        {(role === "admin" || role === "principal") && (
-          <Route path="/audit-log" element={<AuditLog />} />
-        )}
-        <Route path="/tc-bonafide" element={<TcBonafide />} />
-        <Route path="/day-close" element={<DayClose />} />
-        {role === "admin" && (
-          <Route path="/approvals" element={<Approvals />} />
-        )}
-        {role === "admin" && (
-          <Route path="/users-settings" element={<UsersSettings />} />
-        )}
-        {role === "admin" && (
-          <Route path="/system-settings" element={<SystemSettings />} />
-        )}
-        <Route path="/new-admissions" element={<NewAdmissions />} />
-        <Route path="/students" element={<Students />} />
-        <Route path="/students/:id" element={<StudentProfile />} />
-        <Route path="/fee-structure" element={<FeeStructure />} />
-        <Route path="/receipts/:id" element={<ReceiptView />} />
-        {role === "cashier" && (
-          <Route path="/receipts" element={<Receipts />} />
-        )}
-        {role === "admin" && (
-          <Route path="/fees-receipts" element={<Receipts />} />
-        )}
-        {(role === "cashier" || role === "admin") && (
-          <Route path="/collect-fee" element={<CollectFee />} />
-        )}
-        {role === "admin" && (
-          <Route path="/data-import" element={<DataImport />} />
-        )}
-        {role === "admin" && (
-          <Route path="/data-import/students" element={<ImportStudents />} />
-        )}
-        {role === "admin" && (
-          <Route path="/data-import/old-fees" element={<ImportOldFees />} />
-        )}
-        {role === "admin" && (
-          <Route path="/students/new" element={<StudentForm />} />
-        )}
-        {role === "admin" && (
-          <Route path="/students/:id/edit" element={<StudentForm />} />
-        )}
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Route>
-    </Routes>
+    <>
+      {welcome && <WelcomeSplash role={role} onDone={dismissWelcome} />}
+      <Routes>
+        <Route element={<AppShell />}>
+          <Route index element={<Dashboard />} />
+          {items
+            .filter(
+              (i) =>
+                i.key !== "students" &&
+                i.key !== "data-import" &&
+                i.key !== "fee-structure" &&
+                i.key !== "collect-fee" &&
+                i.key !== "receipts" &&
+                i.key !== "expenses" &&
+                i.key !== "petty-cash" &&
+                i.key !== "bank-cash" &&
+                i.key !== "fees-receipts" &&
+                i.key !== "fees-database" &&
+                i.key !== "rebates" &&
+                i.key !== "transport" &&
+                i.key !== "cashbook" &&
+                i.key !== "reports" &&
+                i.key !== "audit-log" &&
+                i.key !== "tc-bonafide" &&
+                i.key !== "day-close" &&
+                i.key !== "approvals" &&
+                i.key !== "users-settings" &&
+                i.key !== "system-settings" &&
+                i.key !== "new-admissions",
+            )
+            .map((i) => (
+              <Route key={i.key} path={i.path} element={<ComingSoon />} />
+            ))}
+          {(role === "admin" || role === "principal") && (
+            <Route path="/petty-cash" element={<PettyCash />} />
+          )}
+          {(role === "admin" || role === "principal") && (
+            <Route path="/bank-cash" element={<BankCash />} />
+          )}
+          {(role === "admin" || role === "principal") && (
+            <Route path="/expenses" element={<Expenses />} />
+          )}
+          {(role === "admin" || role === "principal") && (
+            <Route path="/expenses/:id" element={<ExpenseVoucher />} />
+          )}
+          <Route path="/fees-database" element={<FeesDatabase />} />
+          <Route
+            path="/fees-database/students/:id"
+            element={<StudentFeeDetails />}
+          />
+          {(role === "admin" || role === "principal") && (
+            <Route path="/rebates" element={<Rebates />} />
+          )}
+          <Route path="/transport" element={<Transport />} />
+          <Route path="/cashbook" element={<Cashbook />} />
+          {(role === "admin" || role === "principal") && (
+            <Route path="/reports" element={<Reports />} />
+          )}
+          {(role === "admin" || role === "principal") && (
+            <Route path="/audit-log" element={<AuditLog />} />
+          )}
+          <Route path="/tc-bonafide" element={<TcBonafide />} />
+          <Route path="/day-close" element={<DayClose />} />
+          {role === "admin" && (
+            <Route path="/approvals" element={<Approvals />} />
+          )}
+          {role === "admin" && (
+            <Route path="/users-settings" element={<UsersSettings />} />
+          )}
+          {role === "admin" && (
+            <Route path="/system-settings" element={<SystemSettings />} />
+          )}
+          <Route path="/new-admissions" element={<NewAdmissions />} />
+          <Route path="/students" element={<Students />} />
+          <Route path="/students/:id" element={<StudentProfile />} />
+          <Route path="/fee-structure" element={<FeeStructure />} />
+          <Route path="/receipts/:id" element={<ReceiptView />} />
+          {role === "cashier" && (
+            <Route path="/receipts" element={<Receipts />} />
+          )}
+          {role === "admin" && (
+            <Route path="/fees-receipts" element={<Receipts />} />
+          )}
+          {(role === "cashier" || role === "admin") && (
+            <Route path="/collect-fee" element={<CollectFee />} />
+          )}
+          {role === "admin" && (
+            <Route path="/data-import" element={<DataImport />} />
+          )}
+          {role === "admin" && (
+            <Route path="/data-import/students" element={<ImportStudents />} />
+          )}
+          {role === "admin" && (
+            <Route path="/data-import/old-fees" element={<ImportOldFees />} />
+          )}
+          {role === "admin" && (
+            <Route path="/students/new" element={<StudentForm />} />
+          )}
+          {role === "admin" && (
+            <Route path="/students/:id/edit" element={<StudentForm />} />
+          )}
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Route>
+      </Routes>
+    </>
   );
 }

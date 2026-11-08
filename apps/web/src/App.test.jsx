@@ -192,6 +192,31 @@ describe("sign-in", () => {
     },
   );
 
+  it('shows "Welcome, Cashier" on a white screen once after a fresh sign-in, then the app', async () => {
+    mockApi();
+    renderApp(fakeService());
+    await userEvent.type(await screen.findByLabelText("Email"), "x@x.com");
+    await userEvent.type(screen.getByLabelText("Password"), "a-long-password");
+    await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
+    expect(await screen.findByText("Welcome, Cashier")).toBeInTheDocument();
+    await waitFor(
+      () => expect(screen.queryByText("Welcome, Cashier")).toBeNull(),
+      {
+        timeout: 4000,
+      },
+    );
+    expect(
+      screen.getByRole("heading", { name: "Dashboard" }),
+    ).toBeInTheDocument();
+  });
+
+  it("does not show the welcome screen again when an already signed-in page is reloaded", async () => {
+    mockApi();
+    renderApp(fakeService({ signedIn: true }));
+    await screen.findByRole("heading", { name: "Dashboard" });
+    expect(screen.queryByText(/^Welcome,/)).toBeNull();
+  });
+
   it("a login the server rejects (no account) is signed out again with the server message", async () => {
     mockApi({
       me: {

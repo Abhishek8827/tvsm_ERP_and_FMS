@@ -660,6 +660,20 @@ const isRetryable = (err) =>
  */
 export function makeReceiptStore() {
   return {
+    /**
+     * The number the NEXT receipt of this kind will get. Read-only: it never uses up a number
+     * (the real one is taken by the counter inside the receipt's own transaction), so if another
+     * counter issues a receipt first this preview is one behind.
+     */
+    async nextNumber(tenantId, kind, fy) {
+      const c = await Counter.findOne({
+        tenantId,
+        key: `receipt:${kind}:${fy}`,
+      })
+        .select("seq")
+        .lean();
+      return receiptNumber(kind, fy, (c?.seq ?? 0) + 1);
+    },
     // `allYears`: look at the person's receipts of EVERY year, not only `fy` (an admission form can
     // be paid across the 1 April change; the number still comes from `fy`).
     async issue({

@@ -86,6 +86,9 @@ function build({ withOld = false, dayClosed = false } = {}) {
     },
     // Same behaviour as the real store: same key = same receipt, numbers per kind, rules re-checked.
     receiptStore: {
+      // Same as the real store: read-only preview of the next number, never uses one up.
+      nextNumber: async (_t, kind, fy) =>
+        receiptNumber(kind, fy, (counters[`${kind}:${fy}`] ?? 0) + 1),
       issue: async ({
         studentId,
         fy,
@@ -440,6 +443,26 @@ describe("collecting fees", () => {
           .set(as("cashier"))
       ).status,
     ).toBe(400);
+  });
+
+  it("dues shows the next receipt number, and it matches the receipt that is then made", async () => {
+    const { app } = build();
+    const dues = () =>
+      request(app)
+        .get(`/api/students/${S1}/dues?kind=school`)
+        .set(as("cashier"));
+    const before = (await dues()).body.nextReceiptNumber;
+    expect(before).toBe("S-FY2026-27/0001");
+    expect((await dues()).body.nextReceiptNumber).toBe(before); // looking never uses a number up
+    const made = await collect(app, {
+      input: { oldPaise: 0, newPaise: rs(1000) },
+    });
+    expect(made.body.number).toBe(before);
+    expect((await dues()).body.nextReceiptNumber).toBe("S-FY2026-27/0002");
+    const bus = await request(app)
+      .get(`/api/students/${S1}/dues?kind=transport`)
+      .set(as("cashier"));
+    expect(bus.body.nextReceiptNumber).toBe("T-FY2026-27/0001");
   });
 
   it("a receipt can be read by all roles; reprint is audited and marked duplicate (not for Principal)", async () => {

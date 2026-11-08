@@ -27,6 +27,7 @@ const dues = (over = {}) => ({
   fy: "2026-27",
   remaining: { tuition: 100000, old_fees: 0 },
   lateFeeCalculatedPaise: 0,
+  nextReceiptNumber: "S-FY2026-27/0004",
   dueNowPaise: 100000,
   instalments: [
     {
@@ -193,6 +194,44 @@ describe("Collect Fee", () => {
     ],
   });
 
+  it("shows the real next receipt number, all six fee boxes, a sticky student header and no joke text", async () => {
+    api.mockImplementation(async (url) => {
+      if (String(url).startsWith("/api/students?")) return { rows: [student] };
+      if (String(url).includes("/dues")) return dues();
+      throw new Error(`unexpected ${url}`);
+    });
+    show();
+    await pickStudent();
+    await screen.findByLabelText(/Tuition fees/);
+    expect(screen.getByText("S-FY2026-27/0004")).toBeInTheDocument();
+    expect(screen.queryByText(/Auto generated/)).toBeNull();
+    for (const label of [
+      /Tuition fees/,
+      /Old fees/,
+      /Form fees/,
+      /Admission fees/,
+      /T\.C\. fees/,
+      /Other fees/,
+    ]) {
+      expect(screen.getByLabelText(label)).toBeInTheDocument();
+    }
+    // The student header stays on screen while the page scrolls.
+    expect(
+      screen.getByRole("button", { name: /Change student/ }).closest(".sticky"),
+    ).not.toBeNull();
+    // Student details are shown once (header), not repeated in the payment panel.
+    expect(screen.getAllByText(/Rajesh/)).toHaveLength(1);
+    for (const joke of [
+      /school bell/,
+      /accountant is smiling/,
+      /no hide-and-seek/,
+      /deserve a medal/,
+    ]) {
+      expect(screen.queryByText(joke)).toBeNull();
+    }
+    expect(screen.getByLabelText("Payment summary")).toBeInTheDocument();
+  });
+
   it("UPI needs a reference and a bank (the default bank is preselected) before Collect is allowed", async () => {
     api.mockImplementation(async (url) => {
       if (String(url).startsWith("/api/students?")) return { rows: [student] };
@@ -255,9 +294,12 @@ describe("Collect Fee", () => {
     expect(screen.getByRole("button", { name: /Collect/ })).toBeDisabled();
     await userEvent.clear(screen.getByLabelText(/Bank amount/));
     await userEvent.type(screen.getByLabelText(/Bank amount/), "1500");
-    expect(
-      await screen.findByText(/Payments match the total/),
-    ).toBeInTheDocument();
+    // The warning is gone once the payments add up (no celebratory message any more).
+    await vi.waitFor(() =>
+      expect(
+        screen.queryByText(/still missing|extra\./),
+      ).not.toBeInTheDocument(),
+    );
     await vi.waitFor(() =>
       expect(screen.getByRole("button", { name: /Collect/ })).toBeEnabled(),
     );

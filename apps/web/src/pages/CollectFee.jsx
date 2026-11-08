@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import {
   BILLING_MONTHS,
+  CLASSES,
   classLabel,
   formatINR,
   paiseToRupeesString,
@@ -10,7 +11,6 @@ import {
 } from "@erp/shared";
 import { api, newIdempotencyKey } from "../api/client";
 import { Icon, IconTile } from "../components/Icons";
-import { WalkInCollect } from "./WalkInCollect";
 import {
   Badge,
   Button,
@@ -22,6 +22,7 @@ import {
   Spinner,
   useToast,
 } from "../components/ui";
+import { errorText, parseRupees } from "../lib/rupees";
 
 const MONTHS = [
   "Jan",
@@ -118,20 +119,6 @@ function FindStudentArt() {
   );
 }
 
-/** A read-only box with a small label, same height and look as the inputs beside it. */
-function ReadField({ label, value }) {
-  return (
-    <div>
-      <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
-        {label}
-      </p>
-      <p className="flex h-11 items-center truncate rounded-lg border border-line bg-app px-3 text-sm font-medium text-ink">
-        {value || "-"}
-      </p>
-    </div>
-  );
-}
-
 const paymentDateLabel = () =>
   new Date().toLocaleDateString("en-GB", {
     timeZone: "Asia/Kolkata",
@@ -194,27 +181,24 @@ export function CollectFee() {
         </p>
       )}
 
-      <Card title={student ? undefined : "Student"} center={!student}>
-        {student ? (
-          <div className="flex flex-wrap items-center gap-4">
-            <IconTile name="cap" box="h-16 w-16" size={32} />
+      {student ? (
+        // Student details live ONLY here (not repeated in the payment panel) and stay in view.
+        <div className="sticky top-0 z-20 flex flex-col gap-2 rounded-card border border-line bg-white p-3 shadow-card">
+          <div className="flex flex-wrap items-center gap-3">
+            <IconTile name="cap" box="h-10 w-10" size={20} />
             <div className="min-w-0 flex-1">
-              <p className="flex flex-wrap items-center gap-3 text-xl font-bold uppercase text-ink">
+              <p className="flex flex-wrap items-center gap-2 text-base font-bold uppercase text-ink">
                 {student.name}
                 <Badge tone="success">Active</Badge>
               </p>
-              <p className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-ink-muted">
+              <p className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-ink-muted">
                 <span>Adm. No. {student.admissionNo}</span>
-                <span className="h-4 w-px bg-line" aria-hidden="true" />
                 <span>
                   Class {classLabel(student.classKey)}
                   {student.section ? ` - ${student.section}` : ""}
                 </span>
                 {student.fatherName && (
-                  <>
-                    <span className="h-4 w-px bg-line" aria-hidden="true" />
-                    <span>Father: {student.fatherName}</span>
-                  </>
+                  <span>Father: {student.fatherName}</span>
                 )}
               </p>
             </div>
@@ -229,7 +213,31 @@ export function CollectFee() {
               Change student
             </Button>
           </div>
-        ) : (
+          <div role="tablist" aria-label="Fee type" className="flex gap-2">
+            {[
+              ["school", "School Fees", "cap"],
+              ["transport", "Transport Fees", "bus"],
+            ].map(([k, label, icon]) => (
+              <button
+                key={k}
+                type="button"
+                role="tab"
+                aria-selected={kind === k}
+                onClick={() => setKind(k)}
+                className={`inline-flex min-h-9 items-center gap-2 rounded-lg px-4 text-sm font-semibold transition ${
+                  kind === k
+                    ? "bg-brand text-white shadow-glow"
+                    : "border border-line bg-white text-ink hover:shadow-lift"
+                }`}
+              >
+                <Icon name={icon} size={16} />
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : (
+        <Card title="Student" center>
           <div className="mx-auto flex w-full max-w-xl flex-col gap-3 text-center">
             <Input
               label="Search student"
@@ -290,39 +298,15 @@ export function CollectFee() {
               </ul>
             )}
           </div>
-        )}
-      </Card>
+        </Card>
+      )}
 
       {student && (
-        <>
-          <div role="tablist" aria-label="Fee type" className="flex gap-3">
-            {[
-              ["school", "School Fees", "cap"],
-              ["transport", "Transport Fees", "bus"],
-            ].map(([k, label, icon]) => (
-              <button
-                key={k}
-                type="button"
-                role="tab"
-                aria-selected={kind === k}
-                onClick={() => setKind(k)}
-                className={`inline-flex min-h-12 items-center gap-2 rounded-xl px-5 text-sm font-semibold transition ${
-                  kind === k
-                    ? "bg-brand text-white shadow-glow"
-                    : "glass border border-line text-ink hover:shadow-lift"
-                }`}
-              >
-                <Icon name={icon} size={20} />
-                {label}
-              </button>
-            ))}
-          </div>
-          <CollectForm
-            key={`${student.id}-${kind}`}
-            student={student}
-            kind={kind}
-          />
-        </>
+        <CollectForm
+          key={`${student.id}-${kind}`}
+          student={student}
+          kind={kind}
+        />
       )}
     </div>
   );
@@ -632,22 +616,21 @@ function CollectForm({ student, kind }) {
       aria-checked={on}
       aria-label={label}
       onClick={toggle}
-      className={`relative flex min-h-20 flex-col items-center justify-center gap-1 rounded-xl border-2 text-sm font-semibold transition ${
+      className={`relative flex min-h-10 flex-row items-center justify-center gap-2 rounded-lg border-2 text-sm font-semibold transition ${
         on
           ? "border-brand bg-blue-100 text-brand shadow-glow"
           : "border-line bg-white text-ink hover:border-blue-400"
       }`}
     >
       {on && (
-        <span className="absolute right-2 top-2 flex h-5 w-5 items-center justify-center rounded-full bg-brand text-white">
-          <Icon name="check" size={13} />
+        <span className="absolute right-1.5 top-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-brand text-white">
+          <Icon name="check" size={11} />
         </span>
       )}
-      <Icon name={icon} size={24} />
+      <Icon name={icon} size={18} />
       {label}
     </button>
   );
-  const money = (n) => formatINR(n, { hideZeroPaise: true });
   const paymentDate = paymentDateLabel();
 
   return (
@@ -741,85 +724,82 @@ function CollectForm({ student, kind }) {
           )}
           {nothingPending && rows.length > 0 && (
             <p className="mt-3 text-sm text-ink-muted">
-              Everything posted for this year is paid. Parents like this deserve
-              a medal.
+              Everything posted for this year is paid.
             </p>
           )}
         </Card>
       </div>
 
-      <div className="lg:sticky lg:top-4">
+      <div>
         <Card
           icon="card"
           title="Collect & Pay"
-          subtitle="Fees in, receipt out. No haggling, no hide-and-seek."
           actions={
-            <div className="text-right">
-              <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
-                Payment date
-              </p>
-              <p className="text-sm font-bold text-ink">{paymentDate}</p>
+            <div className="flex gap-4 text-right">
+              <div>
+                <p className="text-[10px] font-semibold uppercase tracking-wide text-ink-muted">
+                  Receipt no.
+                </p>
+                <p className="text-xs font-bold text-ink">
+                  {d.nextReceiptNumber ?? "-"}
+                </p>
+              </div>
+              <div>
+                <p className="text-[10px] font-semibold uppercase tracking-wide text-ink-muted">
+                  Payment date
+                </p>
+                <p className="text-xs font-bold text-ink">{paymentDate}</p>
+              </div>
             </div>
           }
         >
-          {/* Field labels here are small, muted capitals (as in the approved design); only the
-              labels tied to an input (label[for]) are touched, not the checkbox tiles. */}
-          <div className="flex flex-col gap-5 [&_label[for]]:text-[11px] [&_label[for]]:font-semibold [&_label[for]]:uppercase [&_label[for]]:tracking-wide [&_label[for]]:text-ink-muted">
-            <section
-              aria-label="Student details"
-              className="flex flex-col gap-3"
-            >
-              <h3 className="text-sm font-semibold text-ink">
-                Student Details
-              </h3>
-              <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2">
-                <ReadField label="Student name" value={student.name} />
-                <ReadField label="Receipt no." value="Auto generated" />
-                <ReadField label="Scholar no." value={student.admissionNo} />
-                <ReadField label="Class" value={classLabel(student.classKey)} />
-              </div>
-            </section>
-            <h3 className="-mb-2 text-sm font-semibold text-ink">
-              Fee Details
-            </h3>
-            <p className="rounded-xl bg-blue-200 px-4 py-3 text-2xl font-bold text-brand">
-              Total to collect:{" "}
-              {total === null ? "-" : formatINR(total, { hideZeroPaise: true })}
-            </p>
-            {total === 0 && !nothingPending && (
-              <p className="-mt-2 text-sm text-ink-muted">
-                Zero rupees so far. The school bell is ringing, not the cash
-                box.
+          {/* Compact form: small muted capital labels, short inputs. Only labels tied to an input
+              (label[for]) are styled, not the checkbox tiles. */}
+          <div className="flex flex-col gap-3 [&_label[for]]:text-[10px] [&_label[for]]:font-semibold [&_label[for]]:uppercase [&_label[for]]:tracking-wide [&_label[for]]:text-ink-muted [&_input]:min-h-9 [&_input]:py-1 [&_select]:min-h-9 [&_select]:py-1">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-sm font-semibold text-ink">Fee Details</h3>
+              <p className="rounded-lg bg-blue-100 px-3 py-1 text-sm font-semibold text-brand">
+                Total to collect:{" "}
+                {total === null
+                  ? "-"
+                  : formatINR(total, { hideZeroPaise: true })}
               </p>
-            )}
+            </div>
 
-            <div className="grid grid-cols-1 items-start gap-3 min-[420px]:grid-cols-2">
-              {rem[oldHead] > 0 &&
-                amountBox("old", "Old fees (₹)", rem[oldHead], {
-                  field: "oldPaise",
-                })}
+            <div className="grid grid-cols-1 items-start gap-x-3 gap-y-2 min-[360px]:grid-cols-2">
               {amountBox(
                 "current",
                 kind === "school" ? "Tuition fees (₹)" : "Transport fees (₹)",
                 rem[curHead] ?? 0,
                 { field: "newPaise" },
               )}
-              {kind === "school" &&
-                rem.admission > 0 &&
-                amountBox("admission", "Admission fees (₹)", rem.admission, {
-                  field: "admissionPaise",
-                })}
-              {kind === "school" &&
-                rem.form > 0 &&
-                amountBox("form", "Form fees (₹)", rem.form, {
-                  field: "formPaise",
-                })}
-              {kind === "school" &&
-                amountBox("tc", "T.C. (₹)", undefined, { field: "tcPaise" })}
-              {kind === "school" &&
-                amountBox("other", "Other (₹)", undefined, {
-                  field: "otherPaise",
-                })}
+              {amountBox(
+                "old",
+                kind === "school" ? "Old fees (₹)" : "Old transport fees (₹)",
+                rem[oldHead] ?? 0,
+                { field: "oldPaise" },
+              )}
+              {kind === "school" && (
+                <>
+                  {amountBox("form", "Form fees (₹)", rem.form ?? 0, {
+                    field: "formPaise",
+                  })}
+                  {amountBox(
+                    "admission",
+                    "Admission fees (₹)",
+                    rem.admission ?? 0,
+                    {
+                      field: "admissionPaise",
+                    },
+                  )}
+                  {amountBox("tc", "T.C. fees (₹)", undefined, {
+                    field: "tcPaise",
+                  })}
+                  {amountBox("other", "Other fees (₹)", undefined, {
+                    field: "otherPaise",
+                  })}
+                </>
+              )}
             </div>
             {kind === "school" && p.other.paise > 0 && (
               <Input
@@ -831,7 +811,7 @@ function CollectForm({ student, kind }) {
               />
             )}
             {lateCalc > 0 && (
-              <div className="grid grid-cols-1 items-start gap-3 min-[420px]:grid-cols-2">
+              <div className="grid grid-cols-1 items-start gap-x-3 gap-y-2 min-[360px]:grid-cols-2">
                 <Input
                   label="Late fee to charge (₹)"
                   inputMode="decimal"
@@ -854,138 +834,143 @@ function CollectForm({ student, kind }) {
               </div>
             )}
 
-            <div className="border-t border-line pt-4">
+            <div className="border-t border-line pt-3">
               <h3 className="mb-2 text-sm font-semibold text-ink">
                 Payment Mode{" "}
                 <span className="font-normal text-ink-muted">
                   (pick one, or both)
                 </span>
               </h3>
-              <div className="grid grid-cols-2 gap-3">
-                {modeTile(
-                  f.useCash,
-                  () => set({ useCash: !f.useCash, cashAmt: null }),
-                  "cash",
-                  "Cash",
-                )}
-                {modeTile(
-                  f.useUpi,
-                  () => set({ useUpi: !f.useUpi }),
-                  "qr",
-                  "UPI / QR",
-                )}
-              </div>
-            </div>
-
-            {f.useCash && (
-              <Input
-                label="Cash amount (₹)"
-                inputMode="decimal"
-                placeholder="0"
-                value={shown("cash", f.cashAmt)}
-                error={boxes.find((b) => b.key === "cash")?.typed?.error}
-                onChange={(e) => set({ cashAmt: e.target.value })}
-              />
-            )}
-            {f.useUpi &&
-              f.upiParts.map((u, i) => (
-                <div
-                  key={i}
-                  className="flex flex-col gap-3 rounded-xl border border-line bg-blue-100/60 p-3"
-                >
-                  <Select
-                    label={`Bank account${f.upiParts.length > 1 ? ` ${i + 1}` : ""}`}
-                    value={u.bankId || defaultBank}
-                    onChange={(e) => setPart(i, { bankId: e.target.value })}
-                    options={bankOptions}
-                  />
-                  <Input
-                    label={`Bank amount${f.upiParts.length > 1 ? ` ${i + 1}` : ""} (₹)`}
-                    inputMode="decimal"
-                    placeholder="0"
-                    value={shown(`u${i}`, u.amount)}
-                    error={boxes.find((b) => b.key === `u${i}`)?.typed?.error}
-                    onChange={(e) => setPart(i, { amount: e.target.value })}
-                  />
-                  <Input
-                    label="UPI / QR reference no."
-                    value={u.reference}
-                    onChange={(e) => setPart(i, { reference: e.target.value })}
-                  />
-                  {f.upiParts.length > 1 && (
+              <div className="grid grid-cols-1 items-start gap-3 min-[360px]:grid-cols-2">
+                <div className="flex flex-col gap-2">
+                  {modeTile(
+                    f.useCash,
+                    () => set({ useCash: !f.useCash, cashAmt: null }),
+                    "cash",
+                    "Cash",
+                  )}
+                  {f.useCash && (
+                    <Input
+                      label="Cash amount (₹)"
+                      inputMode="decimal"
+                      placeholder="0"
+                      value={shown("cash", f.cashAmt)}
+                      error={boxes.find((b) => b.key === "cash")?.typed?.error}
+                      onChange={(e) => set({ cashAmt: e.target.value })}
+                    />
+                  )}
+                </div>
+                <div className="flex flex-col gap-2">
+                  {modeTile(
+                    f.useUpi,
+                    () => set({ useUpi: !f.useUpi }),
+                    "qr",
+                    "UPI / QR",
+                  )}
+                  {f.useUpi &&
+                    f.upiParts.map((u, i) => (
+                      <div
+                        key={i}
+                        className="flex flex-col gap-2 rounded-lg border border-line bg-blue-100/60 p-2"
+                      >
+                        <Select
+                          label={`Bank account${f.upiParts.length > 1 ? ` ${i + 1}` : ""}`}
+                          value={u.bankId || defaultBank}
+                          onChange={(e) =>
+                            setPart(i, { bankId: e.target.value })
+                          }
+                          options={bankOptions}
+                        />
+                        <Input
+                          label={`Bank amount${f.upiParts.length > 1 ? ` ${i + 1}` : ""} (₹)`}
+                          inputMode="decimal"
+                          placeholder="0"
+                          value={shown(`u${i}`, u.amount)}
+                          error={
+                            boxes.find((b) => b.key === `u${i}`)?.typed?.error
+                          }
+                          onChange={(e) =>
+                            setPart(i, { amount: e.target.value })
+                          }
+                        />
+                        <Input
+                          label="UPI / QR reference no."
+                          value={u.reference}
+                          onChange={(e) =>
+                            setPart(i, { reference: e.target.value })
+                          }
+                        />
+                        {f.upiParts.length > 1 && (
+                          <Button
+                            variant="secondary"
+                            onClick={() =>
+                              set({
+                                upiParts: f.upiParts.filter((_, j) => j !== i),
+                              })
+                            }
+                          >
+                            Remove this bank
+                          </Button>
+                        )}
+                      </div>
+                    ))}
+                  {f.useUpi && f.upiParts.length < 3 && (
                     <Button
                       variant="secondary"
                       onClick={() =>
-                        set({ upiParts: f.upiParts.filter((_, j) => j !== i) })
+                        set({
+                          upiParts: [
+                            ...f.upiParts,
+                            { amount: null, bankId: "", reference: "" },
+                          ],
+                        })
                       }
                     >
-                      Remove this bank
+                      + Add another bank account
                     </Button>
                   )}
                 </div>
-              ))}
-            {f.useUpi && f.upiParts.length < 3 && (
-              <Button
-                variant="secondary"
-                onClick={() =>
-                  set({
-                    upiParts: [
-                      ...f.upiParts,
-                      { amount: null, bankId: "", reference: "" },
-                    ],
-                  })
-                }
-              >
-                + Add another bank account
-              </Button>
-            )}
+              </div>
+            </div>
 
             <dl
               aria-label="Payment summary"
-              className="rounded-xl border border-line bg-app p-4 text-sm"
+              className="flex flex-wrap items-baseline gap-x-4 gap-y-1 rounded-lg border border-line bg-app px-3 py-2 text-xs"
             >
-              <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-ink-muted">
-                Payment summary
-              </p>
               {[
-                ["Total payable", total ?? 0],
-                ["Cash received", cashPaise],
-                ["Online received", paidSum - cashPaise],
+                ["Payable", total ?? 0],
+                ["Cash", cashPaise],
+                ["Online", paidSum - cashPaise],
+                ["Received", paidSum],
+                ["Balance", Math.max(0, (total ?? 0) - paidSum)],
               ].map(([k, v]) => (
-                <div key={k} className="flex justify-between py-1">
+                <div key={k} className="flex items-baseline gap-1">
                   <dt className="text-ink-muted">{k}</dt>
-                  <dd className="font-semibold text-ink">{money(v)}</dd>
+                  <dd
+                    className={`font-semibold ${k === "Received" ? "text-success" : "text-ink"}`}
+                  >
+                    {money(v)}
+                  </dd>
                 </div>
               ))}
-              <div className="mt-1 flex justify-between border-t border-line py-1.5">
-                <dt className="font-semibold text-ink">Total received</dt>
-                <dd className="text-lg font-bold text-success">
-                  {money(paidSum)}
-                </dd>
-              </div>
-              <div className="flex justify-between py-1">
-                <dt className="text-ink-muted">Balance due</dt>
-                <dd className="font-semibold text-ink">
-                  {money(Math.max(0, (total ?? 0) - paidSum))}
-                </dd>
-              </div>
             </dl>
 
-            {total > 0 && diff !== null && (
+            {total > 0 && diff !== null && payMismatch && (
               <p
-                className={`rounded-xl px-4 py-2 text-sm font-medium ${
-                  payMismatch
-                    ? "bg-red-100 text-danger"
-                    : "bg-green-100 text-success"
-                }`}
+                role="status"
+                className="rounded-lg bg-red-100 px-3 py-1.5 text-xs font-medium text-danger"
               >
-                {payMismatch
-                  ? diff < 0
-                    ? `${money(-diff)} still missing. Check the other pocket?`
-                    : `${money(diff)} extra. Generous parent, or a typo?`
-                  : change > 0
-                    ? `Change to return: ${money(change)}. Please do not keep it as a tip.`
-                    : "Payments match the total. The accountant is smiling."}
+                {diff < 0
+                  ? `${money(-diff)} still missing.`
+                  : `${money(diff)} extra.`}
+              </p>
+            )}
+            {change > 0 && (
+              <p
+                role="status"
+                className="rounded-lg bg-green-100 px-3 py-1.5 text-xs font-medium text-success"
+              >
+                Change to return: {money(change)}
               </p>
             )}
 
@@ -1000,12 +985,338 @@ function CollectForm({ student, kind }) {
                 : "Collect & Generate Receipt"}
             </Button>
             {missing && total > 0 && (
-              <p className="text-sm text-danger">{missing}</p>
+              <p className="text-xs text-danger">{missing}</p>
             )}
           </div>
         </Card>
       </div>
     </div>
+  );
+}
+
+const money = (n) => formatINR(n, { hideZeroPaise: true });
+const CLASS_OPTIONS = [
+  { value: "", label: "Choose class" },
+  ...CLASSES.map((c) => ({ value: c.key, label: c.label })),
+];
+const rupees = (p) => (p > 0 ? String(p / 100) : "");
+
+/**
+ * Collect & Pay for a NEW child who is not in the system yet (no scholar number).
+ * It uses the New Admissions form, so nothing is duplicated: step 1 saves the form (the system
+ * gives the form number), step 2 takes the form / admission fee on it. The Admin is reminded
+ * (bell + dashboard) until the child is admitted; admitting links the receipts to a student.
+ * Two idempotency keys: a retry never makes a second form or a second receipt.
+ */
+export function WalkInCollect({ onBack }) {
+  const { notify } = useToast();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const formKey = useRef(newIdempotencyKey());
+  const payKey = useRef(newIdempotencyKey());
+  const [f, setF] = useState({
+    name: "",
+    classKey: "",
+    fatherName: "",
+    contactNo: "",
+    address: "",
+  });
+  const [created, setCreated] = useState(null); // the saved admission form, once step 1 is done
+  const [fields, setFields] = useState({});
+  const [formFee, setFormFee] = useState("");
+  const [admFee, setAdmFee] = useState("");
+  const [useCash, setUseCash] = useState(true);
+  const [useUpi, setUseUpi] = useState(false);
+  const [cashAmt, setCashAmt] = useState("");
+  const [bankId, setBankId] = useState("");
+  const [reference, setReference] = useState("");
+  const set = (k) => (e) => setF((x) => ({ ...x, [k]: e.target.value }));
+
+  const banks = useQuery({
+    queryKey: ["banks", "options"],
+    queryFn: () => api("/api/banks/options"),
+    enabled: !!created,
+  });
+  const bankList = banks.data?.banks ?? [];
+  const bank =
+    bankId || bankList.find((b) => b.defaultForModes.includes("upi"))?.id || "";
+
+  const detailsOk =
+    f.name.trim().length >= 2 &&
+    f.classKey &&
+    f.contactNo.trim().length >= 10 &&
+    f.address.trim().length >= 3;
+
+  const makeForm = useMutation({
+    mutationFn: () =>
+      api("/api/admissions", {
+        method: "POST",
+        idempotencyKey: formKey.current,
+        body: {
+          name: f.name.trim(),
+          classKey: f.classKey,
+          contactNo: f.contactNo.trim(),
+          address: f.address.trim(),
+          ...(f.fatherName.trim() ? { fatherName: f.fatherName.trim() } : {}),
+        },
+      }),
+    onSuccess: (a) => {
+      setCreated(a);
+      setFormFee(rupees(a.dues.form.leftPaise));
+      setAdmFee(rupees(a.dues.admission.leftPaise));
+      setFields({});
+    },
+    onError: (e) => {
+      setFields(e.fields ?? {});
+      if (e.status >= 400 && e.status < 500)
+        formKey.current = newIdempotencyKey();
+      notify(errorText(e), "error");
+    },
+  });
+
+  const fp = parseRupees(formFee);
+  const ap = parseRupees(admFee);
+  const total = (fp.paise ?? 0) + (ap.paise ?? 0);
+  const cp = parseRupees(cashAmt);
+  // Cash only -> all cash. UPI only -> all UPI. Both -> the cashier types the cash, UPI is the rest.
+  const cash = useCash ? (useUpi ? (cp.paise ?? 0) : total) : 0;
+  const upi = useUpi ? total - cash : 0;
+  const bothOk = !(useCash && useUpi) || (cash > 0 && upi > 0);
+  const ready =
+    !!created &&
+    !fp.error &&
+    !ap.error &&
+    total > 0 &&
+    (useCash || useUpi) &&
+    bothOk &&
+    (!useUpi || (reference.trim().length >= 4 && !!bank));
+
+  const pay = useMutation({
+    mutationFn: () =>
+      api(`/api/admissions/${created.id}/receipts`, {
+        method: "POST",
+        idempotencyKey: payKey.current,
+        body: {
+          input: {
+            formPaise: fp.paise || undefined,
+            admissionPaise: ap.paise || undefined,
+          },
+          ...(useCash && !useUpi ? { mode: "cash" } : {}),
+          ...(!useCash && useUpi
+            ? { mode: "upi", bankId: bank, reference: reference.trim() }
+            : {}),
+          ...(useCash && useUpi
+            ? {
+                payments: [
+                  { mode: "cash", amountPaise: cash },
+                  {
+                    mode: "upi",
+                    amountPaise: upi,
+                    bankId: bank,
+                    reference: reference.trim(),
+                  },
+                ],
+              }
+            : {}),
+        },
+      }),
+    onSuccess: async (out) => {
+      await queryClient.invalidateQueries();
+      notify(
+        `Receipt ${out.receipt.number} made. The Admin will link this child.`,
+        "success",
+      );
+      navigate(`/receipts/${out.receipt.id}`);
+    },
+    onError: (e) => {
+      setFields(e.fields ?? {});
+      if (e.status >= 400 && e.status < 500)
+        payKey.current = newIdempotencyKey();
+      notify(errorText(e), "error");
+    },
+  });
+
+  const locked = !!created;
+  return (
+    <Card
+      title="Collect & Pay"
+      subtitle="New student, not in the system yet"
+      actions={
+        <Button
+          variant="secondary"
+          onClick={onBack}
+          disabled={pay.isPending || makeForm.isPending}
+        >
+          Back to search
+        </Button>
+      }
+    >
+      <div className="mx-auto flex max-w-2xl flex-col gap-5">
+        <section aria-label="Student details" className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-ink">Student Details</h3>
+          <div className="grid grid-cols-1 items-start gap-3 min-[420px]:grid-cols-2">
+            <Input
+              label="Student name"
+              value={f.name}
+              disabled={locked}
+              error={fields.name}
+              onChange={set("name")}
+            />
+            <Input
+              label="Form no."
+              value={created?.formNo ?? "Auto generated"}
+              disabled
+              readOnly
+              onChange={() => {}}
+            />
+            <Select
+              label="Class"
+              options={CLASS_OPTIONS}
+              value={f.classKey}
+              disabled={locked}
+              error={fields.classKey}
+              onChange={set("classKey")}
+            />
+            <Input
+              label="Father's name"
+              value={f.fatherName}
+              disabled={locked}
+              onChange={set("fatherName")}
+            />
+            <Input
+              label="Contact no."
+              inputMode="tel"
+              value={f.contactNo}
+              disabled={locked}
+              error={fields.contactNo}
+              onChange={set("contactNo")}
+            />
+            <Input
+              label="Address"
+              value={f.address}
+              disabled={locked}
+              error={fields.address}
+              onChange={set("address")}
+            />
+          </div>
+          <p className="text-sm text-ink-muted">
+            The scholar number is given by the Admin when the child is admitted.
+            Until then the receipt carries the form number.
+          </p>
+          {!locked && (
+            <div>
+              <Button
+                disabled={!detailsOk}
+                loading={makeForm.isPending}
+                onClick={() => makeForm.mutate()}
+              >
+                Save details and continue
+              </Button>
+            </div>
+          )}
+        </section>
+
+        {locked && (
+          <>
+            <section aria-label="Fee details" className="flex flex-col gap-3">
+              <h3 className="text-sm font-semibold text-ink">Fee Details</h3>
+              <div className="grid grid-cols-1 items-start gap-3 min-[420px]:grid-cols-2">
+                <Input
+                  label="Form fee (₹)"
+                  inputMode="decimal"
+                  value={formFee}
+                  error={fp.error ?? fields.formPaise}
+                  onChange={(e) => setFormFee(e.target.value)}
+                />
+                <Input
+                  label="Admission fee (₹)"
+                  inputMode="decimal"
+                  value={admFee}
+                  error={ap.error ?? fields.admissionPaise}
+                  onChange={(e) => setAdmFee(e.target.value)}
+                />
+              </div>
+              <p className="rounded-xl bg-blue-200 px-4 py-3 text-2xl font-bold text-brand">
+                Total to collect: {money(total)}
+              </p>
+            </section>
+            <section aria-label="Payment mode" className="flex flex-col gap-3">
+              <h3 className="text-sm font-semibold text-ink">
+                Payment Mode{" "}
+                <span className="font-normal text-ink-muted">
+                  (pick one, or both)
+                </span>
+              </h3>
+              <div className="grid grid-cols-1 items-start gap-3 min-[420px]:grid-cols-2">
+                <div className="flex flex-col gap-2 rounded-xl border border-line p-3">
+                  <label className="flex items-center gap-2 text-sm font-semibold">
+                    <input
+                      type="checkbox"
+                      checked={useCash}
+                      onChange={(e) => setUseCash(e.target.checked)}
+                    />
+                    Cash
+                  </label>
+                  {useCash && useUpi && (
+                    <Input
+                      label="Cash amount (₹)"
+                      inputMode="decimal"
+                      value={cashAmt}
+                      error={cp.error}
+                      onChange={(e) => setCashAmt(e.target.value)}
+                    />
+                  )}
+                </div>
+                <div className="flex flex-col gap-2 rounded-xl border border-line p-3">
+                  <label className="flex items-center gap-2 text-sm font-semibold">
+                    <input
+                      type="checkbox"
+                      checked={useUpi}
+                      onChange={(e) => setUseUpi(e.target.checked)}
+                    />
+                    UPI / QR
+                  </label>
+                  {useUpi && (
+                    <>
+                      {banks.isPending && <Spinner label="Loading banks" />}
+                      <Select
+                        label="Bank account"
+                        options={[
+                          { value: "", label: "Choose" },
+                          ...bankList.map((b) => ({
+                            value: b.id,
+                            label: b.name,
+                          })),
+                        ]}
+                        value={bank}
+                        error={fields.bankId}
+                        onChange={(e) => setBankId(e.target.value)}
+                      />
+                      <Input
+                        label="UPI / QR reference"
+                        value={reference}
+                        error={fields.reference}
+                        onChange={(e) => setReference(e.target.value)}
+                      />
+                      <p className="text-sm text-ink-muted">
+                        Online amount: {money(upi)}
+                      </p>
+                    </>
+                  )}
+                </div>
+              </div>
+            </section>
+            <Button
+              disabled={!ready}
+              loading={pay.isPending}
+              onClick={() => pay.mutate()}
+            >
+              Collect {money(total)} and make receipt
+            </Button>
+          </>
+        )}
+      </div>
+    </Card>
   );
 }
 

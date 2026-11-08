@@ -173,6 +173,11 @@ export function receiptsRouter(deps, authenticate) {
       const { student, fy, chart, receipts, charges } =
         await loadStudentAndLedger(deps, tenantId, req.params.id);
       const asOf = todayIst();
+      const nextReceiptNumber = await deps.receiptStore.nextNumber(
+        tenantId,
+        kind,
+        fy,
+      );
       const dues = moduleDues({
         kind,
         charges,
@@ -199,6 +204,7 @@ export function receiptsRouter(deps, authenticate) {
           usesTransport: !!student.usesTransport,
           status: student.status,
         },
+        nextReceiptNumber, // preview only; the final number is given when the receipt is made
         planPosted: charges.length > 0, // false: nothing posted yet, so nothing can be collected
         remaining, // still unpaid per head, for the whole year
         lateFeeCalculatedPaise: dues.totals.lateFee,

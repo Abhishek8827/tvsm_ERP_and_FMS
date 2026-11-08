@@ -26,8 +26,8 @@ describe("admission numbers", () => {
     expect(isSession("26-27")).toBe(false);
   });
   it("admission receipts have their own series", () => {
-    expect(receiptNumber("admission", "2026-27", 7)).toBe("A-FY2026-27/0007");
-    expect(receiptNumber("school", "2026-27", 7)).toBe("S-FY2026-27/0007");
+    expect(receiptNumber("admission", "2026-27", 7)).toBe("2026-27/A-0007");
+    expect(receiptNumber("school", "2026-27", 7)).toBe("2026-27/S-0007");
   });
   it("the form fee is Rs 100", () => expect(FORM_FEE_PAISE).toBe(10000));
   it("carries only existing student fields, never fee or status fields", () => {

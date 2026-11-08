@@ -232,6 +232,91 @@ describe("Collect Fee", () => {
     expect(screen.getByLabelText("Payment summary")).toBeInTheDocument();
   });
 
+  it("any amount up to what is pending can be collected, and more than pending is refused before the click", async () => {
+    api.mockImplementation(async (url) => {
+      if (String(url).startsWith("/api/students?")) return { rows: [student] };
+      return dues({ remaining: { tuition: 600000, old_fees: 0 } });
+    });
+    show();
+    await pickStudent();
+    const tuition = await screen.findByLabelText(/Tuition fees/);
+    await userEvent.clear(tuition);
+    await userEvent.type(tuition, "5000");
+    expect(screen.getByText("Total to collect: ₹5,000")).toBeInTheDocument();
+    expect(screen.getByText(/Pending ₹6,000/)).toBeInTheDocument();
+    await userEvent.clear(tuition);
+    await userEvent.type(tuition, "7000");
+    expect(
+      await screen.findByText(/More than pending \(₹6,000\)/),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Collect/ })).toBeDisabled();
+  });
+
+  it("new fees cannot be paid while old fees stay pending, the same rule the server enforces", async () => {
+    api.mockImplementation(async (url) => {
+      if (String(url).startsWith("/api/students?")) return { rows: [student] };
+      return dues({ remaining: { tuition: 100000, old_fees: 50000 } });
+    });
+    show();
+    await pickStudent();
+    const old = await screen.findByLabelText(/Old fees/);
+    await userEvent.clear(old);
+    await userEvent.type(old, "200");
+    await userEvent.type(screen.getByLabelText(/Tuition fees/), "300");
+    expect(await screen.findByText("Clear old fees first")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Collect/ })).toBeDisabled();
+  });
+
+  it("the month table shows how the amount is divided over the months, oldest first", async () => {
+    const inst = (period, due, isDue) => ({
+      period,
+      dueDate: `${period}-10`,
+      due,
+      isDue,
+      isOverdue: false,
+      items: [{ head: "tuition", due }],
+    });
+    api.mockImplementation(async (url) => {
+      if (String(url).startsWith("/api/students?")) return { rows: [student] };
+      return dues({
+        remaining: { tuition: 300000, old_fees: 0 },
+        instalments: [
+          inst("2026-06", 100000, true),
+          inst("2026-07", 100000, true),
+          inst("2026-08", 100000, false),
+        ],
+      });
+    });
+    show();
+    await pickStudent();
+    const tuition = await screen.findByLabelText(/Tuition fees/);
+    await userEvent.clear(tuition);
+    await userEvent.type(tuition, "1500");
+    const june = screen.getByText("Jun 2026").closest("tr");
+    const july = screen.getByText("Jul 2026").closest("tr");
+    const august = screen.getByText("Aug 2026").closest("tr");
+    expect(june).toHaveTextContent("₹1,000₹1,000₹0"); // pending, paying now, left after
+    expect(july).toHaveTextContent("₹1,000₹500₹500");
+    expect(august).toHaveTextContent("₹1,000-₹1,000");
+  });
+
+  it('has no "add another bank" function, and shows the dues left after this payment', async () => {
+    api.mockImplementation(async (url) => {
+      if (String(url).startsWith("/api/students?")) return { rows: [student] };
+      if (url === "/api/banks/options") return banksReply();
+      return dues({ remaining: { tuition: 600000, old_fees: 0 } });
+    });
+    show();
+    await pickStudent();
+    const tuition = await screen.findByLabelText(/Tuition fees/);
+    await userEvent.clear(tuition);
+    await userEvent.type(tuition, "4000");
+    await userEvent.click(screen.getByRole("checkbox", { name: "UPI / QR" }));
+    expect(screen.queryByText(/Add another bank/)).toBeNull();
+    expect(screen.queryByText(/Remove this bank/)).toBeNull();
+    expect(screen.getByText(/DUES:-/).closest("p")).toHaveTextContent("₹2,000");
+  });
+
   it("UPI needs a reference and a bank (the default bank is preselected) before Collect is allowed", async () => {
     api.mockImplementation(async (url) => {
       if (String(url).startsWith("/api/students?")) return { rows: [student] };
@@ -270,7 +355,8 @@ describe("Collect Fee", () => {
       if (url === "/api/banks/options") return banksReply();
       if (url === "/api/receipts")
         return { id: "r1", number: "S-FY2026-27/0001" };
-      return dues();
+      // ₹5,000 pending, so a ₹3,500 payment is a real, allowed amount.
+      return dues({ remaining: { tuition: 500000, old_fees: 0 } });
     });
     show();
     await pickStudent();

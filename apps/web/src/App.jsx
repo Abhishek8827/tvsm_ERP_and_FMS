@@ -1,9 +1,9 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { Navigate, Route, Routes, useNavigate } from "react-router-dom";
-import { navForRole } from "@erp/shared";
+import { navForRole, SCHOOL } from "@erp/shared";
 import { useAuth } from "./auth/AuthContext";
-import { ErrorState, Spinner } from "./components/ui";
+import { ErrorState } from "./components/ui";
 import { AppShell } from "./layout/AppShell";
 import { ComingSoon } from "./pages/ComingSoon";
 import { Dashboard } from "./pages/Dashboard";
@@ -67,6 +67,30 @@ function WelcomeSplash({ role, onDone }) {
   );
 }
 
+/**
+ * The first screen while the app starts and checks whether someone is already signed in:
+ * a full white loading screen with the school logo, instead of a small spinner in a corner.
+ */
+function StartScreen() {
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-5 bg-white"
+    >
+      <img src="/logo.jpg" alt="" className="h-20 w-20 object-contain" />
+      <p className="text-center text-lg font-semibold text-ink">
+        {SCHOOL.name}
+      </p>
+      <span
+        aria-hidden
+        className="h-8 w-8 animate-spin rounded-full border-[3px] border-line border-t-brand"
+      />
+      <p className="text-sm text-ink-muted">Loading...</p>
+    </div>
+  );
+}
+
 function FullPage({ children }) {
   return (
     <div className="mx-auto flex min-h-full max-w-md items-center p-6">
@@ -101,13 +125,7 @@ export function App() {
       </FullPage>
     );
   }
-  if (status === "loading") {
-    return (
-      <FullPage>
-        <Spinner label="Checking sign-in" />
-      </FullPage>
-    );
-  }
+  if (status === "loading") return <StartScreen />;
   if (status === "error") {
     return (
       <FullPage>

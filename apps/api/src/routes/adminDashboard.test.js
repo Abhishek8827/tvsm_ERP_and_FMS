@@ -111,7 +111,7 @@ describe("dashboard live collection", () => {
       receipts: 3,
     });
   });
-  it("adds School + Bus for the overall row; Cashier is refused", async () => {
+  it("adds School + Bus for the overall row; the Cashier sees the same live card (2026-11-08 request)", async () => {
     const { collectionFromGroups } = await import("./adminDashboard.js");
     const o = collectionFromGroups([
       { kind: "school", mode: "cash", paise: 500, count: 2 },
@@ -131,7 +131,10 @@ describe("dashboard live collection", () => {
           .get("/api/dashboard/collection")
           .set(as("cashier"))
       ).status,
-    ).toBe(403);
+    ).toBe(200);
+    expect(
+      (await request(build()).get("/api/dashboard/collection")).status,
+    ).toBe(401);
   });
 });
 
@@ -175,6 +178,28 @@ describe("dashboard fees by kind", () => {
   });
 });
 
+describe("dashboard fee totals (the Fees card for every role)", () => {
+  const student = { _id: 'b'.repeat(24), admissionNo: '1', name: 'A', classKey: 'LKG', status: 'active', usesTransport: false }; // prettier-ignore
+  it("gives School and Bus totals to Admin, Principal and Cashier, and never any fund balance", async () => {
+    for (const who of ["admin", "principal", "cashier"]) {
+      const r = await request(build(async () => [student])).get('/api/dashboard/fee-totals').set(as(who)); // prettier-ignore
+      expect(r.status).toBe(200);
+      expect(r.body.feesByKind.school).toBeDefined();
+      expect(r.body.feesByKind.bus).toBeDefined();
+      expect(r.body.funds).toBeUndefined();
+    }
+    expect(
+      (await request(build()).get("/api/dashboard/fee-totals")).status,
+    ).toBe(401);
+  });
+  it("the Cashier still cannot open the overview (funds, approvals)", async () => {
+    const r = await request(build())
+      .get("/api/dashboard/overview")
+      .set(as("cashier"));
+    expect(r.status).toBe(403);
+  });
+});
+
 describe("dashboard class strength", () => {
   const people = [
     { classKey: "1", status: "active" },
@@ -203,8 +228,12 @@ describe("dashboard class strength", () => {
     expect((await get(app, "admin", "?status=all")).body.totalStudents).toBe(4);
     expect((await get(app, "admin", "?status=zzz")).status).toBe(400);
   });
-  it("is not for the Cashier", async () => {
-    expect((await get(build(forFees), "cashier")).status).toBe(403);
+  it("the Cashier can read it too (same card as the Admin), but not without a token", async () => {
+    expect((await get(build(forFees), "cashier")).status).toBe(200);
+    expect(
+      (await request(build(forFees)).get("/api/dashboard/class-strength"))
+        .status,
+    ).toBe(401);
   });
 });
 

@@ -235,3 +235,69 @@ describe("Dashboard (Admin)", () => {
     expect(await screen.findByText("2 students")).toBeInTheDocument();
   });
 });
+
+describe("Dashboard (Cashier)", () => {
+  const bucket = { billedPaise: 100000, paidPaise: 30000, rebatePaise: 0, dueNowPaise: 70000, overduePaise: 40000, notYetDuePaise: 10000 }; // prettier-ignore
+  beforeEach(() => {
+    api.mockReset();
+    mockRole = "cashier";
+    api.mockImplementation(async (url) => {
+      if (url === "/api/dashboard/fee-totals")
+        return {
+          fy: "2026-27",
+          feesByKind: { school: bucket, bus: bucket },
+          noPlanStudents: 0,
+        };
+      if (String(url).startsWith("/api/dashboard/class-strength"))
+        return {
+          status: "active",
+          rows: [{ classKey: "1", students: 40 }],
+          totalStudents: 40,
+        };
+      if (url === "/api/dashboard/collection")
+        return {
+          date: "2026-11-08",
+          school: {
+            cashPaise: 500000,
+            onlinePaise: 0,
+            totalPaise: 500000,
+            receipts: 2,
+          },
+          bus: {
+            cashPaise: 0,
+            onlinePaise: 100000,
+            totalPaise: 100000,
+            receipts: 1,
+          },
+          overall: {
+            cashPaise: 500000,
+            onlinePaise: 100000,
+            totalPaise: 600000,
+            receipts: 3,
+          },
+        };
+      if (url === "/api/health") return { status: "ok", db: "connected" };
+      throw new Error(`unexpected ${url}`);
+    });
+  });
+  it("shows the same cards as the Admin: Fee Collection, Fees (School and Bus) and Class strength, and no funds", async () => {
+    show(<Dashboard />);
+    const card = within(await screen.findByTestId("collection-card"));
+    expect(card.getByText("Grand Total").nextSibling).toHaveTextContent(
+      "₹6,000",
+    );
+    expect(await screen.findByTestId("fees-school")).toBeInTheDocument();
+    expect(screen.getByTestId("fees-bus")).toBeInTheDocument();
+    expect(await screen.findByText("40 students")).toBeInTheDocument();
+    expect(screen.queryByTestId("funds-total")).toBeNull();
+    // One big button to the job done all day.
+    expect(screen.getByRole("link", { name: /Collect Fees/ })).toHaveAttribute(
+      "href",
+      "/collect-fee",
+    );
+    // The Cashier never asks for the funds / approvals overview.
+    expect(api.mock.calls.some((c) => c[0] === "/api/dashboard/overview")).toBe(
+      false,
+    );
+  });
+});

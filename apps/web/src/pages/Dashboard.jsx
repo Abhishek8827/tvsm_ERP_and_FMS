@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
-import { classLabel, formatINR, todayIst } from "@erp/shared";
+import { classLabel, formatINR } from "@erp/shared";
 import { api } from "../api/client";
 import { useAuth } from "../auth/AuthContext";
 import { errorText } from "../lib/rupees";
@@ -21,47 +21,6 @@ import { Icon, IconTile } from "../components/Icons";
  * Real dashboards (collection, dues, approvals) arrive with their steps.
  */
 const money = (p) => formatINR(p ?? 0, { hideZeroPaise: true });
-
-/** Cashier: today's collection, straight from the receipts (cancelled ones are left out). */
-function TodayCollection() {
-  const today = todayIst();
-  const q = useQuery({
-    queryKey: ["receipts", "today", today],
-    queryFn: () => api(`/api/receipts?from=${today}&to=${today}&pageSize=1`),
-    refetchInterval: 60_000,
-    retry: false,
-  });
-  return (
-    <Card title="Today's collection">
-      {q.isPending && <Spinner label="Loading today's collection" />}
-      {q.isError && (
-        <ErrorState
-          message={q.error.message}
-          onRetry={() => void q.refetch()}
-        />
-      )}
-      {q.data && (
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          <StatCard
-            label="Total collected"
-            value={money(q.data.totals.paise)}
-            caption={`${q.data.totals.count} receipts`}
-          />
-          <StatCard
-            label="School fees"
-            value={money(q.data.totals.byKind.school)}
-          />
-          <StatCard
-            label="Transport fees"
-            value={money(q.data.totals.byKind.transport)}
-          />
-          <StatCard label="Cash" value={money(q.data.totals.byMode.cash)} />
-          <StatCard label="UPI / QR" value={money(q.data.totals.byMode.upi)} />
-        </div>
-      )}
-    </Card>
-  );
-}
 
 const STRENGTH_STATUS = [
   { value: "active", label: "Active" },
@@ -298,6 +257,112 @@ function CollectionCard() {
   );
 }
 
+/**
+ * Cashier only: the one big button for the job done all day. Opens Collect Fee.
+ */
+function CollectFeesButton() {
+  return (
+    <Link
+      to="/collect-fee"
+      className="group flex items-center gap-4 rounded-card bg-linear-to-r from-brand to-brand-dark px-5 py-4 text-white shadow-card transition hover:-translate-y-0.5 hover:shadow-lift focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+    >
+      <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-white/20">
+        <Icon name="receipt" size={26} />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-xl font-bold">Collect Fees</span>
+        <span className="block text-sm text-white/80">
+          Find a student and take a payment
+        </span>
+      </span>
+      <span className="transition group-hover:translate-x-1">
+        <Icon name="chevron" size={26} />
+      </span>
+    </Link>
+  );
+}
+
+/**
+ * The "Fees" card: School and Bus rows. The Admin, Principal and Cashier all see this same card.
+ * The fee-plan problems and the Fees Database link are for the Admin / Principal only.
+ */
+function FeesCard({
+  fy,
+  feesByKind,
+  noPlanStudents,
+  feePlan,
+  showAdminLinks = false,
+}) {
+  return (
+    <Card title={`Fees ${fy}`}>
+      <div className="flex flex-col gap-3">
+        <FeeRow label="School" tone="blue" t={feesByKind.school} />
+        <FeeRow label="Bus" tone="teal" t={feesByKind.bus} />
+      </div>
+      <p className="mt-2 text-xs text-ink-muted">
+        Billed and collected count only the months whose due date has passed.
+        Billed - collected - rebate = due till today. "Not yet due" is already
+        posted but its due date is still to come.
+      </p>
+      {noPlanStudents > 0 && (
+        <p className="mt-3 text-sm text-warning">
+          {noPlanStudents} students have no fees posted yet.
+          {showAdminLinks && (
+            <>
+              {" "}
+              <Link className="underline" to="/fees-database">
+                Open Fees Database
+              </Link>
+            </>
+          )}
+        </p>
+      )}
+      {/* Fees are posted automatically; this lists what the last run could not price. */}
+      {showAdminLinks && feePlan?.problems?.length > 0 && (
+        <div className="mt-3 rounded-lg border border-warning/40 bg-warning/10 p-3 text-sm">
+          <p className="font-medium text-warning">
+            Fees were NOT posted for some students (fix the fee chart or the
+            student record):
+          </p>
+          <ul className="mt-1 list-disc pl-5 text-ink-muted">
+            {feePlan.problems.map((p) => (
+              <li key={p.reason}>
+                {p.count} student{p.count > 1 ? "s" : ""}: {p.reason} (e.g.{" "}
+                {p.examples.join(", ")})
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </Card>
+  );
+}
+
+/** Cashier: the same Fees card, fed by the funds-free /dashboard/fee-totals route. */
+function FeeTotalsCard() {
+  const q = useQuery({
+    queryKey: ["dashboard", "fee-totals"],
+    queryFn: () => api("/api/dashboard/fee-totals"),
+    refetchInterval: 60_000,
+    retry: false,
+  });
+  if (q.isPending) return <Spinner label="Loading fee totals" />;
+  if (q.isError)
+    return (
+      <ErrorState
+        message={errorText(q.error)}
+        onRetry={() => void q.refetch()}
+      />
+    );
+  return (
+    <FeesCard
+      fy={q.data.fy}
+      feesByKind={q.data.feesByKind}
+      noPlanStudents={q.data.noPlanStudents}
+    />
+  );
+}
+
 /** One balance in the Funds strip: icon, label (a <p>), then the amount (the next <p>). */
 function FundTile({ icon, label, value, extra }) {
   return (
@@ -382,42 +447,13 @@ function Overview() {
         </div>
       </Card>
       <CollectionCard />
-      <Card title={`Fees ${d.fy}`}>
-        <div className="flex flex-col gap-3">
-          <FeeRow label="School" tone="blue" t={d.feesByKind.school} />
-          <FeeRow label="Bus" tone="teal" t={d.feesByKind.bus} />
-        </div>
-        <p className="mt-2 text-xs text-ink-muted">
-          Billed and collected count only the months whose due date has passed.
-          Billed - collected - rebate = due till today. "Not yet due" is already
-          posted but its due date is still to come.
-        </p>
-        {d.noPlanStudents > 0 && (
-          <p className="mt-3 text-sm text-warning">
-            {d.noPlanStudents} students have no fees posted yet.{" "}
-            <Link className="underline" to="/fees-database">
-              Open Fees Database
-            </Link>
-          </p>
-        )}
-        {/* Fees are posted automatically; this lists what the last run could not price. */}
-        {d.feePlan?.problems?.length > 0 && (
-          <div className="mt-3 rounded-lg border border-warning/40 bg-warning/10 p-3 text-sm">
-            <p className="font-medium text-warning">
-              Fees were NOT posted for some students (fix the fee chart or the
-              student record):
-            </p>
-            <ul className="mt-1 list-disc pl-5 text-ink-muted">
-              {d.feePlan.problems.map((p) => (
-                <li key={p.reason}>
-                  {p.count} student{p.count > 1 ? "s" : ""}: {p.reason} (e.g.{" "}
-                  {p.examples.join(", ")})
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-      </Card>
+      <FeesCard
+        fy={d.fy}
+        feesByKind={d.feesByKind}
+        noPlanStudents={d.noPlanStudents}
+        feePlan={d.feePlan}
+        showAdminLinks
+      />
       <div className="grid items-start gap-4 lg:grid-cols-[24rem_minmax(0,1fr)]">
         <ClassStrength />
         <Card title="Waiting for a decision" icon="doc">
@@ -473,7 +509,16 @@ export function Dashboard() {
       {role === "admin" && <BackupReminder />}
       <div className="grid gap-6">
         <div className="flex min-w-0 flex-col gap-4">
-          {role === "cashier" && <TodayCollection />}
+          {role === "cashier" && (
+            <>
+              <CollectFeesButton />
+              <CollectionCard />
+              <FeeTotalsCard />
+              <div className="grid items-start gap-4 lg:grid-cols-[24rem_minmax(0,1fr)]">
+                <ClassStrength />
+              </div>
+            </>
+          )}
           {(role === "admin" || role === "principal") && <Overview />}
           <Card title="System status">
             {health.isPending && <Spinner label="Checking the server" />}

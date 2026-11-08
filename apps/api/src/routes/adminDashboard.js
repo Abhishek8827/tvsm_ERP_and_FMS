@@ -141,7 +141,7 @@ export function adminDashboardRouter(deps, authenticate) {
   router.get(
     "/dashboard/collection",
     authenticate,
-    requireRole("admin", "principal"),
+    requireRole("admin", "principal", "cashier"),
     async (req, res, next) => {
       try {
         const today = todayIst();
@@ -158,11 +158,37 @@ export function adminDashboardRouter(deps, authenticate) {
       }
     },
   );
+  // School and Bus fee totals for the "Fees" card. The Cashier sees the same card as the Admin
+  // (design request, 2026-11-08), but NOT the funds: this route returns no balances at all.
+  router.get(
+    "/dashboard/fee-totals",
+    authenticate,
+    requireRole("admin", "principal", "cashier"),
+    async (req, res, next) => {
+      try {
+        const fy = getFinancialYear(new Date());
+        const rows = await buildFeeRows({
+          deps,
+          tenantId: req.user.tenantId,
+          fy,
+          filters: { status: "active" },
+          asOf: todayIst(),
+        });
+        res.json({
+          fy,
+          feesByKind: totalsByKind(rows),
+          noPlanStudents: rows.filter((r) => !r.planPosted).length,
+        });
+      } catch (err) {
+        next(err);
+      }
+    },
+  );
   // Class strength: how many students are in each class (active, inactive or all).
   router.get(
     "/dashboard/class-strength",
     authenticate,
-    requireRole("admin", "principal"),
+    requireRole("admin", "principal", "cashier"),
     async (req, res, next) => {
       try {
         const { status } = strengthQuery.parse(req.query);

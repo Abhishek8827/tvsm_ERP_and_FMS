@@ -139,7 +139,7 @@ export const NAV_ITEMS = [
   {
     key: "bank-cash",
     group: "money",
-    label: "Bank & Cash Management",
+    label: "Bank & Cash",
     path: "/bank-cash",
     // The Cashier has no Bank & Cash screen and no PIN (removed 2026-10-29).
     roles: ["admin", "principal"],

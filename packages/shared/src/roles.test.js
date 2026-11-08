@@ -63,3 +63,11 @@ describe("navLayoutForRole", () => {
     expect(admin).toEqual(["fees", "students", "money", "reports", "setup"]);
   });
 });
+
+describe("sidebar labels", () => {
+  it('the bank page is called just "Bank & Cash"', () => {
+    const labels = JSON.stringify(navLayoutForRole("admin"));
+    expect(labels).toContain("Bank & Cash");
+    expect(labels).not.toContain("Bank & Cash Management");
+  });
+});

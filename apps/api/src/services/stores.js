@@ -783,7 +783,7 @@ export function makeReceiptStore() {
       }
       throw lastError;
     },
-    // A receipt of this student by its full number ("S-FY2026-27/2054") or just the digits
+    // A receipt of this student by its full number ("2026-27/S-2054", or an older "S-FY2026-27/2054") or just the digits
     // ("2054"). Cancelled receipts are not returned (they carry no money).
     async findForStudentByNumber(tenantId, studentId, text) {
       const t = String(text).trim();

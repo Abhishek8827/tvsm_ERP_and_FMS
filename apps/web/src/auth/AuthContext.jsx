@@ -58,6 +58,8 @@ export function AuthProvider({ service, idleMs = IDLE_TIMEOUT_MS, children }) {
   const [loadError, setLoadError] = useState(null);
   const announceLogin = useRef(false);
   const [attempt, setAttempt] = useState(0);
+  const [welcome, setWelcome] = useState(false);
+  const dismissWelcome = useCallback(() => setWelcome(false), []);
 
   // Session events are best-effort audit calls; they must never block signing in or out.
   const sessionEvent = useCallback((event) => {
@@ -76,6 +78,7 @@ export function AuthProvider({ service, idleMs = IDLE_TIMEOUT_MS, children }) {
     const unsubscribe = service.onChange(async (signedIn) => {
       if (!signedIn) {
         setUser(null);
+        setWelcome(false);
         setStatus("signedOut");
         return;
       }
@@ -88,6 +91,7 @@ export function AuthProvider({ service, idleMs = IDLE_TIMEOUT_MS, children }) {
         setStatus("signedIn");
         if (announceLogin.current) {
           announceLogin.current = false;
+          setWelcome(true); // a fresh sign-in (not a page reload): show the welcome screen once
           void sessionEvent("login");
         }
       } catch (err) {
@@ -152,11 +156,23 @@ export function AuthProvider({ service, idleMs = IDLE_TIMEOUT_MS, children }) {
       role: user?.role ?? null,
       notice,
       loadError,
+      welcome,
+      dismissWelcome,
       signIn,
       signOut,
       retry,
     }),
-    [status, user, notice, loadError, signIn, signOut, retry],
+    [
+      status,
+      user,
+      notice,
+      loadError,
+      welcome,
+      dismissWelcome,
+      signIn,
+      signOut,
+      retry,
+    ],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

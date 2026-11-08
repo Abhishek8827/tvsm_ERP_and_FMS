@@ -634,7 +634,7 @@ function GiveDialog({ onClose }) {
         {needs === "receipt" && (
           <Input
             label="Receipt number of the one time payment"
-            placeholder="e.g. S-FY2026-27/2054 or 2054"
+            placeholder="e.g. 2026-27/S-2054 or 2054"
             value={receiptNo}
             onChange={(e) => setReceiptNo(e.target.value)}
           />

@@ -163,7 +163,10 @@ describe("Receipt view", () => {
     await userEvent.click(
       await screen.findByRole("button", { name: "Print duplicate" }),
     );
-    expect(await screen.findAllByText("DUPLICATE")).toHaveLength(2);
+    // Two small stamps, plus a light diagonal DUPLICATE watermark behind each of the two copies.
+    const marks = await screen.findAllByText("DUPLICATE");
+    expect(marks.filter((m) => m.classList.contains("dup"))).toHaveLength(2);
+    expect(marks.filter((m) => m.classList.contains("wm"))).toHaveLength(2);
     expect(api).toHaveBeenCalledWith("/api/receipts/r1/reprint", {
       method: "POST",
     });

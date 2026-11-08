@@ -68,6 +68,11 @@ function Copy({ r, copyName, duplicate, cancelled }) {
     : [{ mode: r.mode, amountPaise: r.totalPaise, reference: r.reference }];
   return (
     <div className="copy">
+      {duplicate && (
+        <div className="wm" aria-hidden="true">
+          DUPLICATE
+        </div>
+      )}
       <div className="rh">
         <img src="/logo.jpg" alt="" />
         <div>
@@ -226,6 +231,9 @@ const SHEET_CSS = `
 .sheet{display:flex;width:210mm;height:148.5mm;background:#fff;color:#111;font-size:7.6pt;line-height:1.2;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .copy{width:105mm;height:148.5mm;padding:4mm;box-sizing:border-box;border-right:1px dashed #666;display:flex;flex-direction:column;gap:1.3mm;overflow:hidden}
 .copy:last-child{border-right:0}
+.copy{position:relative}
+.copy>*:not(.wm){position:relative;z-index:1}
+.wm{position:absolute;inset:0;z-index:0;display:flex;align-items:center;justify-content:center;font-size:15mm;font-weight:800;letter-spacing:1mm;color:rgba(0,0,0,.08);transform:rotate(-35deg);pointer-events:none;user-select:none}
 .rh{display:flex;align-items:center;gap:2mm}
 .rh img{width:11mm;height:11mm;object-fit:contain;flex:none}
 .rh-name{font-weight:800;font-size:8.6pt;color:#12306b;line-height:1.12}

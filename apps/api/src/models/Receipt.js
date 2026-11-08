@@ -41,7 +41,7 @@ const receiptSchema = new mongoose.Schema(
     // For kind 'admission' this is the id of the admission FORM (not a student).
     fy: { type: String, required: true },
     seq: { type: Number, required: true },
-    number: { type: String, required: true }, // S-FY2026-27/2054  or  T-FY2026-27/0123
+    number: { type: String, required: true }, // 2026-27/S-2054 or 2026-27/T-0123 (receipts before 2026-11-08: S-FY2026-27/2054)
     studentId: { type: mongoose.Schema.Types.ObjectId, required: true },
     student: {
       admissionNo: String,

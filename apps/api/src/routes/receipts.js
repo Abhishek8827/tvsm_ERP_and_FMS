@@ -14,7 +14,7 @@ import {
 } from "@erp/shared";
 import { requireRole } from "../middleware/requireRole.js";
 import { recordAudit } from "../services/audit.js";
-import { postAdvanceMonths } from "../services/feePlan.js";
+import { chargesForStudent, postAdvanceMonths } from "../services/feePlan.js";
 import {
   finishPayments,
   paymentFields,
@@ -155,6 +155,34 @@ async function loadStudentAndLedger(deps, tenantId, studentId) {
 }
 
 /**
+ * The months of this session that are not posted yet, for the current-fee head (tuition or
+ * transport). Read-only: nothing is posted here. Same prices as postAdvanceMonths uses, so what
+ * the cashier sees is what gets posted when it is paid. Empty when nothing can be priced.
+ */
+function upcomingMonths({ student, chart, fy, kind, charges }) {
+  if (!chart) return [];
+  const head = kind === "school" ? "tuition" : "transport";
+  let all;
+  try {
+    all = chargesForStudent({ student, chart, fy, kinds: [kind], asOf: null });
+  } catch (err) {
+    if (err instanceof AppError) return [];
+    throw err;
+  }
+  const have = new Set(
+    charges.filter((c) => c.head === head).map((c) => c.period),
+  );
+  return all
+    .filter((c) => c.head === head && !have.has(c.period))
+    .sort((a, b) => a.dueDate.localeCompare(b.dueDate))
+    .map((c) => ({
+      period: c.period,
+      dueDate: c.dueDate,
+      amountPaise: c.amount,
+    }));
+}
+
+/**
  * Fee collection. Cashier collects; Admin and Principal can only look.
  *  - GET  /students/:id/dues?kind=school|transport   what is pending (server-calculated)
  *  - POST /receipts                                  collect and issue a receipt (needs Idempotency-Key)
@@ -189,6 +217,9 @@ export function receiptsRouter(deps, authenticate) {
       for (const i of dues.instalments)
         for (const it of i.items)
           remaining[it.head] = (remaining[it.head] ?? 0) + it.due;
+      // Months not posted yet, priced from the fee chart: shown (read-only) so the cashier can see
+      // and collect the whole session. Paying into them posts them first (postAdvanceMonths).
+      const upcoming = upcomingMonths({ student, chart, fy, kind, charges });
       res.json({
         kind,
         fy,
@@ -206,7 +237,8 @@ export function receiptsRouter(deps, authenticate) {
         },
         nextReceiptNumber, // preview only; the final number is given when the receipt is made
         planPosted: charges.length > 0, // false: nothing posted yet, so nothing can be collected
-        remaining, // still unpaid per head, for the whole year
+        remaining, // still unpaid per head, for the posted months
+        upcoming, // not posted yet: [{ period, dueDate, amountPaise }] of the current-fee head
         lateFeeCalculatedPaise: dues.totals.lateFee,
         dueNowPaise: dues.totals.dueNow,
         instalments: dues.instalments,

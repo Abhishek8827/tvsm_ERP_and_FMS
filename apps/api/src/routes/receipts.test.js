@@ -29,7 +29,12 @@ const S1 = "a".repeat(23) + "1";
 const S2 = "a".repeat(23) + "2";
 const rs = (n) => n * 100;
 
-function build({ withOld = false, dayClosed = false } = {}) {
+function build({
+  withOld = false,
+  dayClosed = false,
+  chart = null,
+  postedUntil = null,
+} = {}) {
   const audit = [];
   const receipts = [];
   const cancellations = [];
@@ -67,7 +72,9 @@ function build({ withOld = false, dayClosed = false } = {}) {
           },
         ]
       : []),
-  ].map((c, i) => ({ ...c, _id: `c${i}`, amountPaise: c.amount }));
+  ]
+    .filter((c) => !postedUntil || c.dueDate <= postedUntil)
+    .map((c, i) => ({ ...c, _id: `c${i}`, amountPaise: c.amount }));
   const auth = {
     verifyToken: async (t) => ({ uid: t, role: t, tenantId: TENANT }),
     userStore: {
@@ -76,7 +83,7 @@ function build({ withOld = false, dayClosed = false } = {}) {
     },
     auditStore: { append: async (e) => audit.push(e) },
     studentStore: { findById: async (_t, id) => students[id] ?? null },
-    feeStore: { get: async () => null },
+    feeStore: { get: async () => chart },
     dayCloseStore: { isClosed: async () => dayClosed },
     chargeStore: { listForStudent: async () => charges },
     // Only the bank lookup is needed here: the bank "b1" is active, anything else is unknown.
@@ -205,6 +212,7 @@ function build({ withOld = false, dayClosed = false } = {}) {
     audit,
     receipts,
     cancellations,
+    charges,
   };
 }
 const as = (t) => ({ Authorization: `Bearer ${t}` });
@@ -273,7 +281,7 @@ describe("collecting fees", () => {
     );
     expect(a.status).toBe(201);
     expect(a.body).toMatchObject({
-      number: "S-FY2026-27/0001",
+      number: "2026-27/S-0001",
       totalPaise: rs(1000),
       monthLabel: "June",
       kind: "school",
@@ -286,7 +294,7 @@ describe("collecting fees", () => {
       k,
     );
     expect(again.status).toBe(200);
-    expect(again.body.number).toBe("S-FY2026-27/0001");
+    expect(again.body.number).toBe("2026-27/S-0001");
     expect(receipts).toHaveLength(1);
     expect(
       audit.filter((e) => e.entity === "receipt" && e.action === "create"),
@@ -300,9 +308,9 @@ describe("collecting fees", () => {
       kind: "transport",
       input: { newPaise: rs(500) },
     });
-    expect(bus.body.number).toBe("T-FY2026-27/0001");
+    expect(bus.body.number).toBe("2026-27/T-0001");
     const next = await collect(app, { input: { newPaise: rs(1000) } });
-    expect(next.body.number).toBe("S-FY2026-27/0002");
+    expect(next.body.number).toBe("2026-27/S-0002");
   });
 
   it("a bus receipt cannot carry school-only heads", async () => {
@@ -388,7 +396,7 @@ describe("collecting fees", () => {
       input: { oldPaise: rs(2000), newPaise: rs(1000) },
     });
     expect(ok.status).toBe(201);
-    expect(ok.body.number).toBe("S-FY2026-27/0001");
+    expect(ok.body.number).toBe("2026-27/S-0001");
   });
 
   it("late fee: reducing it needs a reason, and the reduction is audited with that reason", async () => {
@@ -445,6 +453,31 @@ describe("collecting fees", () => {
     ).toBe(400);
   });
 
+  it("dues lists the months that are not posted yet, so the whole session can be seen and collected", async () => {
+    const chart = {
+      fy: "2026-27",
+      classFees: [
+        { classKey: "1", monthlyTuitionPaise: rs(1000), admissionPaise: 0 },
+      ],
+      villages: [],
+      formFeePaise: 0,
+    };
+    const { app, charges } = build({ chart, postedUntil: "2026-08-31" });
+    const postedBefore = charges.length;
+    const res = await request(app)
+      .get(`/api/students/${S1}/dues?kind=school`)
+      .set(as("cashier"));
+    expect(res.status).toBe(200);
+    expect(res.body.instalments).toHaveLength(3); // Jun, Jul, Aug are posted
+    expect(res.body.upcoming.map((u) => u.period)).toEqual([
+      '2026-09', '2026-10', '2026-11', '2026-12', '2027-01', '2027-02', '2027-03',
+    ]); // prettier-ignore
+    expect(res.body.upcoming.every((u) => u.amountPaise === rs(1000))).toBe(
+      true,
+    );
+    expect(charges).toHaveLength(postedBefore); // reading the dues posts nothing
+  });
+
   it("dues shows the next receipt number, and it matches the receipt that is then made", async () => {
     const { app } = build();
     const dues = () =>
@@ -452,17 +485,17 @@ describe("collecting fees", () => {
         .get(`/api/students/${S1}/dues?kind=school`)
         .set(as("cashier"));
     const before = (await dues()).body.nextReceiptNumber;
-    expect(before).toBe("S-FY2026-27/0001");
+    expect(before).toBe("2026-27/S-0001");
     expect((await dues()).body.nextReceiptNumber).toBe(before); // looking never uses a number up
     const made = await collect(app, {
       input: { oldPaise: 0, newPaise: rs(1000) },
     });
     expect(made.body.number).toBe(before);
-    expect((await dues()).body.nextReceiptNumber).toBe("S-FY2026-27/0002");
+    expect((await dues()).body.nextReceiptNumber).toBe("2026-27/S-0002");
     const bus = await request(app)
       .get(`/api/students/${S1}/dues?kind=transport`)
       .set(as("cashier"));
-    expect(bus.body.nextReceiptNumber).toBe("T-FY2026-27/0001");
+    expect(bus.body.nextReceiptNumber).toBe("2026-27/T-0001");
   });
 
   it("a receipt can be read by all roles; reprint is audited and marked duplicate (not for Principal)", async () => {
@@ -493,7 +526,7 @@ describe("collecting fees", () => {
     expect(dup.status).toBe(200);
     expect(dup.body).toMatchObject({
       duplicate: true,
-      number: "S-FY2026-27/0001",
+      number: "2026-27/S-0001",
     });
     expect(audit.some((e) => e.action === "reprint" && e.entityId === id)).toBe(
       true,

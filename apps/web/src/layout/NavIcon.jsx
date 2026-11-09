@@ -73,6 +73,12 @@ const P = {
       <path d="m9 16-1 4 4-2 4 2-1-4M8 8h8M8 11h5" />
     </>
   ),
+  examination: (
+    <>
+      <path d="M6 3h9l4 4v14H6z" />
+      <path d="M14 3v5h5M9 13h7M9 17h5" />
+    </>
+  ),
   "data-import": <path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14" />,
   "users-settings": <path d="M5 7h14M5 12h14M5 17h14M9 5v4M15 10v4M8 15v4" />,
   "new-admissions": (

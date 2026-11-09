@@ -1,6 +1,6 @@
-import mongoose from "mongoose";
-import { registerGlobalPlugins } from "../db.js";
-import { makeImmutable } from "./Immutable.js";
+import mongoose from 'mongoose';
+import { registerGlobalPlugins } from '../db.js';
+import { makeImmutable } from './Immutable.js';
 
 // The tenantId plugin must be registered BEFORE a model is compiled.
 registerGlobalPlugins();
@@ -15,7 +15,7 @@ const schema = new mongoose.Schema(
   {
     studentId: { type: mongoose.Schema.Types.ObjectId, required: true },
     fy: { type: String, required: true },
-    head: { type: String, enum: ["old_fees", "transport_old"], required: true },
+    head: { type: String, enum: ['old_fees', 'transport_old'], required: true },
     chargeId: { type: mongoose.Schema.Types.ObjectId, required: true },
     // true when the student had no old-fee charge yet: the correction then CREATED it (the new
     // charge carries the amount, so this entry's delta is 0).
@@ -35,8 +35,7 @@ const schema = new mongoose.Schema(
 );
 schema.index({ tenantId: 1, studentId: 1, fy: 1, head: 1, createdAt: 1 });
 schema.index({ tenantId: 1, createdAt: -1 });
-makeImmutable(schema, "Old fee adjustments");
+makeImmutable(schema, 'Old fee adjustments');
 
 export const OldFeeAdjustment =
-  mongoose.models.OldFeeAdjustment ??
-  mongoose.model("OldFeeAdjustment", schema);
+  mongoose.models.OldFeeAdjustment ?? mongoose.model('OldFeeAdjustment', schema);

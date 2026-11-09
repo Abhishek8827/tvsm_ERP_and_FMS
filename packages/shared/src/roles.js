@@ -14,6 +14,7 @@ export const NAV_ITEMS = [
   { key: 'dashboard', label: 'Dashboard', path: '/', roles: ROLES, availableFromStep: 1 },
   {
     key: 'session',
+    group: 'administration',
     label: 'Session', // the whole system runs session-wise; planned, not built yet
     path: '/session',
     roles: ['admin'],
@@ -189,7 +190,7 @@ export const NAV_ITEMS = [
   },
   {
     key: 'fee-structure',
-    group: 'setup',
+    group: 'administration',
     label: 'Fee Structure',
     path: '/fee-structure',
     // Cashier and Principal can only LOOK at the chart; only Admin can change it.
@@ -198,7 +199,7 @@ export const NAV_ITEMS = [
   },
   {
     key: 'data-import',
-    group: 'setup',
+    group: 'administration',
     label: 'Data Import',
     path: '/data-import',
     roles: ['admin'],
@@ -206,7 +207,7 @@ export const NAV_ITEMS = [
   },
   {
     key: 'users-settings',
-    group: 'setup',
+    group: 'administration',
     label: 'Users & Permissions',
     path: '/users-settings',
     roles: ['admin'],
@@ -214,7 +215,7 @@ export const NAV_ITEMS = [
   },
   {
     key: 'system-settings',
-    group: 'setup',
+    group: 'system',
     label: 'System Settings',
     path: '/system-settings',
     // Backup & Restore and other system-wide settings. Admin only.
@@ -229,7 +230,8 @@ export const NAV_GROUPS = [
   { key: 'examination', label: 'Examination Module' },
   { key: 'money', label: 'Accounts & Finance' },
   { key: 'reports', label: 'Reports & Audit' },
-  { key: 'setup', label: 'Administration & Setup' },
+  { key: 'administration', label: 'Administration' },
+  { key: 'system', label: 'System Settings' },
 ];
 
 export function navForRole(role) {

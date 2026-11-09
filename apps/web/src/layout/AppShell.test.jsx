@@ -79,11 +79,11 @@ describe('Shell', () => {
     for (const n of ['Hide sidebar', 'Show sidebar', 'Pin sidebar', 'Unpin sidebar'])
       expect(screen.queryByRole('button', { name: n })).toBeNull();
   });
-  it('the Cashier has no Rebates link and no Administration & Setup category', () => {
+  it('the Cashier has no Rebates link and no Administration category', () => {
     role = 'cashier';
     at('/rebates');
     expect(screen.queryByRole('link', { name: /Rebates/ })).toBeNull();
-    expect(sidebar().queryByRole('button', { name: 'Administration & Setup' })).toBeNull();
+    expect(sidebar().queryByRole('button', { name: 'Administration' })).toBeNull();
     expect(sidebar().getByRole('link', { name: 'Fee Structure' })).toBeInTheDocument();
   });
   it('Admin and Principal have an Examination Module category; the Cashier does not', () => {
@@ -102,9 +102,10 @@ describe('Shell', () => {
       unmount();
     }
   });
-  it('the Admin has a Session link', () => {
+  it('the Admin has Session inside the Administration category', () => {
     role = 'admin';
-    at('/');
+    at('/session'); // the category holding the open page is open on arrival
+    expect(sidebar().getByRole('button', { name: 'Administration' })).toBeInTheDocument();
     expect(sidebar().getByRole('link', { name: 'Session' })).toHaveAttribute('href', '/session');
   });
   it('everyone can reach Transport and Cashbook', () => {
@@ -152,14 +153,14 @@ describe('Shell', () => {
     const top = [...nav.children].map((el) => el.textContent.trim());
     expect(top).toEqual([
       'Dashboard',
-      'Session',
       'Approvals',
       'Fee Management',
       'Student Management',
       'Examination Module',
       'Accounts & Finance',
       'Reports & Audit',
-      'Administration & Setup',
+      'Administration',
+      'System Settings',
     ]);
   });
 

@@ -44,14 +44,21 @@ describe('navLayoutForRole', () => {
       );
     }
   });
-  it('a category with one link for that role is a plain link; Admin gets the six categories', () => {
+  it('a category with one link for that role is a plain link; Admin gets six categories (System Settings stands alone as a link)', () => {
     const cashier = navLayoutForRole('cashier');
-    expect(cashier.find((e) => e.type === 'group' && e.key === 'setup')).toBeUndefined();
+    expect(cashier.find((e) => e.type === 'group' && e.key === 'administration')).toBeUndefined();
     expect(cashier.find((e) => e.type === 'link' && e.item.key === 'fee-structure')).toBeTruthy();
     const admin = navLayoutForRole('admin')
       .filter((e) => e.type === 'group')
       .map((e) => e.key);
-    expect(admin).toEqual(['fees', 'students', 'examination', 'money', 'reports', 'setup']);
+    expect(admin).toEqual([
+      'fees',
+      'students',
+      'examination',
+      'money',
+      'reports',
+      'administration',
+    ]);
   });
 });
 

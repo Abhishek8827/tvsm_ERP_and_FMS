@@ -31,7 +31,9 @@
   "pnpm": {
     "overrides": {
       "body-parser": ">=2.4.0",
-      "rimraf>glob": ">=14.0.2"
+      "rimraf>glob": ">=14.0.2",
+      "follow-redirects@>=1.16.0 <=1.16.1": ">=1.16.2",
+      "minimatch@>=7.0.0 <11.0.1": ">=11.0.1"
     }
   }
 }

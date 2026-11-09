@@ -184,7 +184,7 @@ describe('sign-in', () => {
     configureRetry([]); // the real client retries quietly; this test is about the final failure
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('x')));
     renderApp(fakeService({ signedIn: true }));
-    expect(await screen.findByRole('alert')).toHaveTextContent(/server is not ready yet/);
+    expect(await screen.findByRole('alert')).toHaveTextContent(/could not reach the server/);
     expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
   });
 

@@ -6,41 +6,41 @@ import {
   useMemo,
   useRef,
   useState,
-} from "react";
-import { api, configureAuth } from "../api/client";
-import { useIdleTimeout } from "./useIdleTimeout";
+} from 'react';
+import { api, configureAuth } from '../api/client';
+import { useIdleTimeout } from './useIdleTimeout';
 
 export const IDLE_TIMEOUT_MS = 10 * 60 * 1000; // decision: 10 minutes on shared counter PCs
 
 // When `pnpm dev` starts, the web side is ready before the API (it connects to the database
 // first), so the very first sign-in check can hit a closed door. One patient, sequential wait
 // (about 15 seconds in total) instead of a 502 screen. Not a retry storm: one call at a time.
-const STARTUP_RETRY = [500, 1000, 2000, 3000, 4000, 5000];
+const STARTUP_RETRY = [500, 1000, 2000, 3000, 4000, 5000, 5000, 5000, 5000, 5000, 5000, 5000];
 
 const AuthContext = createContext(null);
 
 /** Never reveal whether an email exists: wrong email and wrong password look the same. */
 export function friendlyAuthError(err) {
-  const code = err?.code ?? "";
+  const code = err?.code ?? '';
   if (
     [
-      "auth/invalid-credential",
-      "auth/wrong-password",
-      "auth/user-not-found",
-      "auth/invalid-email",
+      'auth/invalid-credential',
+      'auth/wrong-password',
+      'auth/user-not-found',
+      'auth/invalid-email',
     ].includes(code)
   ) {
-    return "Email or password is incorrect.";
+    return 'Email or password is incorrect.';
   }
-  if (code === "auth/user-disabled")
-    return "This account has been deactivated. Please contact the Admin.";
-  if (code === "auth/too-many-requests") {
-    return "Too many attempts. Please wait a few minutes and try again.";
+  if (code === 'auth/user-disabled')
+    return 'This account has been deactivated. Please contact the Admin.';
+  if (code === 'auth/too-many-requests') {
+    return 'Too many attempts. Please wait a few minutes and try again.';
   }
-  if (code === "auth/network-request-failed") {
-    return "Could not reach the sign-in service. Check the internet connection.";
+  if (code === 'auth/network-request-failed') {
+    return 'Could not reach the sign-in service. Check the internet connection.';
   }
-  return "Could not sign in. Please try again.";
+  return 'Could not sign in. Please try again.';
 }
 
 /**
@@ -52,7 +52,7 @@ export function friendlyAuthError(err) {
  *   error         the server could not be reached; show retry
  */
 export function AuthProvider({ service, idleMs = IDLE_TIMEOUT_MS, children }) {
-  const [status, setStatus] = useState(service ? "loading" : "unconfigured");
+  const [status, setStatus] = useState(service ? 'loading' : 'unconfigured');
   const [user, setUser] = useState(null);
   const [notice, setNotice] = useState(null);
   const [loadError, setLoadError] = useState(null);
@@ -63,8 +63,8 @@ export function AuthProvider({ service, idleMs = IDLE_TIMEOUT_MS, children }) {
 
   // Session events are best-effort audit calls; they must never block signing in or out.
   const sessionEvent = useCallback((event) => {
-    return api("/api/auth/session-event", {
-      method: "POST",
+    return api('/api/auth/session-event', {
+      method: 'POST',
       body: { event },
     }).catch(() => {});
   }, []);
@@ -72,27 +72,27 @@ export function AuthProvider({ service, idleMs = IDLE_TIMEOUT_MS, children }) {
   useEffect(() => {
     if (!service) return undefined;
     configureAuth(service.getToken, () => {
-      setNotice("Your session has expired. Please sign in again.");
+      setNotice('Your session has expired. Please sign in again.');
       void service.signOut();
     });
     const unsubscribe = service.onChange(async (signedIn) => {
       if (!signedIn) {
         setUser(null);
         setWelcome(false);
-        setStatus("signedOut");
+        setStatus('signedOut');
         return;
       }
       try {
-        const { user: me } = await api("/api/auth/me", {
+        const { user: me } = await api('/api/auth/me', {
           retryDelays: STARTUP_RETRY,
         });
         setUser(me);
         setLoadError(null);
-        setStatus("signedIn");
+        setStatus('signedIn');
         if (announceLogin.current) {
           announceLogin.current = false;
           setWelcome(true); // a fresh sign-in (not a page reload): show the welcome screen once
-          void sessionEvent("login");
+          void sessionEvent('login');
         }
       } catch (err) {
         if (err.status === 401 || err.status === 403) {
@@ -104,10 +104,10 @@ export function AuthProvider({ service, idleMs = IDLE_TIMEOUT_MS, children }) {
           const down = [502, 503, 504, 0].includes(err.status);
           setLoadError(
             down
-              ? "The server is not ready yet. It may still be starting. Wait a few seconds and press Try again."
+              ? 'We could not reach the school server just now. Please check the internet connection and press Try again. If it keeps happening, tell the Admin.'
               : err.message,
           );
-          setStatus("error");
+          setStatus('error');
         }
       }
     });
@@ -132,20 +132,20 @@ export function AuthProvider({ service, idleMs = IDLE_TIMEOUT_MS, children }) {
   );
 
   const signOut = useCallback(
-    async (event = "logout") => {
+    async (event = 'logout') => {
       await sessionEvent(event); // while the token is still valid
       await service.signOut();
     },
     [service, sessionEvent],
   );
 
-  useIdleTimeout(status === "signedIn", idleMs, () => {
-    setNotice("You were signed out after 10 minutes of inactivity.");
-    void signOut("idle_logout");
+  useIdleTimeout(status === 'signedIn', idleMs, () => {
+    setNotice('You were signed out after 10 minutes of inactivity.');
+    void signOut('idle_logout');
   });
 
   const retry = useCallback(() => {
-    setStatus("loading");
+    setStatus('loading');
     setAttempt((n) => n + 1);
   }, []);
 
@@ -162,23 +162,13 @@ export function AuthProvider({ service, idleMs = IDLE_TIMEOUT_MS, children }) {
       signOut,
       retry,
     }),
-    [
-      status,
-      user,
-      notice,
-      loadError,
-      welcome,
-      dismissWelcome,
-      signIn,
-      signOut,
-      retry,
-    ],
+    [status, user, notice, loadError, welcome, dismissWelcome, signIn, signOut, retry],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
 export function useAuth() {
   const ctx = useContext(AuthContext);
-  if (!ctx) throw new Error("useAuth must be used inside <AuthProvider>");
+  if (!ctx) throw new Error('useAuth must be used inside <AuthProvider>');
   return ctx;
 }

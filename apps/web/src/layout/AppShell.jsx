@@ -1,20 +1,16 @@
-import { useEffect, useMemo, useState } from "react";
-import { Link, Outlet, useLocation } from "react-router-dom";
-import { navLayoutForRole, SCHOOL } from "@erp/shared";
-import { useAuth } from "../auth/AuthContext";
-import { NavGroup, NavItem } from "../components/ui";
-import { Breadcrumbs } from "./Breadcrumbs";
-import { Clock } from "./Clock";
-import { NotificationBell } from "./NotificationBell";
-import { Footer } from "./Footer";
-import { firstName } from "./greeting";
+import { useEffect, useMemo, useState } from 'react';
+import { Link, Outlet, useLocation } from 'react-router-dom';
+import { navLayoutForRole, SCHOOL } from '@erp/shared';
+import { useAuth } from '../auth/AuthContext';
+import { NavGroup, NavItem } from '../components/ui';
+import { Breadcrumbs } from './Breadcrumbs';
+import { Clock } from './Clock';
+import { NotificationBell } from './NotificationBell';
+import { Footer } from './Footer';
+import { firstName } from './greeting';
 
-const ROLE_LABEL = {
-  admin: "Admin",
-  principal: "Principal",
-  cashier: "Cashier",
-};
-const GROUPS_KEY = "erp.navOpen";
+const ROLE_LABEL = { admin: 'Admin', principal: 'Principal', cashier: 'Cashier' };
+const GROUPS_KEY = 'erp.navOpen';
 
 // localStorage can throw (private window, blocked data), so these choices are conveniences only.
 const read = (key, fallback) => {
@@ -33,20 +29,14 @@ const write = (key, value) => {
   }
 };
 
-function Hamburger({ className = "", ...props }) {
+function Hamburger({ className = '', ...props }) {
   return (
     <button
       type="button"
       className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-ink transition-colors hover:bg-blue-100 ${className}`}
       {...props}
     >
-      <svg
-        width="22"
-        height="22"
-        viewBox="0 0 24 24"
-        fill="none"
-        aria-hidden="true"
-      >
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
         <path
           d="M4 7h16M4 12h16M4 17h10"
           stroke="currentColor"
@@ -60,7 +50,7 @@ function Hamburger({ className = "", ...props }) {
 
 /**
  * App shell. A fixed deep-blue sidebar (never hides on desktop) and a separate white top bar with
- * its own shadow; the page sits below the bar. Sidebar = menu only (no logo): standalone links and collapsible
+ * its own shadow; the page sits below the bar. Sidebar = the school logo, then the menu: standalone links and collapsible
  * categories, the signed-in person and Sign out at the bottom. Top bar = phone menu button, greeting,
  * school name in the middle, Home, the Approvals bell (Admin) and the live IST clock. On phones the sidebar is a drawer.
  */
@@ -73,9 +63,7 @@ export function AppShell() {
 
   // Arriving on a page opens its category (a category the person closed earlier opens again).
   const activeKey = layout.find(
-    (e) =>
-      e.type === "group" &&
-      e.items.some((i) => i.path !== "/" && pathname.startsWith(i.path)),
+    (e) => e.type === 'group' && e.items.some((i) => i.path !== '/' && pathname.startsWith(i.path)),
   )?.key;
   const [seenPath, setSeenPath] = useState(pathname);
   if (seenPath !== pathname) {
@@ -90,14 +78,14 @@ export function AppShell() {
   // never be left open behind the page.
   useEffect(() => {
     if (!drawer) return undefined;
-    const onKey = (e) => e.key === "Escape" && setDrawer(false);
-    const mq = window.matchMedia?.("(min-width: 768px)");
+    const onKey = (e) => e.key === 'Escape' && setDrawer(false);
+    const mq = window.matchMedia?.('(min-width: 768px)');
     const onWide = (e) => e.matches && setDrawer(false);
-    window.addEventListener("keydown", onKey);
-    mq?.addEventListener?.("change", onWide);
+    window.addEventListener('keydown', onKey);
+    mq?.addEventListener?.('change', onWide);
     return () => {
-      window.removeEventListener("keydown", onKey);
-      mq?.removeEventListener?.("change", onWide);
+      window.removeEventListener('keydown', onKey);
+      mq?.removeEventListener?.('change', onWide);
     };
   }, [drawer]);
   const isOpen = (key) => openGroups[key] ?? key === activeKey;
@@ -112,32 +100,42 @@ export function AppShell() {
     });
 
   const menu = (
-    <nav
-      aria-label="Main"
-      className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-    >
-      {layout.map((e) =>
-        e.type === "link" ? (
-          <NavItem
-            key={e.item.key}
-            to={e.item.path}
-            label={e.item.label}
-            icon={e.item.key}
-            onNavigate={() => setDrawer(false)}
-          />
-        ) : (
-          <NavGroup
-            key={e.key}
-            id={e.key}
-            label={e.label}
-            items={e.items}
-            open={isOpen(e.key)}
-            onToggle={() => toggleGroup(e.key)}
-            onNavigate={() => setDrawer(false)}
-          />
-        ),
-      )}
-    </nav>
+    <>
+      <Link
+        to="/"
+        aria-label="TVSM School home"
+        onClick={() => setDrawer(false)}
+        className="mx-auto flex h-20 w-20 shrink-0 items-center justify-center rounded-full bg-white p-1.5 shadow-md"
+      >
+        <img src="/logo.jpg" alt="TVSM School logo" className="h-full w-full object-contain" />
+      </Link>
+      <nav
+        aria-label="Main"
+        className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      >
+        {layout.map((e) =>
+          e.type === 'link' ? (
+            <NavItem
+              key={e.item.key}
+              to={e.item.path}
+              label={e.item.label}
+              icon={e.item.key}
+              onNavigate={() => setDrawer(false)}
+            />
+          ) : (
+            <NavGroup
+              key={e.key}
+              id={e.key}
+              label={e.label}
+              items={e.items}
+              open={isOpen(e.key)}
+              onToggle={() => toggleGroup(e.key)}
+              onNavigate={() => setDrawer(false)}
+            />
+          ),
+        )}
+      </nav>
+    </>
   );
   const account = (
     <div className="flex shrink-0 items-center gap-3 border-t border-white/15 pt-3 text-white">
@@ -145,7 +143,7 @@ export function AppShell() {
         aria-hidden="true"
         className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/15 text-sm font-semibold"
       >
-        {(user.name ?? "?").trim().charAt(0).toUpperCase()}
+        {(user.name ?? '?').trim().charAt(0).toUpperCase()}
       </span>
       <div className="min-w-0 flex-1 leading-tight">
         <p className="truncate text-sm font-medium">{user.name}</p>
@@ -158,13 +156,7 @@ export function AppShell() {
         title="Sign out"
         className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-white/80 transition-colors hover:bg-white/15 hover:text-white"
       >
-        <svg
-          width="20"
-          height="20"
-          viewBox="0 0 24 24"
-          fill="none"
-          aria-hidden="true"
-        >
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
           <path
             d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 8l-4 4 4 4M6 12h10"
             stroke="currentColor"
@@ -220,14 +212,10 @@ export function AppShell() {
               aria-hidden="true"
               className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand text-base font-medium text-white shadow-glow sm:flex"
             >
-              {(user.name ?? "?").trim().charAt(0).toUpperCase()}
+              {(user.name ?? '?').trim().charAt(0).toUpperCase()}
             </span>
-            <p
-              className="hidden truncate text-sm lg:block"
-              data-testid="greeting"
-            >
-              Hello,{" "}
-              <span className="font-semibold">{firstName(user.name)}</span>
+            <p className="hidden truncate text-sm lg:block" data-testid="greeting">
+              Hello, <span className="font-semibold">{firstName(user.name)}</span>
             </p>
           </div>
           <h1
@@ -244,13 +232,7 @@ export function AppShell() {
               title="Home: go to the Dashboard"
               className="flex h-10 w-10 items-center justify-center rounded-xl text-ink transition-colors hover:bg-blue-100"
             >
-              <svg
-                width="22"
-                height="22"
-                viewBox="0 0 24 24"
-                fill="none"
-                aria-hidden="true"
-              >
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                 <path
                   d="M4 11l8-7 8 7M6 10v10h4v-6h4v6h4V10"
                   stroke="currentColor"

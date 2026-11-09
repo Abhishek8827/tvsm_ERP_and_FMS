@@ -30,6 +30,7 @@ describe("data cleaner plan", () => {
         "CertificateSettings",
         "ExpenseHead",
         "FeeStructure",
+        "RebateHead",
         "User",
       ].sort(),
     );

@@ -11,9 +11,11 @@ export function ComingSoon() {
       <EmptyState
         title="Coming soon"
         description={
-          item
-            ? `This screen is built in Step ${item.availableFromStep} of the plan.`
-            : "This page does not exist."
+          !item
+            ? "This page does not exist."
+            : item.availableFromStep
+              ? `This screen is built in Step ${item.availableFromStep} of the plan.`
+              : "This module will be built later."
         }
       />
     </div>

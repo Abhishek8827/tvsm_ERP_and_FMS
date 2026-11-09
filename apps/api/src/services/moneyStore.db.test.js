@@ -287,11 +287,10 @@ describe.skipIf(!haveDb)("money store on a real database", () => {
 
   it("renaming an expense head renames it on its vouchers and payments too; the old name is gone", async () => {
     const T = fresh();
-    await setup(T, { cash: rs(100000), bank: 0, petty: 0 });
-    const head = await store.createHead({ tenantId: T, name: "Repairs", user });
-    const v = await approved(T, String(head._id), rs(2000));
+    const { headId } = await setup(T, { cash: rs(100000), bank: 0, petty: 0 }); // setup() already makes the "Repairs" head
+    const v = await approved(T, headId, rs(2000));
     await pay(T, v, { amountPaise: rs(2000) });
-    const saved = await store.updateHead({ tenantId: T, id: head._id, patch: { name: 'Repairs & Upkeep' } }); // prettier-ignore
+    const saved = await store.updateHead({ tenantId: T, id: headId, patch: { name: 'Repairs & Upkeep' } }); // prettier-ignore
     expect(saved.name).toBe("Repairs & Upkeep");
     const vouchers = await store.listVouchers({
       tenantId: T,

@@ -63,9 +63,9 @@ describe.skipIf(!haveDb)("receipt store on a real database", () => {
     const t = await issue(sid, "transport", "k-seq-3");
     expect(a.receipt.seq + 1).toBe(b.receipt.seq);
     expect(b.receipt.number).toBe(
-      `S-FY${FY}/${String(b.receipt.seq).padStart(4, "0")}`,
+      `${FY}/S-${String(b.receipt.seq).padStart(4, "0")}`,
     );
-    expect(t.receipt.number).toBe(`T-FY${FY}/0001`);
+    expect(t.receipt.number).toBe(`${FY}/T-0001`);
   });
 
   it("the same Idempotency-Key returns the same receipt and creates nothing new", async () => {

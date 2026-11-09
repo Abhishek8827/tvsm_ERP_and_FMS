@@ -100,6 +100,16 @@ describe("Shell", () => {
       sidebar().getByRole("link", { name: "Fee Structure" }),
     ).toBeInTheDocument();
   });
+  it("everyone has an Examination link under Student Management", () => {
+    for (const r of ["admin", "principal", "cashier"]) {
+      role = r;
+      const { unmount } = at("/examination");
+      expect(
+        sidebar().getByRole("link", { name: "Examination" }),
+      ).toHaveAttribute("href", "/examination");
+      unmount();
+    }
+  });
   it("everyone can reach Transport and Cashbook", () => {
     for (const r of ["admin", "principal", "cashier"]) {
       role = r;

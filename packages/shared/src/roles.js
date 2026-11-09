@@ -110,6 +110,14 @@ export const NAV_ITEMS = [
     availableFromStep: 8,
   },
   {
+    key: "examination",
+    group: "students",
+    label: "Examination",
+    path: "/examination",
+    roles: ROLES,
+    availableFromStep: null, // not planned yet: the page says "Coming soon"
+  },
+  {
     key: "cashbook",
     group: "money",
     label: "Cashbook",

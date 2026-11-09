@@ -311,6 +311,18 @@ describe("signed-in shell", () => {
     expect(await screen.findByText("All systems normal")).toBeInTheDocument();
   });
 
+  it("the Examination page says Coming soon", async () => {
+    mockApi({ me: USERS.admin });
+    renderApp(fakeService({ signedIn: true }), { path: "/examination" });
+    expect(
+      await screen.findByRole("heading", { name: "Examination" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Coming soon")).toBeInTheDocument();
+    expect(
+      screen.getByText("This module will be built later."),
+    ).toBeInTheDocument();
+  });
+
   it("the Reports screen opens for the Admin and is a real page, not a placeholder", async () => {
     mockApi({ me: USERS.admin });
     renderApp(fakeService({ signedIn: true }), { path: "/reports" });

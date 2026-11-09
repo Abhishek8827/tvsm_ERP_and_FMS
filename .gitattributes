@@ -1,0 +1,8 @@
+# Same line endings on Windows and on the CI server (Linux): fixes the Prettier check failing on CRLF.
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.ico binary
+*.pdf binary
+*.xlsx binary

@@ -1,17 +1,17 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
-import { MemoryRouter } from "react-router-dom";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router-dom';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-let mockRole = "admin";
-vi.mock("../auth/AuthContext", () => ({
-  useAuth: () => ({ role: mockRole, user: { name: "T", role: mockRole } }),
+let mockRole = 'admin';
+vi.mock('../auth/AuthContext', () => ({
+  useAuth: () => ({ role: mockRole, user: { name: 'T', role: mockRole } }),
 }));
-vi.mock("../api/client", () => ({ api: vi.fn() }));
-import { api } from "../api/client";
-import { Dashboard } from "./Dashboard";
-import { FeeSummaryTables } from "./FeeSummaryTables";
+vi.mock('../api/client', () => ({ api: vi.fn() }));
+import { api } from '../api/client';
+import { Dashboard } from './Dashboard';
+import { FeeSummaryTables } from './FeeSummaryTables';
 
 const line = (o) => ({
   students: 29,
@@ -32,69 +32,56 @@ const summary = {
 const show = (ui) =>
   render(
     <QueryClientProvider
-      client={
-        new QueryClient({ defaultOptions: { queries: { retry: false } } })
-      }
+      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
     >
       <MemoryRouter>{ui}</MemoryRouter>
     </QueryClientProvider>,
   );
 
-describe("Dashboard fee summary", () => {
+describe('Dashboard fee summary', () => {
   beforeEach(() => {
     api.mockReset();
-    mockRole = "admin";
+    mockRole = 'admin';
   });
-  it("shows the School and Bus tables with class, section, dues and the Due % ", async () => {
+  it('shows the School and Bus tables with class, section, dues and the Due % ', async () => {
     api.mockResolvedValue(summary);
     show(<FeeSummaryTables />);
-    const school = await screen.findByRole("region", {
-      name: "SCHOOL FEES SUMMARY",
+    const school = await screen.findByRole('region', {
+      name: 'SCHOOL FEES SUMMARY',
     });
-    const row = within(school).getByRole("row", { name: /LKG/ });
-    expect(within(row).getByText("A")).toBeInTheDocument();
-    expect(within(row).getByText("₹1,06,480")).toBeInTheDocument();
-    expect(within(row).getByText("47.26%")).toBeInTheDocument();
+    const row = within(school).getByRole('row', { name: /LKG/ });
+    expect(within(row).getByText('A')).toBeInTheDocument();
+    expect(within(row).getByText('₹1,06,480')).toBeInTheDocument();
+    expect(within(row).getByText('47.26%')).toBeInTheDocument();
+    expect(within(school).getByRole('row', { name: /Total/ })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'BUS FEES SUMMARY' })).toBeInTheDocument();
     expect(
-      within(school).getByRole("row", { name: /Total/ }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("region", { name: "BUS FEES SUMMARY" }),
-    ).toBeInTheDocument();
-    expect(
-      within(
-        screen.getByRole("region", { name: "BUS FEES SUMMARY" }),
-      ).getByText("No students to show."),
+      within(screen.getByRole('region', { name: 'BUS FEES SUMMARY' })).getByText(
+        'No students to show.',
+      ),
     ).toBeInTheDocument();
   });
-  it("changing the month or the student type asks the server again", async () => {
+  it('changing the month or the student type asks the server again', async () => {
     api.mockResolvedValue(summary);
     show(<FeeSummaryTables />);
-    await screen.findByRole("region", { name: "SCHOOL FEES SUMMARY" });
-    await userEvent.selectOptions(
-      screen.getByLabelText("Select month"),
-      "2026-08",
-    );
+    await screen.findByRole('region', { name: 'SCHOOL FEES SUMMARY' });
+    await userEvent.selectOptions(screen.getByLabelText('Select month'), '2026-08');
     await vi.waitFor(() =>
-      expect(api).toHaveBeenCalledWith(
-        "/api/dashboard/fee-summary?status=active&month=2026-08",
-      ),
+      expect(api).toHaveBeenCalledWith('/api/dashboard/fee-summary?status=active&month=2026-08'),
     );
-    await userEvent.selectOptions(screen.getByLabelText("Students"), "all");
+    await userEvent.selectOptions(screen.getByLabelText('Students'), 'all');
     await vi.waitFor(() =>
-      expect(api).toHaveBeenCalledWith(
-        "/api/dashboard/fee-summary?status=all&month=2026-08",
-      ),
+      expect(api).toHaveBeenCalledWith('/api/dashboard/fee-summary?status=all&month=2026-08'),
     );
   });
-  it("shows the server error with a retry", async () => {
-    api.mockRejectedValue(new Error("Boom"));
+  it('shows the server error with a retry', async () => {
+    api.mockRejectedValue(new Error('Boom'));
     show(<FeeSummaryTables />);
     expect(await screen.findByText(/Boom/)).toBeInTheDocument();
   });
 });
 
-describe("Dashboard (Admin)", () => {
+describe('Dashboard (Admin)', () => {
   const overview = {
     fy: '2026-27',
     funds: {
@@ -118,16 +105,16 @@ describe("Dashboard (Admin)", () => {
   }; // prettier-ignore
   beforeEach(() => {
     api.mockReset();
-    mockRole = "admin";
+    mockRole = 'admin';
     api.mockImplementation(async (url) => {
-      if (url === "/api/dashboard/overview") return overview;
+      if (url === '/api/dashboard/overview') return overview;
       if (String(url).startsWith('/api/dashboard/class-strength'))
         return String(url).endsWith('inactive')
           ? { status: 'inactive', rows: [{ classKey: '5', students: 2 }], totalStudents: 2 }
           : { status: 'active', rows: [{ classKey: 'LKG', students: 31 }, { classKey: '1', students: 40 }], totalStudents: 71 }; // prettier-ignore
-      if (url === "/api/dashboard/collection")
+      if (url === '/api/dashboard/collection')
         return {
-          date: "2026-11-07",
+          date: '2026-11-07',
           school: {
             cashPaise: 500000,
             onlinePaise: 250000,
@@ -147,116 +134,93 @@ describe("Dashboard (Admin)", () => {
             receipts: 6,
           },
         };
-      if (url === "/api/health") return { status: "ok", db: "connected" };
+      if (url === '/api/health') return { status: 'ok', db: 'connected' };
       return {};
     });
   });
-  it("fees are in two rows, School then Bus, each with a vertical label, and billed - collected - rebate = due", async () => {
+  it('fees are in two rows, School then Bus, each with a vertical label, and billed - collected - rebate = due', async () => {
     show(<Dashboard />);
-    const school = within(await screen.findByTestId("fees-school"));
-    const bus = within(screen.getByTestId("fees-bus"));
-    expect(
-      screen.getAllByTestId(/^fees-/).map((n) => n.dataset.testid),
-    ).toEqual(["fees-school", "fees-bus"]);
-    expect(
-      school.getByText("School: billed (till today)").nextSibling,
-    ).toHaveTextContent("₹10,000");
-    expect(
-      school.getByText("School: due till today").nextSibling,
-    ).toHaveTextContent("₹6,500"); // 10,000 - 3,000 - 500
-    expect(bus.getByText("Bus: due till today").nextSibling).toHaveTextContent(
-      "₹1,500",
-    ); // 2,000 - 500
-    expect(bus.getByText("Bus: not yet due").nextSibling).toHaveTextContent(
-      "₹200",
+    const school = within(await screen.findByTestId('fees-school'));
+    const bus = within(screen.getByTestId('fees-bus'));
+    expect(screen.getAllByTestId(/^fees-/).map((n) => n.dataset.testid)).toEqual([
+      'fees-school',
+      'fees-bus',
+    ]);
+    expect(school.getByText('School: billed (till today)').nextSibling).toHaveTextContent(
+      '₹10,000',
     );
+    expect(school.getByText('School: due till today').nextSibling).toHaveTextContent('₹6,500'); // 10,000 - 3,000 - 500
+    expect(bus.getByText('Bus: due till today').nextSibling).toHaveTextContent('₹1,500'); // 2,000 - 500
+    expect(bus.getByText('Bus: not yet due').nextSibling).toHaveTextContent('₹200');
   });
 
-  it("funds: each bank by name, then total cash + total online = total funds", async () => {
+  it('funds: each bank by name, then total cash + total online = total funds', async () => {
     show(<Dashboard />);
-    expect(await screen.findByText("IDFC")).toBeInTheDocument();
-    expect(screen.getByText("Kotak")).toBeInTheDocument();
-    const totals = within(screen.getByTestId("funds-total"));
-    expect(totals.getByText("Total cash").nextSibling).toHaveTextContent(
-      "₹10,000",
-    );
-    expect(totals.getByText("Total online").nextSibling).toHaveTextContent(
-      "₹65,000",
-    );
-    expect(totals.getByText("Total funds").nextSibling).toHaveTextContent(
-      "₹75,000",
-    );
+    expect(await screen.findByText('IDFC')).toBeInTheDocument();
+    expect(screen.getByText('Kotak')).toBeInTheDocument();
+    const totals = within(screen.getByTestId('funds-total'));
+    expect(totals.getByText('Total cash').nextSibling).toHaveTextContent('₹10,000');
+    expect(totals.getByText('Total online').nextSibling).toHaveTextContent('₹65,000');
+    expect(totals.getByText('Total funds').nextSibling).toHaveTextContent('₹75,000');
     // Petty cash is its own fund: shown apart, never added into the total.
-    expect(screen.getByText(/Petty cash/).closest("div")).toHaveTextContent(
-      "₹2,000",
-    );
+    expect(screen.getByText(/Petty cash/).closest('div')).toHaveTextContent('₹2,000');
   });
-  it("Fee Collection card sits below Funds: School and Bus Cash/Online/Total, then the overall row, today total and receipts", async () => {
+  it('Fee Collection card sits below Funds: School and Bus Cash/Online/Total, then the overall row, today total and receipts', async () => {
     show(<Dashboard />);
-    const card = within(await screen.findByTestId("collection-card"));
-    const school = within(card.getByTestId("coll-school"));
-    expect(school.getByText("Cash").nextSibling).toHaveTextContent("₹5,000");
-    expect(school.getByText("Online").nextSibling).toHaveTextContent("₹2,500");
-    expect(school.getByText("Total").nextSibling).toHaveTextContent("₹7,500");
-    const bus = within(card.getByTestId("coll-bus"));
-    expect(bus.getByText("Total").nextSibling).toHaveTextContent("₹1,500");
-    const all = within(card.getByTestId("coll-overall"));
-    expect(all.getByText("Overall Cash").nextSibling).toHaveTextContent(
-      "₹6,000",
-    ); // 5,000 + 1,000
-    expect(all.getByText("Overall Online").nextSibling).toHaveTextContent(
-      "₹3,000",
-    ); // 2,500 + 500
-    expect(all.getByText("Grand Total").nextSibling).toHaveTextContent(
-      "₹9,000",
-    );
-    expect(card.getByText(/receipts generated/).closest("p")).toHaveTextContent(
-      "6 receipts",
-    );
+    const card = within(await screen.findByTestId('collection-card'));
+    const school = within(card.getByTestId('coll-school'));
+    expect(school.getByText('Cash').nextSibling).toHaveTextContent('₹5,000');
+    expect(school.getByText('Online').nextSibling).toHaveTextContent('₹2,500');
+    expect(school.getByText('Total').nextSibling).toHaveTextContent('₹7,500');
+    const bus = within(card.getByTestId('coll-bus'));
+    expect(bus.getByText('Total').nextSibling).toHaveTextContent('₹1,500');
+    const all = within(card.getByTestId('coll-overall'));
+    expect(all.getByText('Overall Cash').nextSibling).toHaveTextContent('₹6,000'); // 5,000 + 1,000
+    expect(all.getByText('Overall Online').nextSibling).toHaveTextContent('₹3,000'); // 2,500 + 500
+    expect(all.getByText('Grand Total').nextSibling).toHaveTextContent('₹9,000');
+    expect(card.getByText(/receipts generated/).closest('p')).toHaveTextContent('6 receipts');
     // Order on the page: Funds first, then Fee Collection.
-    const funds = screen.getByTestId("funds-total");
-    expect(
-      funds.compareDocumentPosition(screen.getByTestId("collection-card")),
-    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    const funds = screen.getByTestId('funds-total');
+    expect(funds.compareDocumentPosition(screen.getByTestId('collection-card'))).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
     expect(screen.queryByText(/not part of Total funds/)).toBeNull();
   });
-  it("the School / Bus fee summary tables are no longer on the Dashboard", async () => {
+  it('the School / Bus fee summary tables are no longer on the Dashboard', async () => {
     show(<Dashboard />);
-    await screen.findByText("IDFC");
-    expect(screen.queryByText("SCHOOL FEES SUMMARY")).toBeNull();
-    expect(
-      api.mock.calls.some((c) => String(c[0]).includes("fee-summary")),
-    ).toBe(false);
+    await screen.findByText('IDFC');
+    expect(screen.queryByText('SCHOOL FEES SUMMARY')).toBeNull();
+    expect(api.mock.calls.some((c) => String(c[0]).includes('fee-summary'))).toBe(false);
   });
-  it("class strength shows active students and switches to inactive", async () => {
+  it('class strength shows active students and switches to inactive', async () => {
     show(<Dashboard />);
-    expect(await screen.findByText("71 students")).toBeInTheDocument();
-    await userEvent.selectOptions(screen.getByLabelText("Show"), "inactive");
-    expect(await screen.findByText("2 students")).toBeInTheDocument();
+    expect(await screen.findByText('71 students')).toBeInTheDocument();
+    await userEvent.selectOptions(screen.getByLabelText('Show'), 'inactive');
+    expect(await screen.findByText('2 students')).toBeInTheDocument();
   });
 });
 
-describe("Dashboard (Cashier)", () => {
+describe('Dashboard (Cashier)', () => {
   const bucket = { billedPaise: 100000, paidPaise: 30000, rebatePaise: 0, dueNowPaise: 70000, overduePaise: 40000, notYetDuePaise: 10000 }; // prettier-ignore
   beforeEach(() => {
     api.mockReset();
-    mockRole = "cashier";
+    mockRole = 'cashier';
     api.mockImplementation(async (url) => {
-      if (url === "/api/dashboard/fee-totals")
+      if (url === '/api/dashboard/fee-totals')
         return {
-          fy: "2026-27",
+          fy: '2026-27',
           feesByKind: { school: bucket, bus: bucket },
           noPlanStudents: 0,
         };
-      if (String(url).startsWith("/api/dashboard/class-strength"))
+      if (String(url).startsWith('/api/dashboard/class-strength'))
         return {
-          status: "active",
-          rows: [{ classKey: "1", students: 40 }],
+          status: 'active',
+          rows: [{ classKey: '1', students: 40 }],
           totalStudents: 40,
         };
-      if (url === "/api/dashboard/collection")
+      if (url === '/api/dashboard/collection')
         return {
-          date: "2026-11-08",
+          date: '2026-11-08',
           school: {
             cashPaise: 500000,
             onlinePaise: 0,
@@ -276,28 +240,33 @@ describe("Dashboard (Cashier)", () => {
             receipts: 3,
           },
         };
-      if (url === "/api/health") return { status: "ok", db: "connected" };
+      if (url === '/api/health') return { status: 'ok', db: 'connected' };
       throw new Error(`unexpected ${url}`);
     });
   });
-  it("shows the same cards as the Admin: Fee Collection, Fees (School and Bus) and Class strength, and no funds", async () => {
+  it('shows the same cards as the Admin: Fee Collection, Fees (School and Bus) and Class strength, and no funds', async () => {
     show(<Dashboard />);
-    const card = within(await screen.findByTestId("collection-card"));
-    expect(card.getByText("Grand Total").nextSibling).toHaveTextContent(
-      "₹6,000",
-    );
-    expect(await screen.findByTestId("fees-school")).toBeInTheDocument();
-    expect(screen.getByTestId("fees-bus")).toBeInTheDocument();
-    expect(await screen.findByText("40 students")).toBeInTheDocument();
-    expect(screen.queryByTestId("funds-total")).toBeNull();
+    const card = within(await screen.findByTestId('collection-card'));
+    expect(card.getByText('Grand Total').nextSibling).toHaveTextContent('₹6,000');
+    expect(await screen.findByTestId('fees-school')).toBeInTheDocument();
+    expect(screen.getByTestId('fees-bus')).toBeInTheDocument();
+    expect(await screen.findByText('40 students')).toBeInTheDocument();
+    expect(screen.queryByTestId('funds-total')).toBeNull();
     // One big button to the job done all day.
-    expect(screen.getByRole("link", { name: /Collect Fees/ })).toHaveAttribute(
-      "href",
-      "/collect-fee",
+    expect(screen.getByRole('link', { name: /Collect Fees/ })).toHaveAttribute(
+      'href',
+      '/collect-fee',
     );
     // The Cashier never asks for the funds / approvals overview.
-    expect(api.mock.calls.some((c) => c[0] === "/api/dashboard/overview")).toBe(
-      false,
-    );
+    expect(api.mock.calls.some((c) => c[0] === '/api/dashboard/overview')).toBe(false);
+  });
+
+  it('shows the AK trademark on a light tile; the tile hides if the file is missing', async () => {
+    show(<Dashboard />);
+    const logo = await screen.findByRole('img', { name: 'AK' });
+    expect(logo).toHaveAttribute('src', '/ak.jpg');
+    expect(logo.parentElement).toHaveClass('bg-white');
+    fireEvent.error(logo);
+    expect(screen.queryByRole('img', { name: 'AK' })).toBeNull();
   });
 });

@@ -1,6 +1,6 @@
-import mongoose from "mongoose";
-import { registerGlobalPlugins } from "../db.js";
-import { ROLES } from "@erp/shared";
+import mongoose from 'mongoose';
+import { registerGlobalPlugins } from '../db.js';
+import { ROLES } from '@erp/shared';
 
 // The tenantId plugin must be registered BEFORE a model is compiled.
 registerGlobalPlugins();
@@ -17,6 +17,8 @@ const userSchema = new mongoose.Schema(
     name: { type: String, required: true, trim: true },
     role: { type: String, enum: ROLES, required: true },
     isActive: { type: Boolean, default: true },
+    // Profile photo: a small JPEG/PNG/WebP as a data URL (the web page shrinks it first).
+    photo: { type: String },
     lastLoginAt: { type: Date },
   },
   { timestamps: true },
@@ -26,4 +28,4 @@ userSchema.index({ tenantId: 1, firebaseUid: 1 }, { unique: true });
 userSchema.index({ tenantId: 1, email: 1 }, { unique: true });
 userSchema.index({ tenantId: 1, role: 1, isActive: 1 });
 
-export const User = mongoose.models.User ?? mongoose.model("User", userSchema);
+export const User = mongoose.models.User ?? mongoose.model('User', userSchema);

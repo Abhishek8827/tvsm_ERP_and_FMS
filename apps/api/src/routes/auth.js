@@ -1,10 +1,23 @@
-import { Router } from "express";
-import rateLimit from "express-rate-limit";
-import { z } from "zod";
-import { recordAudit } from "../services/audit.js";
+import { Router } from 'express';
+import rateLimit from 'express-rate-limit';
+import { z } from 'zod';
+import { recordAudit } from '../services/audit.js';
+import { AppError } from '../utils/errors.js';
 
 const sessionEventSchema = z.object({
-  event: z.enum(["login", "logout", "idle_logout"]),
+  event: z.enum(['login', 'logout', 'idle_logout']),
+});
+
+// A photo arrives already shrunk by the browser (about 15 KB). The cap keeps the database light.
+const PHOTO_RE = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
+const profileSchema = z.object({
+  name: z.string().trim().min(2, 'Enter your name').max(80).optional(),
+  photo: z
+    .string()
+    .max(70_000, 'The photo is too big')
+    .regex(PHOTO_RE, 'Choose a JPG, PNG or WebP photo')
+    .nullable()
+    .optional(),
 });
 
 /**
@@ -16,35 +29,61 @@ export function authRouter(deps, authenticate) {
   const strict = rateLimit({
     windowMs: 60_000,
     limit: 30,
-    standardHeaders: "draft-7",
+    standardHeaders: 'draft-7',
     legacyHeaders: false,
   });
 
-  router.get("/auth/me", strict, authenticate, (req, res) => {
-    const { id, email, name, role, tenantId } = req.user;
-    res.json({ user: { id: String(id), email, name, role, tenantId } });
+  router.get('/auth/me', strict, authenticate, (req, res) => {
+    const { id, email, name, photo, role, tenantId } = req.user;
+    res.json({ user: { id: String(id), email, name, photo: photo ?? null, role, tenantId } });
   });
 
-  router.post(
-    "/auth/session-event",
-    strict,
-    authenticate,
-    async (req, res, next) => {
-      try {
-        const { event } = sessionEventSchema.parse(req.body);
-        await recordAudit(deps, req, {
-          action: event,
-          entity: "session",
-          entityId: String(req.user.id),
-        });
-        if (event === "login")
-          await deps.userStore.touchLogin(req.user.tenantId, req.user.id);
-        res.status(204).end();
-      } catch (err) {
-        next(err);
-      }
-    },
-  );
+  // Everyone may change their own display name and photo (nothing else: never role or email).
+  router.patch('/auth/profile', strict, authenticate, async (req, res, next) => {
+    try {
+      const body = profileSchema.parse(req.body);
+      const patch = {};
+      if (body.name !== undefined) patch.name = body.name;
+      if (body.photo !== undefined) patch.photo = body.photo ?? '';
+      if (Object.keys(patch).length === 0)
+        throw new AppError('NOTHING_TO_CHANGE', 400, 'Nothing to change.');
+      const updated = await deps.userStore.update(req.user.tenantId, req.user.id, patch);
+      await recordAudit(deps, req, {
+        action: 'update',
+        entity: 'user_profile',
+        entityId: String(req.user.id),
+        oldValue: { name: req.user.name, hadPhoto: !!req.user.photo },
+        newValue: { name: updated.name, hasPhoto: !!updated.photo },
+      });
+      res.json({
+        user: {
+          id: String(req.user.id),
+          email: req.user.email,
+          name: updated.name,
+          photo: updated.photo || null,
+          role: req.user.role,
+          tenantId: req.user.tenantId,
+        },
+      });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.post('/auth/session-event', strict, authenticate, async (req, res, next) => {
+    try {
+      const { event } = sessionEventSchema.parse(req.body);
+      await recordAudit(deps, req, {
+        action: event,
+        entity: 'session',
+        entityId: String(req.user.id),
+      });
+      if (event === 'login') await deps.userStore.touchLogin(req.user.tenantId, req.user.id);
+      res.status(204).end();
+    } catch (err) {
+      next(err);
+    }
+  });
 
   return router;
 }

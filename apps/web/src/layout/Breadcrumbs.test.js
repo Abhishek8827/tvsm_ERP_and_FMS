@@ -16,11 +16,7 @@ describe('breadcrumb trail', () => {
   });
   it('leaves the category out when the role has a single link in it', () => {
     expect(labels('/collect-fee', 'cashier')).toEqual(['Home', 'Fee Management', 'Collect Fee']);
-    expect(labels('/reports', 'principal')).toEqual([
-      'Home',
-      'Reports & Audit',
-      'Reports & Analytics',
-    ]);
+    expect(labels('/reports', 'principal')).toEqual(['Home', 'Reports & Audit', 'MIS']);
   });
   it('only the open page and categories are plain text; the rest link back', () => {
     const c = crumbsFor('/fees-database/students/x1', 'admin');

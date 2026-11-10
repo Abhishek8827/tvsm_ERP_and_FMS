@@ -1,17 +1,17 @@
-import { Router } from "express";
-import { z } from "zod";
-import { requireRole } from "../middleware/requireRole.js";
-import { AUDIT_ACTIONS } from "../models/AuditLog.js";
-import { recordAudit } from "../services/audit.js";
-import { AppError } from "../utils/errors.js";
+import { Router } from 'express';
+import { z } from 'zod';
+import { requireRole } from '../middleware/requireRole.js';
+import { AUDIT_ACTIONS } from '../models/AuditLog.js';
+import { recordAudit } from '../services/audit.js';
+import { AppError } from '../utils/errors.js';
 
 const EXPORT_LIMIT = 20_000;
 const BOM = String.fromCharCode(0xfeff); // lets Excel read Hindi / English text correctly
-const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Choose a valid date");
+const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Choose a valid date');
 const query = z.object({
   userId: z.string().trim().max(40).optional(),
   action: z.enum(AUDIT_ACTIONS).optional(),
-  entity: z.string().trim().max(60).optional(),
+  entity: z.string().trim().max(200).optional(),
   from: date.optional(),
   to: date.optional(),
   q: z.string().trim().max(80).optional(),
@@ -22,11 +22,7 @@ const query = z.object({
 /** One cell of the CSV: quoted, and made harmless if a spreadsheet would read it as a formula. */
 export const csvCell = (v) => {
   let s =
-    v === undefined || v === null
-      ? ""
-      : typeof v === "object"
-        ? JSON.stringify(v)
-        : String(v);
+    v === undefined || v === null ? '' : typeof v === 'object' ? JSON.stringify(v) : String(v);
   if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
   return `"${s.replace(/"/g, '""')}"`;
 };
@@ -37,7 +33,7 @@ export const csvCell = (v) => {
  */
 export function auditLogRouter(deps, authenticate) {
   const router = Router();
-  const view = [authenticate, requireRole("admin", "principal")];
+  const view = [authenticate, requireRole('admin', 'principal')];
   const wrap = (fn) => async (req, res, next) => {
     try {
       await fn(req, res);
@@ -68,26 +64,19 @@ export function auditLogRouter(deps, authenticate) {
   });
   const checkRange = (q) => {
     if (q.from && q.to && q.from > q.to)
-      throw new AppError(
-        "BAD_RANGE",
-        422,
-        "The start date is after the end date.",
-      );
+      throw new AppError('BAD_RANGE', 422, 'The start date is after the end date.');
   };
 
   router.get(
-    "/audit-log/options",
+    '/audit-log/options',
     ...view,
     wrap(async (req, res) => {
-      res.json({
-        ...(await deps.auditStore.options(req.user.tenantId)),
-        actions: AUDIT_ACTIONS,
-      });
+      res.json({ ...(await deps.auditStore.options(req.user.tenantId)), actions: AUDIT_ACTIONS });
     }),
   );
 
   router.get(
-    "/audit-log",
+    '/audit-log',
     ...view,
     wrap(async (req, res) => {
       const q = query.parse(req.query);
@@ -105,7 +94,7 @@ export function auditLogRouter(deps, authenticate) {
   );
 
   router.get(
-    "/audit-log/export",
+    '/audit-log/export',
     ...view,
     wrap(async (req, res) => {
       const q = query.parse(req.query);
@@ -118,55 +107,53 @@ export function auditLogRouter(deps, authenticate) {
       });
       if (out.total > EXPORT_LIMIT)
         throw new AppError(
-          "TOO_MANY_ROWS",
+          'TOO_MANY_ROWS',
           422,
-          "Too many entries for one file. Narrow the dates.",
+          'Too many entries for one file. Narrow the dates.',
         );
       const head = [
-        "Time (IST)",
-        "User",
-        "Role",
-        "Action",
-        "Record type",
-        "Record",
-        "Old value",
-        "New value",
-        "Reason",
+        'Time (IST)',
+        'User',
+        'Role',
+        'Action',
+        'Record type',
+        'Record',
+        'Old value',
+        'New value',
+        'Reason',
       ];
-      const lines = [head.map(csvCell).join(",")];
+      const lines = [head.map(csvCell).join(',')];
       for (const r of out.rows.map(shape))
         lines.push(
           [
-            new Date(r.at).toLocaleString("en-IN", {
-              timeZone: "Asia/Kolkata",
-            }),
-            r.userName ?? r.userId ?? "",
-            r.userRole ?? "",
+            new Date(r.at).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }),
+            r.userName ?? r.userId ?? '',
+            r.userRole ?? '',
             r.action,
             r.entity,
-            r.entityId ?? "",
+            r.entityId ?? '',
             r.oldValue,
             r.newValue,
-            r.reason ?? "",
+            r.reason ?? '',
           ]
             .map(csvCell)
-            .join(","),
+            .join(','),
         );
       // The export is logged (PRD 4.12), after the data is read and before it is sent.
       await recordAudit(
         deps,
         req,
         {
-          action: "export",
-          entity: "audit_log",
+          action: 'export',
+          entity: 'audit_log',
           newValue: { ...filtersOf(q), rows: out.rows.length },
         },
         { critical: true },
       );
       res
-        .set("Content-Type", "text/csv; charset=utf-8")
-        .set("Content-Disposition", 'attachment; filename="audit-log.csv"')
-        .send(`${BOM}${lines.join("\r\n")}\r\n`);
+        .set('Content-Type', 'text/csv; charset=utf-8')
+        .set('Content-Disposition', 'attachment; filename="audit-log.csv"')
+        .send(`${BOM}${lines.join('\r\n')}\r\n`);
     }),
   );
 

@@ -24,7 +24,7 @@ export default {
         line: v('border'),
       },
       fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
-      borderRadius: { card: '14px' },
+      borderRadius: { card: '16px' },
       // One shadow scale for the whole app (soft, layered, blue-tinted): pages never invent their own.
       boxShadow: {
         card: '0 1px 2px rgb(30 58 138 / 0.06), 0 8px 24px -8px rgb(30 58 138 / 0.14)',

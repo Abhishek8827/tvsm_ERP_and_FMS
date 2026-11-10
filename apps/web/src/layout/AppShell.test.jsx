@@ -2,6 +2,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { ToastProvider } from '../components/ui';
 import { AppShell } from './AppShell';
 
 let role = 'admin';
@@ -15,13 +16,15 @@ function at(path) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
-      <MemoryRouter initialEntries={[path]}>
-        <Routes>
-          <Route element={<AppShell />}>
-            <Route path="*" element={<p>page</p>} />
-          </Route>
-        </Routes>
-      </MemoryRouter>
+      <ToastProvider>
+        <MemoryRouter initialEntries={[path]}>
+          <Routes>
+            <Route element={<AppShell />}>
+              <Route path="*" element={<p>page</p>} />
+            </Route>
+          </Routes>
+        </MemoryRouter>
+      </ToastProvider>
     </QueryClientProvider>,
   );
 }
@@ -32,6 +35,7 @@ describe('Shell', () => {
     role = 'admin';
     try {
       localStorage.clear();
+      localStorage.setItem('erp.navCollapsed', 'false'); // the sidebar starts as icons only; these tests need it open
     } catch {
       /* not available */
     }
@@ -44,15 +48,20 @@ describe('Shell', () => {
     expect(sidebar().queryByText(/Soon/)).toBeNull();
     expect(sidebar().queryByText('THAKUR VIRENDRA SINGH MEMORIAL SCHOOL')).toBeNull();
   });
-  it('the school name is in the top bar; the greeting names the person, no role tag there', () => {
+  it('the school name is in the top bar; name, post and school are in the profile panel, not the top bar', () => {
     at('/');
     expect(screen.getByTestId('school-name')).toHaveTextContent(
       'THAKUR VIRENDRA SINGH MEMORIAL SCHOOL',
     );
-    expect(screen.getByTestId('greeting')).toHaveTextContent(/Hello, Abhishek/);
-    expect(screen.queryByTestId('header-role')).toBeNull();
-    // the role is shown once, in the sidebar's account block
-    expect(sidebar().getByText('Admin')).toBeInTheDocument();
+    const panel = within(screen.getByTestId('profile-panel'));
+    expect(panel.getByTestId('profile-name')).toHaveTextContent('Abhishek Wani');
+    expect(panel.getByTestId('profile-post')).toHaveTextContent('Admin');
+    expect(panel.getByText('THAKUR VIRENDRA SINGH MEMORIAL SCHOOL')).toBeInTheDocument();
+    expect(panel.queryByText(/Good (morning|afternoon|evening)/)).toBeNull();
+    expect(screen.getByRole('banner')).not.toHaveTextContent(/Abhishek/);
+    // the sidebar keeps only Sign out at the bottom: no name, no role
+    expect(sidebar().getByRole('button', { name: 'Sign out' })).toBeInTheDocument();
+    expect(sidebar().queryByText('Abhishek Wani')).toBeNull();
   });
   it('categories open and close; closed ones hide their links', () => {
     at('/');
@@ -211,5 +220,54 @@ describe('Shell', () => {
       '/fees-database',
     );
     expect(trail.getByText('Student Fee Details')).toHaveAttribute('aria-current', 'page');
+  });
+});
+
+describe('Icon sidebar and profile panel', () => {
+  beforeEach(() => {
+    role = 'admin';
+    localStorage.clear();
+  });
+  it('hovering does NOT open the sidebar; it shows the name; only the chevron opens it', () => {
+    at('/'); // no saved choice: icons only
+    const aside = screen.getByLabelText('Sidebar');
+    fireEvent.mouseEnter(aside);
+    expect(within(aside).queryByText('Sign out')).toBeNull();
+    const link = within(aside).getByRole('link', { name: 'Collect Fee' });
+    fireEvent.mouseEnter(link.parentElement);
+    expect(screen.getByRole('tooltip')).toHaveTextContent('Collect Fee');
+    fireEvent.mouseLeave(link.parentElement);
+    expect(screen.queryByRole('tooltip')).toBeNull();
+    fireEvent.click(within(aside).getByRole('button', { name: 'Expand sidebar' }));
+    expect(within(aside).getByText('Sign out')).toBeInTheDocument();
+  });
+  it('the icon-only sidebar is one column with every page icon (no category buttons)', () => {
+    at('/');
+    const aside = within(screen.getByLabelText('Sidebar'));
+    expect(aside.queryByRole('button', { name: 'Accounts & Finance' })).toBeNull();
+    expect(aside.getByRole('link', { name: 'Cashbook' })).toBeInTheDocument();
+    expect(aside.getByRole('link', { name: /System Settings/ })).toBeInTheDocument();
+    // the list scrolls inside the sidebar and is positioned, so it cannot stretch the page
+    expect(aside.getByRole('navigation', { name: 'Main' }).className).toMatch(/relative/);
+  });
+  it('the panel: Settings shortcut shows its name on hover; Edit profile opens the form', () => {
+    at('/');
+    const panel = within(screen.getByTestId('profile-panel'));
+    const settings = panel.getByRole('link', { name: 'Settings' });
+    expect(settings).toHaveAttribute('href', '/system-settings');
+    fireEvent.mouseEnter(settings.parentElement);
+    expect(screen.getByRole('tooltip')).toHaveTextContent('Settings');
+    fireEvent.click(panel.getByRole('button', { name: 'Edit profile' }));
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(screen.getByLabelText('Your name')).toHaveValue('Abhishek Wani');
+  });
+  it('the panel lists real pages; See All shows the rest', () => {
+    at('/');
+    const panel = within(screen.getByTestId('profile-panel'));
+    expect(panel.getByText('Quick links')).toBeInTheDocument();
+    expect(panel.getAllByRole('link', { name: /^Go to / })).toHaveLength(5);
+    fireEvent.click(panel.getByRole('button', { name: 'See All' }));
+    expect(panel.getAllByRole('link', { name: /^Go to / }).length).toBeGreaterThan(5);
+    expect(panel.queryByText(/Soon/)).toBeNull();
   });
 });

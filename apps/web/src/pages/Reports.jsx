@@ -1,7 +1,7 @@
-import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
-import { formatINR } from "@erp/shared";
-import { api } from "../api/client";
+import { useQuery } from '@tanstack/react-query';
+import { useState } from 'react';
+import { formatINR } from '@erp/shared';
+import { api } from '../api/client';
 import {
   Button,
   Card,
@@ -13,66 +13,58 @@ import {
   StatCard,
   Table,
   useToast,
-} from "../components/ui";
-import { printHtml } from "../lib/printHtml";
-import { FeeSummaryTables } from "./FeeSummaryTables";
-import { REPORT_CSS, reportHtml } from "../lib/reportsHtml";
-import { errorText, todayInput } from "../lib/rupees";
+} from '../components/ui';
+import { printHtml } from '../lib/printHtml';
+import { FeeSummaryTables } from './FeeSummaryTables';
+import { REPORT_CSS, reportHtml } from '../lib/reportsHtml';
+import { errorText, todayInput } from '../lib/rupees';
 
 const money = (p) => formatINR(p ?? 0, { hideZeroPaise: true });
 const TABS = [
-  { key: "income-expenditure", label: "Income & Expenditure" },
-  { key: "balance-sheet", label: "Balance Sheet" },
-  { key: "trial-balance", label: "Trial Balance" },
-  { key: "day-book", label: "Day Book" },
+  { key: 'income-expenditure', label: 'Income & Expenditure' },
+  { key: 'balance-sheet', label: 'Balance Sheet' },
+  { key: 'trial-balance', label: 'Trial Balance' },
+  { key: 'day-book', label: 'Day Book' },
   // School fees and Bus fees by class and section (moved here from the Dashboard).
-  { key: "fee-summary", label: "School & Bus fees summary" },
+  { key: 'fee-summary', label: 'School & Bus fees summary' },
 ];
 const COMPARE = [
-  { value: "none", label: "None" },
-  { value: "previous", label: "Previous period (same length)" },
+  { value: 'none', label: 'None' },
+  { value: 'previous', label: 'Previous period (same length)' },
 ];
 const fyStartInput = () => {
-  const [y, m] = todayInput().split("-").map(Number);
+  const [y, m] = todayInput().split('-').map(Number);
   return `${m >= 4 ? y : y - 1}-04-01`;
 };
 const niceDate = (d) =>
-  new Date(`${d}T00:00:00+05:30`).toLocaleDateString("en-IN", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-    timeZone: "Asia/Kolkata",
+  new Date(`${d}T00:00:00+05:30`).toLocaleDateString('en-IN', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'Asia/Kolkata',
   });
 const stamp = (at) =>
-  new Date(at).toLocaleString("en-IN", {
-    timeZone: "Asia/Kolkata",
-    day: "2-digit",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
+  new Date(at).toLocaleString('en-IN', {
+    timeZone: 'Asia/Kolkata',
+    day: '2-digit',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
   });
 
 /** Two-column statement block: label + amount (+ earlier period when comparing). */
 function Lines({ title, lines, total, totalLabel, compare }) {
   return (
     <div className="rounded-card border border-line bg-surface">
-      <p className="border-b border-line bg-app px-4 py-2 text-sm font-medium">
-        {title}
-      </p>
+      <p className="border-b border-line bg-app px-4 py-2 text-sm font-medium">{title}</p>
       <dl className="divide-y divide-line text-sm">
-        {lines.length === 0 && (
-          <p className="px-4 py-3 text-ink-muted">Nothing in this period.</p>
-        )}
+        {lines.length === 0 && <p className="px-4 py-3 text-ink-muted">Nothing in this period.</p>}
         {lines.map((l) => (
           <div key={l.key} className="flex justify-between gap-4 px-4 py-2">
             <dt>{l.label}</dt>
             <dd className="tabular-nums">
               {money(l.paise)}
-              {compare && (
-                <span className="ml-4 text-ink-muted">
-                  {money(l.comparePaise)}
-                </span>
-              )}
+              {compare && <span className="ml-4 text-ink-muted">{money(l.comparePaise)}</span>}
             </dd>
           </div>
         ))}
@@ -80,9 +72,7 @@ function Lines({ title, lines, total, totalLabel, compare }) {
           <dt>{totalLabel}</dt>
           <dd className="tabular-nums">
             {money(total.now)}
-            {compare && (
-              <span className="ml-4 text-ink-muted">{money(total.before)}</span>
-            )}
+            {compare && <span className="ml-4 text-ink-muted">{money(total.before)}</span>}
           </dd>
         </div>
       </dl>
@@ -96,23 +86,15 @@ function IncomeExpenditure({ r }) {
     <div className="flex flex-col gap-3">
       <div className="grid gap-3 sm:grid-cols-3">
         <StatCard label="Total income" value={money(r.totalIncomePaise)} />
+        <StatCard label="Total expenditure" value={money(r.totalExpenditurePaise)} />
         <StatCard
-          label="Total expenditure"
-          value={money(r.totalExpenditurePaise)}
-        />
-        <StatCard
-          label={
-            r.surplusPaise < 0
-              ? "Deficit for the period"
-              : "Surplus for the period"
-          }
+          label={r.surplusPaise < 0 ? 'Deficit for the period' : 'Surplus for the period'}
           value={money(Math.abs(r.surplusPaise))}
         />
       </div>
       {c && (
         <p className="text-sm text-ink-muted">
-          The grey amount is the earlier period, {niceDate(c.from)} to{" "}
-          {niceDate(c.to)}.
+          The grey amount is the earlier period, {niceDate(c.from)} to {niceDate(c.to)}.
         </p>
       )}
       <div className="grid gap-3 lg:grid-cols-2">
@@ -142,17 +124,11 @@ function BalanceSheet({ r }) {
   return (
     <div className="flex flex-col gap-3">
       {r.differencePaise !== 0 && (
-        <div
-          role="alert"
-          className="rounded-card border border-warning bg-app p-3 text-sm"
-        >
-          Assets and funds differ by{" "}
-          <strong>{money(Math.abs(r.differencePaise))}</strong>
-          {r.differencePaise > 0
-            ? " (assets are higher)"
-            : " (funds are higher)"}
-          . Check the opening balances (fixed assets and capital) with your
-          accountant. The difference is shown, never hidden.
+        <div role="alert" className="rounded-card border border-warning bg-app p-3 text-sm">
+          Assets and funds differ by <strong>{money(Math.abs(r.differencePaise))}</strong>
+          {r.differencePaise > 0 ? ' (assets are higher)' : ' (funds are higher)'}. Check the
+          opening balances (fixed assets and capital) with your accountant. The difference is shown,
+          never hidden.
         </div>
       )}
       <div className="grid gap-3 lg:grid-cols-2">
@@ -187,39 +163,30 @@ function BalanceSheet({ r }) {
 
 function TrialBalance({ r }) {
   const columns = [
-    { key: "label", header: "Account", render: (x) => x.label },
+    { key: 'label', header: 'Account', render: (x) => x.label },
     {
-      key: "d",
-      header: "Debit",
-      align: "right",
-      render: (x) => (x.debitPaise ? money(x.debitPaise) : ""),
+      key: 'd',
+      header: 'Debit',
+      align: 'right',
+      render: (x) => (x.debitPaise ? money(x.debitPaise) : ''),
     },
     {
-      key: "c",
-      header: "Credit",
-      align: "right",
-      render: (x) => (x.creditPaise ? money(x.creditPaise) : ""),
+      key: 'c',
+      header: 'Credit',
+      align: 'right',
+      render: (x) => (x.creditPaise ? money(x.creditPaise) : ''),
     },
   ];
   return (
     <div className="flex flex-col gap-3">
       {r.differencePaise !== 0 && (
-        <div
-          role="alert"
-          className="rounded-card border border-warning bg-app p-3 text-sm"
-        >
-          The opening balances do not agree with the money held (difference{" "}
-          <strong>{money(Math.abs(r.differencePaise))}</strong>). It is shown on
-          its own line so the two totals match. Check the fixed assets and
-          capital with your accountant.
+        <div role="alert" className="rounded-card border border-warning bg-app p-3 text-sm">
+          The opening balances do not agree with the money held (difference{' '}
+          <strong>{money(Math.abs(r.differencePaise))}</strong>). It is shown on its own line so the
+          two totals match. Check the fixed assets and capital with your accountant.
         </div>
       )}
-      <Table
-        columns={columns}
-        rows={r.rows}
-        rowKey={(x) => x.label}
-        emptyTitle="No accounts"
-      />
+      <Table columns={columns} rows={r.rows} rowKey={(x) => x.label} emptyTitle="No accounts" />
       <div className="flex justify-between rounded-card border border-line bg-app px-4 py-2 text-sm font-semibold">
         <span>Total</span>
         <span className="tabular-nums">
@@ -232,36 +199,30 @@ function TrialBalance({ r }) {
 
 function DayBook({ r, page, pageSize, onPage, onPageSize }) {
   const columns = [
-    { key: "at", header: "Date and time", render: (x) => stamp(x.at) },
-    { key: "type", header: "Type", render: (x) => x.type },
-    { key: "ref", header: "Reference", render: (x) => x.ref },
-    { key: "who", header: "Particulars", render: (x) => x.particulars },
-    { key: "acc", header: "Account", render: (x) => x.account },
+    { key: 'at', header: 'Date and time', render: (x) => stamp(x.at) },
+    { key: 'type', header: 'Type', render: (x) => x.type },
+    { key: 'ref', header: 'Reference', render: (x) => x.ref },
+    { key: 'who', header: 'Particulars', render: (x) => x.particulars },
+    { key: 'acc', header: 'Account', render: (x) => x.account },
     {
-      key: "in",
-      header: "Money in",
-      align: "right",
-      render: (x) => (x.inPaise ? money(x.inPaise) : ""),
+      key: 'in',
+      header: 'Money in',
+      align: 'right',
+      render: (x) => (x.inPaise ? money(x.inPaise) : ''),
     },
     {
-      key: "out",
-      header: "Money out",
-      align: "right",
-      render: (x) => (x.outPaise ? money(x.outPaise) : ""),
+      key: 'out',
+      header: 'Money out',
+      align: 'right',
+      render: (x) => (x.outPaise ? money(x.outPaise) : ''),
     },
   ];
   return (
     <div className="flex flex-col gap-3">
       <div className="grid gap-3 sm:grid-cols-3">
         <StatCard label="Entries" value={r.total} />
-        <StatCard
-          label="Money in (whole period)"
-          value={money(r.totalInPaise)}
-        />
-        <StatCard
-          label="Money out (whole period)"
-          value={money(r.totalOutPaise)}
-        />
+        <StatCard label="Money in (whole period)" value={money(r.totalInPaise)} />
+        <StatCard label="Money out (whole period)" value={money(r.totalOutPaise)} />
       </div>
       <Table
         columns={columns}
@@ -290,11 +251,11 @@ function DayBook({ r, page, pageSize, onPage, onPageSize }) {
  */
 export function Reports() {
   const { notify } = useToast();
-  const [tab, setTab] = useState("income-expenditure");
+  const [tab, setTab] = useState('income-expenditure');
   const [draft, setDraft] = useState({
     from: fyStartInput(),
     to: todayInput(),
-    compare: "none",
+    compare: 'none',
   });
   const [applied, setApplied] = useState(draft);
   const [page, setPage] = useState(1);
@@ -304,27 +265,22 @@ export function Reports() {
 
   const params = () => {
     const p = new URLSearchParams();
-    if (tab === "balance-sheet") p.set("asOn", applied.to);
+    if (tab === 'balance-sheet') p.set('asOn', applied.to);
     else {
-      p.set("from", applied.from);
-      p.set("to", applied.to);
+      p.set('from', applied.from);
+      p.set('to', applied.to);
     }
-    if (tab === "income-expenditure") p.set("compare", applied.compare);
+    if (tab === 'income-expenditure') p.set('compare', applied.compare);
     return p;
   };
   const query = useQuery({
-    queryKey: [
-      "report",
-      tab,
-      applied,
-      tab === "day-book" ? [page, pageSize] : null,
-    ],
-    enabled: tab !== "fee-summary",
+    queryKey: ['report', tab, applied, tab === 'day-book' ? [page, pageSize] : null],
+    enabled: tab !== 'fee-summary',
     queryFn: () => {
       const p = params();
-      if (tab === "day-book") {
-        p.set("page", page);
-        p.set("pageSize", pageSize);
+      if (tab === 'day-book') {
+        p.set('page', page);
+        p.set('pageSize', pageSize);
       }
       return api(`/api/reports/${tab}?${p}`);
     },
@@ -334,16 +290,16 @@ export function Reports() {
   async function exportXlsx() {
     try {
       const p = params();
-      p.set("type", tab);
+      p.set('type', tab);
       const blob = await api(`/api/reports/export?${p}`, { blob: true });
       const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
+      const a = document.createElement('a');
       a.href = url;
       a.download = `${tab}-${applied.to}.xlsx`;
       a.click();
       URL.revokeObjectURL(url);
     } catch (e) {
-      notify(errorText(e), "error");
+      notify(errorText(e), 'error');
     }
   }
 
@@ -355,52 +311,50 @@ export function Reports() {
       let title = TABS.find((t) => t.key === tab).label;
       let subtitle = `${niceDate(applied.from)} to ${niceDate(applied.to)} · Cash basis`;
       let notes = [];
-      if (tab === "income-expenditure") {
+      if (tab === 'income-expenditure') {
         sections = [
           {
-            head: head2("Income", "Amount"),
+            head: head2('Income', 'Amount'),
             rows: lines(r.income),
-            foot: ["Total income", money(r.totalIncomePaise)],
+            foot: ['Total income', money(r.totalIncomePaise)],
           },
           {
-            head: head2("Expenditure", "Amount"),
+            head: head2('Expenditure', 'Amount'),
             rows: lines(r.expenditure),
-            foot: ["Total expenditure", money(r.totalExpenditurePaise)],
+            foot: ['Total expenditure', money(r.totalExpenditurePaise)],
           },
           {
-            head: head2("Result", "Amount"),
+            head: head2('Result', 'Amount'),
             rows: [
               [
-                r.surplusPaise < 0
-                  ? "Deficit for the period"
-                  : "Surplus for the period",
+                r.surplusPaise < 0 ? 'Deficit for the period' : 'Surplus for the period',
                 money(Math.abs(r.surplusPaise)),
               ],
             ],
           },
         ];
-      } else if (tab === "balance-sheet") {
+      } else if (tab === 'balance-sheet') {
         subtitle = `As on ${niceDate(r.asOn)} · Cash basis`;
         sections = [
           {
-            head: head2("Assets", "Amount"),
+            head: head2('Assets', 'Amount'),
             rows: lines(r.assets),
-            foot: ["Total assets", money(r.totalAssetsPaise)],
+            foot: ['Total assets', money(r.totalAssetsPaise)],
           },
           {
-            head: head2("Funds", "Amount"),
+            head: head2('Funds', 'Amount'),
             rows: lines(r.funds),
-            foot: ["Total funds", money(r.totalFundsPaise)],
+            foot: ['Total funds', money(r.totalFundsPaise)],
           },
           {
-            title: "Memo items (not in the totals)",
-            head: head2("Item", "Amount"),
+            title: 'Memo items (not in the totals)',
+            head: head2('Item', 'Amount'),
             rows: [
               [
-                "Fee dues still to be received (late fee not included)",
+                'Fee dues still to be received (late fee not included)',
                 money(r.memo.feeReceivablePaise),
               ],
-              ["Approved expenses not yet paid", money(r.memo.payablesPaise)],
+              ['Approved expenses not yet paid', money(r.memo.payablesPaise)],
             ],
           },
         ];
@@ -408,49 +362,45 @@ export function Reports() {
           notes = [
             `Assets and funds differ by ${money(Math.abs(r.differencePaise))}. Check the opening balances.`,
           ];
-      } else if (tab === "trial-balance") {
+      } else if (tab === 'trial-balance') {
         sections = [
           {
             head: [
-              { label: "Account" },
-              { label: "Debit", right: true },
-              { label: "Credit", right: true },
+              { label: 'Account' },
+              { label: 'Debit', right: true },
+              { label: 'Credit', right: true },
             ],
             rows: r.rows.map((x) => [
               x.label,
-              x.debitPaise ? money(x.debitPaise) : "",
-              x.creditPaise ? money(x.creditPaise) : "",
+              x.debitPaise ? money(x.debitPaise) : '',
+              x.creditPaise ? money(x.creditPaise) : '',
             ]),
-            foot: [
-              "Total",
-              money(r.totalDebitPaise),
-              money(r.totalCreditPaise),
-            ],
+            foot: ['Total', money(r.totalDebitPaise), money(r.totalCreditPaise)],
           },
         ];
       } else {
         // The printout carries the whole period, not just the page on screen.
         const p = params();
-        p.set("page", 1);
-        p.set("pageSize", 200);
+        p.set('page', 1);
+        p.set('pageSize', 200);
         const all = [];
         let first = await api(`/api/reports/day-book?${p}`);
         all.push(...first.rows);
         for (let n = 2; all.length < first.total && n <= 100; n += 1) {
-          p.set("page", n);
+          p.set('page', n);
           first = await api(`/api/reports/day-book?${p}`);
           all.push(...first.rows);
         }
         sections = [
           {
             head: [
-              { label: "Date and time" },
-              { label: "Type" },
-              { label: "Reference" },
-              { label: "Particulars" },
-              { label: "Account" },
-              { label: "In", right: true },
-              { label: "Out", right: true },
+              { label: 'Date and time' },
+              { label: 'Type' },
+              { label: 'Reference' },
+              { label: 'Particulars' },
+              { label: 'Account' },
+              { label: 'In', right: true },
+              { label: 'Out', right: true },
             ],
             rows: all.map((x) => [
               stamp(x.at),
@@ -458,18 +408,10 @@ export function Reports() {
               x.ref,
               x.particulars,
               x.account,
-              x.inPaise ? money(x.inPaise) : "",
-              x.outPaise ? money(x.outPaise) : "",
+              x.inPaise ? money(x.inPaise) : '',
+              x.outPaise ? money(x.outPaise) : '',
             ]),
-            foot: [
-              "Total",
-              "",
-              "",
-              "",
-              "",
-              money(r.totalInPaise),
-              money(r.totalOutPaise),
-            ],
+            foot: ['Total', '', '', '', '', money(r.totalInPaise), money(r.totalOutPaise)],
           },
         ];
       }
@@ -479,7 +421,7 @@ export function Reports() {
         title,
       });
     } catch (e) {
-      notify(errorText(e), "error");
+      notify(errorText(e), 'error');
     }
   }
 
@@ -487,23 +429,15 @@ export function Reports() {
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold text-ink">Reports</h1>
+          <h1 className="text-2xl font-semibold text-ink">MIS</h1>
         </div>
         <div className="flex flex-wrap gap-2">
-          {tab !== "fee-summary" && (
+          {tab !== 'fee-summary' && (
             <>
-              <Button
-                variant="secondary"
-                disabled={!r}
-                onClick={() => void print()}
-              >
+              <Button variant="secondary" disabled={!r} onClick={() => void print()}>
                 Print (A4)
               </Button>
-              <Button
-                variant="secondary"
-                disabled={!r}
-                onClick={() => void exportXlsx()}
-              >
+              <Button variant="secondary" disabled={!r} onClick={() => void exportXlsx()}>
                 Export to Excel
               </Button>
             </>
@@ -511,11 +445,7 @@ export function Reports() {
         </div>
       </div>
 
-      <div
-        role="tablist"
-        aria-label="Report"
-        className="flex flex-wrap gap-1 border-b border-line"
-      >
+      <div role="tablist" aria-label="Report" className="flex flex-wrap gap-1 border-b border-line">
         {TABS.map((t) => (
           <button
             key={t.key}
@@ -527,9 +457,7 @@ export function Reports() {
               setPage(1);
             }}
             className={`-mb-px border-b-2 px-3 py-2 text-sm font-medium ${
-              tab === t.key
-                ? "border-ink text-ink"
-                : "border-transparent text-ink-muted"
+              tab === t.key ? 'border-ink text-ink' : 'border-transparent text-ink-muted'
             }`}
           >
             {t.label}
@@ -537,9 +465,9 @@ export function Reports() {
         ))}
       </div>
 
-      {tab === "fee-summary" && <FeeSummaryTables />}
+      {tab === 'fee-summary' && <FeeSummaryTables />}
       <form
-        hidden={tab === "fee-summary"}
+        hidden={tab === 'fee-summary'}
         className="flex flex-wrap items-end gap-3"
         onSubmit={(e) => {
           e.preventDefault();
@@ -549,28 +477,28 @@ export function Reports() {
           }
         }}
       >
-        {tab !== "balance-sheet" && (
+        {tab !== 'balance-sheet' && (
           <Input
             label="From"
             type="date"
             max={todayInput()}
             value={draft.from}
-            onChange={set("from")}
+            onChange={set('from')}
           />
         )}
         <Input
-          label={tab === "balance-sheet" ? "As on" : "To"}
+          label={tab === 'balance-sheet' ? 'As on' : 'To'}
           type="date"
           max={todayInput()}
           value={draft.to}
-          onChange={set("to")}
+          onChange={set('to')}
         />
-        {tab === "income-expenditure" && (
+        {tab === 'income-expenditure' && (
           <Select
             label="Compare with"
             options={COMPARE}
             value={draft.compare}
-            onChange={set("compare")}
+            onChange={set('compare')}
           />
         )}
         <Button type="submit" disabled={invalid}>
@@ -578,24 +506,17 @@ export function Reports() {
         </Button>
       </form>
       {invalid && (
-        <p className="text-sm text-danger">
-          Choose a start date that is not after the end date.
-        </p>
+        <p className="text-sm text-danger">Choose a start date that is not after the end date.</p>
       )}
 
-      {tab !== "fee-summary" && query.isPending && (
-        <Spinner label="Loading report" />
+      {tab !== 'fee-summary' && query.isPending && <Spinner label="Loading report" />}
+      {tab !== 'fee-summary' && query.isError && (
+        <ErrorState message={errorText(query.error)} onRetry={() => void query.refetch()} />
       )}
-      {tab !== "fee-summary" && query.isError && (
-        <ErrorState
-          message={errorText(query.error)}
-          onRetry={() => void query.refetch()}
-        />
-      )}
-      {r && tab === "income-expenditure" && <IncomeExpenditure r={r} />}
-      {r && tab === "balance-sheet" && <BalanceSheet r={r} />}
-      {r && tab === "trial-balance" && <TrialBalance r={r} />}
-      {r && tab === "day-book" && (
+      {r && tab === 'income-expenditure' && <IncomeExpenditure r={r} />}
+      {r && tab === 'balance-sheet' && <BalanceSheet r={r} />}
+      {r && tab === 'trial-balance' && <TrialBalance r={r} />}
+      {r && tab === 'day-book' && (
         <DayBook
           r={r}
           page={page}
@@ -608,8 +529,8 @@ export function Reports() {
         />
       )}
       <p className="text-xs text-ink-muted">
-        Fixed assets and capital come from System Settings (Accounts & opening
-        balances). Have your accountant review these layouts before go-live.
+        Fixed assets and capital come from System Settings (Accounts & opening balances). Have your
+        accountant review these layouts before go-live.
       </p>
     </div>
   );

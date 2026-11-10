@@ -1,80 +1,72 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
-import { formatINR, paiseToRupeesString } from "@erp/shared";
-import { api } from "../../api/client";
-import {
-  Button,
-  Card,
-  Dialog,
-  ErrorState,
-  Input,
-  Select,
-  Spinner,
-  Table,
-  useToast,
-} from "../../components/ui";
-import { errorText, parseRupees } from "../../lib/rupees";
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
+import { formatINR, paiseToRupeesString } from '@erp/shared';
+import { api } from '../../api/client';
+import { Button, Dialog, ErrorState, Input, Spinner, Table, useToast } from '../../components/ui';
+import { errorText, parseRupees } from '../../lib/rupees';
 
 const money = (p) => formatINR(p ?? 0, { hideZeroPaise: true });
-const MODE_LABEL = { upi: "UPI / QR" };
-const stamp = (at) =>
-  new Date(at).toLocaleString("en-IN", {
-    timeZone: "Asia/Kolkata",
-    day: "2-digit",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
 
-function BankDialog({ open, onClose }) {
+function BankDialog({ bank, onClose }) {
   const { notify } = useToast();
   const queryClient = useQueryClient();
-  const [f, setF] = useState({ name: "", last4: "", opening: "", upi: false });
+  const editing = !!bank;
+  const [f, setF] = useState({
+    name: bank?.name ?? '',
+    last4: '',
+    opening: '',
+    upi: bank?.defaultForModes?.includes('upi') ?? false,
+    active: bank?.active ?? true,
+  });
   const [errors, setErrors] = useState({});
   const opening = parseRupees(f.opening);
   const save = useMutation({
     mutationFn: () =>
-      api("/api/banks", {
-        method: "POST",
-        body: {
-          name: f.name,
-          last4: f.last4 || undefined,
-          openingPaise: opening.paise || undefined,
-          defaultForModes: f.upi ? ["upi"] : [],
-        },
-      }),
+      editing
+        ? api(`/api/banks/${bank.id}`, {
+            method: 'PATCH',
+            body: {
+              name: f.name.trim(),
+              active: f.active,
+              defaultForModes: f.upi ? ['upi'] : [],
+            },
+          })
+        : api('/api/banks', {
+            method: 'POST',
+            body: {
+              name: f.name,
+              last4: f.last4 || undefined,
+              openingPaise: opening.paise || undefined,
+              defaultForModes: f.upi ? ['upi'] : [],
+            },
+          }),
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["money"] });
-      await queryClient.invalidateQueries({ queryKey: ["banks"] });
-      notify("Bank account added.", "success");
-      setF({ name: "", last4: "", opening: "", upi: false });
+      await queryClient.invalidateQueries({ queryKey: ['money'] });
+      await queryClient.invalidateQueries({ queryKey: ['banks'] });
+      notify(editing ? 'Bank account saved.' : 'Bank account added.', 'success');
       onClose();
     },
     onError: (e) => {
       setErrors(e.fields ?? {});
-      notify(errorText(e), "error");
+      notify(errorText(e), 'error');
     },
   });
   return (
     <Dialog
-      open={open}
-      title="Add bank account"
+      open
+      title={editing ? `Edit bank account: ${bank.name}` : 'Add bank account'}
       onClose={onClose}
       footer={
         <>
-          <Button
-            variant="secondary"
-            onClick={onClose}
-            disabled={save.isPending}
-          >
+          <Button variant="secondary" onClick={onClose} disabled={save.isPending}>
             Cancel
           </Button>
           <Button
             loading={save.isPending}
-            disabled={f.name.trim().length < 2 || !!opening.error}
+            disabled={f.name.trim().length < 2 || (!editing && !!opening.error)}
             onClick={() => save.mutate()}
           >
-            Add bank
+            {editing ? 'Save' : 'Add bank'}
           </Button>
         </>
       }
@@ -86,422 +78,232 @@ function BankDialog({ open, onClose }) {
           error={errors.name}
           onChange={(e) => setF((p) => ({ ...p, name: e.target.value }))}
         />
-        <Input
-          label="Last 4 digits of account (optional)"
-          maxLength={4}
-          inputMode="numeric"
-          value={f.last4}
-          error={errors.last4}
-          onChange={(e) =>
-            setF((p) => ({ ...p, last4: e.target.value.replace(/\D/g, "") }))
-          }
-        />
-        <Input
-          label="Opening balance (₹)"
-          inputMode="decimal"
-          value={f.opening}
-          error={opening.error}
-          hint="Can be set only now. Later changes are transfers."
-          onChange={(e) => setF((p) => ({ ...p, opening: e.target.value }))}
-        />
+        {!editing && (
+          <>
+            <Input
+              label="Last 4 digits of account (optional)"
+              maxLength={4}
+              inputMode="numeric"
+              value={f.last4}
+              error={errors.last4}
+              onChange={(e) => setF((p) => ({ ...p, last4: e.target.value.replace(/\D/g, '') }))}
+            />
+            <Input
+              label="Opening balance (₹)"
+              inputMode="decimal"
+              value={f.opening}
+              error={opening.error}
+              hint="Can be set only now. Later changes are made in Opening Balances."
+              onChange={(e) => setF((p) => ({ ...p, opening: e.target.value }))}
+            />
+          </>
+        )}
         <label className="flex items-center gap-2 text-sm">
           <input
             type="checkbox"
             checked={f.upi}
             onChange={(e) => setF((p) => ({ ...p, upi: e.target.checked }))}
-          />{" "}
+          />{' '}
           Pre-select for UPI / QR receipts
         </label>
-      </div>
-    </Dialog>
-  );
-}
-
-function OpeningDialog({ open, overview, onClose }) {
-  const { notify } = useToast();
-  const queryClient = useQueryClient();
-  const options = [
-    { value: "cash", label: "Cash in hand", paise: overview.openingCashPaise },
-    { value: "petty", label: "Petty cash", paise: overview.openingPettyPaise },
-    ...overview.banks.map((b) => ({
-      value: `bank:${b.id}`,
-      label: b.name,
-      paise: b.openingPaise,
-    })),
-  ];
-  const [account, setAccount] = useState("cash");
-  const current = options.find((o) => o.value === account)?.paise ?? 0;
-  const [text, setText] = useState(String(current / 100));
-  const [reason, setReason] = useState("");
-  const amount = parseRupees(text);
-  const save = useMutation({
-    mutationFn: () =>
-      api("/api/money/opening", {
-        method: "PUT",
-        body: { account, amountPaise: amount.paise, reason: reason.trim() },
-      }),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["money"] });
-      await queryClient.invalidateQueries({ queryKey: ["petty"] });
-      notify("Opening balance changed.", "success");
-      onClose();
-    },
-    onError: (e) => notify(errorText(e), "error"),
-  });
-  return (
-    <Dialog
-      open={open}
-      title="Edit opening balance"
-      onClose={onClose}
-      footer={
-        <>
-          <Button
-            variant="secondary"
-            onClick={onClose}
-            disabled={save.isPending}
-          >
-            Cancel
-          </Button>
-          <Button
-            loading={save.isPending}
-            disabled={
-              !!amount.error ||
-              amount.paise === current ||
-              reason.trim().length < 3
-            }
-            onClick={() => save.mutate()}
-          >
-            Save
-          </Button>
-        </>
-      }
-    >
-      <div className="flex flex-col gap-3">
-        <p className="text-ink-muted">
-          The balance moves by the difference. The old figure and your reason
-          stay on record, and the change is audited.
-        </p>
-        <Select
-          label="Account"
-          value={account}
-          onChange={(e) => {
-            setAccount(e.target.value);
-            setText(
-              String(
-                (options.find((o) => o.value === e.target.value)?.paise ?? 0) /
-                  100,
-              ),
-            );
-          }}
-          options={options}
-        />
-        <p className="text-xs text-ink-muted">
-          Current opening: {formatINR(current)}
-        </p>
-        <Input
-          label="New opening balance (₹)"
-          inputMode="decimal"
-          value={text}
-          error={amount.error}
-          onChange={(e) => setText(e.target.value)}
-        />
-        <Input
-          label="Reason (required)"
-          value={reason}
-          onChange={(e) => setReason(e.target.value)}
-        />
-      </div>
-    </Dialog>
-  );
-}
-
-function BankSettings({ overview }) {
-  const { notify } = useToast();
-  const queryClient = useQueryClient();
-  const toggle = useMutation({
-    mutationFn: (b) =>
-      api(`/api/banks/${b.id}`, {
-        method: "PATCH",
-        body: { active: !b.active },
-      }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["money"] }),
-    onError: (e) => notify(errorText(e), "error"),
-  });
-  const modes = useMutation({
-    mutationFn: ({ bank, mode }) =>
-      api(`/api/banks/${bank.id}`, {
-        method: "PATCH",
-        body: {
-          defaultForModes: bank.defaultForModes.includes(mode)
-            ? bank.defaultForModes.filter((m) => m !== mode)
-            : [...bank.defaultForModes, mode],
-        },
-      }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["money"] }),
-    onError: (e) => notify(errorText(e), "error"),
-  });
-  const columns = [
-    {
-      key: "name",
-      header: "Bank",
-      render: (b) => `${b.name}${b.last4 ? ` ••••${b.last4}` : ""}`,
-    },
-    {
-      key: "bal",
-      header: "Balance",
-      align: "right",
-      render: (b) => money(b.balancePaise),
-    },
-    {
-      key: "def",
-      header: "Default for receipts",
-      render: (b) =>
-        ["upi"].map((m) => (
-          <label
-            key={m}
-            className="mr-3 inline-flex items-center gap-1 text-sm"
-          >
+        {editing && (
+          <label className="flex items-center gap-2 text-sm">
             <input
               type="checkbox"
-              checked={b.defaultForModes.includes(m)}
-              onChange={() => modes.mutate({ bank: b, mode: m })}
-            />{" "}
-            {MODE_LABEL[m]}
+              checked={f.active}
+              onChange={(e) => setF((p) => ({ ...p, active: e.target.checked }))}
+            />{' '}
+            In use (untick to stop using this account)
           </label>
-        )),
+        )}
+      </div>
+    </Dialog>
+  );
+}
+
+function AccountsForm({ overview, report }) {
+  const { notify } = useToast();
+  const queryClient = useQueryClient();
+  const [bankDialog, setBankDialog] = useState(null); // 'add' | bank
+  const current = {
+    cash: overview.openingCashPaise,
+    petty: overview.openingPettyPaise,
+    ...Object.fromEntries(overview.banks.map((b) => [`bank:${b.id}`, b.openingPaise])),
+  };
+  const [text, setText] = useState(() =>
+    Object.fromEntries(Object.entries(current).map(([k, v]) => [k, paiseToRupeesString(v)])),
+  );
+  const [fixed, setFixed] = useState(paiseToRupeesString(report.fixedAssetsPaise));
+  const [capital, setCapital] = useState(paiseToRupeesString(report.capitalPaise));
+  const [reason, setReason] = useState('');
+
+  const parsed = Object.fromEntries(Object.keys(current).map((k) => [k, parseRupees(text[k])]));
+  const fixedP = parseRupees(fixed);
+  const capitalP = parseRupees(capital);
+  const changedAccounts = Object.keys(current).filter(
+    (k) => !parsed[k].error && parsed[k].paise !== current[k],
+  );
+  const reportChanged =
+    !fixedP.error &&
+    !capitalP.error &&
+    (fixedP.paise !== report.fixedAssetsPaise || capitalP.paise !== report.capitalPaise);
+  const anyError = Object.values(parsed).some((p) => p.error) || !!fixedP.error || !!capitalP.error;
+  const ready =
+    !anyError && (changedAccounts.length > 0 || reportChanged) && reason.trim().length >= 3;
+
+  const save = useMutation({
+    mutationFn: async () => {
+      const done = [];
+      for (const account of changedAccounts) {
+        await api('/api/money/opening', {
+          method: 'PUT',
+          body: { account, amountPaise: parsed[account].paise, reason: reason.trim() },
+        });
+        done.push(account);
+      }
+      if (reportChanged) {
+        await api('/api/reports/settings', {
+          method: 'PUT',
+          body: { fixedAssetsRupees: fixed, capitalRupees: capital, reason: reason.trim() },
+        });
+      }
     },
+    onSuccess: async () => {
+      setReason('');
+      await queryClient.invalidateQueries({ queryKey: ['money'] });
+      await queryClient.invalidateQueries({ queryKey: ['petty'] });
+      await queryClient.invalidateQueries({ queryKey: ['report-settings'] });
+      await queryClient.invalidateQueries({ queryKey: ['report'] });
+      notify('Accounts and balances saved.', 'success');
+    },
+    onError: async (e) => {
+      // Some lines may already be saved; reload so the screen shows the truth.
+      await queryClient.invalidateQueries({ queryKey: ['money'] });
+      await queryClient.invalidateQueries({ queryKey: ['report-settings'] });
+      notify(errorText(e), 'error');
+    },
+  });
+
+  const field = (key, label) => (
+    <Input
+      key={key}
+      label={label}
+      inputMode="decimal"
+      value={text[key]}
+      error={parsed[key].error}
+      onChange={(e) => setText((p) => ({ ...p, [key]: e.target.value }))}
+    />
+  );
+  const columns = [
+    { key: 'name', header: 'Bank', render: (b) => `${b.name}${b.active ? '' : ' (not in use)'}` },
+    { key: 'no', header: 'Account No.', render: (b) => (b.last4 ? `•••• ${b.last4}` : '—') },
+    { key: 'bal', header: 'Balance', align: 'right', render: (b) => money(b.balancePaise) },
     {
-      key: "st",
-      header: "",
+      key: 'edit',
+      header: '',
       render: (b) => (
-        <Button variant="secondary" onClick={() => toggle.mutate(b)}>
-          {b.active ? "Stop using" : "Use again"}
+        <Button variant="secondary" aria-label={`Edit ${b.name}`} onClick={() => setBankDialog(b)}>
+          ✎
         </Button>
       ),
     },
   ];
   return (
-    <Table
-      columns={columns}
-      rows={overview.banks}
-      rowKey={(b) => b.id}
-      emptyTitle="No bank account yet"
-      emptyDescription="Add the school's bank accounts to receive UPI / QR money and to pay expenses."
-    />
-  );
-}
-
-function FixedAssetsDialog({ onClose }) {
-  const { notify } = useToast();
-  const qc = useQueryClient();
-  const q = useQuery({
-    queryKey: ["report-settings"],
-    queryFn: () => api("/api/reports/settings"),
-  });
-  const [fixed, setFixed] = useState(null);
-  const [capital, setCapital] = useState(null);
-  const [reason, setReason] = useState("");
-  const fixedText = fixed ?? paiseToRupeesString(q.data?.fixedAssetsPaise ?? 0);
-  const capitalText = capital ?? paiseToRupeesString(q.data?.capitalPaise ?? 0);
-  const f = parseRupees(fixedText);
-  const c = parseRupees(capitalText);
-  const save = useMutation({
-    mutationFn: () =>
-      api("/api/reports/settings", {
-        method: "PUT",
-        body: {
-          fixedAssetsRupees: fixedText,
-          capitalRupees: capitalText,
-          reason,
-        },
-      }),
-    onSuccess: () => {
-      notify("Opening balances saved", "success");
-      void qc.invalidateQueries({ queryKey: ["report-settings"] });
-      void qc.invalidateQueries({ queryKey: ["report"] });
-      onClose();
-    },
-    onError: (e) => notify(errorText(e), "error"),
-  });
-  const bad = f.error || c.error || reason.trim().length < 3;
-  return (
-    <Dialog
-      open
-      onClose={onClose}
-      title="Opening balances"
-      footer={
-        <>
-          <Button variant="secondary" type="button" onClick={onClose}>
-            Cancel
-          </Button>
-          <Button
-            type="submit"
-            form="opening-form"
-            disabled={!!bad || save.isPending || !q.data}
-          >
-            {save.isPending ? "Saving…" : "Save"}
-          </Button>
-        </>
-      }
-    >
-      <p className="mb-3 text-sm text-ink-muted">
-        Fixed assets and the capital / reserve fund are entered once. Every
-        change is kept with its reason.
-      </p>
-      {q.isPending && <Spinner label="Loading" />}
-      {q.isError && (
-        <ErrorState
-          message={errorText(q.error)}
-          onRetry={() => void q.refetch()}
-        />
-      )}
-      {q.data && (
-        <form
-          id="opening-form"
-          className="flex flex-col gap-3"
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (!bad) save.mutate();
-          }}
-        >
+    <div className="flex flex-col gap-4">
+      <div className="grid gap-6 lg:grid-cols-3">
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-ink">Opening Balances (₹)</h3>
+          {field('cash', 'Cash in hand')}
+          {field('petty', 'Petty cash')}
+          {overview.banks.map((b) => field(`bank:${b.id}`, b.name))}
+        </div>
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-ink">Bank Accounts</h3>
+          <Table
+            columns={columns}
+            rows={overview.banks}
+            rowKey={(b) => b.id}
+            emptyTitle="No bank account yet"
+            emptyDescription="Add the school's bank accounts."
+          />
+          <div>
+            <Button variant="secondary" onClick={() => setBankDialog('add')}>
+              Add Bank Account
+            </Button>
+          </div>
+        </div>
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-ink">Fixed Assets &amp; Capital</h3>
           <Input
             label="Fixed assets (₹)"
             inputMode="decimal"
-            value={fixedText}
-            error={f.error}
+            value={fixed}
+            error={fixedP.error}
             onChange={(e) => setFixed(e.target.value)}
           />
           <Input
             label="Capital / reserve fund (₹)"
             inputMode="decimal"
-            value={capitalText}
-            error={c.error}
+            value={capital}
+            error={capitalP.error}
             onChange={(e) => setCapital(e.target.value)}
           />
+        </div>
+      </div>
+      <div className="flex flex-wrap items-end gap-3 border-t border-line pt-4">
+        <div className="min-w-64 flex-1">
           <Input
-            label="Reason for this entry"
+            label="Reason for change (required)"
             value={reason}
             onChange={(e) => setReason(e.target.value)}
           />
-          {q.data.history.length > 0 && (
-            <ul className="max-h-32 overflow-auto text-xs text-ink-muted">
-              {q.data.history.map((h) => (
-                <li key={`${h.at}`}>
-                  {stamp(h.at)}, {h.byName ?? "Admin"}: assets{" "}
-                  {money(h.fixedAssetsPaise)}, capital {money(h.capitalPaise)},{" "}
-                  {h.reason}
-                </li>
-              ))}
-            </ul>
-          )}
-        </form>
-      )}
-    </Dialog>
-  );
-}
-
-/**
- * Admin: where every account starts. Opening balances (cash, petty cash, banks), the bank accounts
- * themselves, and the fixed assets / capital used by the Balance Sheet. Each change is audited.
- */
-export function AccountSettings() {
-  const [dialog, setDialog] = useState(null);
-  const q = useQuery({
-    queryKey: ["money", "overview"],
-    queryFn: () => api("/api/money/overview"),
-  });
-  if (q.isPending) return <Spinner label="Loading accounts" />;
-  if (q.isError)
-    return (
-      <ErrorState
-        message={errorText(q.error)}
-        onRetry={() => void q.refetch()}
-      />
-    );
-  const o = q.data;
-  return (
-    <div className="flex flex-col gap-4">
-      <Card
-        title="Opening balances"
-        subtitle="Where cash, petty cash and each bank account start. Changes keep the old figure and your reason."
-        actions={
-          <Button onClick={() => setDialog("opening")}>
-            Edit opening balances
-          </Button>
-        }
-      >
-        <dl className="grid gap-x-8 gap-y-1 text-sm sm:grid-cols-2">
-          <div className="flex justify-between gap-4">
-            <dt className="text-ink-muted">Cash in hand</dt>
-            <dd className="tabular-nums">{money(o.openingCashPaise)}</dd>
-          </div>
-          <div className="flex justify-between gap-4">
-            <dt className="text-ink-muted">Petty cash</dt>
-            <dd className="tabular-nums">{money(o.openingPettyPaise)}</dd>
-          </div>
-          {o.banks.map((b) => (
-            <div key={b.id} className="flex justify-between gap-4">
-              <dt className="text-ink-muted">{b.name}</dt>
-              <dd className="tabular-nums">{money(b.openingPaise)}</dd>
-            </div>
-          ))}
-        </dl>
-      </Card>
-      <Card
-        title="Bank accounts"
-        actions={
-          <Button variant="secondary" onClick={() => setDialog("bank")}>
-            Add bank account
-          </Button>
-        }
-      >
-        <BankSettings overview={o} />
-      </Card>
-      <Card
-        title="Fixed assets and capital"
-        subtitle="Entered once for the Balance Sheet. Every change is kept with its reason."
-        actions={
-          <Button variant="secondary" onClick={() => setDialog("fixed")}>
-            Edit fixed assets and capital
-          </Button>
-        }
-      >
-        <FixedAssetsSummary />
-      </Card>
-      {dialog === "bank" && <BankDialog open onClose={() => setDialog(null)} />}
-      {dialog === "opening" && (
-        <OpeningDialog open overview={o} onClose={() => setDialog(null)} />
-      )}
-      {dialog === "fixed" && (
-        <FixedAssetsDialog onClose={() => setDialog(null)} />
+        </div>
+        <Button disabled={!ready} loading={save.isPending} onClick={() => save.mutate()}>
+          Save Accounts &amp; Balances
+        </Button>
+      </div>
+      <p className="text-xs text-ink-muted">
+        Every change keeps the old figure and your reason, and is written to the audit log.
+      </p>
+      {bankDialog && (
+        <BankDialog
+          bank={bankDialog === 'add' ? null : bankDialog}
+          onClose={() => setBankDialog(null)}
+        />
       )}
     </div>
   );
 }
 
-function FixedAssetsSummary() {
-  const q = useQuery({
-    queryKey: ["report-settings"],
-    queryFn: () => api("/api/reports/settings"),
+/** Admin: where every account starts, the bank accounts, and the Balance Sheet fixed assets / capital. */
+export function AccountSettings() {
+  const overview = useQuery({
+    queryKey: ['money', 'overview'],
+    queryFn: () => api('/api/money/overview'),
   });
-  if (q.isPending) return <Spinner label="Loading" />;
-  if (q.isError)
+  const report = useQuery({
+    queryKey: ['report-settings'],
+    queryFn: () => api('/api/reports/settings'),
+  });
+  if (overview.isPending || report.isPending) return <Spinner label="Loading accounts" />;
+  const failed = overview.isError ? overview : report.isError ? report : null;
+  if (failed)
     return (
       <ErrorState
-        message={errorText(q.error)}
-        onRetry={() => void q.refetch()}
+        message={errorText(failed.error)}
+        onRetry={() => {
+          void overview.refetch();
+          void report.refetch();
+        }}
       />
     );
-  return (
-    <dl className="grid gap-x-8 gap-y-1 text-sm sm:grid-cols-2">
-      <div className="flex justify-between gap-4">
-        <dt className="text-ink-muted">Fixed assets</dt>
-        <dd className="tabular-nums">{money(q.data.fixedAssetsPaise)}</dd>
-      </div>
-      <div className="flex justify-between gap-4">
-        <dt className="text-ink-muted">Capital / reserve fund</dt>
-        <dd className="tabular-nums">{money(q.data.capitalPaise)}</dd>
-      </div>
-    </dl>
-  );
+  const o = overview.data;
+  const key = [
+    o.openingCashPaise,
+    o.openingPettyPaise,
+    o.banks.map((b) => `${b.id}:${b.openingPaise}`).join(','),
+    report.data.fixedAssetsPaise,
+    report.data.capitalPaise,
+  ].join('|');
+  return <AccountsForm key={key} overview={o} report={report.data} />;
 }

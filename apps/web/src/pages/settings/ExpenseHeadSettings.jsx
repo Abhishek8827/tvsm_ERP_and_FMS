@@ -1,135 +1,29 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
-import { api } from "../../api/client";
-import {
-  Badge,
-  Button,
-  Card,
-  Dialog,
-  Input,
-  Table,
-  useToast,
-} from "../../components/ui";
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
+import { api } from '../../api/client';
+import { Button, Dialog, Input, Table, useToast } from '../../components/ui';
+import { errorText } from '../../lib/rupees';
 
-/** Admin: expense heads. A deactivated head stays on old vouchers. */
-export function ExpenseHeadSettings() {
-  const { notify } = useToast();
-  const queryClient = useQueryClient();
-  const [name, setName] = useState("");
-  const [error, setError] = useState("");
-  const query = useQuery({
-    queryKey: ["expense-heads"],
-    queryFn: () => api("/api/expense-heads"),
-  });
-  const refresh = () =>
-    queryClient.invalidateQueries({ queryKey: ["expense-heads"] });
-  const add = useMutation({
-    mutationFn: () =>
-      api("/api/expense-heads", { method: "POST", body: { name } }),
-    onSuccess: async () => {
-      setName("");
-      setError("");
-      await refresh();
-      notify("Head added.", "success");
-    },
-    onError: (e) => setError(e.fields?.name ?? e.message),
-  });
-  const [editing, setEditing] = useState(null);
-  const columns = [
-    { key: "name", header: "Head", render: (h) => h.name },
-    {
-      key: "status",
-      header: "Status",
-      render: (h) =>
-        h.active ? (
-          <Badge tone="success">Active</Badge>
-        ) : (
-          <Badge tone="neutral">Not in use</Badge>
-        ),
-    },
-    {
-      key: "act",
-      header: "",
-      render: (h) =>
-        h.system ? null : (
-          <Button variant="secondary" onClick={() => setEditing(h)}>
-            Edit
-          </Button>
-        ),
-    },
-  ];
-  return (
-    <div className="flex flex-col gap-4">
-      <Card title="Add a head">
-        <form
-          className="flex flex-wrap items-end gap-3"
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (name.trim().length >= 2) add.mutate();
-          }}
-        >
-          <Input
-            label="Head name"
-            value={name}
-            error={error}
-            onChange={(e) => setName(e.target.value)}
-          />
-          <Button
-            type="submit"
-            loading={add.isPending}
-            disabled={name.trim().length < 2}
-          >
-            Add head
-          </Button>
-        </form>
-      </Card>
-      <Table
-        columns={columns}
-        rows={query.data?.heads}
-        rowKey={(h) => h.id}
-        loading={query.isPending}
-        error={query.isError ? query.error.message : undefined}
-        onRetry={() => void query.refetch()}
-        emptyTitle="No heads yet"
-        emptyDescription="Add the first head above, for example the kind of expense you make most often."
-      />
-      {editing && (
-        <EditHeadDialog
-          head={editing}
-          onClose={() => setEditing(null)}
-          onSaved={async () => {
-            setEditing(null);
-            // A rename shows up everywhere: vouchers, payments, petty cash, reports.
-            await queryClient.invalidateQueries();
-            notify("Head saved.", "success");
-          }}
-        />
-      )}
-    </div>
-  );
-}
-
-function EditHeadDialog({ head, onClose, onSaved }) {
-  const [name, setName] = useState(head.name);
-  const [active, setActive] = useState(head.active);
-  const [error, setError] = useState("");
-  const changed = name.trim() !== head.name || active !== head.active;
+function HeadDialog({ head, onClose, onSaved }) {
+  const [name, setName] = useState(head?.name ?? '');
+  const [active, setActive] = useState(head?.active ?? true);
+  const [error, setError] = useState('');
+  const changed = !head || name.trim() !== head.name || active !== head.active;
   const save = useMutation({
     mutationFn: () =>
-      api(`/api/expense-heads/${head.id}`, {
-        method: "PATCH",
-        body: {
-          ...(name.trim() !== head.name ? { name: name.trim() } : {}),
-          active,
-        },
-      }),
+      head
+        ? api(`/api/expense-heads/${head.id}`, {
+            method: 'PATCH',
+            body: { ...(name.trim() !== head.name ? { name: name.trim() } : {}), active },
+          })
+        : api('/api/expense-heads', { method: 'POST', body: { name: name.trim() } }),
     onSuccess: onSaved,
-    onError: (e) => setError(e.fields?.name ?? e.message),
+    onError: (e) => setError(e.fields?.name ?? errorText(e)),
   });
   return (
     <Dialog
       open
-      title={`Edit head: ${head.name}`}
+      title={head ? `Edit head: ${head.name}` : 'Add expense head'}
       onClose={onClose}
       footer={
         <>
@@ -141,7 +35,7 @@ function EditHeadDialog({ head, onClose, onSaved }) {
             disabled={!changed || name.trim().length < 2}
             onClick={() => save.mutate()}
           >
-            Save
+            {head ? 'Save' : 'Add head'}
           </Button>
         </>
       }
@@ -153,19 +47,139 @@ function EditHeadDialog({ head, onClose, onSaved }) {
           error={error}
           onChange={(e) => setName(e.target.value)}
         />
-        <label className="flex items-center gap-2 text-sm">
-          <input
-            type="checkbox"
-            checked={active}
-            onChange={(e) => setActive(e.target.checked)}
-          />
-          In use (untick to stop using it for new vouchers)
-        </label>
-        <p className="text-sm text-ink-muted">
-          A new name is copied onto every old voucher, payment, petty entry and
-          report of this head.
-        </p>
+        {head && (
+          <>
+            <label className="flex items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                checked={active}
+                onChange={(e) => setActive(e.target.checked)}
+              />
+              In use (untick to stop using it for new vouchers)
+            </label>
+            <p className="text-sm text-ink-muted">
+              A new name is copied onto every old voucher, payment, petty entry and report of this
+              head.
+            </p>
+          </>
+        )}
       </div>
     </Dialog>
+  );
+}
+
+function DeleteDialog({ head, onClose, onDone }) {
+  const { notify } = useToast();
+  const del = useMutation({
+    mutationFn: () => api(`/api/expense-heads/${head.id}`, { method: 'DELETE' }),
+    onSuccess: onDone,
+    onError: (e) => {
+      notify(errorText(e), 'error');
+      onClose();
+    },
+  });
+  return (
+    <Dialog
+      open
+      title={`Delete head: ${head.name}`}
+      onClose={onClose}
+      footer={
+        <>
+          <Button variant="secondary" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button variant="danger" loading={del.isPending} onClick={() => del.mutate()}>
+            Delete
+          </Button>
+        </>
+      }
+    >
+      <p className="text-sm">
+        A head can be deleted only if no voucher, payment or petty cash entry has ever used it.
+        Otherwise untick &quot;In use&quot; in Edit instead.
+      </p>
+    </Dialog>
+  );
+}
+
+/** Admin: expense heads. Delete works only for unused heads; system heads are locked. */
+export function ExpenseHeadSettings() {
+  const { notify } = useToast();
+  const queryClient = useQueryClient();
+  const [dialog, setDialog] = useState(null); // {kind:'add'|'edit'|'delete', head}
+  const query = useQuery({ queryKey: ['expense-heads'], queryFn: () => api('/api/expense-heads') });
+  const done = (msg) => async () => {
+    setDialog(null);
+    // A rename or delete shows up everywhere: vouchers, payments, petty cash, reports.
+    await queryClient.invalidateQueries();
+    notify(msg, 'success');
+  };
+  const columns = [
+    { key: 'no', header: 'S.No.', render: (h) => h._i + 1 },
+    {
+      key: 'name',
+      header: 'Expense Head',
+      render: (h) => (h.active ? h.name : `${h.name} (not in use)`),
+    },
+    {
+      key: 'act',
+      header: 'Actions',
+      render: (h) =>
+        h.system ? (
+          <span className="text-xs text-ink-muted">System head</span>
+        ) : (
+          <span className="flex gap-2">
+            <Button
+              variant="secondary"
+              aria-label={`Edit ${h.name}`}
+              onClick={() => setDialog({ kind: 'edit', head: h })}
+            >
+              ✎
+            </Button>
+            <Button
+              variant="secondary"
+              aria-label={`Delete ${h.name}`}
+              onClick={() => setDialog({ kind: 'delete', head: h })}
+            >
+              🗑
+            </Button>
+          </span>
+        ),
+    },
+  ];
+  const heads = query.data?.heads?.map((h, i) => ({ ...h, _i: i }));
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex justify-end">
+        <Button onClick={() => setDialog({ kind: 'add' })}>Add Expense Head</Button>
+      </div>
+      <Table
+        columns={columns}
+        rows={heads}
+        rowKey={(h) => h.id}
+        loading={query.isPending}
+        error={query.isError ? query.error.message : undefined}
+        onRetry={() => void query.refetch()}
+        emptyTitle="No heads yet"
+        emptyDescription="Add the first expense head."
+      />
+      {dialog?.kind === 'add' && (
+        <HeadDialog onClose={() => setDialog(null)} onSaved={done('Head added.')} />
+      )}
+      {dialog?.kind === 'edit' && (
+        <HeadDialog
+          head={dialog.head}
+          onClose={() => setDialog(null)}
+          onSaved={done('Head saved.')}
+        />
+      )}
+      {dialog?.kind === 'delete' && (
+        <DeleteDialog
+          head={dialog.head}
+          onClose={() => setDialog(null)}
+          onDone={done('Head deleted.')}
+        />
+      )}
+    </div>
   );
 }

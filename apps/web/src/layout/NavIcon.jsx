@@ -98,6 +98,31 @@ const P = {
       <path d="m9 14 2 2 4-4" />
     </>
   ),
+  attendance: (
+    <>
+      <rect x="4" y="5" width="16" height="15" rx="2" />
+      <path d="M8 3v4M16 3v4M4 10h16M9 15l2 2 4-4" />
+    </>
+  ),
+  timetable: (
+    <>
+      <circle cx="12" cy="12" r="8" />
+      <path d="M12 8v4l3 2" />
+    </>
+  ),
+  employees: (
+    <>
+      <circle cx="9" cy="8" r="3" />
+      <path d="M3 19c0-3 3-5 6-5s6 2 6 5M16 6a3 3 0 0 1 0 6M18 14c2 .6 3 2.2 3 5" />
+    </>
+  ),
+  payroll: (
+    <>
+      <rect x="3" y="6" width="18" height="12" rx="2" />
+      <circle cx="12" cy="12" r="2.5" />
+      <path d="M6 9v.01M18 15v.01" />
+    </>
+  ),
   'data-import': <path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14" />,
   'users-settings': <path d="M5 7h14M5 12h14M5 17h14M9 5v4M15 10v4M8 15v4" />,
   'new-admissions': (

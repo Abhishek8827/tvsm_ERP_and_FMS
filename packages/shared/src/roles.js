@@ -19,6 +19,7 @@ export const NAV_ITEMS = [
     path: '/session',
     roles: ['admin'],
     availableFromStep: null,
+    soon: true,
   },
   {
     key: 'approvals',
@@ -96,7 +97,7 @@ export const NAV_ITEMS = [
   },
   {
     key: 'new-admissions',
-    group: 'students',
+    group: 'admissions',
     label: 'New Admissions',
     path: '/new-admissions',
     // Admin and Cashier enter forms and collect fees; only the Admin decides. Principal can look.
@@ -119,6 +120,7 @@ export const NAV_ITEMS = [
     path: '/examination/marks',
     roles: ['admin', 'principal'],
     availableFromStep: null,
+    soon: true,
   },
   {
     key: 'admit-cards',
@@ -127,6 +129,7 @@ export const NAV_ITEMS = [
     path: '/examination/admit-cards',
     roles: ['admin', 'principal'],
     availableFromStep: null,
+    soon: true,
   },
   {
     key: 'results',
@@ -135,6 +138,44 @@ export const NAV_ITEMS = [
     path: '/examination/results',
     roles: ['admin', 'principal'],
     availableFromStep: null,
+    soon: true,
+  },
+  // Planned modules: the link shows "(Soon)" and opens a Coming soon page.
+  {
+    key: 'attendance',
+    group: 'students',
+    label: 'Attendance Management',
+    path: '/attendance',
+    roles: ['admin', 'principal'],
+    availableFromStep: null,
+    soon: true,
+  },
+  {
+    key: 'timetable',
+    group: 'examination',
+    label: 'Time Table',
+    path: '/examination/time-table',
+    roles: ['admin', 'principal'],
+    availableFromStep: null,
+    soon: true,
+  },
+  {
+    key: 'employees',
+    group: 'staff',
+    label: 'Employee Management',
+    path: '/employees',
+    roles: ['admin', 'principal'],
+    availableFromStep: null,
+    soon: true,
+  },
+  {
+    key: 'payroll',
+    group: 'staff',
+    label: 'Staff & Payroll Management',
+    path: '/payroll',
+    roles: ['admin', 'principal'],
+    availableFromStep: null,
+    soon: true,
   },
   {
     key: 'cashbook',
@@ -175,7 +216,7 @@ export const NAV_ITEMS = [
   {
     key: 'reports',
     group: 'reports',
-    label: 'Reports & Analytics',
+    label: 'MIS',
     path: '/reports',
     roles: ['admin', 'principal'],
     availableFromStep: 12,
@@ -226,8 +267,10 @@ export const NAV_ITEMS = [
 /** Sidebar categories, in the order they appear. Items without a group (Dashboard, Approvals) stand alone. */
 export const NAV_GROUPS = [
   { key: 'fees', label: 'Fee Management' },
+  { key: 'admissions', label: 'Admission Management', alwaysCategory: true },
   { key: 'students', label: 'Student Management' },
   { key: 'examination', label: 'Examination Module' },
+  { key: 'staff', label: 'Staff & HR' },
   { key: 'money', label: 'Accounts & Finance' },
   { key: 'reports', label: 'Reports & Audit' },
   { key: 'administration', label: 'Administration' },
@@ -248,8 +291,8 @@ export function navLayoutForRole(role) {
   for (const item of items.filter((i) => !i.group)) out.push({ type: 'link', item });
   for (const g of NAV_GROUPS) {
     const inGroup = items.filter((i) => i.group === g.key);
-    if (inGroup.length === 1) out.push({ type: 'link', item: inGroup[0] });
-    else if (inGroup.length > 1)
+    if (inGroup.length === 1 && !g.alwaysCategory) out.push({ type: 'link', item: inGroup[0] });
+    else if (inGroup.length >= 1)
       out.push({ type: 'group', key: g.key, label: g.label, items: inGroup });
   }
   return out;

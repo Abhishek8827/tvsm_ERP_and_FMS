@@ -1,29 +1,29 @@
-import mongoose from "mongoose";
+import mongoose from 'mongoose';
 import {
   CLASS_KEYS,
   addDaysToDateString,
   istStartOfDay,
   receiptNumber,
   todayIst,
-} from "@erp/shared";
-import { AuditLog } from "../models/AuditLog.js";
-import { Charge } from "../models/Charge.js";
-import { Counter } from "../models/Counter.js";
-import { OldFeeAdjustment } from "../models/OldFeeAdjustment.js";
-import { applyOldFeeAdjustments } from "./oldFees.js";
-import { DayClose } from "../models/DayClose.js";
-import { FeeStructure } from "../models/FeeStructure.js";
-import { BonafideCertificate } from "../models/BonafideCertificate.js";
-import { CertificateRequest } from "../models/CertificateRequest.js";
-import { Rebate } from "../models/Rebate.js";
-import { TransferCertificate } from "../models/TransferCertificate.js";
-import { Receipt } from "../models/Receipt.js";
-import { ReceiptCancellation } from "../models/ReceiptCancellation.js";
-import { Student } from "../models/Student.js";
-import { User } from "../models/User.js";
-import { AppError } from "../utils/errors.js";
-import { lockDay } from "./dayCloseStore.js";
-import { SPLIT_STAGES } from "./receiptSplits.js";
+} from '@erp/shared';
+import { AuditLog } from '../models/AuditLog.js';
+import { Charge } from '../models/Charge.js';
+import { Counter } from '../models/Counter.js';
+import { OldFeeAdjustment } from '../models/OldFeeAdjustment.js';
+import { applyOldFeeAdjustments } from './oldFees.js';
+import { DayClose } from '../models/DayClose.js';
+import { FeeStructure } from '../models/FeeStructure.js';
+import { BonafideCertificate } from '../models/BonafideCertificate.js';
+import { CertificateRequest } from '../models/CertificateRequest.js';
+import { Rebate } from '../models/Rebate.js';
+import { TransferCertificate } from '../models/TransferCertificate.js';
+import { Receipt } from '../models/Receipt.js';
+import { ReceiptCancellation } from '../models/ReceiptCancellation.js';
+import { Student } from '../models/Student.js';
+import { User } from '../models/User.js';
+import { AppError } from '../utils/errors.js';
+import { lockDay } from './dayCloseStore.js';
+import { SPLIT_STAGES } from './receiptSplits.js';
 
 /**
  * Thin data-access layer. Routes and middleware depend on these small objects (not on Mongoose
@@ -31,13 +31,9 @@ import { SPLIT_STAGES } from "./receiptSplits.js";
  */
 export function makeUserStore() {
   return {
-    findByFirebaseUid: (tenantId, firebaseUid) =>
-      User.findOne({ tenantId, firebaseUid }).lean(),
+    findByFirebaseUid: (tenantId, firebaseUid) => User.findOne({ tenantId, firebaseUid }).lean(),
     touchLogin: (tenantId, id) =>
-      User.updateOne(
-        { tenantId, _id: id },
-        { $set: { lastLoginAt: new Date() } },
-      ),
+      User.updateOne({ tenantId, _id: id }, { $set: { lastLoginAt: new Date() } }),
     findById: (tenantId, id) => User.findOne({ tenantId, _id: id }).lean(),
     findByEmail: (tenantId, email) => User.findOne({ tenantId, email }).lean(),
     async create(tenantId, data) {
@@ -45,13 +41,9 @@ export function makeUserStore() {
       return doc.toObject();
     },
     update: (tenantId, id, data) =>
-      User.findOneAndUpdate(
-        { tenantId, _id: id },
-        { $set: data },
-        { new: true },
-      ).lean(),
+      User.findOneAndUpdate({ tenantId, _id: id }, { $set: data }, { new: true }).lean(),
     countActiveAdmins: (tenantId) =>
-      User.countDocuments({ tenantId, role: "admin", isActive: true }),
+      User.countDocuments({ tenantId, role: 'admin', isActive: true }),
     /**
      * Has this person ever DONE something in the system (a receipt, voucher, certificate, setting)?
      * Signing in and out, exports and account management do not count. The audit trail is the
@@ -61,10 +53,8 @@ export function makeUserStore() {
       const hit = await AuditLog.exists({
         tenantId,
         userId: String(id),
-        action: {
-          $nin: ["login", "logout", "idle_logout", "login_blocked", "export"],
-        },
-        entity: { $nin: ["user", "user_password", "session"] },
+        action: { $nin: ['login', 'logout', 'idle_logout', 'login_blocked', 'export'] },
+        entity: { $nin: ['user', 'user_password', 'session'] },
       });
       return !!hit;
     },
@@ -94,15 +84,21 @@ export function makeAuditStore() {
       const match = { tenantId };
       if (filters.userId) match.userId = filters.userId;
       if (filters.action) match.action = filters.action;
-      if (filters.entity) match.entity = filters.entity;
+      // One name, or several separated by commas (the Settings page shows one section's history).
+      if (filters.entity) {
+        const names = String(filters.entity)
+          .split(',')
+          .map((n) => n.trim())
+          .filter(Boolean);
+        match.entity = names.length > 1 ? { $in: names } : names[0];
+      }
       if (filters.from || filters.to) {
         match.at = {};
         if (filters.from) match.at.$gte = istStartOfDay(filters.from);
-        if (filters.to)
-          match.at.$lt = istStartOfDay(addDaysToDateString(filters.to, 1));
+        if (filters.to) match.at.$lt = istStartOfDay(addDaysToDateString(filters.to, 1));
       }
       if (filters.q) {
-        const rx = { $regex: escapeRegex(filters.q), $options: "i" };
+        const rx = { $regex: escapeRegex(filters.q), $options: 'i' };
         match.$or = [{ reason: rx }, { entityId: rx }];
       }
       const [rows, total] = await Promise.all([
@@ -123,7 +119,7 @@ export function makeAuditStore() {
       ];
       const users = ids.length
         ? await User.find({ tenantId, _id: { $in: ids } })
-            .select("name")
+            .select('name')
             .lean()
         : [];
       const nameOf = new Map(users.map((u) => [String(u._id), u.name]));
@@ -138,8 +134,8 @@ export function makeAuditStore() {
     /** What the filter drop-downs offer: people and record types that really appear in the log. */
     async options(tenantId) {
       const [userIds, entities] = await Promise.all([
-        AuditLog.distinct("userId", { tenantId }),
-        AuditLog.distinct("entity", { tenantId }),
+        AuditLog.distinct('userId', { tenantId }),
+        AuditLog.distinct('entity', { tenantId }),
       ]);
       const ids = (userIds ?? [])
         .filter(Boolean)
@@ -149,7 +145,7 @@ export function makeAuditStore() {
         tenantId,
         _id: { $in: ids },
       })
-        .select("name role")
+        .select('name role')
         .sort({ name: 1 })
         .lean();
       return {
@@ -164,9 +160,9 @@ export function makeAuditStore() {
   };
 }
 
-const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 // "2" before "10": compare scholar numbers as numbers, not as text.
-const NUMERIC = { locale: "en", numericOrdering: true };
+const NUMERIC = { locale: 'en', numericOrdering: true };
 
 // Every word typed must match somewhere (AND), and a word can match ANY part of the name,
 // father's name, mother's name, admission number, mobile number, address or village (so "sha",
@@ -175,7 +171,7 @@ function addTextSearch(base, q) {
   if (!q || !q.trim()) return;
   const words = q.trim().toLowerCase().split(/\s+/).slice(0, 5);
   base.$and = words.map((w) => {
-    const rx = { $regex: escapeRegex(w), $options: "i" };
+    const rx = { $regex: escapeRegex(w), $options: 'i' };
     return {
       $or: [
         { nameLower: { $regex: escapeRegex(w) } },
@@ -192,33 +188,20 @@ function addTextSearch(base, q) {
 
 /** Mongo condition for "on the bus now" (true) or "not on the bus" (false). */
 export function onBusFilter(onBus) {
-  const on = {
-    usesTransport: true,
-    transportFrom: { $exists: true, $ne: null },
-  };
+  const on = { usesTransport: true, transportFrom: { $exists: true, $ne: null } };
   return onBus ? on : { $nor: [on] };
 }
 
 export function makeStudentStore() {
   return {
     // Search: exact admission number, or name starting with the text (uses the nameLower index).
-    async list({
-      tenantId,
-      page,
-      pageSize,
-      q,
-      classKey,
-      section,
-      status,
-      sort,
-      dir,
-    }) {
+    async list({ tenantId, page, pageSize, q, classKey, section, status, sort, dir }) {
       const base = { tenantId };
       if (classKey) base.classKey = classKey;
       if (section) base.section = section;
       addTextSearch(base, q);
       const filter = status ? { ...base, status } : base;
-      const way = dir === "desc" ? -1 : 1;
+      const way = dir === 'desc' ? -1 : 1;
       // Every sort ends with the scholar number so the order is stable between pages.
       const SORTS = {
         admissionNo: { admissionNo: way },
@@ -228,14 +211,14 @@ export function makeStudentStore() {
         status: { status: way, admissionNo: 1 },
       };
       let rowsPromise;
-      if (sort === "class") {
+      if (sort === 'class') {
         // Class order is the school order (PG, Nursery, LKG ... 12th), not alphabetical, so we
         // rank each row by its position in CLASS_KEYS before sorting.
         rowsPromise = Student.aggregate([
           { $match: filter },
           {
             $addFields: {
-              classRank: { $indexOfArray: [CLASS_KEYS, "$classKey"] },
+              classRank: { $indexOfArray: [CLASS_KEYS, '$classKey'] },
             },
           },
           { $sort: { classRank: way, section: 1, admissionNo: 1 } },
@@ -254,9 +237,9 @@ export function makeStudentStore() {
         rowsPromise,
         Student.countDocuments(filter),
         // Totals ignore the Status filter, so the cards always show active + inactive = total.
-        Student.countDocuments({ ...base, status: "active" }),
-        Student.countDocuments({ ...base, status: "inactive" }),
-        Student.distinct("section", {
+        Student.countDocuments({ ...base, status: 'active' }),
+        Student.countDocuments({ ...base, status: 'inactive' }),
+        Student.distinct('section', {
           tenantId,
           ...(classKey ? { classKey } : {}),
         }),
@@ -271,14 +254,14 @@ export function makeStudentStore() {
     // admission number -> student id, for importing old fees against existing students
     async idsByAdmissionNo(tenantId, nos) {
       const rows = await Student.find({ tenantId, admissionNo: { $in: nos } })
-        .select("admissionNo")
+        .select('admissionNo')
         .lean();
       return new Map(rows.map((r) => [r.admissionNo, r._id]));
     },
     findById: (tenantId, id) => Student.findOne({ tenantId, _id: id }).lean(),
     findManyByIds: (tenantId, ids) =>
       Student.find({ tenantId, _id: { $in: ids } })
-        .select("admissionNo name classKey")
+        .select('admissionNo name classKey')
         .lean(),
     /**
      * Which of these students already have money or certificate records. Those records are
@@ -288,15 +271,13 @@ export function makeStudentStore() {
     async recordsBlockingDelete(tenantId, ids) {
       const where = { tenantId, studentId: { $in: ids } };
       const kinds = [
-        ["receipt", Receipt],
-        ["rebate", Rebate],
-        ["Transfer Certificate", TransferCertificate],
-        ["Bonafide certificate", BonafideCertificate],
-        ["certificate request", CertificateRequest],
+        ['receipt', Receipt],
+        ['rebate', Rebate],
+        ['Transfer Certificate', TransferCertificate],
+        ['Bonafide certificate', BonafideCertificate],
+        ['certificate request', CertificateRequest],
       ];
-      const found = await Promise.all(
-        kinds.map(([, model]) => model.distinct("studentId", where)),
-      );
+      const found = await Promise.all(kinds.map(([, model]) => model.distinct('studentId', where)));
       const out = new Map();
       kinds.forEach(([name], i) => {
         for (const id of found[i]) {
@@ -314,32 +295,24 @@ export function makeStudentStore() {
     },
     async existingAdmissionNos(tenantId, list) {
       const found = await Student.find({ tenantId, admissionNo: { $in: list } })
-        .select("admissionNo")
+        .select('admissionNo')
         .lean();
       return new Set(found.map((s) => s.admissionNo));
     },
     // Students for the Fees Database (filters narrow the set before fees are worked out).
     async forFees(tenantId, f = {}) {
       const base = { tenantId };
-      for (const k of [
-        "classKey",
-        "section",
-        "village",
-        "category",
-        "gender",
-        "status",
-      ])
+      for (const k of ['classKey', 'section', 'village', 'category', 'gender', 'status'])
         if (f[k]) base[k] = f[k];
       if (f.newAdmission !== undefined) base.isNewAdmission = f.newAdmission;
       if (f.rte !== undefined) base.isRTE = f.rte;
       addTextSearch(base, f.q);
       // "Uses transport" = on the bus NOW, the same meaning as the Transport module: entered there
       // (has a start month) and not stopped. The old Excel flag alone does not count.
-      if (f.transport !== undefined)
-        base.$and = [...(base.$and ?? []), onBusFilter(f.transport)];
+      if (f.transport !== undefined) base.$and = [...(base.$and ?? []), onBusFilter(f.transport)];
       return Student.find(base)
         .select(
-          "admissionNo name fatherName classKey section contactNo address village usesTransport isNewAdmission isRTE status category gender",
+          'admissionNo name fatherName classKey section contactNo address village usesTransport isNewAdmission isRTE status category gender',
         )
         .collation(NUMERIC)
         .sort({ admissionNo: 1 })
@@ -349,7 +322,7 @@ export function makeStudentStore() {
     activeForPlan: (tenantId, { classKey, ids } = {}) =>
       Student.find({
         tenantId,
-        status: "active",
+        status: 'active',
         ...(classKey ? { classKey } : {}),
         ...(ids ? { _id: { $in: ids } } : {}),
       }).lean(),
@@ -360,11 +333,8 @@ export function makeStudentStore() {
      * 'pending' (flagged as bus student in the old Excel but not entered in the module yet),
      * or none = all three. Numbers sort as numbers.
      */
-    async listTransport(
-      tenantId,
-      { q, state, page = 1, pageSize = 25, all = false } = {},
-    ) {
-      const f = { tenantId, status: "active" };
+    async listTransport(tenantId, { q, state, page = 1, pageSize = 25, all = false } = {}) {
+      const f = { tenantId, status: 'active' };
       const states = {
         on: {
           usesTransport: true,
@@ -386,23 +356,17 @@ export function makeStudentStore() {
         f.$and = [
           ...(f.$and ?? []),
           {
-            $or: [
-              { usesTransport: true },
-              { transportFrom: { $exists: true, $ne: null } },
-            ],
+            $or: [{ usesTransport: true }, { transportFrom: { $exists: true, $ne: null } }],
           },
         ];
       const cursor = Student.find(f)
         .select(
-          "admissionNo name fatherName classKey section contactNo address village usesTransport transportFrom transportUntil",
+          'admissionNo name fatherName classKey section contactNo address village usesTransport transportFrom transportUntil',
         )
         .collation(NUMERIC)
         .sort({ admissionNo: 1 });
       if (!all) cursor.skip((page - 1) * pageSize).limit(pageSize);
-      const [rows, total] = await Promise.all([
-        cursor.lean(),
-        Student.countDocuments(f),
-      ]);
+      const [rows, total] = await Promise.all([cursor.lean(), Student.countDocuments(f)]);
       return { rows, total };
     },
     async createMany(tenantId, docs) {
@@ -418,17 +382,11 @@ export function makeStudentStore() {
       const set = {};
       for (const [k, v] of Object.entries(patch)) {
         set[k] = {
-          $cond: [
-            { $in: [{ $ifNull: [`$${k}`, ""] }, ["", null]] },
-            { $literal: v },
-            `$${k}`,
-          ],
+          $cond: [{ $in: [{ $ifNull: [`$${k}`, ''] }, ['', null]] }, { $literal: v }, `$${k}`],
         };
       }
       set.updatedAt = new Date();
-      const res = await Student.updateOne({ tenantId, _id: id }, [
-        { $set: set },
-      ]);
+      const res = await Student.updateOne({ tenantId, _id: id }, [{ $set: set }]);
       return res.modifiedCount;
     },
     async create(tenantId, data) {
@@ -458,11 +416,7 @@ export function makeFeeStore() {
     get: (tenantId, fy) => FeeStructure.findOne({ tenantId, fy }).lean(),
     // Only the due day changes; everything else in the chart is left alone.
     setDueDay: (tenantId, fy, dueDay) =>
-      FeeStructure.findOneAndUpdate(
-        { tenantId, fy },
-        { $set: { dueDay } },
-        { new: true },
-      ).lean(),
+      FeeStructure.findOneAndUpdate({ tenantId, fy }, { $set: { dueDay } }, { new: true }).lean(),
     save: (tenantId, fy, data) =>
       FeeStructure.findOneAndUpdate(
         { tenantId, fy },
@@ -479,7 +433,7 @@ export function makeFeeStore() {
 
 const adjustmentsFor = (tenantId, fy, studentIds) =>
   OldFeeAdjustment.find({ tenantId, fy, studentId: { $in: studentIds } })
-    .select("studentId head deltaPaise")
+    .select('studentId head deltaPaise')
     .lean();
 
 export function makeChargeStore() {
@@ -496,9 +450,9 @@ export function makeChargeStore() {
         period: /^\d{4}-\d{2}$/,
         dueDate: { $gt: today },
       })
-        .select("period dueDate")
+        .select('period dueDate')
         .lean();
-      const dd = String(dueDay).padStart(2, "0");
+      const dd = String(dueDay).padStart(2, '0');
       const ops = rows
         .filter((c) => c.dueDate !== `${c.period}-${dd}`)
         .map((c) => ({
@@ -520,15 +474,14 @@ export function makeChargeStore() {
         tenantId,
         fy,
         studentId: { $in: studentIds },
-        head: { $in: ["old_fees", "transport_old"] },
+        head: { $in: ['old_fees', 'transport_old'] },
       })
-        .select("studentId head")
+        .select('studentId head')
         .lean();
       return new Set(rows.map((r) => `${r.studentId}|${r.head}`));
     },
     // Used when a student leaves the bus: unpaid, unreferenced transport months are removed.
-    deleteByIds: (tenantId, ids) =>
-      Charge.deleteMany({ tenantId, _id: { $in: ids } }),
+    deleteByIds: (tenantId, ids) => Charge.deleteMany({ tenantId, _id: { $in: ids } }),
     // Adds many single charges at once; existing ones (same student/head/period) are left alone.
     async postBatch(tenantId, fy, items) {
       if (items.length === 0) return 0;
@@ -557,26 +510,14 @@ export function makeChargeStore() {
     // Old-fee charges come back with the Admin's corrections applied (the imported charge itself
     // is never edited), so every screen and every receipt sees the corrected amount.
     async listForStudents(tenantId, studentIds, fy) {
-      const rows = await Charge.find({
-        tenantId,
-        fy,
-        studentId: { $in: studentIds },
-      })
-        .select("studentId head period dueDate amountPaise")
+      const rows = await Charge.find({ tenantId, fy, studentId: { $in: studentIds } })
+        .select('studentId head period dueDate amountPaise')
         .lean();
-      return applyOldFeeAdjustments(
-        rows,
-        await adjustmentsFor(tenantId, fy, studentIds),
-      );
+      return applyOldFeeAdjustments(rows, await adjustmentsFor(tenantId, fy, studentIds));
     },
     async listForStudent(tenantId, studentId, fy) {
-      const rows = await Charge.find({ tenantId, studentId, fy })
-        .sort({ dueDate: 1 })
-        .lean();
-      return applyOldFeeAdjustments(
-        rows,
-        await adjustmentsFor(tenantId, fy, [studentId]),
-      );
+      const rows = await Charge.find({ tenantId, studentId, fy }).sort({ dueDate: 1 }).lean();
+      return applyOldFeeAdjustments(rows, await adjustmentsFor(tenantId, fy, [studentId]));
     },
     // Adds only the charges that do not exist yet; returns how many were new.
     async postMany(tenantId, studentId, fy, charges) {
@@ -605,7 +546,7 @@ export function makeChargeStore() {
 // reads `receipts`; a rebate lowers what a charge asks for but is not a payment, so it has no
 // receipt `lines` (no money) - only `concessionLines`.
 async function rebateCredits(tenantId, studentId, fy, session = null) {
-  const rows = await Rebate.find({ tenantId, studentId, fy, status: "active" })
+  const rows = await Rebate.find({ tenantId, studentId, fy, status: 'active' })
     .session(session)
     .lean();
   const concessionLines = rows.flatMap((r) => r.lines);
@@ -620,10 +561,10 @@ async function rebateCredits(tenantId, studentId, fy, session = null) {
 async function cancelledReceiptIds(tenantId, extra = {}, session = null) {
   const rows = await ReceiptCancellation.find({
     tenantId,
-    status: "cancelled",
+    status: 'cancelled',
     ...extra,
   })
-    .select("receiptId")
+    .select('receiptId')
     .session(session)
     .lean();
   return rows.map((r) => r.receiptId);
@@ -635,7 +576,7 @@ async function latestRejections(tenantId, receiptIds) {
   const rows = await ReceiptCancellation.find({
     tenantId,
     receiptId: { $in: receiptIds },
-    status: "rejected",
+    status: 'rejected',
   })
     .sort({ decidedAt: 1 })
     .lean();
@@ -645,7 +586,7 @@ async function latestRejections(tenantId, receiptIds) {
 
 const isDuplicateKey = (err) => err?.code === 11000;
 const isRetryable = (err) =>
-  isDuplicateKey(err) || err?.hasErrorLabel?.("TransientTransactionError");
+  isDuplicateKey(err) || err?.hasErrorLabel?.('TransientTransactionError');
 
 /**
  * Receipts. `issue` is the ONE place a receipt is created, and it does everything in a single
@@ -666,26 +607,14 @@ export function makeReceiptStore() {
      * counter issues a receipt first this preview is one behind.
      */
     async nextNumber(tenantId, kind, fy) {
-      const c = await Counter.findOne({
-        tenantId,
-        key: `receipt:${kind}:${fy}`,
-      })
-        .select("seq")
+      const c = await Counter.findOne({ tenantId, key: `receipt:${kind}:${fy}` })
+        .select('seq')
         .lean();
       return receiptNumber(kind, fy, (c?.seq ?? 0) + 1);
     },
     // `allYears`: look at the person's receipts of EVERY year, not only `fy` (an admission form can
     // be paid across the 1 April change; the number still comes from `fy`).
-    async issue({
-      tenantId,
-      studentId,
-      fy,
-      kind,
-      idempotencyKey,
-      build,
-      audit,
-      allYears = false,
-    }) {
+    async issue({ tenantId, studentId, fy, kind, idempotencyKey, build, audit, allYears = false }) {
       const find = (session) =>
         Receipt.findOne({ tenantId, idempotencyKey })
           .session(session ?? null)
@@ -711,25 +640,15 @@ export function makeReceiptStore() {
             // first answer; this is the one that cannot be raced.)
             const today = todayIst();
             await lockDay(tenantId, today, session);
-            if (
-              await DayClose.exists({
-                tenantId,
-                date: today,
-                status: "closed",
-              }).session(session)
-            )
+            if (await DayClose.exists({ tenantId, date: today, status: 'closed' }).session(session))
               throw new AppError(
-                "DAY_CLOSED",
+                'DAY_CLOSED',
                 409,
                 "Today's Day Close is done, so fees cannot be collected. Ask the Admin to reopen the day.",
               );
             // WHY cancelled ones are left out: a cancelled receipt's money was never kept, so it
             // must not count as paid when the next receipt is checked.
-            const gone = await cancelledReceiptIds(
-              tenantId,
-              { studentId },
-              session,
-            );
+            const gone = await cancelledReceiptIds(tenantId, { studentId }, session);
             const prior = [
               ...(await Receipt.find({
                 tenantId,
@@ -739,15 +658,13 @@ export function makeReceiptStore() {
               })
                 .session(session)
                 .lean()),
-              ...(allYears
-                ? []
-                : await rebateCredits(tenantId, studentId, fy, session)),
+              ...(allYears ? [] : await rebateCredits(tenantId, studentId, fy, session)),
             ];
             const doc = await build(prior);
             const counter = await Counter.findOneAndUpdate(
               { tenantId, key: `receipt:${kind}:${fy}` },
               { $inc: { seq: 1 } },
-              { upsert: true, returnDocument: "after", session },
+              { upsert: true, returnDocument: 'after', session },
             ).lean();
             const [created] = await Receipt.create(
               [
@@ -790,9 +707,7 @@ export function makeReceiptStore() {
       const or = [{ number: t }];
       if (/^\d{1,9}$/.test(t)) or.push({ seq: Number(t) });
       const rows = await Receipt.find({ tenantId, studentId, $or: or }).lean();
-      const gone = new Set(
-        (await cancelledReceiptIds(tenantId, { studentId })).map(String),
-      );
+      const gone = new Set((await cancelledReceiptIds(tenantId, { studentId })).map(String));
       return rows.find((r) => !gone.has(String(r._id))) ?? null;
     },
     async findById(tenantId, id) {
@@ -801,12 +716,11 @@ export function makeReceiptStore() {
       const c = await ReceiptCancellation.findOne({
         tenantId,
         receiptId: id,
-        status: { $in: ["requested", "cancelled"] },
+        status: { $in: ['requested', 'cancelled'] },
       }).lean();
       const rejection = c
         ? null
-        : ((await latestRejections(tenantId, [receipt._id])).get(String(id)) ??
-          null);
+        : ((await latestRejections(tenantId, [receipt._id])).get(String(id)) ?? null);
       return { ...receipt, cancellation: c ?? null, rejection };
     },
     // Only receipts that still count (cancelled ones are left out), used for dues and ledgers.
@@ -827,31 +741,24 @@ export function makeReceiptStore() {
     async listByStudent(tenantId, studentId, { fy, from, to, mode } = {}) {
       const match = { tenantId, studentId };
       if (fy) match.fy = fy;
-      if (mode) match.$or = [{ mode }, { "payments.mode": mode }];
+      if (mode) match.$or = [{ mode }, { 'payments.mode': mode }];
       if (from || to) {
         match.issuedAt = {};
         if (from) match.issuedAt.$gte = istStartOfDay(from);
         if (to) match.issuedAt.$lt = istStartOfDay(addDaysToDateString(to, 1));
       }
-      const rows = await Receipt.find(match)
-        .sort({ issuedAt: -1, seq: -1 })
-        .limit(500)
-        .lean();
+      const rows = await Receipt.find(match).sort({ issuedAt: -1, seq: -1 }).limit(500).lean();
       const marks = await ReceiptCancellation.find({
         tenantId,
         receiptId: { $in: rows.map((r) => r._id) },
-        status: { $in: ["requested", "cancelled"] },
+        status: { $in: ['requested', 'cancelled'] },
       }).lean();
       const byReceipt = new Map(marks.map((m) => [String(m.receiptId), m]));
       return rows.map((r) => {
         const c = byReceipt.get(String(r._id));
         return {
           ...r,
-          status: !c
-            ? "valid"
-            : c.status === "cancelled"
-              ? "cancelled"
-              : "cancel_requested",
+          status: !c ? 'valid' : c.status === 'cancelled' ? 'cancelled' : 'cancel_requested',
           cancellation: c ?? null,
         };
       });
@@ -865,7 +772,7 @@ export function makeReceiptStore() {
         studentId: { $in: studentIds },
         _id: { $nin: gone },
       })
-        .select("studentId kind lines lateFee.periods issuedAt")
+        .select('studentId kind lines lateFee.periods issuedAt')
         .lean();
     },
     /** Filtered, paginated list for the Receipts screens, plus totals of the receipts that count. */
@@ -877,25 +784,21 @@ export function makeReceiptStore() {
         if (to) match.issuedAt.$lt = istStartOfDay(addDaysToDateString(to, 1));
       }
       if (kind) match.kind = kind;
-      if (mode) match.$and = [{ $or: [{ mode }, { "payments.mode": mode }] }];
+      if (mode) match.$and = [{ $or: [{ mode }, { 'payments.mode': mode }] }];
       if (q?.trim()) {
-        const rx = { $regex: escapeRegex(q.trim()), $options: "i" };
-        match.$or = [
-          { number: rx },
-          { "student.name": rx },
-          { "student.admissionNo": rx },
-        ];
+        const rx = { $regex: escapeRegex(q.trim()), $options: 'i' };
+        match.$or = [{ number: rx }, { 'student.name': rx }, { 'student.admissionNo': rx }];
       }
       const cancelled = await cancelledReceiptIds(tenantId);
       const pendingRows = await ReceiptCancellation.find({
         tenantId,
-        status: "requested",
+        status: 'requested',
       })
-        .select("receiptId")
+        .select('receiptId')
         .lean();
       const rowMatch = { ...match };
-      if (status === "cancelled") rowMatch._id = { $in: cancelled };
-      else if (status === "valid") rowMatch._id = { $nin: cancelled };
+      if (status === 'cancelled') rowMatch._id = { $in: cancelled };
+      else if (status === 'valid') rowMatch._id = { $nin: cancelled };
       const [rows, total, groups] = await Promise.all([
         Receipt.find(rowMatch)
           .sort({ issuedAt: -1, seq: -1 })
@@ -908,10 +811,10 @@ export function makeReceiptStore() {
           ...SPLIT_STAGES,
           {
             $group: {
-              _id: { kind: "$kind", mode: "$pay.mode" },
-              paise: { $sum: "$pay.amountPaise" },
+              _id: { kind: '$kind', mode: '$pay.mode' },
+              paise: { $sum: '$pay.amountPaise' },
               // a split receipt is one receipt: count it once (on its first payment row)
-              count: { $sum: { $cond: [{ $eq: ["$payIdx", 0] }, 1, 0] } },
+              count: { $sum: { $cond: [{ $eq: ['$payIdx', 0] }, 1, 0] } },
             },
           },
         ]),
@@ -922,20 +825,17 @@ export function makeReceiptStore() {
         tenantId,
         rows
           .map((r) => r._id)
-          .filter(
-            (id) =>
-              !cancelledSet.has(String(id)) && !pendingSet.has(String(id)),
-          ),
+          .filter((id) => !cancelledSet.has(String(id)) && !pendingSet.has(String(id))),
       );
       return {
         rows: rows.map((r) => ({
           ...r,
           rejection: rejections.get(String(r._id)) ?? null,
           status: cancelledSet.has(String(r._id))
-            ? "cancelled"
+            ? 'cancelled'
             : pendingSet.has(String(r._id))
-              ? "cancel_requested"
-              : "valid",
+              ? 'cancel_requested'
+              : 'valid',
         })),
         total,
         groups: groups.map((g) => ({
@@ -972,7 +872,7 @@ export function makeReceiptStore() {
           const live = await ReceiptCancellation.findOne({
             tenantId,
             receiptId: receipt._id,
-            status: { $in: ["requested", "cancelled"] },
+            status: { $in: ['requested', 'cancelled'] },
           })
             .session(session)
             .lean();
@@ -987,7 +887,7 @@ export function makeReceiptStore() {
                 receiptId: receipt._id,
                 studentId: receipt.studentId,
                 receiptNumber: receipt.number,
-                status: "requested",
+                status: 'requested',
                 reason,
                 requestedBy: user.id,
                 requestedByName: user.name,
@@ -1020,9 +920,7 @@ export function makeReceiptStore() {
             tenantId,
             _id: { $in: rows.map((r) => r.receiptId) },
           })
-            .select(
-              "number kind mode payments totalPaise issuedAt student cashierName",
-            )
+            .select('number kind mode payments totalPaise issuedAt student cashierName')
             .lean()
         : [];
       const byId = new Map(receipts.map((r) => [String(r._id), r]));
@@ -1035,7 +933,7 @@ export function makeReceiptStore() {
       };
     },
     countPendingCancellations: (tenantId) =>
-      ReceiptCancellation.countDocuments({ tenantId, status: "requested" }),
+      ReceiptCancellation.countDocuments({ tenantId, status: 'requested' }),
     /**
      * The Principal decides a request. Only a still-"requested" record can be decided, so a
      * double click or two tabs cannot decide it twice (returns null then).
@@ -1046,17 +944,17 @@ export function makeReceiptStore() {
         let result = null;
         await session.withTransaction(async () => {
           const saved = await ReceiptCancellation.findOneAndUpdate(
-            { tenantId, _id: id, status: "requested" },
+            { tenantId, _id: id, status: 'requested' },
             {
               $set: {
-                status: decision === "approve" ? "cancelled" : "rejected",
+                status: decision === 'approve' ? 'cancelled' : 'rejected',
                 decidedBy: String(user.id),
                 decidedByName: user.name,
                 decidedAt: new Date(),
                 ...(note ? { decisionNote: note } : {}),
               },
             },
-            { returnDocument: "after", session },
+            { returnDocument: 'after', session },
           ).lean();
           if (!saved) return;
           if (audit) await audit(saved, session);
@@ -1079,16 +977,16 @@ export function makeReceiptStore() {
           const live = await ReceiptCancellation.findOne({
             tenantId,
             receiptId: receipt._id,
-            status: { $in: ["requested", "cancelled"] },
+            status: { $in: ['requested', 'cancelled'] },
           })
             .session(session)
             .lean();
-          if (live?.status === "cancelled") {
+          if (live?.status === 'cancelled') {
             result = null;
             return;
           }
           const decided = {
-            status: "cancelled",
+            status: 'cancelled',
             decidedBy: user.id,
             decidedByName: user.name,
             decidedAt: new Date(),
@@ -1098,7 +996,7 @@ export function makeReceiptStore() {
             saved = await ReceiptCancellation.findOneAndUpdate(
               { tenantId, _id: live._id },
               { $set: { ...decided, decisionNote: reason } },
-              { returnDocument: "after", session },
+              { returnDocument: 'after', session },
             ).lean();
           } else {
             const [created] = await ReceiptCancellation.create(

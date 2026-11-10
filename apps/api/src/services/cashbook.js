@@ -5,10 +5,11 @@
  *  (per bank), 6 transport vendor account.
  * Identity that always holds for an account:  closing = opening + receipts + other - expenses.
  */
-import { splitsOf } from "./receiptSplits.js";
+import { TRANSPORT_HEAD_NAME } from '@erp/shared';
+import { splitsOf } from './receiptSplits.js';
 
 const sum = (rows, f) => rows.reduce((n, r) => n + f(r), 0);
-const EXPENSE_TYPES = ["expense_payment", "payment_reversal"];
+const EXPENSE_TYPES = ['expense_payment', 'payment_reversal'];
 
 export function buildCashbook({
   date,
@@ -28,26 +29,26 @@ export function buildCashbook({
   const receiptRow = (r) => ({
     id: String(r._id),
     number: r.number,
-    admissionNo: r.student?.admissionNo ?? "",
-    classKey: r.student?.classKey ?? "",
-    section: r.student?.section ?? "",
-    name: r.student?.name ?? "",
+    admissionNo: r.student?.admissionNo ?? '',
+    classKey: r.student?.classKey ?? '',
+    section: r.student?.section ?? '',
+    name: r.student?.name ?? '',
     cashPaise: sum(
-      splitsOf(r).filter((s) => s.mode === "cash"),
+      splitsOf(r).filter((s) => s.mode === 'cash'),
       (s) => s.amountPaise,
     ),
     onlinePaise: sum(
-      splitsOf(r).filter((s) => s.mode !== "cash"),
+      splitsOf(r).filter((s) => s.mode !== 'cash'),
       (s) => s.amountPaise,
     ),
     mode: r.mode,
     // bank names of every online payment (a split receipt can have more than one)
     bankName:
       splitsOf(r)
-        .filter((s) => s.mode !== "cash")
+        .filter((s) => s.mode !== 'cash')
         .map((s) => s.bankName ?? bankName.get(String(s.bankId)) ?? null)
         .filter(Boolean)
-        .join(", ") || null,
+        .join(', ') || null,
     duePaise: r.dueAfterPaise ?? 0,
   });
   const section = (kind) => {
@@ -59,26 +60,24 @@ export function buildCashbook({
       totalPaise: sum(rows, (r) => r.cashPaise + r.onlinePaise),
     };
   };
-  const school = section("school");
-  const bus = section("transport");
+  const school = section('school');
+  const bus = section('transport');
 
   const accountLabel = (a) =>
-    a === "cash" ? "Cash" : (bankName.get(a.replace("bank:", "")) ?? "Bank");
-  const expenseEntries = ledgerDay.filter((e) =>
-    EXPENSE_TYPES.includes(e.type),
-  );
+    a === 'cash' ? 'Cash' : (bankName.get(a.replace('bank:', '')) ?? 'Bank');
+  const expenseEntries = ledgerDay.filter((e) => EXPENSE_TYPES.includes(e.type));
   const expenseRows = expenseEntries.map((e) => {
     const p = pay.get(String(e.refId));
-    const reversal = e.type === "payment_reversal";
+    const reversal = e.type === 'payment_reversal';
     return {
       id: String(e._id),
-      voucherNo: p?.voucherNumber ?? e.note ?? "",
-      head: p?.headName ?? "",
-      payee: p?.payeeName ?? "",
+      voucherNo: p?.voucherNumber ?? e.note ?? '',
+      head: p?.headName ?? '',
+      payee: p?.payeeName ?? '',
       // Positive = money spent; a reversal is shown as a negative expense (money came back).
       amountPaise: -e.amountPaise,
       reversal,
-      by: p?.authorisedBy ?? "",
+      by: p?.authorisedBy ?? '',
       account: e.account,
       mode: accountLabel(e.account),
     };
@@ -93,9 +92,7 @@ export function buildCashbook({
       (r) => r.amountPaise,
     );
     const other = sum(
-      ledgerDay.filter(
-        (e) => e.account === account && !EXPENSE_TYPES.includes(e.type),
-      ),
+      ledgerDay.filter((e) => e.account === account && !EXPENSE_TYPES.includes(e.type)),
       (e) => e.amountPaise,
     );
     return {
@@ -108,35 +105,28 @@ export function buildCashbook({
   };
   const allSplits = receipts.flatMap((r) => splitsOf(r));
   const cashReceipts = sum(
-    allSplits.filter((s) => s.mode === "cash"),
+    allSplits.filter((s) => s.mode === 'cash'),
     (s) => s.amountPaise,
   );
-  const cash = block("cash", cashReceipts);
+  const cash = block('cash', cashReceipts);
 
   // Every active bank, plus any bank that has money movements even if it was switched off.
   const bankIds = new Set(banks.map((b) => String(b._id)));
-  for (const k of Object.keys(opening))
-    if (k.startsWith("bank:")) bankIds.add(k.slice(5));
-  for (const e of ledgerDay)
-    if (e.account.startsWith("bank:")) bankIds.add(e.account.slice(5));
-  for (const s of allSplits)
-    if (s.mode !== "cash" && s.bankId) bankIds.add(String(s.bankId));
+  for (const k of Object.keys(opening)) if (k.startsWith('bank:')) bankIds.add(k.slice(5));
+  for (const e of ledgerDay) if (e.account.startsWith('bank:')) bankIds.add(e.account.slice(5));
+  for (const s of allSplits) if (s.mode !== 'cash' && s.bankId) bankIds.add(String(s.bankId));
   const banksOut = [...bankIds].map((id) => {
     const rec = sum(
-      allSplits.filter((s) => s.mode !== "cash" && String(s.bankId) === id),
+      allSplits.filter((s) => s.mode !== 'cash' && String(s.bankId) === id),
       (s) => s.amountPaise,
     );
-    return {
-      id,
-      name: bankName.get(id) ?? "Bank",
-      ...block(`bank:${id}`, rec),
-    };
+    return { id, name: bankName.get(id) ?? 'Bank', ...block(`bank:${id}`, rec) };
   });
   const online = {
     banks: banksOut,
     // UPI / QR receipts with no bank chosen (old receipts) are not in any bank's balance.
     unassignedPaise: sum(
-      allSplits.filter((s) => s.mode !== "cash" && !s.bankId),
+      allSplits.filter((s) => s.mode !== 'cash' && !s.bankId),
       (s) => s.amountPaise,
     ),
     openingPaise: sum(banksOut, (b) => b.openingPaise),
@@ -147,10 +137,9 @@ export function buildCashbook({
   };
 
   // Transport vendor account (needs the Admin's settings).
-  const heads = (settings?.transportHeads ?? []).map((h) => h.toLowerCase());
-  const tExpenseRows = expenseRows.filter((r) =>
-    heads.includes(r.head.toLowerCase()),
-  );
+  // The transport head is fixed (decision 2026-11-09): only TRANSPORT SERVICES is transport expense.
+  const heads = [TRANSPORT_HEAD_NAME.toLowerCase()];
+  const tExpenseRows = expenseRows.filter((r) => heads.includes(r.head.toLowerCase()));
   const configured = !!settings?.transportStartDate;
   const started = configured && date >= settings.transportStartDate;
   const tIncomeCash = bus.cashPaise;
@@ -165,7 +154,7 @@ export function buildCashbook({
     configured,
     started,
     startDate: settings?.transportStartDate ?? null,
-    heads: settings?.transportHeads ?? [],
+    heads: [TRANSPORT_HEAD_NAME],
     openingPaise: tOpening,
     incomeCashPaise: tIncomeCash,
     incomeOnlinePaise: tIncomeOnline,
@@ -177,9 +166,8 @@ export function buildCashbook({
 
   return {
     date,
-    closed: dayClose?.status === "closed",
-    closedBy:
-      dayClose?.status === "closed" ? (dayClose.closedByName ?? null) : null,
+    closed: dayClose?.status === 'closed',
+    closedBy: dayClose?.status === 'closed' ? (dayClose.closedByName ?? null) : null,
     cancelledToday,
     school,
     bus,

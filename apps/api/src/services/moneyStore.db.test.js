@@ -1,10 +1,10 @@
-import mongoose from "mongoose";
-import { MongoMemoryReplSet } from "mongodb-memory-server";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { ExpenseRuleError } from "@erp/shared";
-import { LedgerEntry } from "../models/LedgerEntry.js";
-import { makeMoneyStore } from "./moneyStore.js";
-import { makeReceiptStore } from "./stores.js";
+import mongoose from 'mongoose';
+import { MongoMemoryReplSet } from 'mongodb-memory-server';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { ExpenseRuleError } from '@erp/shared';
+import { LedgerEntry } from '../models/LedgerEntry.js';
+import { makeMoneyStore } from './moneyStore.js';
+import { makeReceiptStore } from './stores.js';
 
 /**
  * Real-database tests of the money code: balances, vouchers, part payments, petty cash, transfers,
@@ -15,25 +15,22 @@ let repl;
 try {
   repl = await MongoMemoryReplSet.create({ replSet: { count: 1 } });
 } catch (err) {
-  console.warn(
-    "[moneyStore.db.test] no mongod available, DB tests skipped:",
-    err.message,
-  );
+  console.warn('[moneyStore.db.test] no mongod available, DB tests skipped:', err.message);
 }
 const haveDb = repl !== undefined;
 const store = makeMoneyStore();
 const receipts = makeReceiptStore();
-const FY = "2026-27";
+const FY = '2026-27';
 const rs = (n) => n * 100;
-const user = { id: "u1", name: "Admin" };
-const principal = { id: "p1", name: "Principal" };
+const user = { id: 'u1', name: 'Admin' };
+const principal = { id: 'p1', name: 'Principal' };
 let n = 0;
 const fresh = () => `t${(n += 1)}-${Date.now()}`; // every test gets its own tenant
 const key = () => `key-${(n += 1)}-${Math.random().toString(36).slice(2)}`;
 
 beforeAll(async () => {
   if (!repl) return;
-  await mongoose.connect(repl.getUri(), { dbName: "test" });
+  await mongoose.connect(repl.getUri(), { dbName: 'test' });
   await mongoose.syncIndexes(); // unique indexes must exist before the first insert
 }, 120_000);
 afterAll(async () => {
@@ -50,43 +47,22 @@ const rule = async (p) => {
   }
   return null;
 };
-async function setup(
-  T,
-  { cash = rs(100000), bank = rs(200000), petty = rs(1000) } = {},
-) {
+async function setup(T, { cash = rs(100000), bank = rs(200000), petty = rs(1000) } = {}) {
   const b = await store.createBank({
     tenantId: T,
-    input: { name: "IDFC", openingPaise: bank },
+    input: { name: 'IDFC', openingPaise: bank },
     user,
   });
-  if (cash)
-    await store.setOpening({
-      tenantId: T,
-      account: "cash",
-      amountPaise: cash,
-      user,
-    });
-  if (petty)
-    await store.setOpening({
-      tenantId: T,
-      account: "petty",
-      amountPaise: petty,
-      user,
-    });
-  const head = await store.createHead({ tenantId: T, name: "Repairs", user });
+  if (cash) await store.setOpening({ tenantId: T, account: 'cash', amountPaise: cash, user });
+  if (petty) await store.setOpening({ tenantId: T, account: 'petty', amountPaise: petty, user });
+  const head = await store.createHead({ tenantId: T, name: 'Repairs', user });
   return { bankId: String(b._id), headId: String(head._id) };
 }
 const voucherOf = (T, headId, amountPaise = rs(10000)) =>
   store.createVoucher({
     tenantId: T,
     fy: FY,
-    input: {
-      date: "2026-06-01",
-      headId,
-      payeeName: "Sharma",
-      particulars: "Chairs",
-      amountPaise,
-    },
+    input: { date: '2026-06-01', headId, payeeName: 'Sharma', particulars: 'Chairs', amountPaise },
     idempotencyKey: key(),
     user,
   });
@@ -95,7 +71,7 @@ const approved = async (T, headId, amountPaise) => {
   return store.decideVoucher({
     tenantId: T,
     id: voucher._id,
-    decision: "approve",
+    decision: 'approve',
     user: principal,
   });
 };
@@ -105,10 +81,10 @@ const pay = (T, v, extra = {}) =>
     fy: FY,
     voucherId: v._id,
     input: {
-      date: "2026-06-02",
+      date: '2026-06-02',
       amountPaise: rs(4000),
-      mode: "cash",
-      authorisedBy: "President",
+      mode: 'cash',
+      authorisedBy: 'President',
       ...extra,
     },
     idempotencyKey: key(),
@@ -116,57 +92,43 @@ const pay = (T, v, extra = {}) =>
   });
 // Petty cash is filled only by paying a voucher under the locked "Petty Cash" head.
 const topUpPetty = async (T, amountPaise) => {
-  const head = (await store.listHeads(T)).find(
-    (h) => h.nameLower === "petty cash",
-  );
+  const head = (await store.listHeads(T)).find((h) => h.nameLower === 'petty cash');
   const v = await approved(T, String(head._id), amountPaise);
   return pay(T, v, { amountPaise });
 };
 
-describe.skipIf(!haveDb)("money store on a real database", () => {
-  it("voucher numbers are gap-free and per financial year; a refused voucher uses no number", async () => {
+describe.skipIf(!haveDb)('money store on a real database', () => {
+  it('voucher numbers are gap-free and per financial year; a refused voucher uses no number', async () => {
     const T = fresh();
     const { headId } = await setup(T);
     const a = await voucherOf(T, headId);
-    expect(await rule(voucherOf(T, headId, rs(100)))).toBe("USE_PETTY_CASH");
+    expect(await rule(voucherOf(T, headId, rs(100)))).toBe('USE_PETTY_CASH');
     const b = await voucherOf(T, headId);
-    expect(a.voucher.number).toBe("EXP-FY2026-27/0001");
-    expect(b.voucher.number).toBe("EXP-FY2026-27/0002");
+    expect(a.voucher.number).toBe('EXP-FY2026-27/0001');
+    expect(b.voucher.number).toBe('EXP-FY2026-27/0002');
   });
 
-  it("the same Idempotency-Key never makes a second voucher / payment / petty entry / transfer", async () => {
+  it('the same Idempotency-Key never makes a second voucher / payment / petty entry / transfer', async () => {
     const T = fresh();
     const { headId, bankId } = await setup(T);
     const k = key();
     const input = {
-      date: "2026-06-01",
+      date: '2026-06-01',
       headId,
-      payeeName: "Sharma",
-      particulars: "Chairs",
+      payeeName: 'Sharma',
+      particulars: 'Chairs',
       amountPaise: rs(900),
     };
-    const one = await store.createVoucher({
-      tenantId: T,
-      fy: FY,
-      input,
-      idempotencyKey: k,
-      user,
-    });
-    const two = await store.createVoucher({
-      tenantId: T,
-      fy: FY,
-      input,
-      idempotencyKey: k,
-      user,
-    });
+    const one = await store.createVoucher({ tenantId: T, fy: FY, input, idempotencyKey: k, user });
+    const two = await store.createVoucher({ tenantId: T, fy: FY, input, idempotencyKey: k, user });
     expect(two.replay).toBe(true);
     expect(String(two.voucher._id)).toBe(String(one.voucher._id));
     const t1 = {
       tenantId: T,
-      from: "cash",
+      from: 'cash',
       to: `bank:${bankId}`,
       amountPaise: rs(500),
-      idempotencyKey: k + "t",
+      idempotencyKey: k + 't',
       user,
     };
     await store.createTransfer(t1);
@@ -181,12 +143,7 @@ describe.skipIf(!haveDb)("money store on a real database", () => {
       store.createPetty({
         tenantId: T,
         fy: FY,
-        input: {
-          date: "2026-06-03",
-          payeeName: "Tea stall",
-          particulars: "Tea",
-          amountPaise,
-        },
+        input: { date: '2026-06-03', payeeName: 'Tea stall', particulars: 'Tea', amountPaise },
         idempotencyKey: key(),
         user,
       });
@@ -194,7 +151,7 @@ describe.skipIf(!haveDb)("money store on a real database", () => {
     const b = await entry(rs(150));
     expect([a.entry.seq, b.entry.seq]).toEqual([1, 2]);
     expect(a.entry.number).toBeUndefined(); // petty cash has NO voucher number
-    expect(await rule(entry(rs(300)))).toBe("PETTY_EMPTY");
+    expect(await rule(entry(rs(300)))).toBe('PETTY_EMPTY');
     await topUpPetty(T, rs(2000));
     expect((await entry(rs(300))).entry.seq).toBe(3);
     const s = await store.pettySummary(T);
@@ -202,16 +159,12 @@ describe.skipIf(!haveDb)("money store on a real database", () => {
     expect(s.last.length).toBeLessThanOrEqual(5);
   });
 
-  it("a transfer moves money between accounts and is not income or expense", async () => {
+  it('a transfer moves money between accounts and is not income or expense', async () => {
     const T = fresh();
-    const { bankId } = await setup(T, {
-      cash: rs(10000),
-      bank: rs(0),
-      petty: 0,
-    });
+    const { bankId } = await setup(T, { cash: rs(10000), bank: rs(0), petty: 0 });
     await store.createTransfer({
       tenantId: T,
-      from: "cash",
+      from: 'cash',
       to: `bank:${bankId}`,
       amountPaise: rs(6000),
       idempotencyKey: key(),
@@ -225,38 +178,28 @@ describe.skipIf(!haveDb)("money store on a real database", () => {
       await rule(
         store.createTransfer({
           tenantId: T,
-          from: "cash",
+          from: 'cash',
           to: `bank:${bankId}`,
           amountPaise: rs(9999),
           idempotencyKey: key(),
           user,
         }),
       ),
-    ).toBe("INSUFFICIENT_BALANCE");
+    ).toBe('INSUFFICIENT_BALANCE');
   });
 
-  it("the transfers list can be filtered by account and by date", async () => {
+  it('the transfers list can be filtered by account and by date', async () => {
     const T = fresh();
-    const { bankId } = await setup(T, {
-      cash: rs(10000),
-      bank: rs(1000),
-      petty: 0,
-    });
+    const { bankId } = await setup(T, { cash: rs(10000), bank: rs(1000), petty: 0 });
     const mk = (from, to, amount) =>
       store.createTransfer({ tenantId: T, from, to, amountPaise: rs(amount), idempotencyKey: key(), user }); // prettier-ignore
-    await mk("cash", `bank:${bankId}`, 3000);
-    await mk(`bank:${bankId}`, "cash", 500);
+    await mk('cash', `bank:${bankId}`, 3000);
+    await mk(`bank:${bankId}`, 'cash', 500);
     const page = { tenantId: T, page: 1, pageSize: 25 };
     expect((await store.listTransfers(page)).total).toBe(2);
-    expect(
-      (await store.listTransfers({ ...page, account: "cash" })).total,
-    ).toBe(2);
-    expect(
-      (await store.listTransfers({ ...page, account: `bank:${bankId}` })).total,
-    ).toBe(2);
-    expect(
-      (await store.listTransfers({ ...page, from: "2999-01-01" })).total,
-    ).toBe(0);
+    expect((await store.listTransfers({ ...page, account: 'cash' })).total).toBe(2);
+    expect((await store.listTransfers({ ...page, account: `bank:${bankId}` })).total).toBe(2);
+    expect((await store.listTransfers({ ...page, from: '2999-01-01' })).total).toBe(0);
   });
 
   it('petty cash cannot be a transfer target any more; the "Petty Cash" head is made by the system and locked', async () => {
@@ -266,45 +209,48 @@ describe.skipIf(!haveDb)("money store on a real database", () => {
       await rule(
         store.createTransfer({ tenantId: T, from: 'cash', to: 'petty', amountPaise: rs(500), idempotencyKey: key(), user }), // prettier-ignore
       ),
-    ).toBe("PETTY_NOT_TRANSFER");
+    ).toBe('PETTY_NOT_TRANSFER');
     const heads = await store.listHeads(T);
-    const petty = heads.find((h) => h.nameLower === "petty cash");
-    expect(petty).toMatchObject({
-      name: "Petty Cash",
-      system: true,
-      active: true,
-    });
-    expect(heads.filter((h) => h.nameLower === "petty cash")).toHaveLength(1); // listing twice does not duplicate
-    expect(
-      (await store.listHeads(T)).filter((h) => h.nameLower === "petty cash"),
-    ).toHaveLength(1);
-    expect(
-      await rule(store.createHead({ tenantId: T, name: " PETTY cash ", user })),
-    ).toBe("HEAD_EXISTS");
+    const petty = heads.find((h) => h.nameLower === 'petty cash');
+    expect(petty).toMatchObject({ name: 'Petty Cash', system: true, active: true });
+    expect(heads.filter((h) => h.nameLower === 'petty cash')).toHaveLength(1); // listing twice does not duplicate
+    expect((await store.listHeads(T)).filter((h) => h.nameLower === 'petty cash')).toHaveLength(1);
+    expect(await rule(store.createHead({ tenantId: T, name: ' PETTY cash ', user }))).toBe(
+      'HEAD_EXISTS',
+    );
     expect(await rule(store.updateHead({ tenantId: T, id: petty._id, patch: { active: false } }))).toBe('HEAD_LOCKED'); // prettier-ignore
     expect(await rule(store.updateHead({ tenantId: T, id: petty._id, patch: { name: 'X' } }))).toBe('HEAD_LOCKED'); // prettier-ignore
   });
 
-  it("renaming an expense head renames it on its vouchers and payments too; the old name is gone", async () => {
+  it('renaming an expense head renames it on its vouchers and payments too; the old name is gone', async () => {
     const T = fresh();
     const { headId } = await setup(T, { cash: rs(100000), bank: 0, petty: 0 }); // setup() already makes the "Repairs" head
     const v = await approved(T, headId, rs(2000));
     await pay(T, v, { amountPaise: rs(2000) });
     const saved = await store.updateHead({ tenantId: T, id: headId, patch: { name: 'Repairs & Upkeep' } }); // prettier-ignore
-    expect(saved.name).toBe("Repairs & Upkeep");
-    const vouchers = await store.listVouchers({
-      tenantId: T,
-      page: 1,
-      pageSize: 5,
-    });
-    expect(vouchers.rows[0].headName).toBe("Repairs & Upkeep");
-    const payments = await store.listPayments({
-      tenantId: T,
-      page: 1,
-      pageSize: 5,
-    });
-    expect(payments.rows[0].headName).toBe("Repairs & Upkeep");
+    expect(saved.name).toBe('Repairs & Upkeep');
+    const vouchers = await store.listVouchers({ tenantId: T, page: 1, pageSize: 5 });
+    expect(vouchers.rows[0].headName).toBe('Repairs & Upkeep');
+    const payments = await store.listPayments({ tenantId: T, page: 1, pageSize: 5 });
+    expect(payments.rows[0].headName).toBe('Repairs & Upkeep');
     expect(await rule(store.createHead({ tenantId: T, name: 'repairs & upkeep', user }))).toBe('HEAD_EXISTS'); // prettier-ignore
+  });
+
+  it('TRANSPORT SERVICES is a locked system head; an unused head can be deleted, a used one cannot', async () => {
+    const T = fresh();
+    const { headId } = await setup(T, { cash: rs(100000), bank: 0, petty: 0 }); // "Repairs", used below
+    const heads = await store.listHeads(T);
+    const transport = heads.find((h) => h.name === 'TRANSPORT SERVICES');
+    expect(transport).toMatchObject({ system: true, active: true });
+    expect(await rule(store.createHead({ tenantId: T, name: ' transport services ', user }))).toBe('HEAD_EXISTS'); // prettier-ignore
+    expect(await rule(store.updateHead({ tenantId: T, id: transport._id, patch: { name: 'Bus' } }))).toBe('HEAD_LOCKED'); // prettier-ignore
+    expect(await rule(store.deleteHead({ tenantId: T, id: transport._id }))).toBe('HEAD_LOCKED');
+    const unused = await store.createHead({ tenantId: T, name: 'Tea', user });
+    expect((await store.deleteHead({ tenantId: T, id: unused._id }))?.name).toBe('Tea');
+    expect((await store.listHeads(T)).some((h) => h.name === 'Tea')).toBe(false);
+    const v = await approved(T, headId, rs(2000));
+    expect(v).toBeTruthy();
+    expect(await rule(store.deleteHead({ tenantId: T, id: headId }))).toBe('HEAD_IN_USE');
   });
 
   it('paying a voucher under "Petty Cash" is an expense for the school and fills the petty fund; reversing it takes it back', async () => {
@@ -325,22 +271,15 @@ describe.skipIf(!haveDb)("money store on a real database", () => {
       user,
     }); // prettier-ignore
     // Reverse the top-up: petty may go below zero when it was already spent (the Principal's rule).
-    const payment = (
-      await store.listPayments({ tenantId: T, page: 1, pageSize: 5 })
-    ).rows[0];
+    const payment = (await store.listPayments({ tenantId: T, page: 1, pageSize: 5 })).rows[0];
     const req = await store.requestReversal({ tenantId: T, kind: 'payment', targetId: payment._id, reason: 'Wrong head', user }); // prettier-ignore
-    await store.decideReversal({
-      tenantId: T,
-      id: req._id,
-      decision: "approve",
-      user: principal,
-    });
+    await store.decideReversal({ tenantId: T, id: req._id, decision: 'approve', user: principal });
     const end = await store.overview(T);
     expect(end.cashPaise).toBe(rs(10000));
     expect(end.pettyPaise).toBe(rs(2000) - rs(300) - rs(2000));
   });
 
-  it("fee receipts add to cash / the chosen bank, and a cancelled receipt stops counting", async () => {
+  it('fee receipts add to cash / the chosen bank, and a cancelled receipt stops counting', async () => {
     const T = fresh();
     const { bankId } = await setup(T, { cash: 0, bank: 0, petty: 0 });
     const mk = (mode, bank) =>
@@ -348,32 +287,27 @@ describe.skipIf(!haveDb)("money store on a real database", () => {
         tenantId: T,
         studentId: new mongoose.Types.ObjectId(),
         fy: FY,
-        kind: "school",
+        kind: 'school',
         idempotencyKey: key(),
         build: async () => ({
-          lines: [{ head: "tuition", amountPaise: rs(1000) }],
+          lines: [{ head: 'tuition', amountPaise: rs(1000) }],
           totalPaise: rs(1000),
           dueAfterPaise: 0,
           mode,
           bankId: bank,
-          cashierId: "c",
-          student: { admissionNo: "1", name: "A" },
+          cashierId: 'c',
+          student: { admissionNo: '1', name: 'A' },
         }),
       });
-    await mk("cash");
-    const upi = await mk("upi", bankId);
+    await mk('cash');
+    const upi = await mk('upi', bankId);
     expect(await store.overview(T)).toMatchObject({ cashPaise: rs(1000) });
     expect((await store.overview(T)).banks[0].balancePaise).toBe(rs(1000));
-    await receipts.cancelDirect({
-      tenantId: T,
-      receipt: upi.receipt,
-      reason: "wrong",
-      user,
-    });
+    await receipts.cancelDirect({ tenantId: T, receipt: upi.receipt, reason: 'wrong', user });
     expect((await store.overview(T)).banks[0].balancePaise).toBe(0);
   });
 
-  it("a payment reversal needs a reason, is approved by the Principal, and restores the balance", async () => {
+  it('a payment reversal needs a reason, is approved by the Principal, and restores the balance', async () => {
     const T = fresh();
     const { headId } = await setup(T, { cash: rs(5000) });
     const v = await approved(T, headId, rs(2000));
@@ -382,51 +316,46 @@ describe.skipIf(!haveDb)("money store on a real database", () => {
       await rule(
         store.requestReversal({
           tenantId: T,
-          kind: "payment",
+          kind: 'payment',
           targetId: payment._id,
-          reason: "",
+          reason: '',
           user,
         }),
       ),
-    ).toBe("TEXT_REQUIRED");
+    ).toBe('TEXT_REQUIRED');
     const req = await store.requestReversal({
       tenantId: T,
-      kind: "payment",
+      kind: 'payment',
       targetId: payment._id,
-      reason: "Wrong payee",
+      reason: 'Wrong payee',
       user,
     });
     expect(
       await rule(
         store.requestReversal({
           tenantId: T,
-          kind: "payment",
+          kind: 'payment',
           targetId: payment._id,
-          reason: "again",
+          reason: 'again',
           user,
         }),
       ),
-    ).toBe("ALREADY_REQUESTED");
+    ).toBe('ALREADY_REQUESTED');
     expect((await store.overview(T)).cashPaise).toBe(rs(3000)); // still paid until approved
-    await store.decideReversal({
-      tenantId: T,
-      id: req._id,
-      decision: "approve",
-      user: principal,
-    });
+    await store.decideReversal({ tenantId: T, id: req._id, decision: 'approve', user: principal });
     expect((await store.overview(T)).cashPaise).toBe(rs(5000));
     expect((await store.getVoucher(T, v._id)).balanceDuePaise).toBe(rs(2000));
     expect(
       await store.decideReversal({
         tenantId: T,
         id: req._id,
-        decision: "approve",
+        decision: 'approve',
         user: principal,
       }),
     ).toBeNull();
   });
 
-  it("an unpaid approved voucher can be cancelled; one with a payment cannot", async () => {
+  it('an unpaid approved voucher can be cancelled; one with a payment cannot', async () => {
     const T = fresh();
     const { headId } = await setup(T);
     const paid = await approved(T, headId);
@@ -435,31 +364,26 @@ describe.skipIf(!haveDb)("money store on a real database", () => {
       await rule(
         store.requestReversal({
           tenantId: T,
-          kind: "voucher",
+          kind: 'voucher',
           targetId: paid._id,
-          reason: "mistake",
+          reason: 'mistake',
           user,
         }),
       ),
-    ).toBe("NOT_CANCELLABLE");
+    ).toBe('NOT_CANCELLABLE');
     const unpaid = await approved(T, headId);
     const req = await store.requestReversal({
       tenantId: T,
-      kind: "voucher",
+      kind: 'voucher',
       targetId: unpaid._id,
-      reason: "mistake",
+      reason: 'mistake',
       user,
     });
-    await store.decideReversal({
-      tenantId: T,
-      id: req._id,
-      decision: "approve",
-      user: principal,
-    });
-    expect((await store.getVoucher(T, unpaid._id)).status).toBe("cancelled");
+    await store.decideReversal({ tenantId: T, id: req._id, decision: 'approve', user: principal });
+    expect((await store.getVoucher(T, unpaid._id)).status).toBe('cancelled');
   });
 
-  it("rejecting a voucher needs a reason and works once", async () => {
+  it('rejecting a voucher needs a reason and works once', async () => {
     const T = fresh();
     const { headId } = await setup(T);
     const { voucher } = await voucherOf(T, headId);
@@ -468,52 +392,43 @@ describe.skipIf(!haveDb)("money store on a real database", () => {
         store.decideVoucher({
           tenantId: T,
           id: voucher._id,
-          decision: "reject",
-          reason: "",
+          decision: 'reject',
+          reason: '',
           user: principal,
         }),
       ),
-    ).toBe("TEXT_REQUIRED");
+    ).toBe('TEXT_REQUIRED');
     const r = await store.decideVoucher({
       tenantId: T,
       id: voucher._id,
-      decision: "reject",
-      reason: "Not needed",
+      decision: 'reject',
+      reason: 'Not needed',
       user: principal,
     });
-    expect(r.status).toBe("rejected");
+    expect(r.status).toBe('rejected');
     expect(
       await store.decideVoucher({
         tenantId: T,
         id: voucher._id,
-        decision: "approve",
+        decision: 'approve',
         user: principal,
       }),
     ).toBeNull();
   });
 
-  it("the opening balance can be set only once; the ledger cannot be edited or deleted", async () => {
+  it('the opening balance can be set only once; the ledger cannot be edited or deleted', async () => {
     const T = fresh();
     await setup(T);
     expect(
-      await rule(
-        store.setOpening({
-          tenantId: T,
-          account: "cash",
-          amountPaise: rs(1),
-          user,
-        }),
-      ),
-    ).toBe("OPENING_EXISTS");
+      await rule(store.setOpening({ tenantId: T, account: 'cash', amountPaise: rs(1), user })),
+    ).toBe('OPENING_EXISTS');
     await expect(
       LedgerEntry.updateOne({ tenantId: T }, { $set: { amountPaise: 1 } }),
     ).rejects.toThrow(/immutable/);
-    await expect(LedgerEntry.deleteMany({ tenantId: T })).rejects.toThrow(
-      /immutable/,
-    );
+    await expect(LedgerEntry.deleteMany({ tenantId: T })).rejects.toThrow(/immutable/);
   });
 
-  it("a failing audit rolls the payment back (nothing is saved)", async () => {
+  it('a failing audit rolls the payment back (nothing is saved)', async () => {
     const T = fresh();
     const { headId } = await setup(T, { cash: rs(5000) });
     const v = await approved(T, headId, rs(2000));
@@ -523,18 +438,18 @@ describe.skipIf(!haveDb)("money store on a real database", () => {
         fy: FY,
         voucherId: v._id,
         input: {
-          date: "2026-06-02",
+          date: '2026-06-02',
           amountPaise: rs(1000),
-          mode: "cash",
-          authorisedBy: "President",
+          mode: 'cash',
+          authorisedBy: 'President',
         },
         idempotencyKey: key(),
         user,
         audit: async () => {
-          throw new Error("audit down");
+          throw new Error('audit down');
         },
       }),
-    ).rejects.toThrow("audit down");
+    ).rejects.toThrow('audit down');
     expect((await store.overview(T)).cashPaise).toBe(rs(5000));
     expect((await store.getVoucher(T, v._id)).payments).toHaveLength(0);
   });

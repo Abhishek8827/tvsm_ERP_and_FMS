@@ -1,6 +1,6 @@
-import { useEffect, useId, useRef, useState } from "react";
-import { Button } from "./Button";
-import { Input } from "./Field";
+import { useEffect, useId, useRef, useState } from 'react';
+import { Button } from './Button';
+import { Input } from './Field';
 /** Accessible modal: Escape closes, focus moves in, backdrop click closes. */
 export function Dialog({ open, title, onClose, children, footer }) {
   const titleId = useId();
@@ -13,10 +13,10 @@ export function Dialog({ open, title, onClose, children, footer }) {
   });
   useEffect(() => {
     if (!open) return;
-    const onKey = (e) => e.key === "Escape" && onCloseRef.current();
-    document.addEventListener("keydown", onKey);
+    const onKey = (e) => e.key === 'Escape' && onCloseRef.current();
+    document.addEventListener('keydown', onKey);
     panelRef.current?.focus();
-    return () => document.removeEventListener("keydown", onKey);
+    return () => document.removeEventListener('keydown', onKey);
   }, [open]);
   if (!open) return null;
   return (
@@ -32,7 +32,7 @@ export function Dialog({ open, title, onClose, children, footer }) {
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        className="relative w-full max-w-md rounded-card bg-surface p-6 shadow-lift ring-1 ring-white/60"
+        className="relative w-full max-w-md rounded-2xl bg-white p-6 shadow-lift ring-1 ring-line"
       >
         <h2 id={titleId} className="text-lg font-semibold text-ink">
           {title}
@@ -63,10 +63,10 @@ function ConfirmDialogInner({
   typeToConfirm,
   requireReason,
   onReasonChange,
-  tone = "primary",
+  tone = 'primary',
 }) {
-  const [typed, setTyped] = useState("");
-  const [reason, setReason] = useState("");
+  const [typed, setTyped] = useState('');
+  const [reason, setReason] = useState('');
   const typedOk = !typeToConfirm || typed === typeToConfirm;
   const reasonOk = !requireReason || reason.trim().length >= 3;
   return (
@@ -80,7 +80,7 @@ function ConfirmDialogInner({
             Cancel
           </Button>
           <Button
-            variant={tone === "danger" ? "danger" : "primary"}
+            variant={tone === 'danger' ? 'danger' : 'primary'}
             onClick={onConfirm}
             disabled={!typedOk || !reasonOk}
             loading={loading}

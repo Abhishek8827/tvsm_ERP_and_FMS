@@ -2,14 +2,13 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, Outlet, useLocation } from 'react-router-dom';
 import { navLayoutForRole, SCHOOL } from '@erp/shared';
 import { useAuth } from '../auth/AuthContext';
-import { NavGroup, NavItem } from '../components/ui';
+import { HoverTip, NavGroup, NavItem } from '../components/ui';
 import { Breadcrumbs } from './Breadcrumbs';
 import { Clock } from './Clock';
 import { NotificationBell } from './NotificationBell';
 import { Footer } from './Footer';
-import { firstName } from './greeting';
+import { ProfilePanel } from './ProfilePanel';
 
-const ROLE_LABEL = { admin: 'Admin', principal: 'Principal', cashier: 'Cashier' };
 const GROUPS_KEY = 'erp.navOpen';
 const COLLAPSED_KEY = 'erp.navCollapsed';
 
@@ -34,7 +33,7 @@ function Hamburger({ className = '', ...props }) {
   return (
     <button
       type="button"
-      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-ink transition-colors hover:bg-blue-100 ${className}`}
+      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-ink transition-colors hover:bg-slate-100 ${className}`}
       {...props}
     >
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -59,9 +58,17 @@ export function AppShell() {
   const { user, role, signOut } = useAuth();
   const [drawer, setDrawer] = useState(false);
   const [openGroups, setOpenGroups] = useState(() => read(GROUPS_KEY, {}));
-  const [collapsed, setCollapsed] = useState(() => read(COLLAPSED_KEY, false) === true);
+  const [collapsed, setCollapsed] = useState(() => read(COLLAPSED_KEY, true) === true);
   const { pathname } = useLocation();
   const layout = useMemo(() => (role ? navLayoutForRole(role) : []), [role]);
+  // Icon-only sidebar: one single column with every page's icon, no category breaks.
+  const flatLayout = useMemo(
+    () =>
+      layout.flatMap((e) =>
+        e.type === 'link' ? [e] : e.items.map((item) => ({ type: 'link', item })),
+      ),
+    [layout],
+  );
 
   // Arriving on a page opens its category (a category the person closed earlier opens again).
   const activeKey = layout.find(
@@ -93,6 +100,7 @@ export function AppShell() {
   const isOpen = (key) => openGroups[key] ?? key === activeKey;
 
   if (!role) return null;
+  const rail = collapsed;
 
   const toggleGroup = (key) =>
     setOpenGroups((cur) => {
@@ -147,9 +155,9 @@ export function AppShell() {
       </div>
       <nav
         aria-label="Main"
-        className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="relative flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
-        {layout.map((e) =>
+        {(rail ? flatLayout : layout).map((e) =>
           e.type === 'link' ? (
             <NavItem
               key={e.item.key}
@@ -177,55 +185,47 @@ export function AppShell() {
     </>
   );
   const renderAccount = (rail) => (
-    <div
-      className={`flex shrink-0 items-center border-t border-line pt-3 text-ink ${
-        rail ? 'flex-col gap-2' : 'gap-3'
-      }`}
-    >
-      <span
-        aria-hidden="true"
-        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-50 text-sm font-semibold text-brand-dark"
-      >
-        {(user.name ?? '?').trim().charAt(0).toUpperCase()}
-      </span>
-      {!rail && (
-        <div className="min-w-0 flex-1 leading-tight">
-          <p className="truncate text-sm font-medium">{user.name}</p>
-          <p className="text-xs text-ink-muted">{ROLE_LABEL[role]}</p>
-        </div>
-      )}
-      <button
-        type="button"
-        onClick={() => void signOut()}
-        aria-label="Sign out"
-        title="Sign out"
-        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-ink-muted transition-colors hover:bg-slate-100 hover:text-ink"
-      >
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <path
-            d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 8l-4 4 4 4M6 12h10"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </svg>
-      </button>
+    <div className="shrink-0 border-t border-line pt-3">
+      <HoverTip label="Sign out" disabled={!rail}>
+        <button
+          type="button"
+          onClick={() => void signOut()}
+          aria-label="Sign out"
+          className={`flex min-h-10 w-full items-center rounded-xl text-sm font-medium text-ink transition duration-150 hover:scale-105 hover:bg-red-50 hover:text-danger ${
+            rail ? 'justify-center px-0' : 'gap-3 px-3'
+          }`}
+        >
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path
+              d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 8l-4 4 4 4M6 12h10"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+          {!rail && <span>Sign out</span>}
+        </button>
+      </HoverTip>
     </div>
   );
 
   return (
-    <div className="flex h-dvh bg-app">
-      {/* Light rounded sidebar. Always there on desktop; the chevron shrinks it to icons only. */}
-      <div className="relative z-20 hidden shrink-0 p-3 pr-0 md:flex">
+    <div className="flex h-dvh overflow-hidden bg-app">
+      {/* Light rounded sidebar. Icon-only by default (hover shows a name); the chevron opens it. */}
+      <div
+        className={`relative z-20 hidden shrink-0 transition-[width] md:block ${
+          collapsed ? 'w-[84px]' : 'w-[268px]'
+        }`}
+      >
         <aside
           aria-label="Sidebar"
-          className={`flex flex-col gap-3 rounded-2xl bg-white px-3 pb-3 pt-4 shadow-card ring-1 ring-line transition-[width] ${
-            collapsed ? 'w-[72px]' : 'w-64'
+          className={`absolute bottom-3 left-3 top-3 flex flex-col gap-3 rounded-2xl bg-white px-3 pb-3 pt-4 shadow-card ring-1 ring-line transition-[width] duration-200 ${
+            rail ? 'w-[60px]' : 'w-64'
           }`}
         >
-          {renderMenu(collapsed)}
-          {renderAccount(collapsed)}
+          {renderMenu(rail)}
+          {renderAccount(rail)}
         </aside>
       </div>
 
@@ -248,7 +248,7 @@ export function AppShell() {
       )}
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="relative z-10 grid h-16 shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-3 border-b border-line bg-white/95 px-3 text-ink shadow-[0_8px_24px_-10px_rgb(15_23_42/0.28)] backdrop-blur md:px-5">
+        <header className="relative z-10 mx-3 mt-3 grid h-16 shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-3 rounded-2xl bg-white px-3 text-ink shadow-card ring-1 ring-line md:px-5">
           <div className="flex min-w-0 items-center gap-2">
             <Hamburger
               className="md:hidden"
@@ -257,19 +257,10 @@ export function AppShell() {
               aria-controls="mobile-menu"
               onClick={() => setDrawer(true)}
             />
-            <span
-              aria-hidden="true"
-              className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand text-base font-medium text-white shadow-glow sm:flex"
-            >
-              {(user.name ?? '?').trim().charAt(0).toUpperCase()}
-            </span>
-            <p className="hidden truncate text-sm lg:block" data-testid="greeting">
-              Hello, <span className="font-semibold">{firstName(user.name)}</span>
-            </p>
           </div>
           <h1
             data-testid="school-name"
-            className="max-w-[56vw] truncate text-center text-sm font-bold tracking-wide text-brand-dark sm:text-base md:max-w-none lg:text-xl"
+            className="max-w-[56vw] truncate text-center text-sm font-bold tracking-wide text-brand-dark sm:text-base md:max-w-none lg:text-base 2xl:text-xl"
           >
             <span className="sm:hidden">TVSM School</span>
             <span className="hidden sm:inline">{SCHOOL.name}</span>
@@ -279,7 +270,7 @@ export function AppShell() {
               to="/"
               aria-label="Home"
               title="Home: go to the Dashboard"
-              className="flex h-10 w-10 items-center justify-center rounded-xl text-ink transition-colors hover:bg-blue-100"
+              className="flex h-10 w-10 items-center justify-center rounded-xl text-ink transition-colors hover:bg-slate-100"
             >
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                 <path
@@ -305,6 +296,7 @@ export function AppShell() {
           <Footer />
         </div>
       </div>
+      <ProfilePanel user={user} role={role} layout={layout} />
     </div>
   );
 }

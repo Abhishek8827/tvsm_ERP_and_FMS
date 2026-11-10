@@ -14,7 +14,9 @@ export const IDLE_TIMEOUT_MS = 10 * 60 * 1000; // decision: 10 minutes on shared
 
 // When `pnpm dev` starts, the web side is ready before the API (it connects to the database
 // first), so the very first sign-in check can hit a closed door. One patient, sequential wait
-// (about 15 seconds in total) instead of a 502 screen. Not a retry storm: one call at a time.
+// (about 45 seconds in total) instead of a 502 screen: a hosted server that was asleep or is being
+// restarted can need that long. The person sees the loading screen meanwhile, not an error.
+// Not a retry storm: one call at a time.
 const STARTUP_RETRY = [500, 1000, 2000, 3000, 4000, 5000, 5000, 5000, 5000, 5000, 5000, 5000];
 
 const AuthContext = createContext(null);
@@ -63,10 +65,7 @@ export function AuthProvider({ service, idleMs = IDLE_TIMEOUT_MS, children }) {
 
   // Session events are best-effort audit calls; they must never block signing in or out.
   const sessionEvent = useCallback((event) => {
-    return api('/api/auth/session-event', {
-      method: 'POST',
-      body: { event },
-    }).catch(() => {});
+    return api('/api/auth/session-event', { method: 'POST', body: { event } }).catch(() => {});
   }, []);
 
   useEffect(() => {
@@ -83,9 +82,7 @@ export function AuthProvider({ service, idleMs = IDLE_TIMEOUT_MS, children }) {
         return;
       }
       try {
-        const { user: me } = await api('/api/auth/me', {
-          retryDelays: STARTUP_RETRY,
-        });
+        const { user: me } = await api('/api/auth/me', { retryDelays: STARTUP_RETRY });
         setUser(me);
         setLoadError(null);
         setStatus('signedIn');
@@ -161,6 +158,7 @@ export function AuthProvider({ service, idleMs = IDLE_TIMEOUT_MS, children }) {
       signIn,
       signOut,
       retry,
+      setProfile: setUser, // the signed-in person after they edit their own name or photo
     }),
     [status, user, notice, loadError, welcome, dismissWelcome, signIn, signOut, retry],
   );

@@ -238,7 +238,7 @@ describe('signed-in shell', () => {
   it('the Reports screen opens for the Admin and is a real page, not a placeholder', async () => {
     mockApi({ me: USERS.admin });
     renderApp(fakeService({ signedIn: true }), { path: '/reports' });
-    expect(await screen.findByRole('heading', { name: 'Reports' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'MIS' })).toBeInTheDocument();
     expect(screen.queryByText('Coming soon')).not.toBeInTheDocument();
   });
 

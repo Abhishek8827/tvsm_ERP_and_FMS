@@ -36,7 +36,7 @@ describe('Shell', () => {
       /* not available */
     }
   });
-  it('the sidebar starts with the school logo, then the menu; no school name in it, no "Soon" tags', () => {
+  it('the sidebar starts with the school logo, then the menu; no school name in it', () => {
     at('/');
     const logo = screen.getByLabelText('Sidebar').querySelector('img');
     expect(logo).toHaveAttribute('src', '/logo.jpg');
@@ -97,8 +97,10 @@ describe('Shell', () => {
       const btn = sidebar().queryByRole('button', { name: 'Examination Module' });
       expect(Boolean(btn)).toBe(has);
       if (has)
-        for (const n of ['Marks Entry', 'Admit Cards', 'Results'])
-          expect(sidebar().getByRole('link', { name: n })).toBeInTheDocument();
+        for (const n of ['Marks Entry', 'Admit Cards', 'Results', 'Time Table'])
+          expect(
+            sidebar().getByRole('link', { name: new RegExp(`^${n} \\(Soon\\)$`) }),
+          ).toBeInTheDocument();
       unmount();
     }
   });
@@ -106,7 +108,10 @@ describe('Shell', () => {
     role = 'admin';
     at('/session'); // the category holding the open page is open on arrival
     expect(sidebar().getByRole('button', { name: 'Administration' })).toBeInTheDocument();
-    expect(sidebar().getByRole('link', { name: 'Session' })).toHaveAttribute('href', '/session');
+    expect(sidebar().getByRole('link', { name: 'Session (Soon)' })).toHaveAttribute(
+      'href',
+      '/session',
+    );
   });
   it('everyone can reach Transport and Cashbook', () => {
     for (const r of ['admin', 'principal', 'cashier']) {
@@ -147,7 +152,7 @@ describe('Shell', () => {
     expect(menu()).toBeNull();
   });
 
-  it('the Admin menu follows the school order: standalone links, then six categories', () => {
+  it('the Admin menu follows the school order: standalone links, then eight categories', () => {
     at('/');
     const nav = screen.getByRole('navigation', { name: 'Main' });
     const top = [...nav.children].map((el) => el.textContent.trim());
@@ -155,8 +160,10 @@ describe('Shell', () => {
       'Dashboard',
       'Approvals',
       'Fee Management',
+      'Admission Management',
       'Student Management',
       'Examination Module',
+      'Staff & HR',
       'Accounts & Finance',
       'Reports & Audit',
       'Administration',

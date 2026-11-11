@@ -1,19 +1,16 @@
-import { useId, useState } from "react";
-import { SOFTWARE } from "@erp/shared";
-import { useAuth } from "../auth/AuthContext";
+import { useId, useState } from 'react';
+import { SOFTWARE } from '@erp/shared';
+import { useAuth } from '../auth/AuthContext';
 
 const BG =
-  "radial-gradient(ellipse at 8% 18%, rgba(59,130,246,0.24), transparent 32%), radial-gradient(ellipse at 88% 78%, rgba(139,92,246,0.20), transparent 34%), radial-gradient(ellipse at 72% 8%, rgba(34,211,238,0.15), transparent 28%), linear-gradient(130deg, #E5EEFF 0%, #F4F1FF 52%, #E6F7FF 100%)";
+  'radial-gradient(ellipse at 8% 18%, rgba(59,130,246,0.24), transparent 32%), radial-gradient(ellipse at 88% 78%, rgba(139,92,246,0.20), transparent 34%), radial-gradient(ellipse at 72% 8%, rgba(34,211,238,0.15), transparent 28%), linear-gradient(130deg, #E5EEFF 0%, #F4F1FF 52%, #E6F7FF 100%)';
 
 /** One labelled field with its own error line (the line keeps its height, so the card never jumps). */
 function Field({ label, error, trailing, ...input }) {
   const id = useId();
   return (
     <div>
-      <label
-        htmlFor={id}
-        className="mb-1 block text-sm font-medium text-white/90"
-      >
+      <label htmlFor={id} className="mb-1 block text-sm font-medium text-white/90">
         {label}
       </label>
       <div className="relative">
@@ -22,14 +19,14 @@ function Field({ label, error, trailing, ...input }) {
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? `${id}-err` : undefined}
           className={`min-h-12 w-full rounded-xl border bg-white px-3.5 text-base text-ink outline-none transition-shadow focus:border-[#2563eb] focus:ring-4 focus:ring-[#2563eb]/10 ${
-            error ? "border-danger" : "border-[#cbd5e1] hover:border-[#94a3b8]"
-          } ${trailing ? "pr-16" : ""}`}
+            error ? 'border-danger' : 'border-[#cbd5e1] hover:border-[#94a3b8]'
+          } ${trailing ? 'pr-16' : ''}`}
           {...input}
         />
         {trailing}
       </div>
       <p id={`${id}-err`} className="mt-1 min-h-5 text-sm text-danger">
-        {error || ""}
+        {error || ''}
       </p>
     </div>
   );
@@ -41,11 +38,11 @@ function Field({ label, error, trailing, ...input }) {
  */
 export function Login() {
   const { signIn, notice } = useAuth();
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [errors, setErrors] = useState({});
-  const [formError, setFormError] = useState("");
+  const [formError, setFormError] = useState('');
   const [busy, setBusy] = useState(false);
 
   async function onSubmit(e) {
@@ -53,10 +50,10 @@ export function Login() {
     if (busy) return;
     const next = {};
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim()))
-      next.email = "Enter a valid email address.";
-    if (!password) next.password = "Enter your password.";
+      next.email = 'Enter a valid email address.';
+    if (!password) next.password = 'Enter your password.';
     setErrors(next);
-    setFormError("");
+    setFormError('');
     if (Object.keys(next).length > 0) return;
     setBusy(true);
     try {
@@ -70,7 +67,7 @@ export function Login() {
   return (
     <main
       className="relative flex min-h-dvh flex-col overflow-x-hidden lg:h-dvh lg:min-h-0 lg:items-center lg:justify-center lg:overflow-hidden lg:px-14 lg:py-5"
-      style={{ backgroundColor: "#eff6ff", backgroundImage: BG }}
+      style={{ backgroundColor: '#eff6ff', backgroundImage: BG }}
     >
       {/* Phone / tablet: picture on top, the sign-in card is a sheet with round top corners.
           Desktop (lg): one big card, picture left, sign-in right. */}
@@ -127,10 +124,7 @@ export function Login() {
             </div>
 
             {notice && (
-              <p
-                role="status"
-                className="rounded-xl bg-white/15 px-3 py-2 text-sm text-white"
-              >
+              <p role="status" className="rounded-xl bg-white/15 px-3 py-2 text-sm text-white">
                 {notice}
               </p>
             )}
@@ -149,35 +143,31 @@ export function Login() {
                 error={errors.email}
                 onChange={(e) => {
                   setEmail(e.target.value);
-                  if (errors.email)
-                    setErrors((c) => ({ ...c, email: undefined }));
-                  if (formError) setFormError("");
+                  if (errors.email) setErrors((c) => ({ ...c, email: undefined }));
+                  if (formError) setFormError('');
                 }}
               />
               <Field
                 label="Password"
-                type={showPassword ? "text" : "password"}
+                type={showPassword ? 'text' : 'password'}
                 name="password"
                 autoComplete="current-password"
                 value={password}
                 error={errors.password}
                 onChange={(e) => {
                   setPassword(e.target.value);
-                  if (errors.password)
-                    setErrors((c) => ({ ...c, password: undefined }));
-                  if (formError) setFormError("");
+                  if (errors.password) setErrors((c) => ({ ...c, password: undefined }));
+                  if (formError) setFormError('');
                 }}
                 trailing={
                   <button
                     type="button"
                     onClick={() => setShowPassword((v) => !v)}
-                    aria-label={
-                      showPassword ? "Hide password" : "Show password"
-                    }
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
                     aria-pressed={showPassword}
                     className="absolute inset-y-0 right-1 my-auto h-9 rounded-lg px-3 text-xs font-bold text-[#2563eb] hover:bg-[#2563eb]/10"
                   >
-                    {showPassword ? "Hide" : "Show"}
+                    {showPassword ? 'Hide' : 'Show'}
                   </button>
                 }
               />
@@ -186,7 +176,7 @@ export function Login() {
             {formError && (
               <p
                 role="alert"
-                className="rounded-xl bg-danger/10 px-3 py-2 text-sm text-danger"
+                className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800"
               >
                 {formError}
               </p>
@@ -204,7 +194,7 @@ export function Login() {
                   className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white"
                 />
               )}
-              {busy ? "Signing in…" : "Sign in"}
+              {busy ? 'Signing in…' : 'Sign in'}
             </button>
           </form>
           <p className="mt-4 px-2 text-center text-[11px] leading-relaxed text-white/70 lg:hidden">
@@ -213,8 +203,7 @@ export function Login() {
         </div>
       </div>
       <p className="absolute bottom-2 left-0 right-0 hidden px-2 text-center text-xs leading-relaxed text-[#475569] lg:block">
-        © {SOFTWARE.year} · Developed by {SOFTWARE.madeBy} · All rights
-        reserved.
+        © {SOFTWARE.year} · Developed by {SOFTWARE.madeBy} · All rights reserved.
       </p>
     </main>
   );

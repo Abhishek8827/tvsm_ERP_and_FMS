@@ -1,0 +1,23 @@
+import { Link } from 'react-router-dom';
+
+/** Round-cornered Home button: goes to the Dashboard. Used in the top bar and the profile panel. */
+export function HomeButton({ className = '' }) {
+  return (
+    <Link
+      to="/"
+      aria-label="Home"
+      title="Home: go to the Dashboard"
+      className={`flex h-9 w-9 items-center justify-center rounded-xl text-ink transition-colors hover:bg-blue-100 hover:text-brand-dark ${className}`}
+    >
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path
+          d="M4 11l8-7 8 7M6 10v10h4v-6h4v6h4V10"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+    </Link>
+  );
+}

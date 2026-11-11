@@ -1,51 +1,41 @@
-import { useQuery } from "@tanstack/react-query";
-import { Link } from "react-router-dom";
-import { api } from "../api/client";
-import { useAuth } from "../auth/AuthContext";
+import { useQuery } from '@tanstack/react-query';
+import { Link } from 'react-router-dom';
+import { api } from '../api/client';
+import { useAuth } from '../auth/AuthContext';
 
 /**
  * Bell in the top bar (Admin only: the Admin is the only one who decides things). It opens the
  * Approvals page; the red dot shows when anything is waiting there. It reads the same overview
  * the Dashboard uses, so it adds no extra request on the Dashboard.
  */
-export function NotificationBell() {
+export function NotificationBell({ compact = false }) {
   const { role } = useAuth();
   const q = useQuery({
-    queryKey: ["dashboard", "overview"],
-    queryFn: () => api("/api/dashboard/overview"),
-    enabled: role === "admin",
+    queryKey: ['dashboard', 'overview'],
+    queryFn: () => api('/api/dashboard/overview'),
+    enabled: role === 'admin',
     refetchInterval: 60_000,
     retry: false,
   });
-  if (role !== "admin") return null;
+  if (role !== 'admin') return null;
   const p = q.data?.pending;
-  const approvals = p
-    ? (p.cancellations ?? 0) + (p.vouchers ?? 0) + (p.reversals ?? 0)
-    : 0;
+  const approvals = p ? (p.cancellations ?? 0) + (p.vouchers ?? 0) + (p.reversals ?? 0) : 0;
   const unlinked = p?.unlinkedPayers ?? 0; // new students who paid but are not admitted yet
   const waiting = approvals + unlinked;
   const note = [
-    approvals ? `${approvals} waiting for a decision` : "",
-    unlinked
-      ? `${unlinked} new student${unlinked === 1 ? "" : "s"} paid but not linked yet`
-      : "",
+    approvals ? `${approvals} waiting for a decision` : '',
+    unlinked ? `${unlinked} new student${unlinked === 1 ? '' : 's'} paid but not linked yet` : '',
   ]
     .filter(Boolean)
-    .join(" · ");
+    .join(' · ');
   return (
     <Link
-      to={approvals || !unlinked ? "/approvals" : "/new-admissions"}
-      aria-label={waiting ? `Alerts: ${note}` : "Alerts: nothing waiting"}
-      title={waiting ? note : "Nothing is waiting for a decision"}
-      className="relative flex h-10 w-10 items-center justify-center rounded-xl text-ink transition-colors hover:bg-blue-100"
+      to={approvals || !unlinked ? '/approvals' : '/new-admissions'}
+      aria-label={waiting ? `Alerts: ${note}` : 'Alerts: nothing waiting'}
+      title={waiting ? note : 'Nothing is waiting for a decision'}
+      className={`relative flex items-center justify-center rounded-xl text-ink transition-colors hover:bg-blue-100 hover:text-brand-dark ${compact ? 'h-10 w-10' : 'h-9 w-9'}`}
     >
-      <svg
-        width="22"
-        height="22"
-        viewBox="0 0 24 24"
-        fill="none"
-        aria-hidden="true"
-      >
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
         <path
           d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15L6 16zM10 20a2 2 0 0 0 4 0"
           stroke="currentColor"

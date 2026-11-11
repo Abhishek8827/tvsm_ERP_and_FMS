@@ -1,13 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import {
-  ArrowRight,
-  Download,
-  FileSpreadsheet,
-  History,
-  Upload,
-  Users,
-  Layers,
-} from 'lucide-react';
+import { Bus, Download, History, Layers, Receipt, Upload, Users } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { api } from '../api/client';
 import { Badge, Table, useToast } from '../components/ui';
@@ -17,7 +9,6 @@ const IMPORTS = [
   {
     to: '/data-import/students',
     title: 'Import Students',
-    tag: 'Step 1',
     Icon: Users,
     body: 'Upload the school Excel sheet with the student list. Fees for the year are posted automatically for each new student.',
     template: { url: '/api/students/import-template', file: 'student-import-template.xlsx' },
@@ -25,10 +16,21 @@ const IMPORTS = [
   {
     to: '/data-import/old-fees',
     title: 'Import Old Fees',
-    tag: 'Step 2',
     Icon: Layers,
     body: 'Upload what each student still owed before this system started (old school fees and old transport fees). Students must be imported first.',
     template: { url: '/api/old-dues/template', file: 'old-fees-import-template.xlsx' },
+  },
+  {
+    title: 'Import School Receipts',
+    Icon: Receipt,
+    body: 'Bring in the receipts already given on paper or in Excel, so the records are complete.',
+    soon: true,
+  },
+  {
+    title: 'Import Transport Receipts',
+    Icon: Bus,
+    body: 'Bring in the bus-fee receipts already given on paper or in Excel.',
+    soon: true,
   },
 ];
 
@@ -73,24 +75,23 @@ function ImportCard({ item }) {
     }
   }
   return (
-    <section className="glass flex flex-col gap-5 rounded-2xl p-5 shadow-card sm:flex-row">
-      <div
-        aria-hidden="true"
-        className="flex shrink-0 items-center justify-center gap-3 rounded-xl bg-blue-50 px-6 py-8 text-brand sm:w-44"
-      >
-        <FileSpreadsheet size={40} strokeWidth={1.6} className="text-green-600" />
-        <ArrowRight size={22} />
-        <item.Icon size={40} strokeWidth={1.6} />
-      </div>
-      <div className="flex min-w-0 flex-1 flex-col gap-3">
-        <h2 className="flex items-center gap-2 text-lg font-semibold text-ink">
-          <item.Icon size={22} className="text-brand" />
-          {item.title}
-        </h2>
-        <span className="w-fit rounded-full bg-blue-50 px-3 py-0.5 text-xs font-semibold text-brand-dark ring-1 ring-blue-100">
-          {item.tag}
+    <section className="glass flex flex-col gap-3 rounded-2xl p-5 shadow-card">
+      <div className="flex items-center gap-3">
+        <span
+          aria-hidden="true"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-brand ring-1 ring-blue-100"
+        >
+          <item.Icon size={20} />
         </span>
-        <p className="text-sm text-ink-muted">{item.body}</p>
+        <h2 className="flex-1 text-base font-semibold text-ink">{item.title}</h2>
+        {item.soon && (
+          <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-600 ring-1 ring-slate-200">
+            Soon
+          </span>
+        )}
+      </div>
+      <p className="text-sm text-ink-muted">{item.body}</p>
+      {!item.soon && (
         <div className="mt-auto flex flex-wrap items-center gap-3">
           <Link
             to={item.to}
@@ -108,7 +109,7 @@ function ImportCard({ item }) {
             Download Sample
           </button>
         </div>
-      </div>
+      )}
     </section>
   );
 }
@@ -172,9 +173,9 @@ export function DataImport() {
           records.
         </p>
       </div>
-      <div className="grid gap-4 xl:grid-cols-2">
+      <div className="grid gap-4 md:grid-cols-2">
         {IMPORTS.map((i) => (
-          <ImportCard key={i.to} item={i} />
+          <ImportCard key={i.title} item={i} />
         ))}
       </div>
       <RecentImports />

@@ -40,6 +40,19 @@ describe('Data Import', () => {
       '/data-import/old-fees',
     ]);
     expect(screen.getAllByRole('button', { name: /Download Sample/ })).toHaveLength(2);
+    // no "Step 1 / Step 2" tags: the imports are separate jobs
+    expect(screen.queryByText(/Step \d/)).toBeNull();
+  });
+
+  it('School Receipts and Transport Receipts are shown as Soon, with no buttons', async () => {
+    api.mockResolvedValue({ total: 0, rows: [] });
+    view();
+    for (const n of ['Import School Receipts', 'Import Transport Receipts']) {
+      const card = screen.getByRole('heading', { name: n }).closest('section');
+      expect(within(card).getByText('Soon')).toBeInTheDocument();
+      expect(within(card).queryByRole('link')).toBeNull();
+      expect(within(card).queryByRole('button')).toBeNull();
+    }
   });
 
   it('Recent Imports lists real audit entries (who, when, how many); empty says so', async () => {

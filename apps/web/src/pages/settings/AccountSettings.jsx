@@ -2,7 +2,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { formatINR, paiseToRupeesString } from '@erp/shared';
 import { api } from '../../api/client';
-import { Button, Dialog, ErrorState, Input, Spinner, Table, useToast } from '../../components/ui';
+import { Icon } from '../../components/Icons';
+import { Button, Dialog, ErrorState, Input, Spinner, useToast } from '../../components/ui';
 import { errorText, parseRupees } from '../../lib/rupees';
 
 const money = (p) => formatINR(p ?? 0, { hideZeroPaise: true });
@@ -185,86 +186,126 @@ function AccountsForm({ overview, report }) {
   });
 
   const field = (key, label) => (
-    <Input
-      key={key}
-      label={label}
-      inputMode="decimal"
-      value={text[key]}
-      error={parsed[key].error}
-      onChange={(e) => setText((p) => ({ ...p, [key]: e.target.value }))}
-    />
+    <div key={key} className="grid grid-cols-[minmax(0,1fr)_9rem] items-center gap-3">
+      <span className="truncate text-sm text-ink">{label}</span>
+      <div>
+        <input
+          aria-label={label}
+          inputMode="decimal"
+          value={text[key]}
+          onChange={(e) => setText((p) => ({ ...p, [key]: e.target.value }))}
+          className={`h-10 w-full rounded-xl border bg-white px-3 text-right text-sm text-ink focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 ${
+            parsed[key].error ? 'border-danger' : 'border-line'
+          }`}
+        />
+        {parsed[key].error && <p className="mt-1 text-xs text-danger">{parsed[key].error}</p>}
+      </div>
+    </div>
   );
-  const columns = [
-    { key: 'name', header: 'Bank', render: (b) => `${b.name}${b.active ? '' : ' (not in use)'}` },
-    { key: 'no', header: 'Account No.', render: (b) => (b.last4 ? `•••• ${b.last4}` : '—') },
-    { key: 'bal', header: 'Balance', align: 'right', render: (b) => money(b.balancePaise) },
-    {
-      key: 'edit',
-      header: '',
-      render: (b) => (
-        <Button variant="secondary" aria-label={`Edit ${b.name}`} onClick={() => setBankDialog(b)}>
-          ✎
-        </Button>
-      ),
-    },
-  ];
   return (
-    <div className="flex flex-col gap-4">
-      <div className="grid gap-6 lg:grid-cols-3">
-        <div className="flex flex-col gap-3">
-          <h3 className="text-sm font-semibold text-ink">Opening Balances (₹)</h3>
-          {field('cash', 'Cash in hand')}
-          {field('petty', 'Petty cash')}
-          {overview.banks.map((b) => field(`bank:${b.id}`, b.name))}
-        </div>
-        <div className="flex flex-col gap-3">
-          <h3 className="text-sm font-semibold text-ink">Bank Accounts</h3>
-          <Table
-            columns={columns}
-            rows={overview.banks}
-            rowKey={(b) => b.id}
-            emptyTitle="No bank account yet"
-            emptyDescription="Add the school's bank accounts."
-          />
-          <div>
-            <Button variant="secondary" onClick={() => setBankDialog('add')}>
-              Add Bank Account
-            </Button>
+    <div className="flex flex-col gap-5">
+      <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-[minmax(0,35fr)_minmax(0,40fr)_minmax(0,25fr)]">
+        <Panel icon="stack" title="Opening Balances (₹)">
+          <div className="flex flex-col gap-3">
+            {field('cash', 'Cash in hand')}
+            {field('petty', 'Petty cash')}
+            {overview.banks.map((b) => field(`bank:${b.id}`, `${b.name} (Bank)`))}
           </div>
-        </div>
-        <div className="flex flex-col gap-3">
-          <h3 className="text-sm font-semibold text-ink">Fixed Assets &amp; Capital</h3>
-          <Input
-            label="Fixed assets (₹)"
-            inputMode="decimal"
-            value={fixed}
-            error={fixedP.error}
-            onChange={(e) => setFixed(e.target.value)}
-          />
-          <Input
-            label="Capital / reserve fund (₹)"
-            inputMode="decimal"
-            value={capital}
-            error={capitalP.error}
-            onChange={(e) => setCapital(e.target.value)}
-          />
+        </Panel>
+        <Panel icon="bank" title="Bank Accounts">
+          <div className="flex flex-col gap-3">
+            {overview.banks.length === 0 ? (
+              <p className="text-sm text-ink-muted">
+                No bank account yet. Add the school's accounts.
+              </p>
+            ) : (
+              <table className="w-full table-fixed text-sm">
+                <thead>
+                  <tr className="text-left text-xs font-semibold text-ink-muted">
+                    <th className="w-[28%] pb-2 pr-2">Bank</th>
+                    <th className="w-[26%] pb-2 pr-2">Account No.</th>
+                    <th className="pb-2 pr-2 text-right">Balance (₹)</th>
+                    <th className="w-12 pb-2 text-center">Action</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-line">
+                  {overview.banks.map((b) => (
+                    <tr key={b.id}>
+                      <td className="truncate py-2 pr-2 font-medium text-ink">
+                        {b.name}
+                        {!b.active && (
+                          <span className="block text-xs text-ink-muted">not in use</span>
+                        )}
+                      </td>
+                      <td className="py-2 pr-2 text-ink-muted">
+                        {b.last4 ? `•••• ${b.last4}` : '—'}
+                      </td>
+                      <td className="py-2 pr-2 text-right tabular-nums text-ink">
+                        {money(b.balancePaise)}
+                      </td>
+                      <td className="py-2 text-center">
+                        <button
+                          type="button"
+                          aria-label={`Edit ${b.name}`}
+                          onClick={() => setBankDialog(b)}
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-line text-brand transition hover:bg-blue-50"
+                        >
+                          <Icon name="pencil" size={15} />
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+            <button
+              type="button"
+              onClick={() => setBankDialog('add')}
+              className="inline-flex h-10 items-center justify-center gap-2 self-center rounded-xl border border-brand px-4 text-sm font-semibold text-brand transition hover:bg-blue-50"
+            >
+              <Icon name="plus" size={16} />
+              Add Bank Account
+            </button>
+          </div>
+        </Panel>
+        <div className="md:col-span-2 lg:col-span-1">
+          <Panel icon="layers" title="Fixed Assets & Capital">
+            <div className="flex flex-col gap-4">
+              <Input
+                label="Fixed assets (₹)"
+                inputMode="decimal"
+                value={fixed}
+                error={fixedP.error}
+                onChange={(e) => setFixed(e.target.value)}
+              />
+              <Input
+                label="Capital / reserve fund (₹)"
+                inputMode="decimal"
+                value={capital}
+                error={capitalP.error}
+                onChange={(e) => setCapital(e.target.value)}
+              />
+            </div>
+          </Panel>
         </div>
       </div>
-      <div className="flex flex-wrap items-end gap-3 border-t border-line pt-4">
-        <div className="min-w-64 flex-1">
-          <Input
-            label="Reason for change (required)"
-            value={reason}
-            onChange={(e) => setReason(e.target.value)}
-          />
-        </div>
+      <hr className="border-line" />
+      <Input
+        label="Reason for change (required)"
+        placeholder="Enter reason for change (e.g., start of new session, balance verification)"
+        value={reason}
+        onChange={(e) => setReason(e.target.value)}
+      />
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="flex items-center gap-2 text-sm text-ink-muted">
+          <Icon name="info" size={16} className="shrink-0" />
+          Every change keeps the old figure and your reason, and is written to the audit log.
+        </p>
         <Button disabled={!ready} loading={save.isPending} onClick={() => save.mutate()}>
+          <Icon name="save" size={16} className="mr-2" />
           Save Accounts &amp; Balances
         </Button>
       </div>
-      <p className="text-xs text-ink-muted">
-        Every change keeps the old figure and your reason, and is written to the audit log.
-      </p>
       {bankDialog && (
         <BankDialog
           bank={bankDialog === 'add' ? null : bankDialog}
@@ -272,6 +313,19 @@ function AccountsForm({ overview, report }) {
         />
       )}
     </div>
+  );
+}
+
+/** One boxed column of the Accounts section: light-blue header with an icon, then the content. */
+function Panel({ icon, title, children }) {
+  return (
+    <section className="min-w-0 overflow-hidden rounded-xl border border-line bg-white">
+      <h3 className="flex items-center gap-2 bg-blue-50 px-4 py-3 text-sm font-semibold text-ink">
+        <Icon name={icon} size={18} className="text-brand" />
+        {title}
+      </h3>
+      <div className="p-4">{children}</div>
+    </section>
   );
 }
 

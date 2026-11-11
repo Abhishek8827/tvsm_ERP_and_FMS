@@ -5,7 +5,7 @@ import { Badge, Button, Card, ErrorState, Input, Spinner, useToast } from '../co
 import { errorText } from '../lib/rupees';
 import { istStamp, saveBlob } from '../lib/saveFile';
 import { AccountSettings } from './settings/AccountSettings';
-import { ALL_ENTITIES, HistoryDialog, SettingsSection } from './settings/SettingsSection';
+import { SettingsSection } from './settings/SettingsSection';
 import { DueDateSettings } from './settings/DueDateSettings';
 import { ExpenseHeadSettings } from './settings/ExpenseHeadSettings';
 import { TcNumberingSettings } from './settings/TcNumberingSettings';
@@ -20,11 +20,10 @@ const when = (d) =>
   });
 
 /**
- * Admin: EVERY setting of the system on one scrolling page, in six numbered sections. Each section
- * has "View History" (its audit entries) and the header has "Change History" (all of them).
+ * Admin: EVERY setting of the system on one scrolling page, in six numbered sections. Who changed what
+ * is kept in the Audit Log, not here.
  */
 export function SystemSettings() {
-  const [all, setAll] = useState(false);
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -34,9 +33,6 @@ export function SystemSettings() {
             Manage your school's financial, academic and system configurations.
           </p>
         </div>
-        <Button variant="secondary" onClick={() => setAll(true)}>
-          Change History
-        </Button>
       </div>
       <SettingsSection
         no={1}
@@ -92,13 +88,6 @@ export function SystemSettings() {
           <HardResetCard />
         </div>
       </SettingsSection>
-      {all && (
-        <HistoryDialog
-          title="Change History: all settings"
-          entities={ALL_ENTITIES}
-          onClose={() => setAll(false)}
-        />
-      )}
     </div>
   );
 }

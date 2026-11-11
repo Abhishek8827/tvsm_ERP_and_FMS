@@ -184,7 +184,7 @@ const settingsApi = (extra = {}) =>
   }); // prettier-ignore
 
 describe('System Settings: all settings on one page', () => {
-  it('shows six numbered sections, each with View History, and a Change History button', async () => {
+  it('shows six numbered sections and no View History / Change History buttons', async () => {
     settingsApi();
     wrap(<SystemSettings />);
     for (const n of [
@@ -196,45 +196,7 @@ describe('System Settings: all settings on one page', () => {
       'Backup & Safety',
     ])
       expect(screen.getByRole('heading', { name: n })).toBeInTheDocument();
-    expect(screen.getAllByRole('button', { name: 'View History' })).toHaveLength(6);
-    expect(screen.getByRole('button', { name: 'Change History' })).toBeInTheDocument();
-  });
-
-  it("View History lists that section's audit entries (read only)", async () => {
-    settingsApi({
-      '/api/audit-log': () => ({
-        total: 1,
-        rows: [
-          {
-            id: 'a1',
-            at: '2026-11-01T05:00:00Z',
-            userName: 'Abhishek',
-            action: 'update',
-            entity: 'expense_head',
-            oldValue: { name: 'Repairs' },
-            newValue: { name: 'Repairs & Maintenance' },
-            reason: null,
-          },
-        ],
-      }),
-    });
-    wrap(<SystemSettings />);
-    const buttons = screen.getAllByRole('button', { name: 'View History' });
-    await userEvent.click(buttons[1]);
-    const dlg = within(await screen.findByRole('dialog'));
-    expect(await dlg.findByText(/Repairs & Maintenance/)).toBeInTheDocument();
-    expect(api).toHaveBeenCalledWith(expect.stringContaining('entity=expense_head'));
-  });
-
-  it('Change History asks for every settings entity', async () => {
-    settingsApi();
-    wrap(<SystemSettings />);
-    await userEvent.click(screen.getByRole('button', { name: 'Change History' }));
-    const dlg = within(await screen.findByRole('dialog'));
-    expect(await dlg.findByText(/No changes have been made yet/)).toBeInTheDocument();
-    const call = api.mock.calls.map((c) => c[0]).find((u) => u.includes('opening_balance'));
-    expect(call).toContain('cashbook_settings');
-    expect(call).toContain('certificate_settings');
+    expect(screen.queryByRole('button', { name: /History/ })).toBeNull();
   });
 
   it('accounts: one reason, one Save; changed balances and fixed assets are sent', async () => {
@@ -243,7 +205,7 @@ describe('System Settings: all settings on one page', () => {
     const cash = await screen.findByLabelText('Cash in hand');
     const save = screen.getByRole('button', { name: 'Save Accounts & Balances' });
     expect(cash).toHaveValue('1000.00');
-    expect(screen.getByLabelText('IDFC')).toHaveValue('2500.00');
+    expect(screen.getByLabelText('IDFC (Bank)')).toHaveValue('2500.00');
     expect(save).toBeDisabled();
     await userEvent.clear(cash);
     await userEvent.type(cash, '1500');
@@ -263,6 +225,24 @@ describe('System Settings: all settings on one page', () => {
     });
     // unchanged accounts are not sent
     expect(api.mock.calls.filter((c) => c[0] === '/api/money/opening')).toHaveLength(1);
+  });
+
+  it('accounts: the account number stays masked; a bad amount blocks Save; no reason, no Save', async () => {
+    settingsApi();
+    wrap(<SystemSettings />);
+    expect(await screen.findByText('•••• 1234')).toBeInTheDocument();
+    expect(screen.queryByText('1234')).toBeNull();
+    const save = screen.getByRole('button', { name: 'Save Accounts & Balances' });
+    const cash = screen.getByLabelText('Cash in hand');
+    await userEvent.clear(cash);
+    await userEvent.type(cash, '12abc');
+    await userEvent.type(screen.getAllByLabelText('Reason for change (required)')[0], 'Check');
+    expect(save).toBeDisabled(); // invalid amount
+    await userEvent.clear(cash);
+    await userEvent.type(cash, '2000');
+    expect(save).toBeEnabled();
+    await userEvent.clear(screen.getAllByLabelText('Reason for change (required)')[0]);
+    expect(save).toBeDisabled(); // reason is mandatory
   });
 
   it('accounts: the pencil edits a bank; Add Bank Account opens the add form', async () => {

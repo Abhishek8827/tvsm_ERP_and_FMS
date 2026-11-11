@@ -1,12 +1,13 @@
-import { useQuery } from "@tanstack/react-query";
-import { Link } from "react-router-dom";
-import { api } from "../api/client";
+import { useQuery } from '@tanstack/react-query';
+import { Icon } from './Icons';
+import { Link } from 'react-router-dom';
+import { api } from '../api/client';
 
 /** Admin only: a yellow line when no backup was taken for 7 days (or ever). Nothing when fine. */
 export function BackupReminder() {
   const q = useQuery({
-    queryKey: ["backup", "status"],
-    queryFn: () => api("/api/backup/status"),
+    queryKey: ['backup', 'status'],
+    queryFn: () => api('/api/backup/status'),
     retry: false,
   });
   if (!q.data?.reminder) return null;
@@ -14,17 +15,20 @@ export function BackupReminder() {
   return (
     <div
       role="alert"
-      className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-warning/40 bg-warning/10 px-4 py-3 text-sm text-ink"
+      className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900"
     >
-      <span>
-        {daysSince === null
-          ? "No backup has been taken yet."
-          : `The last backup was ${daysSince} days ago.`}{" "}
-        Take one now so the school's records are safe.
+      <span className="flex items-center gap-2">
+        <Icon name="alert" size={18} className="shrink-0 text-amber-600" />
+        <span>
+          {daysSince === null
+            ? 'No backup has been taken yet.'
+            : `The last backup was ${daysSince} days ago.`}{' '}
+          Take one now so the school's records are safe.
+        </span>
       </span>
       <Link
         to="/system-settings"
-        className="font-semibold text-brand underline"
+        className="rounded-lg bg-white px-3 py-1 font-semibold text-brand-dark ring-1 ring-amber-200 transition hover:bg-amber-100"
       >
         Open Backup &amp; Restore
       </Link>

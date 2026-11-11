@@ -115,13 +115,13 @@ export function ProfilePanel({ user, role, layout }) {
             </HoverTip>
             <p
               data-testid="profile-name"
-              className="max-h-56 truncate text-sm font-semibold text-ink [writing-mode:vertical-rl] rotate-180"
+              className="max-h-64 truncate text-lg font-semibold text-ink [writing-mode:vertical-rl] rotate-180"
             >
               {name}
             </p>
             <p
               data-testid="profile-post"
-              className="text-xs font-medium text-brand-dark [writing-mode:vertical-rl] rotate-180"
+              className="text-sm font-medium text-brand-dark [writing-mode:vertical-rl] rotate-180"
             >
               {ROLE_LABEL[role]}
             </p>
@@ -136,10 +136,13 @@ export function ProfilePanel({ user, role, layout }) {
             </div>
             <div className="flex flex-col items-center text-center">
               <Avatar user={user} />
-              <p data-testid="profile-name" className="mt-4 text-lg font-semibold text-ink">
+              <p
+                data-testid="profile-name"
+                className="mt-4 text-2xl font-semibold leading-tight text-ink"
+              >
                 {name}
               </p>
-              <p data-testid="profile-post" className="text-sm font-medium text-brand-dark">
+              <p data-testid="profile-post" className="text-base font-medium text-brand-dark">
                 {ROLE_LABEL[role]}
               </p>
               <p className="mt-0.5 text-xs text-ink-muted">{SCHOOL.name}</p>

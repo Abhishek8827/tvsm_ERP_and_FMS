@@ -261,13 +261,57 @@ describe('Icon sidebar and profile panel', () => {
     expect(screen.getByRole('dialog')).toBeInTheDocument();
     expect(screen.getByLabelText('Your name')).toHaveValue('Abhishek Wani');
   });
-  it('the panel lists real pages; See All shows the rest', () => {
+  it('the panel lists five real pages and has no See All button', () => {
     at('/');
     const panel = within(screen.getByTestId('profile-panel'));
     expect(panel.getByText('Quick links')).toBeInTheDocument();
     expect(panel.getAllByRole('link', { name: /^Go to / })).toHaveLength(5);
-    fireEvent.click(panel.getByRole('button', { name: 'See All' }));
-    expect(panel.getAllByRole('link', { name: /^Go to / }).length).toBeGreaterThan(5);
+    expect(panel.queryByRole('button', { name: 'See All' })).toBeNull();
     expect(panel.queryByText(/Soon/)).toBeNull();
+  });
+  it('the panel is open on the Dashboard, collapsed on other pages, and the Dashboard button folds it', () => {
+    at('/');
+    let panel = screen.getByTestId('profile-panel');
+    expect(panel).toHaveAttribute('data-collapsed', 'false');
+    fireEvent.click(within(panel).getByRole('button', { name: 'Collapse profile panel' }));
+    panel = screen.getByTestId('profile-panel');
+    expect(panel).toHaveAttribute('data-collapsed', 'true');
+    // collapsed: photo, name and post only; no shortcuts, no quick links
+    expect(within(panel).getByTestId('profile-name')).toHaveTextContent('Abhishek Wani');
+    expect(within(panel).getByTestId('profile-post')).toHaveTextContent('Admin');
+    expect(within(panel).queryByText('Quick links')).toBeNull();
+    expect(within(panel).queryByRole('link', { name: 'Settings' })).toBeNull();
+    fireEvent.click(within(panel).getByRole('button', { name: 'Expand profile panel' }));
+    expect(screen.getByTestId('profile-panel')).toHaveAttribute('data-collapsed', 'false');
+  });
+  it('on any other page the panel is collapsed and has no collapse button', () => {
+    at('/cashbook');
+    const panel = screen.getByTestId('profile-panel');
+    expect(panel).toHaveAttribute('data-collapsed', 'true');
+    expect(within(panel).queryByRole('button', { name: /profile panel/ })).toBeNull();
+  });
+  it('the AK mark is a faint fixed background behind every page', () => {
+    at('/');
+    const mark = document.querySelector("[class*='ak.jpg']");
+    expect(mark).not.toBeNull();
+    expect(mark).toHaveAttribute('aria-hidden', 'true');
+  });
+  it('on wide screens Home and the bell are in the panel title row, not in the top bar', async () => {
+    window.matchMedia = () => ({
+      matches: true,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    });
+    try {
+      at('/');
+      const panel = within(screen.getByTestId('profile-panel'));
+      expect(panel.getByRole('link', { name: 'Home' })).toBeInTheDocument();
+      expect(await panel.findByRole('link', { name: /Alerts/ })).toBeInTheDocument();
+      const bar = within(screen.getByRole('banner'));
+      expect(bar.queryByRole('link', { name: 'Home' })).toBeNull();
+      expect(bar.queryByRole('link', { name: /Alerts/ })).toBeNull();
+    } finally {
+      delete window.matchMedia;
+    }
   });
 });

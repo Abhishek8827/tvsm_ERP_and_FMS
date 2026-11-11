@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -46,9 +46,7 @@ describe('Dashboard fee summary', () => {
   it('shows the School and Bus tables with class, section, dues and the Due % ', async () => {
     api.mockResolvedValue(summary);
     show(<FeeSummaryTables />);
-    const school = await screen.findByRole('region', {
-      name: 'SCHOOL FEES SUMMARY',
-    });
+    const school = await screen.findByRole('region', { name: 'SCHOOL FEES SUMMARY' });
     const row = within(school).getByRole('row', { name: /LKG/ });
     expect(within(row).getByText('A')).toBeInTheDocument();
     expect(within(row).getByText('₹1,06,480')).toBeInTheDocument();
@@ -115,28 +113,18 @@ describe('Dashboard (Admin)', () => {
       if (url === '/api/dashboard/collection')
         return {
           date: '2026-11-07',
-          school: {
-            cashPaise: 500000,
-            onlinePaise: 250000,
-            totalPaise: 750000,
-            receipts: 4,
-          },
-          bus: {
-            cashPaise: 100000,
-            onlinePaise: 50000,
-            totalPaise: 150000,
-            receipts: 2,
-          },
-          overall: {
-            cashPaise: 600000,
-            onlinePaise: 300000,
-            totalPaise: 900000,
-            receipts: 6,
-          },
+          school: { cashPaise: 500000, onlinePaise: 250000, totalPaise: 750000, receipts: 4 },
+          bus: { cashPaise: 100000, onlinePaise: 50000, totalPaise: 150000, receipts: 2 },
+          overall: { cashPaise: 600000, onlinePaise: 300000, totalPaise: 900000, receipts: 6 },
         };
       if (url === '/api/health') return { status: 'ok', db: 'connected' };
       return {};
     });
+  });
+  it('the AK mark is the page background now (see the shell), not a tile on the Dashboard', async () => {
+    show(<Dashboard />);
+    await screen.findByText('Funds');
+    expect(screen.queryByRole('img', { name: 'AK' })).toBeNull();
   });
   it('fees are in two rows, School then Bus, each with a vertical label, and billed - collected - rebate = due', async () => {
     show(<Dashboard />);
@@ -207,38 +195,15 @@ describe('Dashboard (Cashier)', () => {
     mockRole = 'cashier';
     api.mockImplementation(async (url) => {
       if (url === '/api/dashboard/fee-totals')
-        return {
-          fy: '2026-27',
-          feesByKind: { school: bucket, bus: bucket },
-          noPlanStudents: 0,
-        };
+        return { fy: '2026-27', feesByKind: { school: bucket, bus: bucket }, noPlanStudents: 0 };
       if (String(url).startsWith('/api/dashboard/class-strength'))
-        return {
-          status: 'active',
-          rows: [{ classKey: '1', students: 40 }],
-          totalStudents: 40,
-        };
+        return { status: 'active', rows: [{ classKey: '1', students: 40 }], totalStudents: 40 };
       if (url === '/api/dashboard/collection')
         return {
           date: '2026-11-08',
-          school: {
-            cashPaise: 500000,
-            onlinePaise: 0,
-            totalPaise: 500000,
-            receipts: 2,
-          },
-          bus: {
-            cashPaise: 0,
-            onlinePaise: 100000,
-            totalPaise: 100000,
-            receipts: 1,
-          },
-          overall: {
-            cashPaise: 500000,
-            onlinePaise: 100000,
-            totalPaise: 600000,
-            receipts: 3,
-          },
+          school: { cashPaise: 500000, onlinePaise: 0, totalPaise: 500000, receipts: 2 },
+          bus: { cashPaise: 0, onlinePaise: 100000, totalPaise: 100000, receipts: 1 },
+          overall: { cashPaise: 500000, onlinePaise: 100000, totalPaise: 600000, receipts: 3 },
         };
       if (url === '/api/health') return { status: 'ok', db: 'connected' };
       throw new Error(`unexpected ${url}`);
@@ -259,14 +224,5 @@ describe('Dashboard (Cashier)', () => {
     );
     // The Cashier never asks for the funds / approvals overview.
     expect(api.mock.calls.some((c) => c[0] === '/api/dashboard/overview')).toBe(false);
-  });
-
-  it('shows the AK trademark on a light tile; the tile hides if the file is missing', async () => {
-    show(<Dashboard />);
-    const logo = await screen.findByRole('img', { name: 'AK' });
-    expect(logo).toHaveAttribute('src', '/ak.jpg');
-    expect(logo.parentElement).toHaveClass('bg-white');
-    fireEvent.error(logo);
-    expect(screen.queryByRole('img', { name: 'AK' })).toBeNull();
   });
 });

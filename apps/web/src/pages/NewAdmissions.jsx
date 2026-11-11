@@ -197,6 +197,9 @@ export function NewAdmissions() {
     },
   ];
 
+  if (dialog?.type === 'form')
+    return <AdmissionForm row={dialog.row} onClose={close} settings={settings.data} />;
+
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -267,9 +270,6 @@ export function NewAdmissions() {
         <Pagination page={page} pageSize={25} total={list.data.total} onPageChange={setPage} />
       )}
 
-      {dialog?.type === 'form' && (
-        <FormDialog row={dialog.row} onClose={close} settings={settings.data} />
-      )}
       {dialog?.type === 'pay' && <PayDialog row={dialog.row} onClose={close} />}
       {dialog?.type === 'status' && <StatusDialog row={dialog.row} onClose={close} />}
       {dialog?.type === 'view' && <ViewDialog id={dialog.row.id} onClose={close} />}
@@ -285,7 +285,8 @@ function useRefresh() {
   return () => queryClient.invalidateQueries({ queryKey: ['admissions'] });
 }
 
-function FormDialog({ row, onClose, settings }) {
+/** The admission form: a full page (not a pop-up) in four sections with a sticky save bar. */
+function AdmissionForm({ row, onClose, settings }) {
   const { notify } = useToast();
   const refresh = useRefresh();
   const editing = !!row;
@@ -331,57 +332,62 @@ function FormDialog({ row, onClose, settings }) {
   });
   const submit = () => (editing || similar ? save.mutate() : check.mutate());
   const busy = save.isPending || check.isPending;
+  const ruleMsg = !ready ? "Enter the child's name and choose a class to save." : null;
   return (
-    <Dialog
-      open
-      title={editing ? `Edit ${row.formNo}` : 'Add admission form'}
-      onClose={onClose}
-      footer={
-        <>
-          <Button variant="secondary" onClick={onClose} disabled={busy}>
-            Cancel
-          </Button>
-          <Button disabled={!ready} loading={busy} onClick={submit}>
-            {similar ? 'Save anyway' : 'Save form'}
-          </Button>
-        </>
-      }
-    >
-      <div className="flex max-h-[65vh] flex-col gap-3 overflow-y-auto pr-1">
-        {!editing && settings && (
-          <p className="text-sm text-ink-muted">
-            Session {settings.session}. Form fee {money(settings.formFeePaise)}; the admission fee
-            comes from the Fee Structure for the class.
-          </p>
-        )}
-        {similar && (
-          <div role="alert" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm">
-            <p className="font-medium">A child like this is already in the system:</p>
-            <ul className="mt-1 list-disc pl-5">
-              {similar.students.map((s) => (
-                <li key={s.id}>
-                  Student: {s.name} (Adm. no. {s.admissionNo}, {classLabel(s.classKey)})
-                </li>
-              ))}
-              {similar.admissions.map((a) => (
-                <li key={a.id}>
-                  Form: {a.name} ({a.formNo}, {classLabel(a.classKey)})
-                </li>
-              ))}
-            </ul>
-            <p className="mt-1">Check, then press Save anyway if this is a different child.</p>
+    <div className="flex max-w-5xl flex-col gap-4">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={busy}
+            className="mb-2 text-sm font-medium text-brand hover:underline"
+          >
+            ← Back to New Admissions
+          </button>
+          <h1 className="text-2xl font-semibold text-ink">
+            {editing ? `Edit ${row.formNo}` : 'Add admission form'}
+          </h1>
+          {!editing && settings && (
+            <p className="text-sm text-ink-muted">
+              Session {settings.session}. Form fee {money(settings.formFeePaise)}; the admission fee
+              comes from the Fee Structure for the class.
+            </p>
+          )}
+        </div>
+      </div>
+      {similar && (
+        <div
+          role="alert"
+          className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900"
+        >
+          <p className="font-medium">A child like this is already in the system:</p>
+          <ul className="mt-1 list-disc pl-5">
+            {similar.students.map((s) => (
+              <li key={s.id}>
+                Student: {s.name} (Adm. no. {s.admissionNo}, {classLabel(s.classKey)})
+              </li>
+            ))}
+            {similar.admissions.map((a) => (
+              <li key={a.id}>
+                Form: {a.name} ({a.formNo}, {classLabel(a.classKey)})
+              </li>
+            ))}
+          </ul>
+          <p className="mt-1">Check, then press Save anyway if this is a different child.</p>
+        </div>
+      )}
+      <Card title="Child's details" subtitle="Name, class and basic details.">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="sm:col-span-2 lg:col-span-3">
+            <Input
+              label="Child's name"
+              required
+              value={f.name}
+              error={fields.name}
+              onChange={set('name')}
+            />
           </div>
-        )}
-        <Input
-          label="Child's name"
-          required
-          value={f.name}
-          error={fields.name}
-          onChange={set('name')}
-        />
-        <div className="grid gap-3 sm:grid-cols-2">
-          <Input label="Father's name" value={f.fatherName} onChange={set('fatherName')} />
-          <Input label="Mother's name" value={f.motherName} onChange={set('motherName')} />
           <Select
             label="Class"
             required
@@ -418,13 +424,24 @@ function FormDialog({ row, onClose, settings }) {
             value={f.dateOfBirth}
             onChange={set('dateOfBirth')}
           />
-          <Input label="Mobile" inputMode="tel" value={f.contactNo} onChange={set('contactNo')} />
           <Input
             label="Category"
             placeholder="GEN / OBC / SC / ST"
             value={f.category}
             onChange={set('category')}
           />
+        </div>
+      </Card>
+      <Card title="Parents and contact" subtitle="Who to call, and where the family lives.">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Input label="Father's name" value={f.fatherName} onChange={set('fatherName')} />
+          <Input label="Mother's name" value={f.motherName} onChange={set('motherName')} />
+          <Input label="Mobile" inputMode="tel" value={f.contactNo} onChange={set('contactNo')} />
+          <Input label="Address" value={f.address} onChange={set('address')} />
+        </div>
+      </Card>
+      <Card title="Office use" subtitle="When the form came in and who took it.">
+        <div className="grid gap-4 sm:grid-cols-2">
           <Input
             label="Form submitted on"
             type="date"
@@ -438,17 +455,26 @@ function FormDialog({ row, onClose, settings }) {
             onChange={set('collectedBy')}
           />
         </div>
-        <Input label="Address" value={f.address} onChange={set('address')} />
-        <details className="text-sm">
-          <summary className="cursor-pointer font-medium text-ink">More details</summary>
-          <div className="mt-2 grid gap-3 sm:grid-cols-2">
-            {MORE_FIELDS.map(([k, label]) => (
-              <Input key={k} label={label} value={f[k]} error={fields[k]} onChange={set(k)} />
-            ))}
-          </div>
-        </details>
+      </Card>
+      <Card title="More details" subtitle="Optional. Fill what you have.">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {MORE_FIELDS.map(([k, label]) => (
+            <Input key={k} label={label} value={f[k]} error={fields[k]} onChange={set(k)} />
+          ))}
+        </div>
+      </Card>
+      <div className="sticky bottom-0 z-10 -mx-1 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-white px-4 py-3 shadow-card">
+        <p className="text-sm text-ink-muted">{ruleMsg ?? 'Check the details, then save.'}</p>
+        <div className="flex gap-2">
+          <Button variant="secondary" onClick={onClose} disabled={busy}>
+            Cancel
+          </Button>
+          <Button disabled={!ready} loading={busy} onClick={submit}>
+            {similar ? 'Save anyway' : 'Save form'}
+          </Button>
+        </div>
       </div>
-    </Dialog>
+    </div>
   );
 }
 

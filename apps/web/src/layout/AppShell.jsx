@@ -7,7 +7,9 @@ import { Breadcrumbs } from './Breadcrumbs';
 import { Clock } from './Clock';
 import { NotificationBell } from './NotificationBell';
 import { Footer } from './Footer';
+import { HomeButton } from './HomeButton';
 import { ProfilePanel } from './ProfilePanel';
+import { useWide } from './useWide';
 
 const GROUPS_KEY = 'erp.navOpen';
 const COLLAPSED_KEY = 'erp.navCollapsed';
@@ -56,6 +58,7 @@ function Hamburger({ className = '', ...props }) {
  */
 export function AppShell() {
   const { user, role, signOut } = useAuth();
+  const wide = useWide();
   const [drawer, setDrawer] = useState(false);
   const [openGroups, setOpenGroups] = useState(() => read(GROUPS_KEY, {}));
   const [collapsed, setCollapsed] = useState(() => read(COLLAPSED_KEY, true) === true);
@@ -266,34 +269,27 @@ export function AppShell() {
             <span className="hidden sm:inline">{SCHOOL.name}</span>
           </h1>
           <div className="flex min-w-0 items-center justify-end gap-3">
-            <Link
-              to="/"
-              aria-label="Home"
-              title="Home: go to the Dashboard"
-              className="flex h-10 w-10 items-center justify-center rounded-xl text-ink transition-colors hover:bg-slate-100"
-            >
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                <path
-                  d="M4 11l8-7 8 7M6 10v10h4v-6h4v6h4V10"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-            </Link>
-            <NotificationBell />
+            {/* On wide screens Home and the bell live in the profile panel instead. */}
+            {!wide && <HomeButton />}
+            {!wide && <NotificationBell compact />}
             <div className="hidden sm:block">
               <Clock />
             </div>
           </div>
         </header>
-        <div className="page-bg flex min-h-0 flex-1 flex-col overflow-y-auto">
-          <main className="min-w-0 flex-1 p-4 md:p-8">
-            <Breadcrumbs />
-            <Outlet />
-          </main>
-          <Footer />
+        <div className="page-bg relative min-h-0 flex-1">
+          {/* The AK mark, large and very faint, fixed behind every page (it does not scroll). */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 bg-[url('/ak.jpg')] bg-contain bg-center bg-no-repeat opacity-[0.07]"
+          />
+          <div className="relative flex h-full flex-col overflow-y-auto">
+            <main className="min-w-0 flex-1 p-4 md:p-8">
+              <Breadcrumbs />
+              <Outlet />
+            </main>
+            <Footer />
+          </div>
         </div>
       </div>
       <ProfilePanel user={user} role={role} layout={layout} />

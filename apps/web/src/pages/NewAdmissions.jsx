@@ -1,14 +1,9 @@
-import {
-  keepPreviousData,
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from "@tanstack/react-query";
-import { useRef, useState } from "react";
-import { Link } from "react-router-dom";
-import { CLASSES, STREAMS, classLabel, formatINR } from "@erp/shared";
-import { api, newIdempotencyKey } from "../api/client";
-import { useAuth } from "../auth/AuthContext";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { CLASSES, STREAMS, classLabel, formatINR } from '@erp/shared';
+import { api, newIdempotencyKey } from '../api/client';
+import { useAuth } from '../auth/AuthContext';
 import {
   Badge,
   Button,
@@ -21,68 +16,62 @@ import {
   Spinner,
   Table,
   useToast,
-} from "../components/ui";
-import { errorText, parseRupees, todayInput } from "../lib/rupees";
+} from '../components/ui';
+import { errorText, parseRupees, todayInput } from '../lib/rupees';
 
 const money = (p) => formatINR(p ?? 0, { hideZeroPaise: true });
 const CLASS_OPTIONS = CLASSES.map((c) => ({ value: c.key, label: c.label }));
 const STATUS_OPTIONS = [
-  { value: "pending", label: "Decision Pending" },
-  { value: "admitted", label: "Admitted" },
-  { value: "cancelled", label: "Cancelled" },
+  { value: 'pending', label: 'Decision Pending' },
+  { value: 'admitted', label: 'Admitted' },
+  { value: 'cancelled', label: 'Cancelled' },
 ];
-const STATUS_FILTER = [{ value: "", label: "All statuses" }, ...STATUS_OPTIONS];
-const STATUS_TONE = {
-  pending: "warning",
-  admitted: "success",
-  cancelled: "danger",
-};
-const PAY_TONE = { paid: "success", partial: "warning", unpaid: "danger" };
-const PAY_LABEL = { paid: "Paid", partial: "Partial", unpaid: "Unpaid" };
+const STATUS_FILTER = [{ value: '', label: 'All statuses' }, ...STATUS_OPTIONS];
+const STATUS_TONE = { pending: 'warning', admitted: 'success', cancelled: 'danger' };
+const PAY_TONE = { paid: 'success', partial: 'warning', unpaid: 'danger' };
+const PAY_LABEL = { paid: 'Paid', partial: 'Partial', unpaid: 'Unpaid' };
 const fmtDate = (d) =>
   d
-    ? new Date(`${d}T00:00:00+05:30`).toLocaleDateString("en-IN", {
-        day: "2-digit",
-        month: "short",
-        year: "numeric",
-        timeZone: "Asia/Kolkata",
+    ? new Date(`${d}T00:00:00+05:30`).toLocaleDateString('en-IN', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+        timeZone: 'Asia/Kolkata',
       })
-    : "-";
+    : '-';
 
 const EMPTY = {
-  name: "",
-  fatherName: "",
-  motherName: "",
-  classKey: "",
-  stream: "",
-  gender: "",
-  dateOfBirth: "",
-  contactNo: "",
-  address: "",
-  category: "",
-  nationality: "",
-  caste: "",
-  samagraId: "",
-  pen: "",
-  aparId: "",
-  aadhaar: "",
-  formSubmittedOn: "",
-  collectedBy: "",
+  name: '',
+  fatherName: '',
+  motherName: '',
+  classKey: '',
+  stream: '',
+  gender: '',
+  dateOfBirth: '',
+  contactNo: '',
+  address: '',
+  category: '',
+  nationality: '',
+  caste: '',
+  samagraId: '',
+  pen: '',
+  aparId: '',
+  aadhaar: '',
+  formSubmittedOn: '',
+  collectedBy: '',
 };
 const MORE_FIELDS = [
-  ["nationality", "Nationality"],
-  ["caste", "Caste"],
-  ["samagraId", "Samagra ID"],
-  ["pen", "PEN"],
-  ["aparId", "APAAR ID"],
-  ["aadhaar", "Aadhaar"],
+  ['nationality', 'Nationality'],
+  ['caste', 'Caste'],
+  ['samagraId', 'Samagra ID'],
+  ['pen', 'PEN'],
+  ['aparId', 'APAAR ID'],
+  ['aadhaar', 'Aadhaar'],
 ];
 
 /** Sends only what was filled in (empty boxes are left out, the server treats them as "not given"). */
 const clean = (f) =>
-  Object.fromEntries(
-    Object.entries(f).filter(([, v]) => v !== "" && v !== undefined),
-  );
+  Object.fromEntries(Object.entries(f).filter(([, v]) => v !== '' && v !== undefined));
 
 function PayBadge({ part }) {
   return <Badge tone={PAY_TONE[part.status]}>{PAY_LABEL[part.status]}</Badge>;
@@ -91,25 +80,25 @@ function PayBadge({ part }) {
 /** New Admissions: forms handed in by families, their fees and decision. Not students yet. */
 export function NewAdmissions() {
   const { role } = useAuth();
-  const isAdmin = role === "admin";
-  const canEnter = role === "admin" || role === "cashier";
-  const [search, setSearch] = useState("");
-  const [status, setStatus] = useState("");
-  const [scope, setScope] = useState("current");
+  const isAdmin = role === 'admin';
+  const canEnter = role === 'admin' || role === 'cashier';
+  const [search, setSearch] = useState('');
+  const [status, setStatus] = useState('');
+  const [scope, setScope] = useState('current');
   const [page, setPage] = useState(1);
   const [dialog, setDialog] = useState(null); // { type: 'form' | 'pay' | 'status' | 'view' | 'session', row? }
   const settings = useQuery({
-    queryKey: ["admissions", "settings"],
-    queryFn: () => api("/api/admissions/settings"),
+    queryKey: ['admissions', 'settings'],
+    queryFn: () => api('/api/admissions/settings'),
   });
-  const sessionParam = scope === "all" ? "all" : (settings.data?.session ?? "");
+  const sessionParam = scope === 'all' ? 'all' : (settings.data?.session ?? '');
   const list = useQuery({
-    queryKey: ["admissions", "list", sessionParam, status, search, page],
+    queryKey: ['admissions', 'list', sessionParam, status, search, page],
     queryFn: () => {
       const p = new URLSearchParams({ page, pageSize: 25 });
-      if (sessionParam) p.set("session", sessionParam);
-      if (status) p.set("status", status);
-      if (search.trim()) p.set("q", search.trim());
+      if (sessionParam) p.set('session', sessionParam);
+      if (status) p.set('status', status);
+      if (search.trim()) p.set('q', search.trim());
       return api(`/api/admissions?${p}`);
     },
     enabled: settings.isSuccess,
@@ -119,29 +108,25 @@ export function NewAdmissions() {
 
   const columns = [
     {
-      key: "no",
-      header: "Form no.",
+      key: 'no',
+      header: 'Form no.',
       render: (r) => <span className="font-medium">{r.formNo}</span>,
     },
     {
-      key: "name",
-      header: "Child",
+      key: 'name',
+      header: 'Child',
       render: (r) => (
         <div>
           <p className="font-medium">{r.name}</p>
-          <p className="text-xs text-ink-muted">{r.fatherName ?? ""}</p>
+          <p className="text-xs text-ink-muted">{r.fatherName ?? ''}</p>
         </div>
       ),
     },
-    { key: "class", header: "Class", render: (r) => classLabel(r.classKey) },
+    { key: 'class', header: 'Class', render: (r) => classLabel(r.classKey) },
+    { key: 'date', header: 'Form date', render: (r) => fmtDate(r.formSubmittedOn) },
     {
-      key: "date",
-      header: "Form date",
-      render: (r) => fmtDate(r.formSubmittedOn),
-    },
-    {
-      key: "form",
-      header: "Form fee",
+      key: 'form',
+      header: 'Form fee',
       render: (r) => (
         <div className="flex flex-col items-start gap-0.5">
           <span>{money(r.dues.form.duePaise)}</span>
@@ -150,8 +135,8 @@ export function NewAdmissions() {
       ),
     },
     {
-      key: "adm",
-      header: "Admission fee",
+      key: 'adm',
+      header: 'Admission fee',
       render: (r) => (
         <div className="flex flex-col items-start gap-0.5">
           <span>{money(r.dues.admission.duePaise)}</span>
@@ -160,68 +145,49 @@ export function NewAdmissions() {
       ),
     },
     {
-      key: "got",
-      header: "Collected",
-      align: "right",
+      key: 'got',
+      header: 'Collected',
+      align: 'right',
       render: (r) => money(r.dues.collectedPaise),
     },
     {
-      key: "out",
-      header: "Outstanding",
-      align: "right",
+      key: 'out',
+      header: 'Outstanding',
+      align: 'right',
       render: (r) =>
         r.dues.outstandingPaise > 0 ? (
-          <span className="font-medium text-danger">
-            {money(r.dues.outstandingPaise)}
-          </span>
+          <span className="font-medium text-danger">{money(r.dues.outstandingPaise)}</span>
         ) : (
-          "-"
+          '-'
         ),
     },
     {
-      key: "status",
-      header: "Status",
+      key: 'status',
+      header: 'Status',
       render: (r) => (
         <div className="flex flex-col items-start gap-0.5">
           <Badge tone={STATUS_TONE[r.status]}>{r.statusLabel}</Badge>
-          {r.scholarNo && (
-            <span className="text-xs text-ink-muted">
-              Scholar no. {r.scholarNo}
-            </span>
-          )}
+          {r.scholarNo && <span className="text-xs text-ink-muted">Scholar no. {r.scholarNo}</span>}
         </div>
       ),
     },
     {
-      key: "act",
-      header: "",
+      key: 'act',
+      header: '',
       render: (r) => (
         <div className="flex flex-wrap gap-2">
-          {canEnter &&
-            r.status !== "cancelled" &&
-            r.dues.outstandingPaise > 0 && (
-              <Button onClick={() => setDialog({ type: "pay", row: r })}>
-                Collect fee
-              </Button>
-            )}
-          <Button
-            variant="secondary"
-            onClick={() => setDialog({ type: "view", row: r })}
-          >
+          {canEnter && r.status !== 'cancelled' && r.dues.outstandingPaise > 0 && (
+            <Button onClick={() => setDialog({ type: 'pay', row: r })}>Collect fee</Button>
+          )}
+          <Button variant="secondary" onClick={() => setDialog({ type: 'view', row: r })}>
             Details
           </Button>
-          {isAdmin && r.status !== "admitted" && (
+          {isAdmin && r.status !== 'admitted' && (
             <>
-              <Button
-                variant="secondary"
-                onClick={() => setDialog({ type: "form", row: r })}
-              >
+              <Button variant="secondary" onClick={() => setDialog({ type: 'form', row: r })}>
                 Edit
               </Button>
-              <Button
-                variant="secondary"
-                onClick={() => setDialog({ type: "status", row: r })}
-              >
+              <Button variant="secondary" onClick={() => setDialog({ type: 'status', row: r })}>
                 Status
               </Button>
             </>
@@ -237,23 +203,18 @@ export function NewAdmissions() {
         <div>
           <h1 className="text-2xl font-semibold text-ink">New Admissions</h1>
           <p className="text-sm text-ink-muted">
-            Session {settings.data?.session ?? "..."}. Forms stay here until the
-            Admin admits the child; then the child moves to Students.
+            Session {settings.data?.session ?? '...'}. Forms stay here until the Admin admits the
+            child; then the child moves to Students.
           </p>
         </div>
         <div className="flex gap-2">
           {isAdmin && (
-            <Button
-              variant="secondary"
-              onClick={() => setDialog({ type: "session" })}
-            >
+            <Button variant="secondary" onClick={() => setDialog({ type: 'session' })}>
               Change session
             </Button>
           )}
           {canEnter && (
-            <Button onClick={() => setDialog({ type: "form" })}>
-              Add admission form
-            </Button>
+            <Button onClick={() => setDialog({ type: 'form' })}>Add admission form</Button>
           )}
         </div>
       </div>
@@ -280,11 +241,8 @@ export function NewAdmissions() {
         <Select
           label="Session"
           options={[
-            {
-              value: "current",
-              label: settings.data?.session ?? "Current session",
-            },
-            { value: "all", label: "All sessions" },
+            { value: 'current', label: settings.data?.session ?? 'Current session' },
+            { value: 'all', label: 'All sessions' },
           ]}
           value={scope}
           onChange={(e) => {
@@ -300,37 +258,22 @@ export function NewAdmissions() {
         rowKey={(r) => r.id}
         loading={settings.isPending || list.isPending}
         error={
-          settings.isError
-            ? errorText(settings.error)
-            : list.isError
-              ? errorText(list.error)
-              : null
+          settings.isError ? errorText(settings.error) : list.isError ? errorText(list.error) : null
         }
-        onRetry={() =>
-          void (settings.isError ? settings.refetch() : list.refetch())
-        }
+        onRetry={() => void (settings.isError ? settings.refetch() : list.refetch())}
         emptyTitle="No admission forms yet"
       />
       {list.data && list.data.total > 25 && (
-        <Pagination
-          page={page}
-          pageSize={25}
-          total={list.data.total}
-          onPageChange={setPage}
-        />
+        <Pagination page={page} pageSize={25} total={list.data.total} onPageChange={setPage} />
       )}
 
-      {dialog?.type === "form" && (
+      {dialog?.type === 'form' && (
         <FormDialog row={dialog.row} onClose={close} settings={settings.data} />
       )}
-      {dialog?.type === "pay" && <PayDialog row={dialog.row} onClose={close} />}
-      {dialog?.type === "status" && (
-        <StatusDialog row={dialog.row} onClose={close} />
-      )}
-      {dialog?.type === "view" && (
-        <ViewDialog id={dialog.row.id} onClose={close} />
-      )}
-      {dialog?.type === "session" && (
+      {dialog?.type === 'pay' && <PayDialog row={dialog.row} onClose={close} />}
+      {dialog?.type === 'status' && <StatusDialog row={dialog.row} onClose={close} />}
+      {dialog?.type === 'view' && <ViewDialog id={dialog.row.id} onClose={close} />}
+      {dialog?.type === 'session' && (
         <SessionDialog current={settings.data?.session} onClose={close} />
       )}
     </div>
@@ -339,7 +282,7 @@ export function NewAdmissions() {
 
 function useRefresh() {
   const queryClient = useQueryClient();
-  return () => queryClient.invalidateQueries({ queryKey: ["admissions"] });
+  return () => queryClient.invalidateQueries({ queryKey: ['admissions'] });
 }
 
 function FormDialog({ row, onClose, settings }) {
@@ -348,7 +291,7 @@ function FormDialog({ row, onClose, settings }) {
   const editing = !!row;
   const [f, setF] = useState(() =>
     row
-      ? Object.fromEntries(Object.keys(EMPTY).map((k) => [k, row[k] ?? ""]))
+      ? Object.fromEntries(Object.keys(EMPTY).map((k) => [k, row[k] ?? '']))
       : { ...EMPTY, formSubmittedOn: todayInput() },
   );
   const [fields, setFields] = useState({});
@@ -359,29 +302,25 @@ function FormDialog({ row, onClose, settings }) {
   const save = useMutation({
     mutationFn: () =>
       editing
-        ? api(`/api/admissions/${row.id}`, { method: "PATCH", body: clean(f) })
-        : api("/api/admissions", {
-            method: "POST",
-            body: clean(f),
-            idempotencyKey: key.current,
-          }),
+        ? api(`/api/admissions/${row.id}`, { method: 'PATCH', body: clean(f) })
+        : api('/api/admissions', { method: 'POST', body: clean(f), idempotencyKey: key.current }),
     onSuccess: async (saved) => {
       await refresh();
-      notify(editing ? "Saved." : `Form saved: ${saved.formNo}`, "success");
+      notify(editing ? 'Saved.' : `Form saved: ${saved.formNo}`, 'success');
       onClose();
     },
     onError: (e) => {
       setFields(e.fields ?? {});
       if (e.status >= 400 && e.status < 500) key.current = newIdempotencyKey();
-      notify(errorText(e), "error");
+      notify(errorText(e), 'error');
     },
   });
   // New forms: look for a child who already exists first. It is only a warning, never a block.
   const check = useMutation({
     mutationFn: () => {
       const p = new URLSearchParams({ name: f.name.trim() });
-      if (f.fatherName.trim()) p.set("fatherName", f.fatherName.trim());
-      if (f.dateOfBirth) p.set("dateOfBirth", f.dateOfBirth);
+      if (f.fatherName.trim()) p.set('fatherName', f.fatherName.trim());
+      if (f.dateOfBirth) p.set('dateOfBirth', f.dateOfBirth);
       return api(`/api/admissions/similar?${p}`);
     },
     onSuccess: (found) => {
@@ -395,7 +334,7 @@ function FormDialog({ row, onClose, settings }) {
   return (
     <Dialog
       open
-      title={editing ? `Edit ${row.formNo}` : "Add admission form"}
+      title={editing ? `Edit ${row.formNo}` : 'Add admission form'}
       onClose={onClose}
       footer={
         <>
@@ -403,7 +342,7 @@ function FormDialog({ row, onClose, settings }) {
             Cancel
           </Button>
           <Button disabled={!ready} loading={busy} onClick={submit}>
-            {similar ? "Save anyway" : "Save form"}
+            {similar ? 'Save anyway' : 'Save form'}
           </Button>
         </>
       }
@@ -411,23 +350,17 @@ function FormDialog({ row, onClose, settings }) {
       <div className="flex max-h-[65vh] flex-col gap-3 overflow-y-auto pr-1">
         {!editing && settings && (
           <p className="text-sm text-ink-muted">
-            Session {settings.session}. Form fee {money(settings.formFeePaise)};
-            the admission fee comes from the Fee Structure for the class.
+            Session {settings.session}. Form fee {money(settings.formFeePaise)}; the admission fee
+            comes from the Fee Structure for the class.
           </p>
         )}
         {similar && (
-          <div
-            role="alert"
-            className="rounded-lg border border-warning/40 bg-warning/10 p-3 text-sm"
-          >
-            <p className="font-medium">
-              A child like this is already in the system:
-            </p>
+          <div role="alert" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm">
+            <p className="font-medium">A child like this is already in the system:</p>
             <ul className="mt-1 list-disc pl-5">
               {similar.students.map((s) => (
                 <li key={s.id}>
-                  Student: {s.name} (Adm. no. {s.admissionNo},{" "}
-                  {classLabel(s.classKey)})
+                  Student: {s.name} (Adm. no. {s.admissionNo}, {classLabel(s.classKey)})
                 </li>
               ))}
               {similar.admissions.map((a) => (
@@ -436,9 +369,7 @@ function FormDialog({ row, onClose, settings }) {
                 </li>
               ))}
             </ul>
-            <p className="mt-1">
-              Check, then press Save anyway if this is a different child.
-            </p>
+            <p className="mt-1">Check, then press Save anyway if this is a different child.</p>
           </div>
         )}
         <Input
@@ -446,94 +377,73 @@ function FormDialog({ row, onClose, settings }) {
           required
           value={f.name}
           error={fields.name}
-          onChange={set("name")}
+          onChange={set('name')}
         />
         <div className="grid gap-3 sm:grid-cols-2">
-          <Input
-            label="Father's name"
-            value={f.fatherName}
-            onChange={set("fatherName")}
-          />
-          <Input
-            label="Mother's name"
-            value={f.motherName}
-            onChange={set("motherName")}
-          />
+          <Input label="Father's name" value={f.fatherName} onChange={set('fatherName')} />
+          <Input label="Mother's name" value={f.motherName} onChange={set('motherName')} />
           <Select
             label="Class"
             required
-            options={[{ value: "", label: "Choose" }, ...CLASS_OPTIONS]}
+            options={[{ value: '', label: 'Choose' }, ...CLASS_OPTIONS]}
             value={f.classKey}
             error={fields.classKey}
-            onChange={set("classKey")}
+            onChange={set('classKey')}
           />
-          {(f.classKey === "11" || f.classKey === "12") && (
+          {(f.classKey === '11' || f.classKey === '12') && (
             <Select
               label="Stream"
               options={[
-                { value: "", label: "Choose" },
+                { value: '', label: 'Choose' },
                 ...STREAMS.map((s) => ({ value: s, label: s })),
               ]}
               value={f.stream}
-              onChange={set("stream")}
+              onChange={set('stream')}
             />
           )}
           <Select
             label="Gender"
             options={[
-              { value: "", label: "Choose" },
-              { value: "MALE", label: "Male" },
-              { value: "FEMALE", label: "Female" },
-              { value: "OTHER", label: "Other" },
+              { value: '', label: 'Choose' },
+              { value: 'MALE', label: 'Male' },
+              { value: 'FEMALE', label: 'Female' },
+              { value: 'OTHER', label: 'Other' },
             ]}
             value={f.gender}
-            onChange={set("gender")}
+            onChange={set('gender')}
           />
           <Input
             label="Date of birth"
             type="date"
             value={f.dateOfBirth}
-            onChange={set("dateOfBirth")}
+            onChange={set('dateOfBirth')}
           />
-          <Input
-            label="Mobile"
-            inputMode="tel"
-            value={f.contactNo}
-            onChange={set("contactNo")}
-          />
+          <Input label="Mobile" inputMode="tel" value={f.contactNo} onChange={set('contactNo')} />
           <Input
             label="Category"
             placeholder="GEN / OBC / SC / ST"
             value={f.category}
-            onChange={set("category")}
+            onChange={set('category')}
           />
           <Input
             label="Form submitted on"
             type="date"
             value={f.formSubmittedOn}
-            onChange={set("formSubmittedOn")}
+            onChange={set('formSubmittedOn')}
           />
           <Input
             label="Collected by"
             placeholder="Defaults to you"
             value={f.collectedBy}
-            onChange={set("collectedBy")}
+            onChange={set('collectedBy')}
           />
         </div>
-        <Input label="Address" value={f.address} onChange={set("address")} />
+        <Input label="Address" value={f.address} onChange={set('address')} />
         <details className="text-sm">
-          <summary className="cursor-pointer font-medium text-ink">
-            More details
-          </summary>
+          <summary className="cursor-pointer font-medium text-ink">More details</summary>
           <div className="mt-2 grid gap-3 sm:grid-cols-2">
             {MORE_FIELDS.map(([k, label]) => (
-              <Input
-                key={k}
-                label={label}
-                value={f[k]}
-                error={fields[k]}
-                onChange={set(k)}
-              />
+              <Input key={k} label={label} value={f[k]} error={fields[k]} onChange={set(k)} />
             ))}
           </div>
         </details>
@@ -546,21 +456,18 @@ function PayDialog({ row, onClose }) {
   const { notify } = useToast();
   const refresh = useRefresh();
   const key = useRef(newIdempotencyKey());
-  const [form, setForm] = useState(String(row.dues.form.leftPaise / 100 || ""));
-  const [adm, setAdm] = useState(
-    String(row.dues.admission.leftPaise / 100 || ""),
-  );
-  const [mode, setMode] = useState("cash");
-  const [reference, setReference] = useState("");
-  const [bankId, setBankId] = useState("");
+  const [form, setForm] = useState(String(row.dues.form.leftPaise / 100 || ''));
+  const [adm, setAdm] = useState(String(row.dues.admission.leftPaise / 100 || ''));
+  const [mode, setMode] = useState('cash');
+  const [reference, setReference] = useState('');
+  const [bankId, setBankId] = useState('');
   const [fields, setFields] = useState({});
   const banks = useQuery({
-    queryKey: ["banks", "options"],
-    queryFn: () => api("/api/banks/options"),
+    queryKey: ['banks', 'options'],
+    queryFn: () => api('/api/banks/options'),
   });
   const bankList = banks.data?.banks ?? [];
-  const bank =
-    bankId || bankList.find((b) => b.defaultForModes.includes(mode))?.id || "";
+  const bank = bankId || bankList.find((b) => b.defaultForModes.includes(mode))?.id || '';
   const f = parseRupees(form);
   const a = parseRupees(adm);
   const total = (f.paise ?? 0) + (a.paise ?? 0);
@@ -568,32 +475,27 @@ function PayDialog({ row, onClose }) {
     !f.error &&
     !a.error &&
     total > 0 &&
-    (mode === "cash" || (reference.trim().length >= 4 && bank));
+    (mode === 'cash' || (reference.trim().length >= 4 && bank));
   const pay = useMutation({
     mutationFn: () =>
       api(`/api/admissions/${row.id}/receipts`, {
-        method: "POST",
+        method: 'POST',
         idempotencyKey: key.current,
         body: {
-          input: {
-            formPaise: f.paise || undefined,
-            admissionPaise: a.paise || undefined,
-          },
+          input: { formPaise: f.paise || undefined, admissionPaise: a.paise || undefined },
           mode,
-          ...(mode === "upi"
-            ? { reference: reference.trim(), bankId: bank }
-            : {}),
+          ...(mode === 'upi' ? { reference: reference.trim(), bankId: bank } : {}),
         },
       }),
     onSuccess: async (out) => {
       await refresh();
-      notify(`Receipt ${out.receipt.number} made.`, "success");
+      notify(`Receipt ${out.receipt.number} made.`, 'success');
       onClose();
     },
     onError: (e) => {
       setFields(e.fields ?? {});
       if (e.status >= 400 && e.status < 500) key.current = newIdempotencyKey();
-      notify(errorText(e), "error");
+      notify(errorText(e), 'error');
     },
   });
   return (
@@ -603,18 +505,10 @@ function PayDialog({ row, onClose }) {
       onClose={onClose}
       footer={
         <>
-          <Button
-            variant="secondary"
-            onClick={onClose}
-            disabled={pay.isPending}
-          >
+          <Button variant="secondary" onClick={onClose} disabled={pay.isPending}>
             Cancel
           </Button>
-          <Button
-            disabled={!ready}
-            loading={pay.isPending}
-            onClick={() => pay.mutate()}
-          >
+          <Button disabled={!ready} loading={pay.isPending} onClick={() => pay.mutate()}>
             Collect {money(total)}
           </Button>
         </>
@@ -622,9 +516,8 @@ function PayDialog({ row, onClose }) {
     >
       <div className="flex flex-col gap-3">
         <p className="text-sm text-ink-muted">
-          {row.name}. Pending: form fee {money(row.dues.form.leftPaise)},
-          admission fee {money(row.dues.admission.leftPaise)}. Today's date and
-          your name go on the receipt.
+          {row.name}. Pending: form fee {money(row.dues.form.leftPaise)}, admission fee{' '}
+          {money(row.dues.admission.leftPaise)}. Today's date and your name go on the receipt.
         </p>
         <Input
           label="Form fee (₹)"
@@ -643,21 +536,21 @@ function PayDialog({ row, onClose }) {
         <Select
           label="Paid by"
           options={[
-            { value: "cash", label: "Cash" },
-            { value: "upi", label: "UPI / QR" },
+            { value: 'cash', label: 'Cash' },
+            { value: 'upi', label: 'UPI / QR' },
           ]}
           value={mode}
           onChange={(e) => {
             setMode(e.target.value);
-            setBankId("");
+            setBankId('');
           }}
         />
-        {mode === "upi" && (
+        {mode === 'upi' && (
           <>
             <Select
               label="Bank account"
               options={[
-                { value: "", label: "Choose" },
+                { value: '', label: 'Choose' },
                 ...bankList.map((b) => ({ value: b.id, label: b.name })),
               ]}
               value={bank}
@@ -681,45 +574,38 @@ function StatusDialog({ row, onClose }) {
   const { notify } = useToast();
   const refresh = useRefresh();
   const [to, setTo] = useState(row.status);
-  const [reason, setReason] = useState("");
+  const [reason, setReason] = useState('');
   const [confirmed, setConfirmed] = useState(null); // the scholar number the Admin is confirming
   const next = useQuery({
-    queryKey: ["admissions", "next-scholar-no"],
-    queryFn: () => api("/api/admissions/next-scholar-no"),
-    enabled: to === "admitted",
+    queryKey: ['admissions', 'next-scholar-no'],
+    queryFn: () => api('/api/admissions/next-scholar-no'),
+    enabled: to === 'admitted',
     gcTime: 0,
     staleTime: 0,
   });
   const scholarNo = confirmed ?? next.data?.scholarNo;
   const change = useMutation({
     mutationFn: () =>
-      to === "admitted"
-        ? api(`/api/admissions/${row.id}/admit`, {
-            method: "POST",
-            body: { scholarNo },
-          })
+      to === 'admitted'
+        ? api(`/api/admissions/${row.id}/admit`, { method: 'POST', body: { scholarNo } })
         : api(`/api/admissions/${row.id}/status`, {
-            method: "POST",
-            body: {
-              status: to,
-              ...(reason.trim() ? { reason: reason.trim() } : {}),
-            },
+            method: 'POST',
+            body: { status: to, ...(reason.trim() ? { reason: reason.trim() } : {}) },
           }),
     onSuccess: async () => {
       await refresh();
       notify(
-        to === "admitted"
+        to === 'admitted'
           ? `Admitted with scholar no. ${scholarNo}. The child is now in Students.`
-          : "Status saved.",
-        "success",
+          : 'Status saved.',
+        'success',
       );
       onClose();
     },
     onError: (e) => {
       // Another admission took the number: show the new one and ask again, nothing was saved.
-      if (e.code === "SCHOLAR_NO_CHANGED" && e.fields?.scholarNo)
-        setConfirmed(e.fields.scholarNo);
-      notify(errorText(e), "error");
+      if (e.code === 'SCHOLAR_NO_CHANGED' && e.fields?.scholarNo) setConfirmed(e.fields.scholarNo);
+      notify(errorText(e), 'error');
     },
   });
   const changedNo = confirmed && confirmed !== next.data?.scholarNo;
@@ -730,19 +616,15 @@ function StatusDialog({ row, onClose }) {
       onClose={onClose}
       footer={
         <>
-          <Button
-            variant="secondary"
-            onClick={onClose}
-            disabled={change.isPending}
-          >
+          <Button variant="secondary" onClick={onClose} disabled={change.isPending}>
             Cancel
           </Button>
           <Button
-            disabled={to === row.status || (to === "admitted" && !scholarNo)}
+            disabled={to === row.status || (to === 'admitted' && !scholarNo)}
             loading={change.isPending}
             onClick={() => change.mutate()}
           >
-            {to === "admitted" ? "Confirm and admit" : "Save status"}
+            {to === 'admitted' ? 'Confirm and admit' : 'Save status'}
           </Button>
         </>
       }
@@ -758,38 +640,29 @@ function StatusDialog({ row, onClose }) {
             setConfirmed(null);
           }}
         />
-        {to === "admitted" && (
+        {to === 'admitted' && (
           <div className="rounded-lg border border-line bg-app p-3 text-sm">
-            {next.isPending && (
-              <Spinner label="Finding the next scholar number" />
-            )}
-            {next.isError && (
-              <p className="text-danger">{errorText(next.error)}</p>
-            )}
+            {next.isPending && <Spinner label="Finding the next scholar number" />}
+            {next.isError && <p className="text-danger">{errorText(next.error)}</p>}
             {scholarNo && (
               <>
                 <p className="text-ink-muted">Scholar number to be given</p>
-                <p
-                  className="text-2xl font-semibold text-ink"
-                  data-testid="scholar-no"
-                >
+                <p className="text-2xl font-semibold text-ink" data-testid="scholar-no">
                   {scholarNo}
                 </p>
                 {changedNo && (
                   <p className="mt-1 text-warning">
-                    Another admission took the earlier number. Please check this
-                    new number.
+                    Another admission took the earlier number. Please check this new number.
                   </p>
                 )}
                 <p className="mt-2 text-ink-muted">
-                  After you confirm, the child moves to Students with this
-                  number.
+                  After you confirm, the child moves to Students with this number.
                 </p>
               </>
             )}
           </div>
         )}
-        {to === "cancelled" && (
+        {to === 'cancelled' && (
           <Input
             label="Reason (optional)"
             value={reason}
@@ -803,14 +676,14 @@ function StatusDialog({ row, onClose }) {
 
 function ViewDialog({ id, onClose }) {
   const q = useQuery({
-    queryKey: ["admissions", "one", id],
+    queryKey: ['admissions', 'one', id],
     queryFn: () => api(`/api/admissions/${id}`),
   });
   const a = q.data;
   return (
     <Dialog
       open
-      title={a ? `${a.formNo}: ${a.name}` : "Admission form"}
+      title={a ? `${a.formNo}: ${a.name}` : 'Admission form'}
       onClose={onClose}
       footer={
         <Button variant="secondary" onClick={onClose}>
@@ -824,32 +697,30 @@ function ViewDialog({ id, onClose }) {
         <div className="flex max-h-[65vh] flex-col gap-3 overflow-y-auto text-sm">
           <dl className="grid grid-cols-2 gap-x-4 gap-y-1">
             {[
-              ["Class", classLabel(a.classKey)],
-              ["Father", a.fatherName],
-              ["Mother", a.motherName],
-              ["Mobile", a.contactNo],
-              ["Form date", fmtDate(a.formSubmittedOn)],
-              ["Collected by", a.collectedBy],
-              ["Entered by", a.createdByName],
-              ["Status", a.statusLabel],
-              ...(a.scholarNo ? [["Scholar no.", a.scholarNo]] : []),
-              ...(a.cancelReason ? [["Cancel reason", a.cancelReason]] : []),
+              ['Class', classLabel(a.classKey)],
+              ['Father', a.fatherName],
+              ['Mother', a.motherName],
+              ['Mobile', a.contactNo],
+              ['Form date', fmtDate(a.formSubmittedOn)],
+              ['Collected by', a.collectedBy],
+              ['Entered by', a.createdByName],
+              ['Status', a.statusLabel],
+              ...(a.scholarNo ? [['Scholar no.', a.scholarNo]] : []),
+              ...(a.cancelReason ? [['Cancel reason', a.cancelReason]] : []),
             ].map(([k, v]) => (
               <div key={k} className="contents">
                 <dt className="text-ink-muted">{k}</dt>
-                <dd>{v || "-"}</dd>
+                <dd>{v || '-'}</dd>
               </div>
             ))}
           </dl>
           <Card title="Fees">
             <p>
-              Form fee {money(a.dues.form.duePaise)}:{" "}
-              <PayBadge part={a.dues.form} /> · Admission fee{" "}
-              {money(a.dues.admission.duePaise)}:{" "}
-              <PayBadge part={a.dues.admission} />
+              Form fee {money(a.dues.form.duePaise)}: <PayBadge part={a.dues.form} /> · Admission
+              fee {money(a.dues.admission.duePaise)}: <PayBadge part={a.dues.admission} />
             </p>
             <p className="mt-1">
-              Collected {money(a.dues.collectedPaise)} · Outstanding{" "}
+              Collected {money(a.dues.collectedPaise)} · Outstanding{' '}
               <b>{money(a.dues.outstandingPaise)}</b>
             </p>
           </Card>
@@ -861,16 +732,12 @@ function ViewDialog({ id, onClose }) {
               <ul className="flex flex-col gap-1">
                 {a.receipts.map((r) => (
                   <li key={r.id} className="flex items-center justify-between">
-                    <Link
-                      to={`/receipts/${r.id}`}
-                      className="font-medium text-brand underline"
-                    >
+                    <Link to={`/receipts/${r.id}`} className="font-medium text-brand underline">
                       {r.number}
                     </Link>
                     <span>
-                      {fmtDate(r.issuedAt.slice(0, 10))} ·{" "}
-                      {r.mode === "upi" ? "UPI / QR" : "Cash"} ·{" "}
-                      {money(r.totalPaise)}
+                      {fmtDate(r.issuedAt.slice(0, 10))} · {r.mode === 'upi' ? 'UPI / QR' : 'Cash'}{' '}
+                      · {money(r.totalPaise)}
                     </span>
                   </li>
                 ))}
@@ -886,19 +753,18 @@ function ViewDialog({ id, onClose }) {
 function SessionDialog({ current, onClose }) {
   const { notify } = useToast();
   const refresh = useRefresh();
-  const [session, setSession] = useState(current ?? "");
+  const [session, setSession] = useState(current ?? '');
   const ok =
     /^\d{4}-\d{2}$/.test(session) &&
     (Number(session.slice(0, 4)) + 1) % 100 === Number(session.slice(5));
   const save = useMutation({
-    mutationFn: () =>
-      api("/api/admissions/settings", { method: "PUT", body: { session } }),
+    mutationFn: () => api('/api/admissions/settings', { method: 'PUT', body: { session } }),
     onSuccess: async () => {
       await refresh();
-      notify("Session changed. New forms use it from now on.", "success");
+      notify('Session changed. New forms use it from now on.', 'success');
       onClose();
     },
-    onError: (e) => notify(errorText(e), "error"),
+    onError: (e) => notify(errorText(e), 'error'),
   });
   return (
     <Dialog
@@ -907,11 +773,7 @@ function SessionDialog({ current, onClose }) {
       onClose={onClose}
       footer={
         <>
-          <Button
-            variant="secondary"
-            onClick={onClose}
-            disabled={save.isPending}
-          >
+          <Button variant="secondary" onClick={onClose} disabled={save.isPending}>
             Cancel
           </Button>
           <Button
@@ -927,7 +789,7 @@ function SessionDialog({ current, onClose }) {
       <Input
         label="Session (like 2026-27)"
         value={session}
-        error={session && !ok ? "Use a session like 2026-27" : undefined}
+        error={session && !ok ? 'Use a session like 2026-27' : undefined}
         hint="Form numbers count separately for each session. Forms already made keep their session."
         onChange={(e) => setSession(e.target.value)}
       />

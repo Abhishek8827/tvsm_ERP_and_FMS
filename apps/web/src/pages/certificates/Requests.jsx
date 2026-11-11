@@ -1,7 +1,7 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
-import { dmy } from "@erp/shared";
-import { api } from "../../api/client";
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
+import { dmy } from '@erp/shared';
+import { api } from '../../api/client';
 import {
   Badge,
   Button,
@@ -13,15 +13,15 @@ import {
   Select,
   Table,
   useToast,
-} from "../../components/ui";
-import { bonafideHtml, tcHtml } from "../../lib/certificateHtml";
-import { errorText } from "../../lib/rupees";
-import { PreviewDialog, StudentPicker, money } from "./shared";
+} from '../../components/ui';
+import { bonafideHtml, tcHtml } from '../../lib/certificateHtml';
+import { errorText } from '../../lib/rupees';
+import { PreviewDialog, StudentPicker, money } from './shared';
 
 const REQUEST_STATUS = {
-  pending: ["warning", "Waiting"],
-  approved: ["success", "Approved"],
-  rejected: ["danger", "Rejected"],
+  pending: ['warning', 'Waiting'],
+  approved: ['success', 'Approved'],
+  rejected: ['danger', 'Rejected'],
 };
 
 export function RequestsPanel({ kind, isAdmin, onPick, onGoIssued }) {
@@ -29,121 +29,109 @@ export function RequestsPanel({ kind, isAdmin, onPick, onGoIssued }) {
   const { notify } = useToast();
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(25);
-  const [q, setQ] = useState("");
-  const [status, setStatus] = useState("");
+  const [q, setQ] = useState('');
+  const [status, setStatus] = useState('');
   const [view, setView] = useState(null);
   const [rejectFor, setRejectFor] = useState(null);
-  const [rejectReason, setRejectReason] = useState("");
-  const label = kind === "tc" ? "Transfer Certificate" : "Bonafide";
+  const [rejectReason, setRejectReason] = useState('');
+  const label = kind === 'tc' ? 'Transfer Certificate' : 'Bonafide';
 
   const list = useQuery({
-    queryKey: ["cert-requests", kind, page, pageSize, q, status],
+    queryKey: ['cert-requests', kind, page, pageSize, q, status],
     queryFn: () =>
       api(
-        `/api/certificate-requests?kind=${kind}&page=${page}&pageSize=${pageSize}&q=${encodeURIComponent(q)}${status ? `&status=${status}` : ""}`,
+        `/api/certificate-requests?kind=${kind}&page=${page}&pageSize=${pageSize}&q=${encodeURIComponent(q)}${status ? `&status=${status}` : ''}`,
       ),
-    refetchInterval: (query) =>
-      query.state.status === "error" ? false : 30_000,
+    refetchInterval: (query) => (query.state.status === 'error' ? false : 30_000),
   });
   const refreshAll = async () => {
-    await qc.invalidateQueries({ queryKey: ["cert-requests"] });
-    await qc.invalidateQueries({ queryKey: ["tc-list"] });
-    await qc.invalidateQueries({ queryKey: ["bonafide-list"] });
-    await qc.invalidateQueries({ queryKey: ["students"] });
+    await qc.invalidateQueries({ queryKey: ['cert-requests'] });
+    await qc.invalidateQueries({ queryKey: ['tc-list'] });
+    await qc.invalidateQueries({ queryKey: ['bonafide-list'] });
+    await qc.invalidateQueries({ queryKey: ['students'] });
   };
   const approve = useMutation({
-    mutationFn: (id) =>
-      api(`/api/certificate-requests/${id}/approve`, { method: "POST" }),
+    mutationFn: (id) => api(`/api/certificate-requests/${id}/approve`, { method: 'POST' }),
     onSuccess: async (r) => {
       notify(
-        `Approved. ${kind === "tc" ? `Sl. No. ${r.certificateNumber}` : r.certificateNumber} is ready for the Admin to print.`,
-        "success",
+        `Approved. ${kind === 'tc' ? `Sl. No. ${r.certificateNumber}` : r.certificateNumber} is ready for the Admin to print.`,
+        'success',
       );
       setView(null);
       await refreshAll();
     },
-    onError: (e) => notify(errorText(e), "error"),
+    onError: (e) => notify(errorText(e), 'error'),
   });
   const reject = useMutation({
     mutationFn: () =>
       api(`/api/certificate-requests/${rejectFor.id}/reject`, {
-        method: "POST",
+        method: 'POST',
         body: { reason: rejectReason.trim() },
       }),
     onSuccess: async () => {
-      notify("Request rejected. No number was used.", "success");
+      notify('Request rejected. No number was used.', 'success');
       setRejectFor(null);
       setView(null);
       await refreshAll();
     },
-    onError: (e) => notify(errorText(e), "error"),
+    onError: (e) => notify(errorText(e), 'error'),
   });
 
   const columns = [
     {
-      key: "student",
-      header: "Student",
+      key: 'student',
+      header: 'Student',
       render: (r) => (
         <span>
-          {r.studentName}{" "}
-          <span className="text-ink-muted">· Sch. {r.admissionNo}</span>
+          {r.studentName} <span className="text-ink-muted">· Sch. {r.admissionNo}</span>
         </span>
       ),
     },
     {
-      key: "what",
-      header: kind === "tc" ? "Reason" : "Purpose",
-      render: (r) =>
-        kind === "tc" ? r.preview.entered.reason : r.preview.purpose,
+      key: 'what',
+      header: kind === 'tc' ? 'Reason' : 'Purpose',
+      render: (r) => (kind === 'tc' ? r.preview.entered.reason : r.preview.purpose),
     },
     {
-      key: "asked",
-      header: "Asked by",
+      key: 'asked',
+      header: 'Asked by',
       render: (r) => (
         <span>
-          {r.requestedByName ?? "-"}{" "}
-          <span className="text-ink-muted">
-            · {dmy(String(r.createdAt).slice(0, 10))}
-          </span>
+          {r.requestedByName ?? '-'}{' '}
+          <span className="text-ink-muted">· {dmy(String(r.createdAt).slice(0, 10))}</span>
         </span>
       ),
     },
     {
-      key: "status",
-      header: "Status",
+      key: 'status',
+      header: 'Status',
       render: (r) => (
         <div className="flex flex-col gap-1">
           <span className="flex flex-wrap gap-1">
             <Badge tone={REQUEST_STATUS[r.status][0]}>
               {REQUEST_STATUS[r.status][1]}
-              {r.status === "approved" && r.certificateNumber
-                ? ` · ${r.certificateNumber}`
-                : ""}
+              {r.status === 'approved' && r.certificateNumber ? ` · ${r.certificateNumber}` : ''}
             </Badge>
             {r.duesOverride && <Badge tone="warning">Dues pending</Badge>}
           </span>
-          {r.status === "rejected" && (
-            <span className="text-xs text-ink-muted">
-              Reason: {r.rejectReason}
-            </span>
+          {r.status === 'rejected' && (
+            <span className="text-xs text-ink-muted">Reason: {r.rejectReason}</span>
           )}
         </div>
       ),
     },
     {
-      key: "act",
-      header: "",
+      key: 'act',
+      header: '',
       render: (r) => (
         <div className="flex flex-wrap justify-end gap-2">
           <Button
-            variant={
-              isAdmin && r.status === "pending" ? "primary" : "secondary"
-            }
+            variant={isAdmin && r.status === 'pending' ? 'primary' : 'secondary'}
             onClick={() => setView(r)}
           >
-            {isAdmin && r.status === "pending" ? "Review" : "View"}
+            {isAdmin && r.status === 'pending' ? 'Review' : 'View'}
           </Button>
-          {isAdmin && r.status === "approved" && (
+          {isAdmin && r.status === 'approved' && (
             <Button onClick={() => onGoIssued(r.admissionNo)}>Print</Button>
           )}
         </div>
@@ -152,17 +140,17 @@ export function RequestsPanel({ kind, isAdmin, onPick, onGoIssued }) {
   ];
 
   const html = view
-    ? kind === "tc"
-      ? tcHtml({ ...view.preview, slNo: null, status: "issued" })
+    ? kind === 'tc'
+      ? tcHtml({ ...view.preview, slNo: null, status: 'issued' })
       : bonafideHtml({ ...view.preview, number: null })
-    : "";
-  const canDecide = isAdmin && view?.status === "pending";
+    : '';
+  const canDecide = isAdmin && view?.status === 'pending';
 
   return (
     <div className="flex flex-col gap-4">
       {isAdmin && (
         <Card title={`Ask for a new ${label}`}>
-          <StudentPicker onPick={onPick} onlyActive={kind === "bonafide"} />
+          <StudentPicker onPick={onPick} onlyActive={kind === 'bonafide'} />
         </Card>
       )}
       <FilterBar>
@@ -183,10 +171,10 @@ export function RequestsPanel({ kind, isAdmin, onPick, onGoIssued }) {
             setPage(1);
           }}
           options={[
-            { value: "", label: "All" },
-            { value: "pending", label: "Waiting" },
-            { value: "approved", label: "Approved" },
-            { value: "rejected", label: "Rejected" },
+            { value: '', label: 'All' },
+            { value: 'pending', label: 'Waiting' },
+            { value: 'approved', label: 'Approved' },
+            { value: 'rejected', label: 'Rejected' },
           ]}
         />
       </FilterBar>
@@ -199,9 +187,7 @@ export function RequestsPanel({ kind, isAdmin, onPick, onGoIssued }) {
         onRetry={() => list.refetch()}
         emptyTitle={`No ${label} requests yet`}
         emptyDescription={
-          isAdmin
-            ? "Search for a student above to make the first request."
-            : undefined
+          isAdmin ? 'Search for a student above to make the first request.' : undefined
         }
       />
       {list.data && (
@@ -218,26 +204,21 @@ export function RequestsPanel({ kind, isAdmin, onPick, onGoIssued }) {
       )}
       <PreviewDialog
         open={Boolean(view)}
-        title={view ? `${label} request: ${view.studentName}` : ""}
+        title={view ? `${label} request: ${view.studentName}` : ''}
         html={html}
         canPrint={false}
         footer={null}
         onClose={() => setView(null)}
         notice={
           view?.duesOverride ? (
-            <div
-              role="alert"
-              className="rounded-card border border-danger/40 bg-danger/5 p-3 text-sm"
-            >
-              <b className="text-danger">
-                Fees are pending: {money(view.duesOverride.duePaise)}.
-              </b>{" "}
+            <div role="alert" className="rounded-card border border-red-200 bg-red-50 p-3 text-sm">
+              <b className="text-danger">Fees are pending: {money(view.duesOverride.duePaise)}.</b>{' '}
               Admin's reason: {view.duesOverride.reason}
             </div>
-          ) : view?.status === "rejected" ? (
+          ) : view?.status === 'rejected' ? (
             <div
               role="alert"
-              className="rounded-card bg-danger/5 p-3 text-sm text-danger"
+              className="rounded-card border border-red-200 bg-red-50 p-3 text-sm text-red-800"
             >
               Rejected by {view.decidedByName}: {view.rejectReason}
             </div>
@@ -257,7 +238,7 @@ export function RequestsPanel({ kind, isAdmin, onPick, onGoIssued }) {
                 variant="danger"
                 disabled={approve.isPending}
                 onClick={() => {
-                  setRejectReason("");
+                  setRejectReason('');
                   setRejectFor(view);
                 }}
               >
@@ -265,19 +246,13 @@ export function RequestsPanel({ kind, isAdmin, onPick, onGoIssued }) {
               </Button>
             </>
           ) : view ? (
-            <Badge tone={REQUEST_STATUS[view.status][0]}>
-              {REQUEST_STATUS[view.status][1]}
-            </Badge>
+            <Badge tone={REQUEST_STATUS[view.status][0]}>{REQUEST_STATUS[view.status][1]}</Badge>
           ) : null
         }
       />
       <ConfirmDialog
         open={Boolean(rejectFor)}
-        title={
-          rejectFor
-            ? `Reject the ${label} request for ${rejectFor.studentName}?`
-            : ""
-        }
+        title={rejectFor ? `Reject the ${label} request for ${rejectFor.studentName}?` : ''}
         description="No number is used. The Admin sees your reason and can send a new request."
         confirmLabel="Reject request"
         tone="danger"

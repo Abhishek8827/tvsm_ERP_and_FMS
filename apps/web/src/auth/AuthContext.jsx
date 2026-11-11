@@ -19,6 +19,8 @@ export const IDLE_TIMEOUT_MS = 10 * 60 * 1000; // decision: 10 minutes on shared
 // Not a retry storm: one call at a time.
 const STARTUP_RETRY = [500, 1000, 2000, 3000, 4000, 5000, 5000, 5000, 5000, 5000, 5000, 5000];
 
+const RECONNECT_MS = 4000;
+
 const AuthContext = createContext(null);
 
 /** Never reveal whether an email exists: wrong email and wrong password look the same. */
@@ -60,6 +62,9 @@ export function AuthProvider({ service, idleMs = IDLE_TIMEOUT_MS, children }) {
   const [loadError, setLoadError] = useState(null);
   const announceLogin = useRef(false);
   const [attempt, setAttempt] = useState(0);
+  // The server did not answer: we keep the loading screen and try again by ourselves.
+  const [reconnecting, setReconnecting] = useState(false);
+  const retryTimer = useRef(null);
   const [welcome, setWelcome] = useState(false);
   const dismissWelcome = useCallback(() => setWelcome(false), []);
 
@@ -77,6 +82,7 @@ export function AuthProvider({ service, idleMs = IDLE_TIMEOUT_MS, children }) {
     const unsubscribe = service.onChange(async (signedIn) => {
       if (!signedIn) {
         setUser(null);
+        setReconnecting(false);
         setWelcome(false);
         setStatus('signedOut');
         return;
@@ -85,6 +91,7 @@ export function AuthProvider({ service, idleMs = IDLE_TIMEOUT_MS, children }) {
         const { user: me } = await api('/api/auth/me', { retryDelays: STARTUP_RETRY });
         setUser(me);
         setLoadError(null);
+        setReconnecting(false);
         setStatus('signedIn');
         if (announceLogin.current) {
           announceLogin.current = false;
@@ -99,16 +106,21 @@ export function AuthProvider({ service, idleMs = IDLE_TIMEOUT_MS, children }) {
         } else {
           // 502/503/504 or no answer = the API is not up (still starting, or restarting).
           const down = [502, 503, 504, 0].includes(err.status);
-          setLoadError(
-            down
-              ? 'We could not reach the school server just now. Please check the internet connection and press Try again. If it keeps happening, tell the Admin.'
-              : err.message,
-          );
-          setStatus('error');
+          if (down) {
+            // Not an error screen: keep loading and ask again every few seconds until it answers.
+            setReconnecting(true);
+            setStatus('loading');
+            clearTimeout(retryTimer.current);
+            retryTimer.current = setTimeout(() => setAttempt((n) => n + 1), RECONNECT_MS);
+          } else {
+            setLoadError(err.message);
+            setStatus('error');
+          }
         }
       }
     });
     return () => {
+      clearTimeout(retryTimer.current);
       unsubscribe?.();
       configureAuth(null);
     };
@@ -153,6 +165,7 @@ export function AuthProvider({ service, idleMs = IDLE_TIMEOUT_MS, children }) {
       role: user?.role ?? null,
       notice,
       loadError,
+      reconnecting,
       welcome,
       dismissWelcome,
       signIn,
@@ -160,7 +173,18 @@ export function AuthProvider({ service, idleMs = IDLE_TIMEOUT_MS, children }) {
       retry,
       setProfile: setUser, // the signed-in person after they edit their own name or photo
     }),
-    [status, user, notice, loadError, welcome, dismissWelcome, signIn, signOut, retry],
+    [
+      status,
+      user,
+      notice,
+      loadError,
+      reconnecting,
+      welcome,
+      dismissWelcome,
+      signIn,
+      signOut,
+      retry,
+    ],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

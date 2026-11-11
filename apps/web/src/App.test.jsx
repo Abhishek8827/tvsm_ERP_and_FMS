@@ -180,12 +180,29 @@ describe('sign-in', () => {
     expect(screen.getByRole('heading', { name: 'Sign in' })).toBeInTheDocument();
   });
 
-  it('shows a retry screen when the server cannot be reached', async () => {
-    configureRetry([]); // the real client retries quietly; this test is about the final failure
-    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('x')));
+  it('when the server cannot be reached it keeps loading, shows a small bar, and opens by itself when the server answers', async () => {
+    configureRetry([]); // the real client retries quietly; this test is about our own waiting loop
+    mockApi({ me: USERS.admin });
+    const good = globalThis.fetch;
+    let first = true;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((...a) => {
+        if (first) {
+          first = false;
+          return Promise.reject(new TypeError('x'));
+        }
+        return good(...a);
+      }),
+    );
     renderApp(fakeService({ signedIn: true }));
-    expect(await screen.findByRole('alert')).toHaveTextContent(/could not reach the server/);
-    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
+    expect(await screen.findByText(/Connecting to the school server/)).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
+    expect(
+      await screen.findByRole('heading', { name: 'Dashboard' }, { timeout: 9000 }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Connecting to the school server/)).toBeNull();
   });
 
   it('Sign out calls the server and Firebase and returns to the login screen', async () => {

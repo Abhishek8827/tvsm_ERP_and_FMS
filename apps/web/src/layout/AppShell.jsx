@@ -14,6 +14,10 @@ import { useWide } from './useWide';
 const GROUPS_KEY = 'erp.navOpen';
 const COLLAPSED_KEY = 'erp.navCollapsed';
 
+/** Every category closed except `key` (or all closed when key is null). */
+const onlyOpen = (layout, key) =>
+  Object.fromEntries(layout.filter((e) => e.type === 'group').map((e) => [e.key, e.key === key]));
+
 // localStorage can throw (private window, blocked data), so these choices are conveniences only.
 const read = (key, fallback) => {
   try {
@@ -81,10 +85,7 @@ export function AppShell() {
   if (seenPath !== pathname) {
     setSeenPath(pathname);
     setDrawer(false); // any page change (menu link, tile, search, back button) closes the phone menu
-    if (activeKey && openGroups[activeKey] === false) {
-      const { [activeKey]: _closed, ...rest } = openGroups;
-      setOpenGroups(rest);
-    }
+    if (activeKey) setOpenGroups(onlyOpen(layout, activeKey)); // one category open at a time
   }
   // Escape closes the phone menu; growing the window to desktop width also closes it, so it can
   // never be left open behind the page.
@@ -105,12 +106,12 @@ export function AppShell() {
   if (!role) return null;
   const rail = collapsed;
 
-  const toggleGroup = (key) =>
-    setOpenGroups((cur) => {
-      const next = { ...cur, [key]: !(cur[key] ?? key === activeKey) };
-      write(GROUPS_KEY, next);
-      return next;
-    });
+  // Accordion: opening a category closes all the others.
+  const toggleGroup = (key) => {
+    const next = onlyOpen(layout, isOpen(key) ? null : key);
+    setOpenGroups(next);
+    write(GROUPS_KEY, next);
+  };
 
   const toggleCollapsed = () =>
     setCollapsed((c) => {

@@ -126,14 +126,28 @@ describe('Shell', () => {
     for (const r of ['admin', 'principal', 'cashier']) {
       role = r;
       const { unmount } = at('/');
-      for (const name of ['Fee Management', 'Accounts & Finance']) {
+      // one category is open at a time (accordion), so open each in turn
+      for (const [name, link] of [
+        ['Fee Management', /Transport/],
+        ['Accounts & Finance', /Cashbook/],
+      ]) {
         const b = sidebar().queryByRole('button', { name });
         if (b && b.getAttribute('aria-expanded') === 'false') fireEvent.click(b);
+        expect(sidebar().getByRole('link', { name: link })).toBeInTheDocument();
       }
-      expect(sidebar().getByRole('link', { name: /Transport/ })).toBeInTheDocument();
-      expect(sidebar().getByRole('link', { name: /Cashbook/ })).toBeInTheDocument();
       unmount();
     }
+  });
+  it('opening a category closes the one that was open (accordion)', () => {
+    role = 'admin';
+    at('/');
+    const fees = sidebar().getByRole('button', { name: 'Fee Management' });
+    const money = sidebar().getByRole('button', { name: 'Accounts & Finance' });
+    fireEvent.click(fees);
+    expect(fees).toHaveAttribute('aria-expanded', 'true');
+    fireEvent.click(money);
+    expect(money).toHaveAttribute('aria-expanded', 'true');
+    expect(fees).toHaveAttribute('aria-expanded', 'false');
   });
   it('has a Home button in the top bar that opens the Dashboard from any page, and no page search', () => {
     role = 'cashier';

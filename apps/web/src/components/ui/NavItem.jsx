@@ -16,7 +16,7 @@ export function NavItem({ to, label, icon, soon = false, collapsed = false, onNa
       className={({ isActive }) =>
         `flex min-h-10 items-center rounded-xl text-sm transition duration-150 hover:scale-110 ${
           collapsed ? 'justify-center px-0' : 'origin-left gap-3 px-3'
-        } ${isActive ? 'bg-blue-50 font-semibold text-brand-dark' : 'text-ink hover:bg-slate-100'}`
+        } ${isActive ? 'bg-blue-100 font-semibold text-brand-dark' : 'text-ink hover:bg-blue-100 hover:text-brand-dark'}`
       }
     >
       <NavIcon name={icon} />

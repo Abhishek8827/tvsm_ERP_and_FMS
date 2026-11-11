@@ -107,15 +107,15 @@ function WaitingRow({ icon, label, count, caption, to }) {
   return (
     <Wrap
       {...(role === 'admin' ? { to } : {})}
-      className="glass glass-lift flex items-center gap-4 rounded-card p-4 shadow-card transition hover:shadow-lift"
+      className="glass flex items-center gap-3 rounded-xl p-3 transition hover:bg-blue-50/60"
     >
-      <IconTile name={icon} box="h-16 w-16" size={30} />
+      <IconTile name={icon} box="h-10 w-10" size={20} />
       <div className="min-w-0 flex-1">
-        <p className="font-medium text-ink">{label}</p>
-        <p className="text-3xl font-bold leading-tight text-ink">{count}</p>
-        <p className="text-sm text-ink-muted">{caption}</p>
+        <p className="text-sm font-medium text-ink">{label}</p>
+        <p className="text-xs text-ink-muted">{caption}</p>
       </div>
-      {role === 'admin' && <Icon name="chevron" className="text-slate-600" />}
+      <p className="text-2xl font-semibold text-ink">{count}</p>
+      {role === 'admin' && <Icon name="chevron" size={18} className="text-slate-400" />}
     </Wrap>
   );
 }
@@ -261,7 +261,7 @@ function FeesCard({ fy, feesByKind, noPlanStudents, feePlan, showAdminLinks = fa
       )}
       {/* Fees are posted automatically; this lists what the last run could not price. */}
       {showAdminLinks && feePlan?.problems?.length > 0 && (
-        <div className="mt-3 rounded-lg border border-warning/40 bg-warning/10 p-3 text-sm">
+        <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm">
           <p className="font-medium text-warning">
             Fees were NOT posted for some students (fix the fee chart or the student record):
           </p>
@@ -302,12 +302,12 @@ function FeeTotalsCard() {
 function FundTile({ icon, label, value, extra }) {
   return (
     <div
-      className={`flex min-w-44 flex-1 items-center gap-3 px-4 py-3 ${extra ? 'border-l border-line' : ''}`}
+      className={`flex min-w-40 flex-1 items-center gap-3 px-3 py-2 ${extra ? 'border-l border-line' : ''}`}
     >
-      <IconTile name={icon} box="h-12 w-12" />
+      <IconTile name={icon} box="h-9 w-9" size={18} />
       <div className="min-w-0">
-        <p className="truncate text-sm text-ink-muted">{label}</p>
-        <p className="text-2xl font-bold text-ink">{value}</p>
+        <p className="truncate text-xs text-ink-muted">{label}</p>
+        <p className="text-lg font-semibold text-ink">{value}</p>
       </div>
     </div>
   );
@@ -331,10 +331,10 @@ function Overview() {
     <>
       <Card title="Funds" subtitle="ACCOUNTS & BALANCES">
         <div
-          className="grid items-stretch gap-4 xl:grid-cols-[minmax(0,1fr)_17rem]"
+          className="grid items-stretch gap-4 xl:grid-cols-[minmax(0,1fr)_14rem]"
           data-testid="funds-total"
         >
-          <div className="glass flex flex-wrap items-center rounded-card p-2 shadow-card">
+          <div className="flex flex-wrap items-center rounded-xl border border-line bg-white p-1">
             <FundTile icon="cash" label="Total cash" value={money(cashTotal)} />
             {d.funds.banks.map((b) => (
               <FundTile
@@ -349,20 +349,20 @@ function Overview() {
             )}
             <FundTile icon="bank" label="Total online" value={money(bankTotal)} extra />
           </div>
-          <div className="flex items-center gap-4 rounded-card bg-linear-to-br from-blue-600 to-blue-800 p-5 text-white shadow-glow">
-            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-white/20">
-              <Icon name="layers" size={26} />
+          <div className="flex items-center gap-3 rounded-xl bg-brand px-4 py-3 text-white">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/20">
+              <Icon name="layers" size={18} />
             </span>
             <div className="min-w-0">
-              <p className="text-sm font-medium text-white/90">Total funds</p>
-              <p className="text-3xl font-bold leading-tight">{money(cashTotal + bankTotal)}</p>
+              <p className="text-xs font-medium text-white/90">Total funds</p>
+              <p className="text-xl font-semibold leading-tight">{money(cashTotal + bankTotal)}</p>
             </div>
           </div>
         </div>
-        <div className="mt-4 flex items-center gap-4 rounded-card bg-linear-to-r from-purple-100 to-purple-200/70 px-4 py-3">
-          <IconTile name="coins" tone="purple" box="h-10 w-10" size={20} />
-          <p className="flex-1 font-medium text-ink">Petty cash</p>
-          <p className="text-xl font-bold text-purple-700">{money(d.funds.pettyPaise)}</p>
+        <div className="mt-3 flex items-center gap-3 rounded-xl border border-line bg-white px-3 py-2">
+          <IconTile name="coins" tone="purple" box="h-9 w-9" size={18} />
+          <p className="flex-1 text-sm font-medium text-ink">Petty cash</p>
+          <p className="text-lg font-semibold text-ink">{money(d.funds.pettyPaise)}</p>
         </div>
       </Card>
       <CollectionCard />
@@ -412,22 +412,6 @@ function Overview() {
   );
 }
 
-/** The AK trademark on a light tile. If the file is missing the tile hides itself (no broken icon). */
-function BrandMark() {
-  const [ok, setOk] = useState(true);
-  if (!ok) return null;
-  return (
-    <div className="flex items-center justify-center rounded-card border border-line bg-white px-4 py-3">
-      <img
-        src="/ak.jpg"
-        alt="AK"
-        className="h-12 w-auto object-contain"
-        onError={() => setOk(false)}
-      />
-    </div>
-  );
-}
-
 export function Dashboard() {
   const { role } = useAuth();
   const health = useQuery({
@@ -469,8 +453,6 @@ export function Dashboard() {
               </div>
             )}
           </Card>
-
-          <BrandMark />
         </div>
       </div>
     </div>

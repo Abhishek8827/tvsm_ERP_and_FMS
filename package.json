@@ -1,34 +1,39 @@
 {
-  "name": "@erp/web",
-  "version": "0.1.0",
+  "name": "school-erp",
   "private": true,
   "type": "module",
-  "scripts": {
-    "dev": "vite",
-    "build": "vite build",
-    "preview": "vite preview",
-    "test": "vitest run"
+  "version": "0.1.0",
+  "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=22.9"
   },
-  "dependencies": {
-    "@erp/shared": "workspace:*",
-    "@firebase/app": "^0.16.3",
-    "@firebase/auth": "^1.13.7",
-    "@tanstack/react-query": "^5.104.4",
-    "lucide-react": "^1.71.0",
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1",
-    "react-router-dom": "^7.18.4"
+  "scripts": {
+    "dev": "pnpm --parallel --filter @erp/api --filter @erp/web dev",
+    "build": "pnpm -r build",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "pnpm -r test",
+    "money:demo": "pnpm --filter @erp/api money:demo",
+    "students:demo": "pnpm --filter @erp/api students:demo",
+    "fees:seed": "pnpm --filter @erp/api fees:seed",
+    "users:seed": "pnpm --filter @erp/api users:seed",
+    "data:reset": "pnpm --filter @erp/api data:reset"
   },
   "devDependencies": {
-    "@tailwindcss/postcss": "^4.3.3",
-    "@testing-library/jest-dom": "^7.0.1",
-    "@testing-library/react": "^16.3.3",
-    "@testing-library/user-event": "^14.6.8",
-    "@vitejs/plugin-react": "^6.1.2",
-    "jsdom": "^30.1.3",
-    "postcss": "^8.5.30",
-    "tailwindcss": "^4.3.3",
-    "vite": "^8.3.4",
-    "vitest": "^5.0.5"
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.13.0",
+    "eslint-plugin-react": "^7.37.5",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.13.0",
+    "prettier": "^3.9.10"
+  },
+  "pnpm": {
+    "overrides": {
+      "body-parser": ">=2.4.0",
+      "rimraf>glob": ">=14.0.2",
+      "follow-redirects@>=1.16.0 <=1.16.1": ">=1.16.2",
+      "minimatch@>=7.0.0 <11.0.1": ">=11.0.1"
+    }
   }
 }

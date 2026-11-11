@@ -328,4 +328,23 @@ describe('Icon sidebar and profile panel', () => {
       delete window.matchMedia;
     }
   });
+
+  it('the header search finds menus only and opens the chosen one', () => {
+    at('/');
+    const box = screen.getByLabelText('Search menus');
+    fireEvent.change(box, { target: { value: 'zzzz' } });
+    expect(screen.getByText(/No menu found/i)).toBeInTheDocument();
+    fireEvent.change(box, { target: { value: 'bank' } });
+    const opt = screen.getAllByRole('option')[0];
+    expect(opt).toHaveTextContent(/Bank/i);
+    fireEvent.keyDown(box, { key: 'Enter' });
+    expect(screen.queryByRole('option')).toBeNull();
+  });
+  it('the icon-only sidebar separates the groups with a line', () => {
+    localStorage.setItem('erp.navCollapsed', 'true');
+    at('/');
+    expect(
+      screen.getByLabelText('Sidebar').querySelectorAll('[role="separator"]').length,
+    ).toBeGreaterThan(0);
+  });
 });

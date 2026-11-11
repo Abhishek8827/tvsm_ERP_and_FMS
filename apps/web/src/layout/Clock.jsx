@@ -1,34 +1,37 @@
-import { useEffect, useState } from "react";
+import { CalendarDays, Clock3 } from 'lucide-react';
+import { useEffect, useState } from 'react';
 
-const dateFmt = new Intl.DateTimeFormat("en-IN", {
-  weekday: "short",
-  day: "2-digit",
-  month: "short",
-  year: "numeric",
-  timeZone: "Asia/Kolkata",
+const dateFmt = new Intl.DateTimeFormat('en-IN', {
+  weekday: 'short',
+  day: '2-digit',
+  month: 'short',
+  year: 'numeric',
+  timeZone: 'Asia/Kolkata',
 });
-const timeFmt = new Intl.DateTimeFormat("en-IN", {
-  hour: "2-digit",
-  minute: "2-digit",
+const timeFmt = new Intl.DateTimeFormat('en-IN', {
+  hour: '2-digit',
+  minute: '2-digit',
   hour12: true,
-  timeZone: "Asia/Kolkata",
+  timeZone: 'Asia/Kolkata',
 });
 
-/** Live date and time in IST (the school's time): "Tue, 03 Nov 2026 | 05:12 PM". */
+/** Live date and time in IST (the school's time), in a soft blue pill: "Tue, 03 Nov 2026 | 05:12 PM". */
 export function Clock() {
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
     const id = setInterval(() => setNow(new Date()), 1000);
     return () => clearInterval(id);
   }, []);
-  // en-IN writes "Tue, 3 Nov 2026"-style text with a comma after the weekday; keep it as is.
   return (
     <time
       dateTime={now.toISOString()}
-      className="whitespace-nowrap text-xs text-ink-muted lg:text-sm"
+      className="inline-flex items-center gap-2 whitespace-nowrap rounded-xl bg-blue-50 px-3 py-1.5 text-xs ring-1 ring-blue-100 lg:text-sm"
     >
-      {dateFmt.format(now)} <span className="text-line">|</span>{" "}
-      <span className="font-medium text-ink">
+      <CalendarDays size={16} className="text-brand" aria-hidden="true" />
+      <span className="font-medium text-ink">{dateFmt.format(now)}</span>
+      <span aria-hidden="true" className="h-4 w-px bg-blue-200" />
+      <Clock3 size={16} className="text-brand" aria-hidden="true" />
+      <span className="font-semibold tabular-nums text-brand-dark">
         {timeFmt.format(now).toUpperCase()}
       </span>
     </time>

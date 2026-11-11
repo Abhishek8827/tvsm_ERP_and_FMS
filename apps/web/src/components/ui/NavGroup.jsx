@@ -32,7 +32,7 @@ export function NavGroup({ id, label, items, open, onToggle, onNavigate, collaps
         aria-expanded={open}
         aria-controls={`nav-group-${id}`}
         onClick={onToggle}
-        className="flex min-h-9 w-full items-center justify-between rounded-xl px-3 text-xs font-semibold uppercase tracking-wider text-ink-muted transition duration-150 hover:scale-105 hover:bg-blue-100 hover:text-brand-dark"
+        className="flex min-h-9 w-full items-center justify-between rounded-xl px-3 text-xs font-semibold uppercase tracking-wider text-ink-muted transition duration-150 hover:-translate-y-px hover:scale-105 hover:bg-blue-100 hover:text-brand-dark hover:shadow-md hover:ring-1 hover:ring-blue-300"
       >
         <span>{label}</span>
         <svg

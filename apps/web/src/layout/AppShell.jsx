@@ -8,6 +8,7 @@ import { Clock } from './Clock';
 import { NotificationBell } from './NotificationBell';
 import { Footer } from './Footer';
 import { HomeButton } from './HomeButton';
+import { MenuSearch } from './MenuSearch';
 import { ProfilePanel } from './ProfilePanel';
 import { useWide } from './useWide';
 
@@ -71,9 +72,11 @@ export function AppShell() {
   // Icon-only sidebar: one single column with every page's icon, no category breaks.
   const flatLayout = useMemo(
     () =>
-      layout.flatMap((e) =>
-        e.type === 'link' ? [e] : e.items.map((item) => ({ type: 'link', item })),
-      ),
+      layout.flatMap((e, i) => [
+        // a thin line between one group and the next
+        ...(i > 0 ? [{ type: 'sep', key: `sep-${i}` }] : []),
+        ...(e.type === 'link' ? [e] : e.items.map((item) => ({ type: 'link', item }))),
+      ]),
     [layout],
   );
 
@@ -162,7 +165,9 @@ export function AppShell() {
         className="relative flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {(rail ? flatLayout : layout).map((e) =>
-          e.type === 'link' ? (
+          e.type === 'sep' ? (
+            <div key={e.key} role="separator" className="mx-auto my-1 h-px w-8 shrink-0 bg-line" />
+          ) : e.type === 'link' ? (
             <NavItem
               key={e.item.key}
               to={e.item.path}
@@ -261,6 +266,7 @@ export function AppShell() {
               aria-controls="mobile-menu"
               onClick={() => setDrawer(true)}
             />
+            <MenuSearch layout={layout} />
           </div>
           <h1
             data-testid="school-name"

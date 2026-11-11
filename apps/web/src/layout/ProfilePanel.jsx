@@ -1,3 +1,4 @@
+import { ShieldUser } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { SCHOOL } from '@erp/shared';
@@ -10,6 +11,9 @@ import { useWide } from './useWide';
 
 const ROLE_LABEL = { admin: 'Admin', principal: 'Principal', cashier: 'Cashier' };
 const KEY = 'erp.profileCollapsed';
+// the same hover look as the sidebar items
+const RAIL_HOVER =
+  'hover:-translate-y-px hover:scale-110 hover:shadow-md hover:ring-1 hover:ring-blue-300 active:scale-100';
 
 const readSaved = () => {
   try {
@@ -21,7 +25,11 @@ const readSaved = () => {
 
 function Avatar({ user, size }) {
   const box =
-    size === 'sm' ? 'h-11 w-11 text-lg' : 'h-24 w-24 text-4xl ring-4 ring-brand/30 ring-offset-4';
+    size === 'sm'
+      ? 'h-11 w-11 text-lg'
+      : size === 'md'
+        ? 'h-16 w-16 text-2xl ring-4 ring-white'
+        : 'h-24 w-24 text-4xl ring-4 ring-brand/30 ring-offset-4';
   return user.photo ? (
     <img
       src={user.photo}
@@ -96,35 +104,56 @@ export function ProfilePanel({ user, role, layout }) {
       data-collapsed={collapsed}
     >
       <div
-        className={`flex h-full flex-col overflow-y-auto rounded-2xl bg-white shadow-card ring-1 ring-line transition-[width] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${
-          collapsed ? 'w-[76px] items-center gap-4 px-2 py-4' : 'w-72 gap-5 p-5'
+        className={`flex h-full flex-col rounded-2xl shadow-card ring-1 ring-line transition-[width] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${
+          collapsed
+            ? 'relative w-24 items-center gap-3 overflow-hidden bg-gradient-to-b from-blue-50 via-white to-blue-50 px-2 py-4 ring-blue-200'
+            : 'w-72 gap-5 overflow-y-auto bg-white p-5'
         }`}
       >
         {collapsed ? (
           <>
-            {toggleButton}
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute -left-12 top-20 h-44 w-44 rounded-full bg-blue-100/70"
+            />
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute -bottom-14 -right-12 h-44 w-44 rounded-full bg-blue-200/60"
+            />
             <HoverTip label="Edit profile" side="left">
               <button
                 type="button"
                 aria-label="Edit profile"
                 onClick={() => setEditing(true)}
-                className="rounded-full transition hover:scale-105"
+                className="relative rounded-full transition duration-150 hover:scale-105"
               >
-                <Avatar user={user} size="sm" />
+                <Avatar user={user} size="md" />
               </button>
             </HoverTip>
+            {wide && (
+              <div className="relative flex flex-col items-center gap-2">
+                <HoverTip label="Home" side="left">
+                  <HomeButton highlight className={RAIL_HOVER} />
+                </HoverTip>
+                <HoverTip label="Notifications" side="left">
+                  <NotificationBell className={RAIL_HOVER} />
+                </HoverTip>
+              </div>
+            )}
             <p
               data-testid="profile-name"
-              className="max-h-64 truncate text-lg font-semibold text-ink [writing-mode:vertical-rl] rotate-180"
+              className="relative my-2 max-h-72 truncate text-2xl font-bold uppercase tracking-wide text-slate-900 [writing-mode:vertical-rl] rotate-180"
             >
               {name}
             </p>
             <p
               data-testid="profile-post"
-              className="text-sm font-medium text-brand-dark [writing-mode:vertical-rl] rotate-180"
+              className="relative inline-flex items-center gap-1.5 rounded-full bg-white/80 px-3 py-1.5 text-sm font-semibold text-brand-dark ring-1 ring-blue-200"
             >
+              <ShieldUser size={16} aria-hidden="true" />
               {ROLE_LABEL[role]}
             </p>
+            <div className="relative mt-auto">{toggleButton}</div>
           </>
         ) : (
           <>

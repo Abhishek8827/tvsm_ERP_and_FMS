@@ -8,7 +8,7 @@ import { useAuth } from '../auth/AuthContext';
  * Approvals page; the red dot shows when anything is waiting there. It reads the same overview
  * the Dashboard uses, so it adds no extra request on the Dashboard.
  */
-export function NotificationBell({ compact = false }) {
+export function NotificationBell({ compact = false, className = '' }) {
   const { role } = useAuth();
   const q = useQuery({
     queryKey: ['dashboard', 'overview'],
@@ -33,7 +33,7 @@ export function NotificationBell({ compact = false }) {
       to={approvals || !unlinked ? '/approvals' : '/new-admissions'}
       aria-label={waiting ? `Alerts: ${note}` : 'Alerts: nothing waiting'}
       title={waiting ? note : 'Nothing is waiting for a decision'}
-      className={`relative flex items-center justify-center rounded-xl text-ink transition-colors hover:bg-blue-100 hover:text-brand-dark ${compact ? 'h-10 w-10' : 'h-9 w-9'}`}
+      className={`relative flex items-center justify-center rounded-xl text-ink transition duration-150 hover:bg-blue-100 hover:text-brand-dark ${compact ? 'h-10 w-10' : 'h-9 w-9'} ${className}`}
     >
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
         <path

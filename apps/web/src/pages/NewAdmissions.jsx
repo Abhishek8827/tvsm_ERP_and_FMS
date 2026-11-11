@@ -9,6 +9,7 @@ import {
   Button,
   Card,
   Dialog,
+  MenuButton,
   FilterBar,
   Input,
   Pagination,
@@ -86,7 +87,7 @@ export function NewAdmissions() {
   const [status, setStatus] = useState('');
   const [scope, setScope] = useState('current');
   const [page, setPage] = useState(1);
-  const [dialog, setDialog] = useState(null); // { type: 'form' | 'pay' | 'status' | 'view' | 'session', row? }
+  const [dialog, setDialog] = useState(null); // { type: 'form' | 'pay' | 'status' | 'view' , row? }
   const settings = useQuery({
     queryKey: ['admissions', 'settings'],
     queryFn: () => api('/api/admissions/settings'),
@@ -116,19 +117,27 @@ export function NewAdmissions() {
       key: 'name',
       header: 'Child',
       render: (r) => (
-        <div>
-          <p className="font-medium">{r.name}</p>
-          <p className="text-xs text-ink-muted">{r.fatherName ?? ''}</p>
-        </div>
+        <span className="whitespace-nowrap">
+          <span className="font-medium">{r.name}</span>
+          {r.fatherName && <span className="text-xs text-ink-muted"> · {r.fatherName}</span>}
+        </span>
       ),
     },
-    { key: 'class', header: 'Class', render: (r) => classLabel(r.classKey) },
-    { key: 'date', header: 'Form date', render: (r) => fmtDate(r.formSubmittedOn) },
+    {
+      key: 'class',
+      header: 'Class',
+      render: (r) => <span className="whitespace-nowrap">{classLabel(r.classKey)}</span>,
+    },
+    {
+      key: 'date',
+      header: 'Form date',
+      render: (r) => <span className="whitespace-nowrap">{fmtDate(r.formSubmittedOn)}</span>,
+    },
     {
       key: 'form',
       header: 'Form fee',
       render: (r) => (
-        <div className="flex flex-col items-start gap-0.5">
+        <div className="flex items-center gap-2 whitespace-nowrap">
           <span>{money(r.dues.form.duePaise)}</span>
           <PayBadge part={r.dues.form} />
         </div>
@@ -138,7 +147,7 @@ export function NewAdmissions() {
       key: 'adm',
       header: 'Admission fee',
       render: (r) => (
-        <div className="flex flex-col items-start gap-0.5">
+        <div className="flex items-center gap-2 whitespace-nowrap">
           <span>{money(r.dues.admission.duePaise)}</span>
           <PayBadge part={r.dues.admission} />
         </div>
@@ -165,9 +174,9 @@ export function NewAdmissions() {
       key: 'status',
       header: 'Status',
       render: (r) => (
-        <div className="flex flex-col items-start gap-0.5">
+        <div className="flex items-center gap-2 whitespace-nowrap">
           <Badge tone={STATUS_TONE[r.status]}>{r.statusLabel}</Badge>
-          {r.scholarNo && <span className="text-xs text-ink-muted">Scholar no. {r.scholarNo}</span>}
+          {r.scholarNo && <span className="text-xs text-ink-muted">No. {r.scholarNo}</span>}
         </div>
       ),
     },
@@ -175,23 +184,22 @@ export function NewAdmissions() {
       key: 'act',
       header: '',
       render: (r) => (
-        <div className="flex flex-wrap gap-2">
+        <div className="flex items-center justify-end gap-2 whitespace-nowrap">
           {canEnter && r.status !== 'cancelled' && r.dues.outstandingPaise > 0 && (
             <Button onClick={() => setDialog({ type: 'pay', row: r })}>Collect fee</Button>
           )}
-          <Button variant="secondary" onClick={() => setDialog({ type: 'view', row: r })}>
-            Details
-          </Button>
-          {isAdmin && r.status !== 'admitted' && (
-            <>
-              <Button variant="secondary" onClick={() => setDialog({ type: 'form', row: r })}>
-                Edit
-              </Button>
-              <Button variant="secondary" onClick={() => setDialog({ type: 'status', row: r })}>
-                Status
-              </Button>
-            </>
-          )}
+          <MenuButton
+            label={`More actions for ${r.formNo}`}
+            items={[
+              { label: 'Details', onClick: () => setDialog({ type: 'view', row: r }) },
+              ...(isAdmin && r.status !== 'admitted'
+                ? [
+                    { label: 'Edit', onClick: () => setDialog({ type: 'form', row: r }) },
+                    { label: 'Status', onClick: () => setDialog({ type: 'status', row: r }) },
+                  ]
+                : []),
+            ]}
+          />
         </div>
       ),
     },
@@ -211,11 +219,6 @@ export function NewAdmissions() {
           </p>
         </div>
         <div className="flex gap-2">
-          {isAdmin && (
-            <Button variant="secondary" onClick={() => setDialog({ type: 'session' })}>
-              Change session
-            </Button>
-          )}
           {canEnter && (
             <Button onClick={() => setDialog({ type: 'form' })}>Add admission form</Button>
           )}
@@ -273,9 +276,6 @@ export function NewAdmissions() {
       {dialog?.type === 'pay' && <PayDialog row={dialog.row} onClose={close} />}
       {dialog?.type === 'status' && <StatusDialog row={dialog.row} onClose={close} />}
       {dialog?.type === 'view' && <ViewDialog id={dialog.row.id} onClose={close} />}
-      {dialog?.type === 'session' && (
-        <SessionDialog current={settings.data?.session} onClose={close} />
-      )}
     </div>
   );
 }
@@ -772,53 +772,6 @@ function ViewDialog({ id, onClose }) {
           </div>
         </div>
       )}
-    </Dialog>
-  );
-}
-
-function SessionDialog({ current, onClose }) {
-  const { notify } = useToast();
-  const refresh = useRefresh();
-  const [session, setSession] = useState(current ?? '');
-  const ok =
-    /^\d{4}-\d{2}$/.test(session) &&
-    (Number(session.slice(0, 4)) + 1) % 100 === Number(session.slice(5));
-  const save = useMutation({
-    mutationFn: () => api('/api/admissions/settings', { method: 'PUT', body: { session } }),
-    onSuccess: async () => {
-      await refresh();
-      notify('Session changed. New forms use it from now on.', 'success');
-      onClose();
-    },
-    onError: (e) => notify(errorText(e), 'error'),
-  });
-  return (
-    <Dialog
-      open
-      title="Admission session"
-      onClose={onClose}
-      footer={
-        <>
-          <Button variant="secondary" onClick={onClose} disabled={save.isPending}>
-            Cancel
-          </Button>
-          <Button
-            disabled={!ok || session === current}
-            loading={save.isPending}
-            onClick={() => save.mutate()}
-          >
-            Save session
-          </Button>
-        </>
-      }
-    >
-      <Input
-        label="Session (like 2026-27)"
-        value={session}
-        error={session && !ok ? 'Use a session like 2026-27' : undefined}
-        hint="Form numbers count separately for each session. Forms already made keep their session."
-        onChange={(e) => setSession(e.target.value)}
-      />
     </Dialog>
   );
 }

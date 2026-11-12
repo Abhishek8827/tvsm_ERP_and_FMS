@@ -105,10 +105,18 @@ export const NAV_ITEMS = [
     availableFromStep: 12,
   },
   {
-    key: 'tc-bonafide',
+    key: 'transfer-certificate',
     group: 'students',
-    label: 'Certificates & TC',
-    path: '/tc-bonafide',
+    label: 'Transfer Certificate',
+    path: '/transfer-certificate',
+    roles: ['admin', 'principal', 'cashier'], // Principal and Cashier can only look
+    availableFromStep: 8,
+  },
+  {
+    key: 'bonafide-certificate',
+    group: 'students',
+    label: 'Bonafide Certificate',
+    path: '/bonafide-certificate',
     roles: ['admin', 'principal', 'cashier'], // Principal and Cashier can only look
     availableFromStep: 8,
   },

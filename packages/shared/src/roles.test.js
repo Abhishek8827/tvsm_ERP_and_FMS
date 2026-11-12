@@ -22,7 +22,7 @@ describe('navForRole', () => {
   });
   it('everyone can open TC & Bonafide (only the Admin can make them)', () => {
     for (const r of ['admin', 'principal', 'cashier'])
-      expect(navForRole(r).map((n) => n.key)).toContain('tc-bonafide');
+      expect(navForRole(r).map((n) => n.key)).toContain('transfer-certificate');
   });
   it('the Admin has the approvals inbox (Cashier cancellation requests)', () => {
     expect(navForRole('admin').map((n) => n.key)).toContain('approvals');

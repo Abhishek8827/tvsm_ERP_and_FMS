@@ -56,9 +56,14 @@ export function ProfilePanel({ user, role, layout }) {
   const wide = useWide();
   const onDashboard = useLocation().pathname === '/';
   const [saved, setSaved] = useState(readSaved);
+  const [otherOpen, setOtherOpen] = useState(false); // other pages: collapsed unless opened here
   const [editing, setEditing] = useState(false);
-  const collapsed = onDashboard ? saved : true;
+  const collapsed = onDashboard ? saved : !otherOpen;
   const toggle = () => {
+    if (!onDashboard) {
+      setOtherOpen((v) => !v);
+      return;
+    }
     const next = !saved;
     setSaved(next);
     try {
@@ -75,7 +80,7 @@ export function ProfilePanel({ user, role, layout }) {
     .filter(Boolean)
     .map((i) => (i.key === 'system-settings' ? { ...i, label: 'Settings' } : i));
   const name = user.name ?? '';
-  const toggleButton = onDashboard && (
+  const toggleButton = (
     <HoverTip label={collapsed ? 'Expand profile' : 'Collapse profile'} side="bottom">
       <button
         type="button"
@@ -106,7 +111,7 @@ export function ProfilePanel({ user, role, layout }) {
       <div
         className={`flex h-full flex-col rounded-2xl shadow-card ring-1 ring-line transition-[width] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${
           collapsed
-            ? 'relative w-24 items-center gap-3 overflow-hidden bg-gradient-to-b from-blue-50 via-white to-blue-50 px-2 py-4 ring-blue-200'
+            ? 'relative w-28 items-center gap-3 overflow-hidden profile-rail bg-gradient-to-b from-blue-50 via-white to-blue-50 px-2 py-4 ring-blue-200'
             : 'w-72 gap-5 overflow-y-auto bg-white p-5'
         }`}
       >
@@ -140,20 +145,16 @@ export function ProfilePanel({ user, role, layout }) {
                 </HoverTip>
               </div>
             )}
-            <p
-              data-testid="profile-name"
-              className="relative my-2 max-h-72 truncate text-2xl font-bold uppercase tracking-wide text-slate-900 [writing-mode:vertical-rl] rotate-180"
-            >
-              {name}
-            </p>
-            <p
-              data-testid="profile-post"
-              className="relative inline-flex items-center gap-1.5 rounded-full bg-white/80 px-3 py-1.5 text-sm font-semibold text-brand-dark ring-1 ring-blue-200"
-            >
-              <ShieldUser size={16} aria-hidden="true" />
-              {ROLE_LABEL[role]}
-            </p>
-            <div className="relative mt-auto">{toggleButton}</div>
+            <div className="relative flex flex-1 items-center justify-center">
+              <p
+                data-testid="profile-post"
+                className="inline-flex rotate-180 items-center gap-2 rounded-full bg-white/80 px-4 py-6 text-lg font-bold uppercase tracking-widest text-brand-dark ring-1 ring-blue-200 [writing-mode:vertical-rl]"
+              >
+                <ShieldUser size={20} aria-hidden="true" />
+                {ROLE_LABEL[role]}
+              </p>
+            </div>
+            <div className="relative">{toggleButton}</div>
           </>
         ) : (
           <>

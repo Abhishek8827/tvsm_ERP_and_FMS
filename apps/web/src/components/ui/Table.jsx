@@ -35,7 +35,7 @@ export function Table({
               {columns.map((c) => (
                 <td
                   key={c.key}
-                  className={`px-4 py-3 ${c.align === 'right' ? 'text-right tabular-nums' : ''}`}
+                  className={`px-4 py-3 ${c.align === 'right' ? 'text-right tabular-nums' : ''} ${c.className ?? ''}`}
                 >
                   {c.render(row)}
                 </td>

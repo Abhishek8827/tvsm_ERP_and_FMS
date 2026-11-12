@@ -1,5 +1,5 @@
-/** A numbered settings card: number, title, subtitle, then the section's content. */
-export function SettingsSection({ no, id, title, subtitle, children }) {
+/** A numbered settings card: number, title, then the section's content. */
+export function SettingsSection({ no, id, title, children }) {
   return (
     <section className="glass rounded-2xl p-5 shadow-card" aria-labelledby={`sec-${id}`}>
       <header className="mb-4 flex items-start gap-3">
@@ -10,7 +10,6 @@ export function SettingsSection({ no, id, title, subtitle, children }) {
           <h2 id={`sec-${id}`} className="text-base font-semibold text-ink">
             {title}
           </h2>
-          <p className="text-sm text-ink-muted">{subtitle}</p>
         </div>
       </header>
       {children}

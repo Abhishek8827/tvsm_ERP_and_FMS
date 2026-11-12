@@ -20,6 +20,7 @@ export function buildCashbook({
   banks,
   settings,
   transportBefore,
+  transportHeadName = TRANSPORT_HEAD_NAME,
   dayClose,
   cancelledToday = 0,
 }) {
@@ -138,7 +139,7 @@ export function buildCashbook({
 
   // Transport vendor account (needs the Admin's settings).
   // The transport head is fixed (decision 2026-11-09): only TRANSPORT SERVICES is transport expense.
-  const heads = [TRANSPORT_HEAD_NAME.toLowerCase()];
+  const heads = [transportHeadName.toLowerCase()];
   const tExpenseRows = expenseRows.filter((r) => heads.includes(r.head.toLowerCase()));
   const configured = !!settings?.transportStartDate;
   const started = configured && date >= settings.transportStartDate;
@@ -154,7 +155,7 @@ export function buildCashbook({
     configured,
     started,
     startDate: settings?.transportStartDate ?? null,
-    heads: [TRANSPORT_HEAD_NAME],
+    heads: [transportHeadName],
     openingPaise: tOpening,
     incomeCashPaise: tIncomeCash,
     incomeOnlinePaise: tIncomeOnline,

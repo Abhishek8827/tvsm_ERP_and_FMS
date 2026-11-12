@@ -1,5 +1,6 @@
 import { TRANSPORT_HEAD_NAME, addDaysToDateString, istStartOfDay } from '@erp/shared';
 import { CashbookSettings } from '../models/CashbookSettings.js';
+import { ExpenseHead } from '../models/ExpenseHead.js';
 import { DayClose } from '../models/DayClose.js';
 import { ExpensePayment } from '../models/ExpensePayment.js';
 import { LedgerEntry } from '../models/LedgerEntry.js';
@@ -27,8 +28,15 @@ const stagesByAccount = [
 ];
 
 /** Data access for the Cashbook (read-only, apart from the settings). */
+/** The current name of the locked transport head (the Admin may have renamed it). */
+export async function transportHeadNameOf(tenantId) {
+  const h = await ExpenseHead.findOne({ tenantId, systemKey: 'transport' }).select('name').lean();
+  return h?.name ?? TRANSPORT_HEAD_NAME;
+}
+
 export function makeCashbookStore() {
   return {
+    transportHeadName: transportHeadNameOf,
     getSettings: (tenantId) => CashbookSettings.findOne({ tenantId }).lean(),
     async saveSettings({ tenantId, openingPaise, startDate, heads, reason, user }) {
       return CashbookSettings.findOneAndUpdate(
@@ -63,6 +71,7 @@ export function makeCashbookStore() {
       const to = istStartOfDay(addDaysToDateString(date, 1));
       const gone = await cancelledIds(tenantId);
       const live = { tenantId, _id: { $nin: gone } };
+      const transportHeadName = await transportHeadNameOf(tenantId);
       const [receipts, ledgerDay, ledgerBefore, receiptsBefore, dayClose, cancelledToday] =
         await Promise.all([
           Receipt.find({ ...live, issuedAt: { $gte: from, $lt: to } })
@@ -96,7 +105,7 @@ export function makeCashbookStore() {
       let transportBefore = null;
       const start = settings?.transportStartDate;
       if (start && start < date) {
-        const heads = [TRANSPORT_HEAD_NAME];
+        const heads = [transportHeadName];
         const [income, headPayments] = await Promise.all([
           Receipt.aggregate([
             {
@@ -140,6 +149,7 @@ export function makeCashbookStore() {
         dayClose,
         cancelledToday,
         transportBefore,
+        transportHeadName,
       };
     },
   };

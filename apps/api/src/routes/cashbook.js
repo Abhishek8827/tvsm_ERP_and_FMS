@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import writeXlsxFile from 'write-excel-file/node';
 import { z } from 'zod';
-import { TRANSPORT_HEAD_NAME, classLabel, rupeesToPaise, todayIst } from '@erp/shared';
+import { classLabel, rupeesToPaise, todayIst } from '@erp/shared';
 import { requireRole } from '../middleware/requireRole.js';
 import { recordAudit } from '../services/audit.js';
 import { buildCashbook } from '../services/cashbook.js';
@@ -141,7 +141,7 @@ export function cashbookRouter(deps, authenticate) {
       res.json({
         transportOpeningPaise: s?.transportOpeningPaise ?? 0,
         transportStartDate: s?.transportStartDate ?? null,
-        transportHeads: [TRANSPORT_HEAD_NAME], // fixed: the one locked transport head
+        transportHeads: [await deps.cashbookStore.transportHeadName(tenantId)], // the one locked transport head
         history: (s?.history ?? []).slice(-10).reverse(),
         expenseHeads: heads.map((h) => h.name),
       });
@@ -169,7 +169,7 @@ export function cashbookRouter(deps, authenticate) {
         tenantId,
         openingPaise,
         startDate: b.startDate,
-        heads: [TRANSPORT_HEAD_NAME],
+        heads: [await deps.cashbookStore.transportHeadName(tenantId)],
         reason: b.reason,
         user: req.user,
       });

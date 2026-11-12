@@ -136,6 +136,7 @@ function build() {
     },
     cashbookStore: {
       getSettings: async () => saved,
+      transportHeadName: async () => 'TRANSPORT SERVICES',
       gather: async () => {
         const { banks: _b, settings: _s, date: _d, ...raw } = day;
         return raw;

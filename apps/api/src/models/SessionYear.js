@@ -1,0 +1,44 @@
+import mongoose from 'mongoose';
+import { registerGlobalPlugins } from '../db.js';
+
+registerGlobalPlugins();
+
+/**
+ * One school session (financial year, April to March), e.g. "2026-27". A session is OPEN until the
+ * Admin closes it; a CLOSED session is read-only forever (no reopening). The close summary is kept
+ * on the record: how much was carried into the next year as Old Fees, the late fee that was not
+ * carried, and a snapshot of the 31 March closing balances, so the year can always be explained.
+ */
+const summarySchema = new mongoose.Schema(
+  {
+    students: Number, // students with an unpaid amount that was carried
+    schoolCarryPaise: Number,
+    transportCarryPaise: Number,
+    lateFeeDroppedPaise: Number, // unpaid late fee that stays on the closed year (not carried)
+    carryCharges: Number, // Old Fee charges written into the next year
+    // 31 March closing balances (the next year opens with the same figures; no money entry is made)
+    balances: {
+      cashPaise: Number,
+      pettyPaise: Number,
+      banks: [{ _id: false, bankId: String, name: String, paise: Number }],
+      transportPaise: Number,
+    },
+  },
+  { _id: false },
+);
+
+const sessionSchema = new mongoose.Schema(
+  {
+    fy: { type: String, required: true, match: /^\d{4}-\d{2}$/ },
+    status: { type: String, enum: ['open', 'closed'], required: true, default: 'open' },
+    closedAt: Date,
+    closedBy: String,
+    closedByName: String,
+    summary: summarySchema,
+  },
+  { timestamps: true },
+);
+sessionSchema.index({ tenantId: 1, fy: 1 }, { unique: true });
+
+export const SessionYear =
+  mongoose.models.SessionYear ?? mongoose.model('SessionYear', sessionSchema);

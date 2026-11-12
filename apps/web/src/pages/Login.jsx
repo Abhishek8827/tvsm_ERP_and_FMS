@@ -1,4 +1,5 @@
 import { useId, useState } from 'react';
+import { useForceLight } from '../layout/theme';
 import { SOFTWARE } from '@erp/shared';
 import { useAuth } from '../auth/AuthContext';
 
@@ -64,6 +65,7 @@ export function Login() {
     }
   }
 
+  useForceLight();
   return (
     <main
       className="relative flex min-h-dvh flex-col overflow-x-hidden lg:h-dvh lg:min-h-0 lg:items-center lg:justify-center lg:overflow-hidden lg:px-14 lg:py-5"

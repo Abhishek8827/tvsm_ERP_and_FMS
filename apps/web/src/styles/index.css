@@ -73,3 +73,110 @@
     animation: none;
   }
 }
+
+/* ---------- Dark mode ----------
+   The page's own colours come from the tokens (changed below). The few fixed palette colours the
+   pages use (white cards, soft blue / red / amber / green tints) are mapped here once, so no page
+   needs its own dark styles. Printed receipts and certificates are separate documents and stay white. */
+html.dark {
+  --bg-app: 11 18 32;
+  --bg-surface: 17 26 46;
+  --bg-sidebar: 15 27 61;
+  --brand: 59 130 246;
+  --brand-dark: 147 197 253;
+  --success: 74 222 128;
+  --warning: 252 211 77;
+  --danger: 248 113 113;
+  --text: 226 232 240;
+  --text-muted: 148 163 184;
+  --border: 37 50 74;
+}
+html.dark .glass,
+html.dark .bg-white {
+  background-color: rgb(var(--bg-surface));
+}
+html.dark .bg-white\/70,
+html.dark .bg-white\/80,
+html.dark .bg-white\/95 {
+  background-color: rgb(var(--bg-surface) / 0.85);
+}
+html.dark .bg-blue-50,
+html.dark .bg-blue-100 {
+  background-color: rgb(59 130 246 / 0.14);
+}
+html.dark .bg-blue-200 {
+  background-color: rgb(59 130 246 / 0.28);
+}
+html.dark .bg-slate-50,
+html.dark .bg-slate-100,
+html.dark .bg-slate-200 {
+  background-color: rgb(255 255 255 / 0.06);
+}
+html.dark .bg-red-50 {
+  background-color: rgb(220 38 38 / 0.14);
+}
+html.dark .bg-amber-50 {
+  background-color: rgb(245 158 11 / 0.13);
+}
+html.dark .bg-green-50,
+html.dark .bg-green-100 {
+  background-color: rgb(22 163 74 / 0.15);
+}
+html.dark .border-red-200,
+html.dark .ring-red-100,
+html.dark .ring-red-200 {
+  --tw-ring-color: rgb(248 113 113 / 0.35);
+  border-color: rgb(248 113 113 / 0.35);
+}
+html.dark .border-amber-200,
+html.dark .ring-amber-200 {
+  --tw-ring-color: rgb(252 211 77 / 0.3);
+  border-color: rgb(252 211 77 / 0.3);
+}
+html.dark .border-blue-200,
+html.dark .ring-blue-100,
+html.dark .ring-blue-200,
+html.dark .ring-blue-300,
+html.dark .ring-indigo-100,
+html.dark .ring-slate-200 {
+  --tw-ring-color: rgb(96 165 250 / 0.3);
+}
+html.dark .border-blue-200 {
+  border-color: rgb(96 165 250 / 0.3);
+}
+html.dark .text-red-600,
+html.dark .text-red-700,
+html.dark .text-red-800 {
+  color: #fca5a5;
+}
+html.dark .text-amber-600,
+html.dark .text-amber-800,
+html.dark .text-amber-900 {
+  color: #fcd34d;
+}
+html.dark .text-green-600,
+html.dark .text-green-700,
+html.dark .text-green-800 {
+  color: #86efac;
+}
+html.dark .text-blue-600,
+html.dark .text-blue-700,
+html.dark .text-blue-800,
+html.dark .text-blue-900,
+html.dark .text-indigo-600 {
+  color: #93c5fd;
+}
+html.dark .text-slate-400,
+html.dark .text-slate-600 {
+  color: rgb(var(--text-muted));
+}
+/* the faint AK mark must not glare on a dark page */
+html.dark .page-bg {
+  background-color: rgb(var(--bg-app));
+}
+html.dark .profile-rail {
+  background-image: linear-gradient(to bottom, rgb(23 37 84), rgb(17 26 46), rgb(23 37 84));
+}
+html.dark .profile-rail [class*='rounded-full'][class*='bg-blue'] {
+  background-color: rgb(59 130 246 / 0.2);
+}

@@ -15,7 +15,8 @@ import { PettyCash } from './pages/PettyCash';
 import { AuditLog } from './pages/AuditLog';
 import { Cashbook } from './pages/Cashbook';
 import { Reports } from './pages/Reports';
-import { TcBonafide } from './pages/TcBonafide';
+import { BonafideCertificate } from './pages/BonafideCertificate';
+import { TransferCertificate } from './pages/TransferCertificate';
 import { Rebates } from './pages/Rebates';
 import { Transport } from './pages/Transport';
 import { FeeStructure } from './pages/FeeStructure';
@@ -162,7 +163,8 @@ export function App() {
                 i.key !== 'cashbook' &&
                 i.key !== 'reports' &&
                 i.key !== 'audit-log' &&
-                i.key !== 'tc-bonafide' &&
+                i.key !== 'transfer-certificate' &&
+                i.key !== 'bonafide-certificate' &&
                 i.key !== 'day-close' &&
                 i.key !== 'approvals' &&
                 i.key !== 'users-settings' &&
@@ -197,7 +199,8 @@ export function App() {
           {(role === 'admin' || role === 'principal') && (
             <Route path="/audit-log" element={<AuditLog />} />
           )}
-          <Route path="/tc-bonafide" element={<TcBonafide />} />
+          <Route path="/transfer-certificate" element={<TransferCertificate />} />
+          <Route path="/bonafide-certificate" element={<BonafideCertificate />} />
           <Route path="/day-close" element={<DayClose />} />
           {role === 'admin' && <Route path="/approvals" element={<Approvals />} />}
           {role === 'admin' && <Route path="/users-settings" element={<UsersSettings />} />}

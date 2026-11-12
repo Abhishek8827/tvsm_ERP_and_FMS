@@ -6,6 +6,7 @@ import { errorText } from '../lib/rupees';
 import { istStamp, saveBlob } from '../lib/saveFile';
 import { AccountSettings } from './settings/AccountSettings';
 import { SettingsSection } from './settings/SettingsSection';
+import { ChangePinButton, SettingsLockGate } from './settings/SettingsLockGate';
 import { DueDateSettings } from './settings/DueDateSettings';
 import { ExpenseHeadSettings } from './settings/ExpenseHeadSettings';
 import { TcNumberingSettings } from './settings/TcNumberingSettings';
@@ -23,7 +24,8 @@ const when = (d) =>
  * Admin: EVERY setting of the system on one scrolling page, in six numbered sections. Who changed what
  * is kept in the Audit Log, not here.
  */
-export function SystemSettings() {
+/** The page itself (also used by tests); the real route wraps it in the PIN lock. */
+export function SystemSettingsContent() {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -33,53 +35,24 @@ export function SystemSettings() {
             Manage your school's financial, academic and system configurations.
           </p>
         </div>
+        <ChangePinButton />
       </div>
-      <SettingsSection
-        no={1}
-        id="accounts"
-        title="Accounts & Opening Balances"
-        subtitle="Where cash, petty cash and each bank account start."
-      >
+      <SettingsSection no={1} id="accounts" title="Accounts & Opening Balances">
         <AccountSettings />
       </SettingsSection>
-      <SettingsSection
-        no={2}
-        id="heads"
-        title="Expense Heads"
-        subtitle="The heads used for vouchers and petty cash."
-      >
+      <SettingsSection no={2} id="heads" title="Expense Heads">
         <ExpenseHeadSettings />
       </SettingsSection>
-      <SettingsSection
-        no={3}
-        id="transport"
-        title="Transport Account"
-        subtitle="Shown on the Cashbook. Income of this account is the bus-fee receipts."
-      >
+      <SettingsSection no={3} id="transport" title="Transport Account">
         <TransportAccountSettings />
       </SettingsSection>
-      <SettingsSection
-        no={4}
-        id="due"
-        title="Fee Due Date"
-        subtitle="The day of the month on which monthly fees fall due."
-      >
+      <SettingsSection no={4} id="due" title="Fee Due Date">
         <DueDateSettings />
       </SettingsSection>
-      <SettingsSection
-        no={5}
-        id="tc"
-        title="TC Numbering"
-        subtitle="Book number and the first serial number of the year."
-      >
+      <SettingsSection no={5} id="tc" title="TC Numbering">
         <TcNumberingSettings />
       </SettingsSection>
-      <SettingsSection
-        no={6}
-        id="backup"
-        title="Backup & Safety"
-        subtitle="Take a backup, restore from one, or start again from zero."
-      >
+      <SettingsSection no={6} id="backup" title="Backup & Safety">
         <div className="flex flex-col gap-4">
           <div className="grid gap-4 lg:grid-cols-2">
             <BackupCard />
@@ -89,6 +62,14 @@ export function SystemSettings() {
         </div>
       </SettingsSection>
     </div>
+  );
+}
+
+export function SystemSettings() {
+  return (
+    <SettingsLockGate>
+      <SystemSettingsContent />
+    </SettingsLockGate>
   );
 }
 
@@ -112,7 +93,6 @@ function BackupCard() {
   return (
     <Card
       title="Data Backup"
-      subtitle="One file with all the school's data. It is not password-protected, so keep it safe."
       actions={
         s &&
         (s.reminder ? (
@@ -287,10 +267,7 @@ function HardResetCard() {
     f.reason.trim().length >= 5 &&
     f.phrase === s?.phrase;
   return (
-    <Card
-      title="Danger zone: erase all data"
-      subtitle="For starting again from zero. This cannot be undone."
-    >
+    <Card title="Danger zone: erase all data">
       {status.isPending && <Spinner label="Checking" />}
       {status.isError && (
         <ErrorState message={errorText(status.error)} onRetry={() => void status.refetch()} />

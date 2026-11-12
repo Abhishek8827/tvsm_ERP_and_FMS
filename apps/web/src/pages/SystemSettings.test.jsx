@@ -5,7 +5,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { BackupReminder } from '../components/BackupReminder';
 import { ToastProvider } from '../components/ui';
-import { SystemSettings } from './SystemSettings';
+import { SystemSettings, SystemSettingsContent } from './SystemSettings';
 
 vi.mock('../api/client', () => ({ api: vi.fn() }));
 vi.mock('../lib/saveFile', () => ({ saveBlob: vi.fn(), istStamp: () => '2026-11-01-1000' }));
@@ -61,7 +61,7 @@ beforeEach(() => {
 
 describe('System Settings: Backup & Restore', () => {
   it('shows "no backup yet" and downloads a backup file', async () => {
-    wrap(<SystemSettings />);
+    wrap(<SystemSettingsContent />);
     expect(await screen.findByText(/No backup has been taken yet/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Create Backup' }));
     await waitFor(() =>
@@ -73,7 +73,7 @@ describe('System Settings: Backup & Restore', () => {
   });
 
   it('restore needs a file AND the exact phrase; it saves a safety copy first, then restores', async () => {
-    wrap(<SystemSettings />);
+    wrap(<SystemSettingsContent />);
     const restoreBtn = await screen.findByRole('button', { name: 'Restore from Backup' });
     expect(restoreBtn).toBeDisabled();
     const file = new File(['{"format":"x"}'], 'b.json', { type: 'application/json' });
@@ -118,7 +118,7 @@ describe('Hard reset card', () => {
     api.mockImplementation(async (url) =>
       url === '/api/system/hard-reset/status' ? { enabled: false } : defaults(url),
     );
-    wrap(<SystemSettings />);
+    wrap(<SystemSettingsContent />);
     expect(await screen.findByText(/Hard reset is switched off/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Erase all data' })).toBeNull();
   });
@@ -141,7 +141,7 @@ describe('Hard reset card', () => {
         return { removed: { Student: 3 }, reset: [] };
       return defaults(url);
     });
-    wrap(<SystemSettings />);
+    wrap(<SystemSettingsContent />);
     const erase = await screen.findByRole('button', { name: 'Erase all data' });
     await userEvent.type(screen.getByLabelText('Your password'), 'pw');
     await userEvent.type(screen.getByLabelText('Reset key'), 'K');
@@ -186,7 +186,7 @@ const settingsApi = (extra = {}) =>
 describe('System Settings: all settings on one page', () => {
   it('shows six numbered sections and no View History / Change History buttons', async () => {
     settingsApi();
-    wrap(<SystemSettings />);
+    wrap(<SystemSettingsContent />);
     for (const n of [
       'Accounts & Opening Balances',
       'Expense Heads',
@@ -201,7 +201,7 @@ describe('System Settings: all settings on one page', () => {
 
   it('accounts: one reason, one Save; changed balances and fixed assets are sent', async () => {
     settingsApi();
-    wrap(<SystemSettings />);
+    wrap(<SystemSettingsContent />);
     const cash = await screen.findByLabelText('Cash in hand');
     const save = screen.getByRole('button', { name: 'Save Accounts & Balances' });
     expect(cash).toHaveValue('1000.00');
@@ -229,7 +229,7 @@ describe('System Settings: all settings on one page', () => {
 
   it('accounts: the account number stays masked; a bad amount blocks Save; no reason, no Save', async () => {
     settingsApi();
-    wrap(<SystemSettings />);
+    wrap(<SystemSettingsContent />);
     expect(await screen.findByText('•••• 1234')).toBeInTheDocument();
     expect(screen.queryByText('1234')).toBeNull();
     const save = screen.getByRole('button', { name: 'Save Accounts & Balances' });
@@ -247,7 +247,7 @@ describe('System Settings: all settings on one page', () => {
 
   it('accounts: the pencil edits a bank; Add Bank Account opens the add form', async () => {
     settingsApi({ '/api/banks': { ok: true } });
-    wrap(<SystemSettings />);
+    wrap(<SystemSettingsContent />);
     await userEvent.click(await screen.findByRole('button', { name: 'Edit IDFC' }));
     const dlg = within(await screen.findByRole('dialog'));
     await userEvent.clear(dlg.getByLabelText('Bank name'));
@@ -273,7 +273,7 @@ describe('System Settings: all settings on one page', () => {
           ? { id: 'h2' }
           : { heads: [{ id: 'h1', name: 'Stationery', active: true }] },
     });
-    wrap(<SystemSettings />);
+    wrap(<SystemSettingsContent />);
     expect(await screen.findByText('Stationery')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Add Expense Head' }));
     const dlg = within(await screen.findByRole('dialog'));
@@ -287,7 +287,7 @@ describe('System Settings: all settings on one page', () => {
     );
   });
 
-  it('expense heads: pencil renames, trash deletes; system heads have neither', async () => {
+  it('expense heads: pencil renames, trash deletes; system heads can be renamed but not deleted', async () => {
     settingsApi({
       '/api/expense-heads': (u, o) =>
         o?.method
@@ -299,11 +299,15 @@ describe('System Settings: all settings on one page', () => {
               ],
             },
     });
-    wrap(<SystemSettings />);
+    wrap(<SystemSettingsContent />);
     await screen.findByText('Stationery');
     expect(screen.getAllByRole('button', { name: /^Edit Stationery/ })).toHaveLength(1);
-    expect(screen.queryByRole('button', { name: /Edit TRANSPORT SERVICES/ })).toBeNull();
-    expect(screen.queryByRole('button', { name: /Delete TRANSPORT SERVICES/ })).toBeNull();
+    expect(screen.getByRole('button', { name: /Edit TRANSPORT SERVICES/ })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /Delete TRANSPORT SERVICES/ }));
+    const sysDlg = within(await screen.findByRole('dialog'));
+    expect(sysDlg.getByText(/used by the system/)).toBeInTheDocument();
+    expect(sysDlg.getByRole('button', { name: 'Delete' })).toBeDisabled();
+    await userEvent.click(sysDlg.getByRole('button', { name: 'Cancel' }));
     await userEvent.click(screen.getByRole('button', { name: 'Edit Stationery' }));
     let dlg = within(await screen.findByRole('dialog'));
     await userEvent.clear(dlg.getByLabelText('Head name'));
@@ -341,9 +345,9 @@ describe('System Settings: all settings on one page', () => {
               history: [],
             },
     });
-    wrap(<SystemSettings />);
+    wrap(<SystemSettingsContent />);
     const save = await screen.findByRole('button', { name: 'Save Transport Account' });
-    expect(screen.getAllByText('TRANSPORT SERVICES').length).toBeGreaterThan(0);
+    expect(screen.queryByText(/is fixed/)).toBeNull(); // the explanatory line was removed on request
     expect(screen.queryByRole('checkbox', { name: /TRANSPORT SERVICES/ })).toBeNull();
     expect(save).toBeDisabled();
     await userEvent.clear(screen.getByLabelText(/Opening amount/));
@@ -370,7 +374,7 @@ describe('System Settings: all settings on one page', () => {
         history: [],
       },
     });
-    wrap(<SystemSettings />);
+    wrap(<SystemSettingsContent />);
     expect(await screen.findByLabelText(/First Sl. No./)).toBeDisabled();
     expect(screen.getByLabelText('Book No.')).toBeEnabled();
     expect(screen.getByRole('button', { name: 'Save TC Numbering' })).toBeInTheDocument();
@@ -386,7 +390,7 @@ describe('System Settings: Fee due date', () => {
       if (url.startsWith('/api/fee-structure/')) return { dueDay: 10 };
       return base(url, opts);
     });
-    wrap(<SystemSettings />);
+    wrap(<SystemSettingsContent />);
     expect(await screen.findByText(/changes money figures/i)).toBeInTheDocument();
     expect(screen.getByText(/10th of every month/)).toBeInTheDocument();
     const button = await screen.findByRole('button', { name: 'Change Due Date' });
@@ -408,5 +412,48 @@ describe('System Settings: Fee due date', () => {
         }),
       ),
     );
+  });
+
+  describe('PIN lock', () => {
+    const lockApi = (set, verify) =>
+      api.mockImplementation(async (url, o) => {
+        if (url === '/api/settings-lock/status') return { set };
+        if (url === '/api/settings-lock/verify' || url === '/api/settings-lock/setup')
+          return verify(o);
+        return defaults(url);
+      });
+    it('stays locked until the right PIN is typed; a wrong PIN shows the server message', async () => {
+      lockApi(true, (o) => {
+        if (o.body.pin !== '1234')
+          throw Object.assign(new Error('Wrong PIN. 4 tries left.'), { status: 403 });
+        return { ok: true };
+      });
+      wrap(<SystemSettings />);
+      await screen.findByText('Enter your 4-digit PIN to open.');
+      expect(screen.queryByText('Backup & Restore')).toBeNull();
+      await userEvent.type(screen.getByLabelText('PIN'), '0000');
+      await userEvent.click(screen.getByRole('button', { name: 'Open Settings' }));
+      expect(await screen.findByText(/Wrong PIN/)).toBeInTheDocument();
+      await userEvent.type(screen.getByLabelText('PIN'), '1234');
+      await userEvent.click(screen.getByRole('button', { name: 'Open Settings' }));
+      expect(await screen.findByRole('button', { name: 'Change PIN' })).toBeInTheDocument();
+    });
+    it('first time: asks for a new PIN twice and only letters-free 4 digits count', async () => {
+      lockApi(false, () => ({ ok: true }));
+      wrap(<SystemSettings />);
+      await screen.findByText('Create a 4-digit PIN for this page.');
+      await userEvent.type(screen.getByLabelText('New PIN'), '12ab34');
+      expect(screen.getByLabelText('New PIN')).toHaveValue('1234');
+      await userEvent.type(screen.getByLabelText('Type the PIN again'), '1111');
+      expect(screen.getByRole('button', { name: 'Create PIN' })).toBeDisabled();
+      await userEvent.clear(screen.getByLabelText('Type the PIN again'));
+      await userEvent.type(screen.getByLabelText('Type the PIN again'), '1234');
+      await userEvent.click(screen.getByRole('button', { name: 'Create PIN' }));
+      expect(await screen.findByRole('button', { name: 'Change PIN' })).toBeInTheDocument();
+      expect(api).toHaveBeenCalledWith('/api/settings-lock/setup', {
+        method: 'POST',
+        body: { pin: '1234' },
+      });
+    });
   });
 });

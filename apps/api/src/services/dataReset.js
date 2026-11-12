@@ -9,6 +9,7 @@ import { Charge } from '../models/Charge.js';
 import { Counter } from '../models/Counter.js';
 import { DayClose } from '../models/DayClose.js';
 import { ExpenseHead } from '../models/ExpenseHead.js';
+import { SessionYear } from '../models/SessionYear.js';
 import { SettingsLock } from '../models/SettingsLock.js';
 import { ExpensePayment } from '../models/ExpensePayment.js';
 import { ExpenseReversal } from '../models/ExpenseReversal.js';
@@ -86,6 +87,12 @@ export const PLAN = [
   },
   { name: 'NewAdmission', model: NewAdmission, action: 'wipe' },
   { name: 'Charge', model: Charge, action: 'wipe' },
+  {
+    name: 'SessionYear',
+    model: SessionYear,
+    action: 'wipe',
+    why: 'sessions start fresh with the data',
+  },
   { name: 'OldFeeAdjustment', model: OldFeeAdjustment, action: 'wipe' },
   { name: 'Receipt', model: Receipt, action: 'wipe' },
   { name: 'ReceiptCancellation', model: ReceiptCancellation, action: 'wipe' },

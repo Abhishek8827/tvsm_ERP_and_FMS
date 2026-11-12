@@ -30,7 +30,7 @@ describe('data cleaner plan', () => {
   it('wipes all money, student, certificate, counter and audit data', () => {
     for (const n of [
       'Receipt', 'ReceiptCancellation', 'LedgerEntry', 'ExpenseVoucher', 'ExpensePayment',
-      'PettyEntry', 'Student', 'Charge', 'TransferCertificate', 'BonafideCertificate',
+      'PettyEntry', 'Student', 'Charge', 'SessionYear', 'TransferCertificate', 'BonafideCertificate',
       'Counter', 'AuditLog', 'DayClose', 'NewAdmission', 'OldFeeAdjustment',
     ]) expect(names('wipe'), n).toContain(n); // prettier-ignore
   });

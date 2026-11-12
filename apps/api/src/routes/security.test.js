@@ -61,6 +61,7 @@ function build() {
     cashbookStore: emptyStore(),
     rebateStore: emptyStore(),
     settingsLockStore: emptyStore(),
+    sessionStore: emptyStore(),
     verifyToken: async (t) => {
       if (!claims[t]) throw new Error('bad token');
       return { uid: t === 'otherschool' ? 'admin' : t, ...claims[t] };

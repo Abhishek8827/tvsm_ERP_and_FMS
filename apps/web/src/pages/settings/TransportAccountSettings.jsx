@@ -45,18 +45,11 @@ function TransportForm({ data }) {
         error={amount.error}
         onChange={(e) => setF({ ...f, opening: e.target.value })}
       />
-      <p className="text-sm text-ink-muted">
-        The expense head for this account is fixed: <strong>{data.transportHeads[0]}</strong>.
-      </p>
       <Input
         label="Reason for change (required)"
         value={f.reason}
         onChange={(e) => setF({ ...f, reason: e.target.value })}
       />
-      <p className="text-xs text-ink-muted">
-        Every change is kept in the history and the audit log. Income of this account is the bus-fee
-        receipts (cash and online).
-      </p>
       <div className="flex justify-end gap-2">
         <Button
           loading={save.isPending}

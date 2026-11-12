@@ -1,7 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Pencil, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { api } from '../../api/client';
-import { Button, Dialog, Input, Table, useToast } from '../../components/ui';
+import { Button, Dialog, HoverTip, Input, Table, useToast } from '../../components/ui';
 import { errorText } from '../../lib/rupees';
 
 function HeadDialog({ head, onClose, onSaved }) {
@@ -47,7 +48,7 @@ function HeadDialog({ head, onClose, onSaved }) {
           error={error}
           onChange={(e) => setName(e.target.value)}
         />
-        {head && (
+        {head && !head.system && (
           <>
             <label className="flex items-center gap-2 text-sm">
               <input
@@ -88,21 +89,27 @@ function DeleteDialog({ head, onClose, onDone }) {
           <Button variant="secondary" onClick={onClose}>
             Cancel
           </Button>
-          <Button variant="danger" loading={del.isPending} onClick={() => del.mutate()}>
+          <Button
+            variant="danger"
+            disabled={head.system}
+            loading={del.isPending}
+            onClick={() => del.mutate()}
+          >
             Delete
           </Button>
         </>
       }
     >
       <p className="text-sm">
-        A head can be deleted only if no voucher, payment or petty cash entry has ever used it.
-        Otherwise untick &quot;In use&quot; in Edit instead.
+        {head.system
+          ? 'This head is used by the system (the petty cash fund or the transport account), so it cannot be deleted. You can rename it with Edit; the new name shows everywhere.'
+          : 'A head can be deleted only if no voucher, payment or petty cash entry has ever used it. Otherwise untick "In use" in Edit instead.'}
       </p>
     </Dialog>
   );
 }
 
-/** Admin: expense heads. Delete works only for unused heads; system heads are locked. */
+/** Admin: expense heads. Delete works only for unused heads; system heads can be renamed only. */
 export function ExpenseHeadSettings() {
   const { notify } = useToast();
   const queryClient = useQueryClient();
@@ -119,32 +126,40 @@ export function ExpenseHeadSettings() {
     {
       key: 'name',
       header: 'Expense Head',
-      render: (h) => (h.active ? h.name : `${h.name} (not in use)`),
+      render: (h) => (
+        <span>
+          {h.active ? h.name : `${h.name} (not in use)`}
+          {h.system && <span className="ml-2 text-xs text-ink-muted">System head</span>}
+        </span>
+      ),
     },
     {
       key: 'act',
       header: 'Actions',
-      render: (h) =>
-        h.system ? (
-          <span className="text-xs text-ink-muted">System head</span>
-        ) : (
-          <span className="flex gap-2">
-            <Button
-              variant="secondary"
+      render: (h) => (
+        <span className="flex gap-1.5">
+          <HoverTip label="Edit" side="bottom">
+            <button
+              type="button"
               aria-label={`Edit ${h.name}`}
               onClick={() => setDialog({ kind: 'edit', head: h })}
+              className="flex h-8 w-8 items-center justify-center rounded-lg text-brand transition hover:bg-blue-50 hover:ring-1 hover:ring-blue-200"
             >
-              ✎
-            </Button>
-            <Button
-              variant="secondary"
+              <Pencil size={16} />
+            </button>
+          </HoverTip>
+          <HoverTip label="Delete" side="bottom">
+            <button
+              type="button"
               aria-label={`Delete ${h.name}`}
               onClick={() => setDialog({ kind: 'delete', head: h })}
+              className="flex h-8 w-8 items-center justify-center rounded-lg text-red-600 transition hover:bg-red-50 hover:ring-1 hover:ring-red-200"
             >
-              🗑
-            </Button>
-          </span>
-        ),
+              <Trash2 size={16} />
+            </button>
+          </HoverTip>
+        </span>
+      ),
     },
   ];
   const heads = query.data?.heads?.map((h, i) => ({ ...h, _i: i }));

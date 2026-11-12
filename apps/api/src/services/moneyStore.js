@@ -131,16 +131,16 @@ const dateRange = (field, from, to) =>
   from || to ? { [field]: { ...(from && { $gte: from }), ...(to && { $lte: to }) } } : {};
 
 const PETTY_HEAD = 'petty cash';
-const isPettyHeadName = (name) =>
-  String(name ?? '')
-    .trim()
-    .toLowerCase() === PETTY_HEAD;
 /** The one locked head that fills the petty fund. Made once per school; an old hand-made one is locked too. */
 async function ensurePettyHead(tenantId) {
   try {
+    if (await ExpenseHead.exists({ tenantId, systemKey: 'petty' })) return;
     await ExpenseHead.updateOne(
       { tenantId, nameLower: PETTY_HEAD },
-      { $set: { system: true }, $setOnInsert: { name: 'Petty Cash', active: true } },
+      {
+        $set: { system: true, systemKey: 'petty' },
+        $setOnInsert: { name: 'Petty Cash', active: true },
+      },
       { upsert: true },
     );
   } catch (err) {
@@ -156,14 +156,30 @@ const isTransportHeadName = (name) =>
 /** The one locked transport head. Made once per school; an old hand-made one is locked too. */
 async function ensureTransportHead(tenantId) {
   try {
+    if (await ExpenseHead.exists({ tenantId, systemKey: 'transport' })) return;
     await ExpenseHead.updateOne(
       { tenantId, nameLower: TRANSPORT_HEAD },
-      { $set: { system: true }, $setOnInsert: { name: TRANSPORT_HEAD_NAME, active: true } },
+      {
+        $set: { system: true, systemKey: 'transport' },
+        $setOnInsert: { name: TRANSPORT_HEAD_NAME, active: true },
+      },
       { upsert: true },
     );
   } catch (err) {
     if (!isDuplicateKey(err)) throw err;
   }
+}
+
+/** Is this the petty-fund head? Found by its system key, so a renamed head still works. */
+async function isPettyHead(tenantId, headName) {
+  await ensurePettyHead(tenantId);
+  return !!(await ExpenseHead.exists({
+    tenantId,
+    systemKey: 'petty',
+    nameLower: String(headName ?? '')
+      .trim()
+      .toLowerCase(),
+  }));
 }
 
 export function makeMoneyStore() {
@@ -363,14 +379,20 @@ export function makeMoneyStore() {
     },
     async updateHead({ tenantId, id, patch, audit }) {
       const current = await ExpenseHead.findOne({ tenantId, _id: id }).lean();
+      // A system head may be renamed (the new name follows it everywhere) but not switched off:
+      // the petty fund and the transport account need it.
+      if (current?.systemKey && patch.active === false)
+        fail(
+          'HEAD_LOCKED',
+          'This head is used by the system, so it cannot be switched off. You can rename it.',
+        );
       if (
-        current &&
-        (current.system || current.nameLower === PETTY_HEAD || current.nameLower === TRANSPORT_HEAD)
+        !current?.systemKey &&
+        patch.name !== undefined &&
+        patch.name.trim().toLowerCase() === PETTY_HEAD
       )
-        fail('HEAD_LOCKED', 'This head is made by the system and cannot be changed.');
-      if (patch.name !== undefined && patch.name.trim().toLowerCase() === PETTY_HEAD)
         fail('HEAD_EXISTS', 'The name "Petty Cash" is kept for the system head.', 'name');
-      if (patch.name !== undefined && isTransportHeadName(patch.name))
+      if (!current?.systemKey && patch.name !== undefined && isTransportHeadName(patch.name))
         fail('HEAD_EXISTS', 'The name "TRANSPORT SERVICES" is kept for the system head.', 'name');
       const set = {};
       if (patch.name !== undefined) {
@@ -420,8 +442,11 @@ export function makeMoneyStore() {
       return runTxn(tenantId, async (session) => {
         const head = await ExpenseHead.findOne({ tenantId, _id: id }).session(session).lean();
         if (!head) return null;
-        if (head.system || head.nameLower === PETTY_HEAD || head.nameLower === TRANSPORT_HEAD)
-          fail('HEAD_LOCKED', 'This head is made by the system and cannot be deleted.');
+        if (head.systemKey || head.system)
+          fail(
+            'HEAD_LOCKED',
+            'This head is used by the system (petty cash fund or transport account), so it cannot be deleted. You can rename it.',
+          );
         const [vouchers, payments, petty] = await Promise.all([
           ExpenseVoucher.countDocuments({ tenantId, headId: head._id }).session(session),
           ExpensePayment.countDocuments({ tenantId, headName: head.name }).session(session),
@@ -669,7 +694,7 @@ export function makeMoneyStore() {
             },
             // Paid under the "Petty Cash" head: the money leaves the school fund (an expense) and
             // lands in the petty fund in the same step.
-            ...(isPettyHeadName(voucher.headName)
+            ...((await isPettyHead(tenantId, voucher.headName))
               ? [
                   {
                     account: 'petty',
@@ -795,7 +820,7 @@ export function makeMoneyStore() {
                   note: `Reversal of ${p.voucherNumber}`,
                 },
                 // The petty top-up goes back too. If petty cash was already spent it may go below zero.
-                ...(isPettyHeadName(p.headName)
+                ...((await isPettyHead(tenantId, p.headName))
                   ? [
                       {
                         account: 'petty',

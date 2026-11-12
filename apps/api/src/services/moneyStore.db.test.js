@@ -219,7 +219,13 @@ describe.skipIf(!haveDb)('money store on a real database', () => {
       'HEAD_EXISTS',
     );
     expect(await rule(store.updateHead({ tenantId: T, id: petty._id, patch: { active: false } }))).toBe('HEAD_LOCKED'); // prettier-ignore
-    expect(await rule(store.updateHead({ tenantId: T, id: petty._id, patch: { name: 'X' } }))).toBe('HEAD_LOCKED'); // prettier-ignore
+    // a system head can be renamed (found by its system key, not its name) but not deleted
+    const renamed = await store.updateHead({ tenantId: T, id: petty._id, patch: { name: 'Petty Fund' } }); // prettier-ignore
+    expect(renamed.name).toBe('Petty Fund');
+    expect(await rule(store.deleteHead({ tenantId: T, id: petty._id }))).toBe('HEAD_LOCKED');
+    const again = await store.listHeads(T);
+    expect(again.filter((h) => h.systemKey === 'petty')).toHaveLength(1); // no second "Petty Cash" appears
+    expect(again.some((h) => h.nameLower === 'petty cash')).toBe(false);
   });
 
   it('renaming an expense head renames it on its vouchers and payments too; the old name is gone', async () => {
@@ -243,7 +249,8 @@ describe.skipIf(!haveDb)('money store on a real database', () => {
     const transport = heads.find((h) => h.name === 'TRANSPORT SERVICES');
     expect(transport).toMatchObject({ system: true, active: true });
     expect(await rule(store.createHead({ tenantId: T, name: ' transport services ', user }))).toBe('HEAD_EXISTS'); // prettier-ignore
-    expect(await rule(store.updateHead({ tenantId: T, id: transport._id, patch: { name: 'Bus' } }))).toBe('HEAD_LOCKED'); // prettier-ignore
+    expect(await rule(store.updateHead({ tenantId: T, id: transport._id, patch: { active: false } }))).toBe('HEAD_LOCKED'); // prettier-ignore
+    expect((await store.updateHead({ tenantId: T, id: transport._id, patch: { name: 'Bus' } })).name).toBe('Bus'); // prettier-ignore
     expect(await rule(store.deleteHead({ tenantId: T, id: transport._id }))).toBe('HEAD_LOCKED');
     const unused = await store.createHead({ tenantId: T, name: 'Tea', user });
     expect((await store.deleteHead({ tenantId: T, id: unused._id }))?.name).toBe('Tea');

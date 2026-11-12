@@ -290,19 +290,20 @@ describe('Icon sidebar and profile panel', () => {
     fireEvent.click(within(panel).getByRole('button', { name: 'Collapse profile panel' }));
     panel = screen.getByTestId('profile-panel');
     expect(panel).toHaveAttribute('data-collapsed', 'true');
-    // collapsed: photo, name and post only; no shortcuts, no quick links
-    expect(within(panel).getByTestId('profile-name')).toHaveTextContent('Abhishek Wani');
+    // collapsed: photo and post only (no name); no shortcuts, no quick links
+    expect(within(panel).queryByTestId('profile-name')).toBeNull();
     expect(within(panel).getByTestId('profile-post')).toHaveTextContent('Admin');
     expect(within(panel).queryByText('Quick links')).toBeNull();
     expect(within(panel).queryByRole('link', { name: 'Settings' })).toBeNull();
     fireEvent.click(within(panel).getByRole('button', { name: 'Expand profile panel' }));
     expect(screen.getByTestId('profile-panel')).toHaveAttribute('data-collapsed', 'false');
   });
-  it('on any other page the panel is collapsed and has no collapse button', () => {
+  it('on any other page the panel starts collapsed but the expand button is there', () => {
     at('/cashbook');
     const panel = screen.getByTestId('profile-panel');
     expect(panel).toHaveAttribute('data-collapsed', 'true');
-    expect(within(panel).queryByRole('button', { name: /profile panel/ })).toBeNull();
+    fireEvent.click(within(panel).getByRole('button', { name: 'Expand profile panel' }));
+    expect(screen.getByTestId('profile-panel')).toHaveAttribute('data-collapsed', 'false');
   });
   it('the AK mark is a faint fixed background behind every page', () => {
     at('/');

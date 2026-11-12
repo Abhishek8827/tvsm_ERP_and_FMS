@@ -1,7 +1,7 @@
-import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
-import { formatINR } from "@erp/shared";
-import { api } from "../api/client";
+import { useQuery } from '@tanstack/react-query';
+import { useState } from 'react';
+import { formatINR } from '@erp/shared';
+import { api } from '../api/client';
 import {
   Badge,
   Button,
@@ -11,66 +11,52 @@ import {
   Select,
   Table,
   useToast,
-} from "../components/ui";
-import { errorText } from "../lib/rupees";
+} from '../components/ui';
+import { errorText } from '../lib/rupees';
 
-const label = (s) => String(s ?? "").replace(/_/g, " ");
+const label = (s) => String(s ?? '').replace(/_/g, ' ');
 const stamp = (at) =>
-  new Date(at).toLocaleString("en-IN", {
-    timeZone: "Asia/Kolkata",
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
+  new Date(at).toLocaleString('en-IN', {
+    timeZone: 'Asia/Kolkata',
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
   });
 const show = (k, v) => {
-  if (v === null || v === undefined || v === "") return "–";
-  if (typeof v === "number" && /Paise$/.test(k))
-    return formatINR(v, { hideZeroPaise: true });
-  return typeof v === "object" ? JSON.stringify(v) : String(v);
+  if (v === null || v === undefined || v === '') return '–';
+  if (typeof v === 'number' && /Paise$/.test(k)) return formatINR(v, { hideZeroPaise: true });
+  return typeof v === 'object' ? JSON.stringify(v) : String(v);
 };
 /** "old → new" for the keys that changed; a created record just lists its values. */
 export function changeText(oldValue, newValue) {
-  const isObj = (x) => x && typeof x === "object" && !Array.isArray(x);
+  const isObj = (x) => x && typeof x === 'object' && !Array.isArray(x);
   if (isObj(newValue) && isObj(oldValue)) {
     const keys = Object.keys({ ...oldValue, ...newValue }).filter(
       (k) => JSON.stringify(oldValue[k]) !== JSON.stringify(newValue[k]),
     );
     return keys
       .slice(0, 4)
-      .map(
-        (k) => `${label(k)}: ${show(k, oldValue[k])} → ${show(k, newValue[k])}`,
-      )
-      .join("; ");
+      .map((k) => `${label(k)}: ${show(k, oldValue[k])} → ${show(k, newValue[k])}`)
+      .join('; ');
   }
   if (isObj(newValue))
     return Object.keys(newValue)
       .slice(0, 4)
       .map((k) => `${label(k)}: ${show(k, newValue[k])}`)
-      .join("; ");
-  if (newValue !== null && newValue !== undefined) return show("", newValue);
-  return "";
+      .join('; ');
+  if (newValue !== null && newValue !== undefined) return show('', newValue);
+  return '';
 }
 
-const TONE = {
-  reject: "danger",
-  cancel: "danger",
-  override: "warning",
-  delete: "danger",
-};
+const TONE = { reject: 'danger', cancel: 'danger', override: 'warning', delete: 'danger' };
 
 /** Append-only audit log: look, filter, export. There is nothing here that can edit an entry. */
 export function AuditLog() {
   const { notify } = useToast();
-  const [filters, setFilters] = useState({
-    userId: "",
-    action: "",
-    entity: "",
-    from: "",
-    to: "",
-  });
-  const [search, setSearch] = useState("");
+  const [filters, setFilters] = useState({ userId: '', action: '', entity: '', from: '', to: '' });
+  const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(50);
   const set = (k) => (e) => {
@@ -78,23 +64,19 @@ export function AuditLog() {
     setPage(1);
   };
   const options = useQuery({
-    queryKey: ["audit-options"],
+    queryKey: ['audit-options'],
     staleTime: 60_000,
-    queryFn: () => api("/api/audit-log/options"),
+    queryFn: () => api('/api/audit-log/options'),
   });
   const qs = (extra = {}) => {
     const p = new URLSearchParams();
-    for (const [k, v] of Object.entries({
-      ...filters,
-      q: search.trim(),
-      ...extra,
-    }))
-      if (v !== "" && v !== undefined) p.set(k, v);
+    for (const [k, v] of Object.entries({ ...filters, q: search.trim(), ...extra }))
+      if (v !== '' && v !== undefined) p.set(k, v);
     return p;
   };
   const badRange = filters.from && filters.to && filters.from > filters.to;
   const query = useQuery({
-    queryKey: ["audit-log", filters, search.trim(), page, pageSize],
+    queryKey: ['audit-log', filters, search.trim(), page, pageSize],
     enabled: !badRange,
     placeholderData: (prev) => prev,
     queryFn: () => api(`/api/audit-log?${qs({ page, pageSize })}`),
@@ -105,49 +87,50 @@ export function AuditLog() {
     try {
       const blob = await api(`/api/audit-log/export?${qs()}`, { blob: true });
       const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
+      const a = document.createElement('a');
       a.href = url;
-      a.download = "audit-log.csv";
+      a.download = 'audit-log.csv';
       a.click();
       URL.revokeObjectURL(url);
     } catch (e) {
-      notify(errorText(e), "error");
+      notify(errorText(e), 'error');
     }
   }
 
   const o = options.data;
+  // one line per entry: long text is cut with "…" and shown in full on hover
+  const clip = (text, w) => (
+    <span className={`block truncate ${w}`} title={text}>
+      {text || '–'}
+    </span>
+  );
   const columns = [
-    { key: "at", header: "Time", render: (r) => stamp(r.at) },
+    { key: 'at', header: 'Time', className: 'whitespace-nowrap', render: (r) => stamp(r.at) },
     {
-      key: "user",
-      header: "User",
-      render: (r) => r.userName ?? r.userRole ?? "System",
+      key: 'user',
+      header: 'User',
+      className: 'whitespace-nowrap',
+      render: (r) => r.userName ?? r.userRole ?? 'System',
     },
     {
-      key: "action",
-      header: "Action",
-      render: (r) => (
-        <Badge tone={TONE[r.action] ?? "neutral"}>{label(r.action)}</Badge>
-      ),
+      key: 'action',
+      header: 'Action',
+      className: 'whitespace-nowrap',
+      render: (r) => <Badge tone={TONE[r.action] ?? 'neutral'}>{label(r.action)}</Badge>,
     },
     {
-      key: "record",
-      header: "Record",
-      render: (r) => (
-        <span>
-          {label(r.entity)}
-          {r.entityId && (
-            <span className="block text-xs text-ink-muted">{r.entityId}</span>
-          )}
-        </span>
-      ),
+      key: 'record',
+      header: 'Record',
+      className: 'whitespace-nowrap',
+      render: (r) =>
+        clip(`${label(r.entity)}${r.entityId ? ` · ${r.entityId}` : ''}`, 'max-w-[14rem]'),
     },
     {
-      key: "change",
-      header: "Change",
-      render: (r) => changeText(r.oldValue, r.newValue),
+      key: 'change',
+      header: 'Change',
+      render: (r) => clip(changeText(r.oldValue, r.newValue), 'max-w-[26rem]'),
     },
-    { key: "reason", header: "Reason", render: (r) => r.reason ?? "" },
+    { key: 'reason', header: 'Reason', render: (r) => clip(r.reason ?? '', 'max-w-[16rem]') },
   ];
 
   return (
@@ -165,44 +148,36 @@ export function AuditLog() {
         </Button>
       </div>
 
-      <FilterBar>
+      <FilterBar oneRow>
         <Select
           label="User"
           value={filters.userId}
-          onChange={set("userId")}
+          onChange={set('userId')}
           options={[
-            { value: "", label: "All users" },
-            ...(o?.users ?? []).map((u) => ({
-              value: u.id,
-              label: `${u.name} (${u.role})`,
-            })),
+            { value: '', label: 'All users' },
+            ...(o?.users ?? []).map((u) => ({ value: u.id, label: `${u.name} (${u.role})` })),
           ]}
         />
         <Select
           label="Action"
           value={filters.action}
-          onChange={set("action")}
+          onChange={set('action')}
           options={[
-            { value: "", label: "All actions" },
+            { value: '', label: 'All actions' },
             ...(o?.actions ?? []).map((a) => ({ value: a, label: label(a) })),
           ]}
         />
         <Select
           label="Record type"
           value={filters.entity}
-          onChange={set("entity")}
+          onChange={set('entity')}
           options={[
-            { value: "", label: "All" },
+            { value: '', label: 'All' },
             ...(o?.entities ?? []).map((e) => ({ value: e, label: label(e) })),
           ]}
         />
-        <Input
-          label="From"
-          type="date"
-          value={filters.from}
-          onChange={set("from")}
-        />
-        <Input label="To" type="date" value={filters.to} onChange={set("to")} />
+        <Input label="From" type="date" value={filters.from} onChange={set('from')} />
+        <Input label="To" type="date" value={filters.to} onChange={set('to')} />
         <Input
           label="Search"
           placeholder="Reason or record no."
@@ -213,11 +188,7 @@ export function AuditLog() {
           }}
         />
       </FilterBar>
-      {badRange && (
-        <p className="text-sm text-danger">
-          The start date is after the end date.
-        </p>
-      )}
+      {badRange && <p className="text-sm text-danger">The start date is after the end date.</p>}
 
       <Table
         columns={columns}

@@ -5,6 +5,7 @@ import { useAuth } from '../auth/AuthContext';
 import { HoverTip, NavGroup, NavItem } from '../components/ui';
 import { Breadcrumbs } from './Breadcrumbs';
 import { Clock } from './Clock';
+import { ThemeToggle } from './ThemeToggle';
 import { NotificationBell } from './NotificationBell';
 import { Footer } from './Footer';
 import { HomeButton } from './HomeButton';
@@ -282,6 +283,7 @@ export function AppShell() {
             <div className="hidden sm:block">
               <Clock />
             </div>
+            <ThemeToggle />
           </div>
         </header>
         <div className="page-bg relative min-h-0 flex-1">

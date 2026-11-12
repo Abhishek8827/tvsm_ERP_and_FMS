@@ -19,6 +19,7 @@ import { startDayAutoLockJob } from './services/dayAutoLock.js';
 import { startMonthlyPlanJob } from './services/monthlyPlan.js';
 import { makeDayCloseStore } from './services/dayCloseStore.js';
 import { makeCashbookStore } from './services/cashbookStore.js';
+import { makeSessionStore } from './services/sessionStore.js';
 import { makeSettingsLockStore } from './services/settingsLock.js';
 import { makeReportsStore } from './services/reportsStore.js';
 import { makeCertificateStore } from './services/certificateStore.js';
@@ -53,6 +54,7 @@ async function main() {
         dayCloseStore: makeDayCloseStore(),
         cashbookStore: makeCashbookStore(),
         settingsLockStore: makeSettingsLockStore(),
+        sessionStore: makeSessionStore(),
         reportsStore: makeReportsStore(),
         certificateStore,
         auditStore: makeAuditStore(),

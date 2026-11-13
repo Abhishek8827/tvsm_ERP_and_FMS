@@ -6,6 +6,7 @@ import { pinoHttp } from 'pino-http';
 import { createErrorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import { requestId } from './middleware/requestId.js';
 import { createAuthenticate } from './middleware/authenticate.js';
+import { GUARDED_PREFIXES, sessionGuard } from './services/sessionLock.js';
 import { AppError } from './utils/errors.js';
 import { adminDashboardRouter } from './routes/adminDashboard.js';
 import { admissionsRouter } from './routes/admissions.js';
@@ -112,6 +113,14 @@ export function createApp(env, logger, auth) {
   if (auth) {
     const deps = { ...auth, logger, tenantId: env.DEFAULT_TENANT_ID };
     const authenticate = createAuthenticate(deps);
+    // Closed sessions are read-only: financial writes to a closed year are refused before any
+    // route runs (the model hooks are the second lock). Reads are never touched.
+    const guard = sessionGuard({ isClosed: (t, fy) => deps.sessionStore.isClosed(t, fy) });
+    app.use(GUARDED_PREFIXES, (req, res, next) =>
+      ['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)
+        ? authenticate(req, res, (err) => (err ? next(err) : guard(req, res, next)))
+        : next(),
+    );
     const routers = [
       authRouter,
       usersRouter,

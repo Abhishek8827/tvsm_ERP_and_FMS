@@ -507,6 +507,57 @@ export function makeChargeStore() {
       );
       return result.upsertedCount;
     },
+    /**
+     * Writes the Old Fees a session close carries into `toFy`, each marked with where it came
+     * from. Add-only: a retry after a stop writes only what is missing. Returns how many carried
+     * charges of this source year now exist, so the caller can prove none was skipped.
+     */
+    async postCarry(tenantId, toFy, items, { fromFy, closeId }) {
+      if (items.length) {
+        await Charge.bulkWrite(
+          items.map((c) => ({
+            updateOne: {
+              filter: {
+                tenantId,
+                studentId: c.studentId,
+                fy: toFy,
+                head: c.head,
+                period: c.period,
+              },
+              update: {
+                $setOnInsert: {
+                  dueDate: c.dueDate,
+                  amountPaise: c.amountPaise,
+                  carry: { fromFy, closeId },
+                },
+              },
+              upsert: true,
+            },
+          })),
+          { ordered: false },
+        );
+      }
+      return Charge.countDocuments({ tenantId, fy: toFy, 'carry.fromFy': fromFy });
+    },
+    /**
+     * Opening Old Fees that already exist in `toFy` for a student/head the close wants to carry,
+     * but were NOT written by a close (for example imported by hand). The close would skip them
+     * silently, so it must stop and say so instead.
+     */
+    async carryConflicts(tenantId, toFy, items) {
+      if (!items.length) return 0;
+      const want = new Set(items.map((i) => `${i.studentId}|${i.head}`));
+      const rows = await Charge.find({
+        tenantId,
+        fy: toFy,
+        period: 'opening',
+        head: { $in: ['old_fees', 'transport_old'] },
+        studentId: { $in: [...new Set(items.map((i) => i.studentId))] },
+      })
+        .select('studentId head carry')
+        .lean();
+      return rows.filter((r) => !r.carry?.fromFy && want.has(`${r.studentId}|${r.head}`)).length;
+    },
     // Old-fee charges come back with the Admin's corrections applied (the imported charge itself
     // is never edited), so every screen and every receipt sees the corrected amount.
     async listForStudents(tenantId, studentIds, fy) {

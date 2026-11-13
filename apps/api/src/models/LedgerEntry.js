@@ -1,6 +1,7 @@
 import mongoose from 'mongoose';
 import { registerGlobalPlugins } from '../db.js';
 import { makeImmutable } from './Immutable.js';
+import { sessionLockPlugin, fyOfDateString } from '../services/sessionLock.js';
 
 registerGlobalPlugins();
 
@@ -44,6 +45,12 @@ ledgerSchema.index(
   { unique: true, partialFilterExpression: { type: 'opening' } },
 );
 makeImmutable(ledgerSchema, 'Ledger entries');
+
+// Closed sessions are read-only: the hook refuses any write to a record of a closed year.
+ledgerSchema.plugin(sessionLockPlugin, {
+  fyOf: (o) => fyOfDateString(o.entryDate),
+  fields: ['tenantId', 'entryDate'],
+});
 
 export const LedgerEntry =
   mongoose.models.LedgerEntry ?? mongoose.model('LedgerEntry', ledgerSchema);

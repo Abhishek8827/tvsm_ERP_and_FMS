@@ -86,6 +86,7 @@ function build() {
   const moneyStore = makeStore();
   const auth = {
     verifyToken: async (t) => ({ uid: t, role: t, tenantId: TENANT }),
+    sessionStore: { isClosed: async () => false }, // closed-session guard asks this on every write
     userStore: { findByFirebaseUid: async (_t, uid) => users[uid], touchLogin: async () => {} },
     auditStore: { append: async (e) => audit.push(e) },
     moneyStore,

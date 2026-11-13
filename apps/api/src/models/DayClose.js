@@ -1,5 +1,6 @@
-import mongoose from "mongoose";
-import { registerGlobalPlugins } from "../db.js";
+import mongoose from 'mongoose';
+import { registerGlobalPlugins } from '../db.js';
+import { sessionLockPlugin, fyOfDateString } from '../services/sessionLock.js';
 
 registerGlobalPlugins();
 
@@ -21,9 +22,9 @@ const figures = {
 const dayCloseSchema = new mongoose.Schema(
   {
     date: { type: String, required: true }, // YYYY-MM-DD in IST
-    status: { type: String, enum: ["closed", "open"], required: true },
+    status: { type: String, enum: ['closed', 'open'], required: true },
     // 'auto' = locked by the system after midnight IST because nobody closed it.
-    kind: { type: String, enum: ["manual", "auto"], default: "manual" },
+    kind: { type: String, enum: ['manual', 'auto'], default: 'manual' },
     ...figures,
     closedBy: { type: String },
     closedByName: { type: String },
@@ -34,7 +35,7 @@ const dayCloseSchema = new mongoose.Schema(
     history: [
       {
         _id: false,
-        action: { type: String, enum: ["close", "reopen"], required: true },
+        action: { type: String, enum: ['close', 'reopen'], required: true },
         at: { type: Date, required: true },
         byName: { type: String },
         reason: { type: String },
@@ -51,5 +52,10 @@ const dayCloseSchema = new mongoose.Schema(
 );
 dayCloseSchema.index({ tenantId: 1, date: 1 }, { unique: true });
 
-export const DayClose =
-  mongoose.models.DayClose ?? mongoose.model("DayClose", dayCloseSchema);
+// Closed sessions are read-only: the hook refuses any write to a record of a closed year.
+dayCloseSchema.plugin(sessionLockPlugin, {
+  fyOf: (o) => fyOfDateString(o.date),
+  fields: ['tenantId', 'date'],
+});
+
+export const DayClose = mongoose.models.DayClose ?? mongoose.model('DayClose', dayCloseSchema);

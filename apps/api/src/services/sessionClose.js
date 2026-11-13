@@ -92,6 +92,8 @@ export function closeChecks({
   pendingCancellations,
   pendingVouchers,
   hasNextStructure,
+  endDayClosed,
+  carryConflicts,
 }) {
   const end = fyEndDate(fy);
   const oldestOpen = [...openFys].sort()[0];
@@ -107,6 +109,12 @@ export function closeChecks({
       label: `The year has ended (on or after 31 March ${fyStartYear(fy) + 1})`,
       ok: today >= end,
       detail: today >= end ? '' : `Closing opens on ${end}.`,
+    },
+    {
+      key: 'dayclose',
+      label: `The day closing of 31 March ${fyStartYear(fy) + 1} is done`,
+      ok: endDayClosed === true,
+      detail: endDayClosed === true ? '' : `Close the day ${end} in Day Close first.`,
     },
     {
       key: 'backup',
@@ -136,6 +144,14 @@ export function closeChecks({
       label: `The fee structure for ${nextFy(fy)} is ready`,
       ok: hasNextStructure,
       detail: hasNextStructure ? '' : `Set up the ${nextFy(fy)} fee structure first.`,
+    },
+    {
+      key: 'conflicts',
+      label: `No Old Fee for ${nextFy(fy)} was entered by hand for a student who carries forward`,
+      ok: carryConflicts === 0,
+      detail: carryConflicts
+        ? `${carryConflicts} student(s) already have an Old Fee in ${nextFy(fy)}. Ask for help before closing.`
+        : '',
     },
   ];
 }

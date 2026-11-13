@@ -26,8 +26,11 @@ const HOUR = 3_600_000;
  * Sessions (financial years). Admin runs the year-end close; the Principal can look.
  * Closing writes the unpaid fees of the year into the next year as Old Fees (one per student per
  * school/bus), keeps a snapshot of the 31 March balances and locks the year. Nothing is deleted
- * or edited in the closed year. Re-running a close that stopped half way is safe: the Old Fee
- * charges are written with "add only if missing".
+ * or edited in the closed year. Every close has its own closeId and progress is audited. As soon
+ * as it starts the year takes no more financial writes (so the carried amounts cannot go stale);
+ * re-running a close that stopped half way resumes the same operation: Old Fee charges are added
+ * only if missing, and a database index stops the same source from being carried twice. The year
+ * is marked closed only after every step has succeeded.
  */
 export function sessionRouter(deps, authenticate) {
   const router = Router();
@@ -70,13 +73,16 @@ export function sessionRouter(deps, authenticate) {
 
   async function review(tenantId, fy) {
     const toFy = nextFy(fy);
-    const [openFys, pending, ageHours, nextStructure, rows] = await Promise.all([
+    const [openFys, pending, ageHours, nextStructure, rows, endDayClosed] = await Promise.all([
       deps.sessionStore.openFys(tenantId),
       deps.sessionStore.pendingCounts(tenantId),
       lastBackupAgeHours(tenantId),
       deps.feeStore.get(tenantId, toFy),
       buildFeeRows({ deps, tenantId, fy, filters: {}, asOf: fyEndDate(fy) }),
+      deps.dayCloseStore.isClosed(tenantId, fyEndDate(fy)),
     ]);
+    const carry = buildCarry({ rows, toFy });
+    const conflicts = await deps.chargeStore.carryConflicts(tenantId, toFy, carry.items);
     const checks = closeChecks({
       fy,
       today: todayIst(),
@@ -85,8 +91,9 @@ export function sessionRouter(deps, authenticate) {
       pendingCancellations: pending.pendingCancellations,
       pendingVouchers: pending.pendingVouchers,
       hasNextStructure: !!nextStructure,
+      endDayClosed,
+      carryConflicts: conflicts,
     });
-    const carry = buildCarry({ rows, toFy });
     return { toFy, checks, carry };
   }
 
@@ -111,6 +118,13 @@ export function sessionRouter(deps, authenticate) {
           closedAt: s.closedAt ?? null,
           closedByName: s.closedByName ?? null,
           summary: s.summary ?? null,
+          closing: s.closing
+            ? {
+                stage: s.closing.stage,
+                error: s.closing.error ?? null,
+                startedAt: s.closing.startedAt,
+              }
+            : null,
         })),
       });
     }),
@@ -179,30 +193,88 @@ export function sessionRouter(deps, authenticate) {
           },
         );
 
-      // 1) the next year gets its Old Fees (add-only, so a retry after a crash never duplicates)
-      await deps.sessionStore.ensure(tenantId, toFy);
-      const written = await deps.chargeStore.postBatch(tenantId, toFy, carry.items);
-      // 2) the snapshot, then the lock. Only one request can win this step.
-      const balances = await balanceSnapshot(tenantId, body.fy);
-      const closed = await deps.sessionStore.markClosed({
-        tenantId,
-        fy: body.fy,
-        user: req.user,
-        summary: {
-          students: carry.totals.students,
-          schoolCarryPaise: carry.totals.schoolCarryPaise,
-          transportCarryPaise: carry.totals.transportCarryPaise,
-          lateFeeDroppedPaise: carry.totals.lateFeeDroppedPaise,
-          carryCharges: carry.totals.carryCharges,
-          balances,
-        },
-      });
-      if (!closed) throw new AppError('SESSION_CLOSED', 409, `${body.fy} is already closed.`);
+      const begun = await deps.sessionStore.beginClose({ tenantId, fy: body.fy, user: req.user });
+      if (begun.state === 'closed')
+        throw new AppError('SESSION_CLOSED', 409, `${body.fy} is already closed.`);
+      if (begun.state === 'busy')
+        throw new AppError(
+          'CLOSE_IN_PROGRESS',
+          409,
+          `${body.fy} is being closed right now. Wait a minute and check the Session page.`,
+        );
+      const { closeId } = begun;
+      const progress = (stage, extra = {}) =>
+        recordAudit(deps, req, {
+          action: 'update',
+          entity: 'session_close',
+          entityId: body.fy,
+          newValue: { fy: body.fy, toFy, closeId, stage, ...extra },
+          reason: `Session ${body.fy} close ${stage}`,
+        });
+      let closed;
+      let written;
+      try {
+        await progress('started', { resumed: begun.resumed, items: carry.items.length });
+        // 1) the next year gets its Old Fees (add-only; each is linked to this close, and the
+        //    database refuses a second carry of the same student/head from the same year)
+        await deps.sessionStore.ensure(tenantId, toFy);
+        written = await deps.chargeStore.postCarry(tenantId, toFy, carry.items, {
+          fromFy: body.fy,
+          closeId,
+        });
+        if (written !== carry.items.length)
+          throw new AppError(
+            'CARRY_MISMATCH',
+            409,
+            `Expected ${carry.items.length} carried fees but found ${written}. Nothing was marked closed.`,
+          );
+        await deps.sessionStore.setStage({
+          tenantId,
+          fy: body.fy,
+          closeId,
+          stage: 'carried',
+          carried: written,
+        });
+        await progress('carried', { carried: written });
+        // 2) the snapshot, then the lock. Only one request can win this step.
+        const balances = await balanceSnapshot(tenantId, body.fy);
+        closed = await deps.sessionStore.markClosed({
+          tenantId,
+          fy: body.fy,
+          closeId,
+          user: req.user,
+          summary: {
+            students: carry.totals.students,
+            schoolCarryPaise: carry.totals.schoolCarryPaise,
+            transportCarryPaise: carry.totals.transportCarryPaise,
+            lateFeeDroppedPaise: carry.totals.lateFeeDroppedPaise,
+            carryCharges: carry.totals.carryCharges,
+            balances,
+          },
+        });
+        if (!closed) throw new AppError('SESSION_CLOSED', 409, `${body.fy} is already closed.`);
+      } catch (err) {
+        // The year stays frozen and the same close can be run again (it resumes this closeId).
+        await deps.sessionStore
+          .setStage({ tenantId, fy: body.fy, closeId, stage: 'failed', error: err?.message })
+          .catch(() => {});
+        await progress('failed', { error: String(err?.message ?? err).slice(0, 200) }).catch(
+          () => {},
+        );
+        throw err;
+      }
       await recordAudit(deps, req, {
         action: 'update',
         entity: 'session_close',
         entityId: body.fy,
-        newValue: { fy: body.fy, toFy, newCharges: written, ...closed.summary },
+        newValue: {
+          fy: body.fy,
+          toFy,
+          closeId,
+          stage: 'closed',
+          newCharges: written,
+          ...closed.summary,
+        },
         reason: `Session ${body.fy} closed; unpaid fees carried to ${toFy} as Old Fees`,
       });
       res.json({

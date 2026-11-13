@@ -27,6 +27,22 @@ const summarySchema = new mongoose.Schema(
   { _id: false },
 );
 
+// The close operation in progress / last tried. One closeId per operation; a retry after a failure
+// reuses it, so the same work is resumed, never repeated.
+const closingSchema = new mongoose.Schema(
+  {
+    closeId: String,
+    stage: { type: String, enum: ['started', 'carried', 'failed'] },
+    startedAt: Date,
+    updatedAt: Date,
+    startedBy: String,
+    startedByName: String,
+    carried: Number,
+    error: String,
+  },
+  { _id: false },
+);
+
 const sessionSchema = new mongoose.Schema(
   {
     fy: { type: String, required: true, match: /^\d{4}-\d{2}$/ },
@@ -35,6 +51,7 @@ const sessionSchema = new mongoose.Schema(
     closedBy: String,
     closedByName: String,
     summary: summarySchema,
+    closing: closingSchema,
   },
   { timestamps: true },
 );

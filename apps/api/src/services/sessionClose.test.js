@@ -88,6 +88,8 @@ describe('pre-close checklist', () => {
     pendingCancellations: 0,
     pendingVouchers: 0,
     hasNextStructure: true,
+    endDayClosed: true,
+    carryConflicts: 0,
   };
   const failing = (o) =>
     closeChecks({ ...ok, ...o })
@@ -103,6 +105,12 @@ describe('pre-close checklist', () => {
     expect(failing({ pendingCancellations: 1 })).toEqual(['cancellations']);
     expect(failing({ pendingVouchers: 2 })).toEqual(['vouchers']);
     expect(failing({ hasNextStructure: false })).toEqual(['structure']);
+  });
+  it('blocks until the day closing of 31 March is done', () => {
+    expect(failing({ endDayClosed: false })).toEqual(['dayclose']);
+  });
+  it('blocks when the next year already holds a hand-entered Old Fee for a carrying student', () => {
+    expect(failing({ carryConflicts: 3 })).toEqual(['conflicts']);
   });
   it('an older open year must be closed first', () => {
     expect(

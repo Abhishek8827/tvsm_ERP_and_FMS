@@ -1,6 +1,7 @@
 import mongoose from 'mongoose';
 import { registerGlobalPlugins } from '../db.js';
 import { makeImmutable } from './Immutable.js';
+import { sessionLockPlugin } from '../services/sessionLock.js';
 
 // The tenantId plugin must be registered BEFORE a model is compiled.
 registerGlobalPlugins();
@@ -36,6 +37,12 @@ const schema = new mongoose.Schema(
 schema.index({ tenantId: 1, studentId: 1, fy: 1, head: 1, createdAt: 1 });
 schema.index({ tenantId: 1, createdAt: -1 });
 makeImmutable(schema, 'Old fee adjustments');
+
+// Closed sessions are read-only: the hook refuses any write to a record of a closed year.
+schema.plugin(sessionLockPlugin, {
+  fyOf: (o) => (typeof o.fy === 'string' ? o.fy : undefined),
+  fields: ['tenantId', 'fy'],
+});
 
 export const OldFeeAdjustment =
   mongoose.models.OldFeeAdjustment ?? mongoose.model('OldFeeAdjustment', schema);

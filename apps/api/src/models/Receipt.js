@@ -1,5 +1,6 @@
-import mongoose from "mongoose";
-import { registerGlobalPlugins } from "../db.js";
+import mongoose from 'mongoose';
+import { registerGlobalPlugins } from '../db.js';
+import { sessionLockPlugin } from '../services/sessionLock.js';
 
 registerGlobalPlugins();
 
@@ -22,7 +23,7 @@ const lineSchema = new mongoose.Schema(
 
 const paymentSchema = new mongoose.Schema(
   {
-    mode: { type: String, enum: ["cash", "upi"], required: true },
+    mode: { type: String, enum: ['cash', 'upi'], required: true },
     amountPaise: { type: Number, required: true, min: 1 },
     reference: { type: String },
     bankId: { type: String },
@@ -33,11 +34,7 @@ const paymentSchema = new mongoose.Schema(
 
 const receiptSchema = new mongoose.Schema(
   {
-    kind: {
-      type: String,
-      enum: ["school", "transport", "admission"],
-      required: true,
-    },
+    kind: { type: String, enum: ['school', 'transport', 'admission'], required: true },
     // For kind 'admission' this is the id of the admission FORM (not a student).
     fy: { type: String, required: true },
     seq: { type: Number, required: true },
@@ -61,14 +58,14 @@ const receiptSchema = new mongoose.Schema(
       periods: [String],
     },
     totalPaise: { type: Number, required: true, min: 1 },
-    monthLabel: { type: String, default: "" },
+    monthLabel: { type: String, default: '' },
     dueAfterPaise: { type: Number, required: true, min: 0 },
     // Split of dueAfterPaise for the printed receipt (older receipts do not have it).
     dueAfterOldPaise: { type: Number, min: 0 },
     dueAfterNewPaise: { type: Number, min: 0 },
     // 'split' = paid with more than one mode; the money is in `payments` (older receipts have
     // no `payments`, only this single mode / bank).
-    mode: { type: String, enum: ["cash", "upi", "split"], required: true },
+    mode: { type: String, enum: ['cash', 'upi', 'split'], required: true },
     payments: { type: [paymentSchema], default: undefined },
     reference: { type: String },
     // Which bank account a UPI / QR payment went to (Step 6). Cash has none.
@@ -89,33 +86,36 @@ receiptSchema.index({ tenantId: 1, studentId: 1, fy: 1 });
 receiptSchema.index({ tenantId: 1, issuedAt: -1 });
 
 const BLOCKED = [
-  "updateOne",
-  "updateMany",
-  "findOneAndUpdate",
-  "findOneAndReplace",
-  "replaceOne",
-  "deleteOne",
-  "deleteMany",
-  "findOneAndDelete",
+  'updateOne',
+  'updateMany',
+  'findOneAndUpdate',
+  'findOneAndReplace',
+  'replaceOne',
+  'deleteOne',
+  'deleteMany',
+  'findOneAndDelete',
 ];
 for (const op of BLOCKED) {
   receiptSchema.pre(op, function () {
     throw new Error(`Receipts are immutable: ${op} is not allowed`);
   });
 }
-receiptSchema.pre("save", function () {
+receiptSchema.pre('save', function () {
   if (!this.isNew)
-    throw new Error(
-      "Receipts are immutable: an issued receipt cannot be saved again",
-    );
+    throw new Error('Receipts are immutable: an issued receipt cannot be saved again');
 });
-receiptSchema.pre("bulkWrite", function (ops) {
-  if ((ops ?? []).some((o) => !("insertOne" in o)))
-    throw new Error("Receipts are immutable: only inserts are allowed");
+receiptSchema.pre('bulkWrite', function (ops) {
+  if ((ops ?? []).some((o) => !('insertOne' in o)))
+    throw new Error('Receipts are immutable: only inserts are allowed');
 });
-receiptSchema.pre("deleteOne", { document: true, query: false }, function () {
-  throw new Error("Receipts are immutable: delete is not allowed");
+receiptSchema.pre('deleteOne', { document: true, query: false }, function () {
+  throw new Error('Receipts are immutable: delete is not allowed');
 });
 
-export const Receipt =
-  mongoose.models.Receipt ?? mongoose.model("Receipt", receiptSchema);
+// Closed sessions are read-only: the hook refuses any write to a record of a closed year.
+receiptSchema.plugin(sessionLockPlugin, {
+  fyOf: (o) => (typeof o.fy === 'string' ? o.fy : undefined),
+  fields: ['tenantId', 'fy'],
+});
+
+export const Receipt = mongoose.models.Receipt ?? mongoose.model('Receipt', receiptSchema);

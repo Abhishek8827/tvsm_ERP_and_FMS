@@ -1,5 +1,6 @@
-import mongoose from "mongoose";
-import { registerGlobalPlugins } from "../db.js";
+import mongoose from 'mongoose';
+import { registerGlobalPlugins } from '../db.js';
+import { sessionLockPlugin } from '../services/sessionLock.js';
 
 // The tenantId plugin must be registered BEFORE a model is compiled.
 registerGlobalPlugins();
@@ -17,28 +18,30 @@ const chargeSchema = new mongoose.Schema(
     head: {
       type: String,
       // old_fees / transport_old: unpaid amounts brought from before this system (Excel import).
-      enum: [
-        "tuition",
-        "transport",
-        "admission",
-        "form",
-        "old_fees",
-        "transport_old",
-      ],
+      enum: ['tuition', 'transport', 'admission', 'form', 'old_fees', 'transport_old'],
       required: true,
     },
     period: { type: String, required: true }, // '2026-06', 'once' or 'opening' (old fees)
     dueDate: { type: String, required: true }, // IST date 'YYYY-MM-DD'
     amountPaise: { type: Number, required: true, min: 1 },
+    // Set only on an Old Fee written by a session close: where it came from. The index below lets
+    // the database itself refuse to carry the same student's same head forward twice.
+    carry: { type: new mongoose.Schema({ fromFy: String, closeId: String }, { _id: false }) },
   },
   { timestamps: true },
 );
 
+chargeSchema.index({ tenantId: 1, studentId: 1, fy: 1, head: 1, period: 1 }, { unique: true });
 chargeSchema.index(
-  { tenantId: 1, studentId: 1, fy: 1, head: 1, period: 1 },
-  { unique: true },
+  { tenantId: 1, studentId: 1, head: 1, 'carry.fromFy': 1 },
+  { unique: true, partialFilterExpression: { 'carry.fromFy': { $type: 'string' } } },
 );
 chargeSchema.index({ tenantId: 1, dueDate: 1 }); // "who is overdue" reports
 
-export const Charge =
-  mongoose.models.Charge ?? mongoose.model("Charge", chargeSchema);
+// Closed sessions are read-only: the hook refuses any write to a record of a closed year.
+chargeSchema.plugin(sessionLockPlugin, {
+  fyOf: (o) => (typeof o.fy === 'string' ? o.fy : undefined),
+  fields: ['tenantId', 'fy'],
+});
+
+export const Charge = mongoose.models.Charge ?? mongoose.model('Charge', chargeSchema);

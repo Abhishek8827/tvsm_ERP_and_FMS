@@ -40,6 +40,7 @@ beforeEach(() => {
   };
   app = createApp(env, createLogger('silent'), {
     verifyToken: async (t) => ({ uid: t, role: t, tenantId: T }),
+    sessionStore: { isClosed: async () => false }, // closed-session guard asks this on every write
     userStore: { findByFirebaseUid: async (_t, uid) => users[uid], touchLogin: async () => {} },
     auditStore: { append: async (e) => audit.push(e) },
     settingsLockStore,

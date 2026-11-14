@@ -61,7 +61,7 @@ function build() {
     cashbookStore: emptyStore(),
     rebateStore: emptyStore(),
     settingsLockStore: emptyStore(),
-    sessionStore: emptyStore(),
+    sessionStore: { isClosed: async () => false }, // the closed-session guard asks this on every write
     verifyToken: async (t) => {
       if (!claims[t]) throw new Error('bad token');
       return { uid: t === 'otherschool' ? 'admin' : t, ...claims[t] };

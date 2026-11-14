@@ -66,6 +66,16 @@ function build(over = {}) {
     list: async () => [...new Set(['2026-27', ...state.closed])].map((fy) => ({ fy, status: state.closed.has(fy) ? 'closed' : 'open', summary: state.summary })), // prettier-ignore
     openFys: async () => ['2026-27'].filter((f) => !state.closed.has(f)),
     pendingCounts: async () => ({ pendingCancellations: state.cancels ?? 0, pendingVouchers: state.vouchers ?? 0 }), // prettier-ignore
+    isClosed: async (_t, fy) => state.closed.has(fy) || state.closingFys?.has(fy) === true,
+    beginClose: async ({ fy }) => {
+      if (state.closed.has(fy)) return { state: 'closed' };
+      if (state.busy) return { state: 'busy' };
+      const resumed = state.closingFys?.has(fy) === true;
+      (state.closingFys ??= new Set()).add(fy);
+      state.stages = [];
+      return { state: 'started', closeId: 'close-1', resumed };
+    },
+    setStage: async ({ stage }) => state.stages.push(stage),
     markClosed: async ({ fy, summary }) => {
       if (state.closed.has(fy)) return null;
       state.closed.add(fy);
@@ -73,6 +83,7 @@ function build(over = {}) {
       return { fy, status: 'closed', summary };
     },
   };
+  state.sessionStoreRef = sessionStore;
   app = createApp(env, createLogger('silent'), {
     verifyToken: async (t) => ({ uid: t, role: t, tenantId: T }),
     userStore: { findByFirebaseUid: async (_t, uid) => users[uid], touchLogin: async () => {} },
@@ -84,29 +95,26 @@ function build(over = {}) {
     settingsLockStore: {
       verify: async ({ pin }) => (state.noPin ? { notSet: true } : pin === state.pins.ok ? { ok: true } : { wrong: true, triesLeft: 4 }), // prettier-ignore
     },
+    dayCloseStore: { isClosed: async () => !state.dayOpen },
     feeStore: { get: async (_t, fy) => (fy === '2027-28' && !state.noStructure ? { fy } : null) },
     studentStore: { forFees: async () => students },
     chargeStore: {
       listForStudents: async (_t, ids) => charges.filter((c) => ids.includes(c.studentId)),
-      postBatch: async (_t, fy, items) => {
-        // add-only, like the real one
-        let n = 0;
+      carryConflicts: async () => state.conflicts ?? 0,
+      postCarry: async (_t, fy, items) => {
+        if (state.failCarry) throw new Error('database went away');
+        // add-only, like the real one; returns how many carried charges now exist
         for (const i of items) {
-          if (
-            !state.posted.some(
-              (p) =>
-                p.fy === fy &&
-                p.studentId === i.studentId &&
-                p.head === i.head &&
-                p.period === i.period,
-            )
-          ) {
-            // prettier-ignore
-            state.posted.push({ fy, ...i });
-            n += 1;
-          }
+          const have = state.posted.some(
+            (p) =>
+              p.fy === fy &&
+              p.studentId === i.studentId &&
+              p.head === i.head &&
+              p.period === i.period,
+          );
+          if (!have) state.posted.push({ fy, ...i });
         }
-        return n;
+        return state.posted.filter((p) => p.fy === fy).length - (state.shortBy ?? 0);
       },
     },
     receiptStore: { linesForStudents: async (_t, ids) => receipts.filter((r) => ids.includes(r.studentId)) }, // prettier-ignore
@@ -207,5 +215,71 @@ describe('Session', () => {
     expect(again.status).toBe(409);
     expect(again.body.error.code).toBe('SESSION_CLOSED');
     expect(state.posted.length).toBe(before);
+  });
+});
+
+describe('Session close: safe to retry, one operation, audited', () => {
+  it('is blocked until the day closing of 31 March is done', async () => {
+    build({ dayOpen: true });
+    const r = await close();
+    expect(r.status).toBe(409);
+    expect(r.body.error.code).toBe('CLOSE_NOT_READY');
+    expect(r.body.error.fields.checks).toContain('dayclose');
+    expect(state.posted).toEqual([]);
+  });
+
+  it('is blocked when a hand-entered Old Fee already sits in the next year (it would be skipped silently)', async () => {
+    build({ conflicts: 2 });
+    const r = await close();
+    expect(r.body.error.code).toBe('CLOSE_NOT_READY');
+    expect(r.body.error.fields.checks).toContain('conflicts');
+    expect(state.posted).toEqual([]);
+  });
+
+  it('progress is audited under ONE closeId: started, carried, closed', async () => {
+    expect((await close()).status).toBe(200);
+    const mine = state.audit.filter((a) => a.entity === 'session_close');
+    expect(mine.map((a) => a.newValue.stage)).toEqual(['started', 'carried', 'closed']);
+    expect(new Set(mine.map((a) => a.newValue.closeId))).toEqual(new Set(['close-1']));
+    expect(state.stages).toEqual(['carried']);
+  });
+
+  it('a failure half way: the year is NOT marked closed, stays frozen, failure is audited', async () => {
+    build({ failCarry: true });
+    const r = await close();
+    expect(r.status).toBe(500);
+    expect(state.closed.size).toBe(0);
+    expect(state.stages).toEqual(['failed']);
+    expect(state.audit.filter((a) => a.entity === 'session_close').map((a) => a.newValue.stage)).toEqual(['started', 'failed']); // prettier-ignore
+    // the year takes no more money writes until the close finishes
+    expect(await state.sessionStoreRef.isClosed('tvsm', '2026-27')).toBe(true);
+  });
+
+  it('running it again after a failure RESUMES the same operation and creates no duplicate', async () => {
+    build({ failCarry: true });
+    expect((await close()).status).toBe(500);
+    state.failCarry = false;
+    const r = await close();
+    expect(r.status).toBe(200);
+    const resumed = state.audit.filter((a) => a.newValue?.stage === 'started').at(-1);
+    expect(resumed.newValue.resumed).toBe(true);
+    expect(state.posted).toHaveLength(2); // one school + one bus Old Fee, once
+    expect(state.closed.has('2026-27')).toBe(true);
+  });
+
+  it('a second close while one is running is refused (CLOSE_IN_PROGRESS) and writes nothing', async () => {
+    build({ busy: true });
+    const r = await close();
+    expect(r.status).toBe(409);
+    expect(r.body.error.code).toBe('CLOSE_IN_PROGRESS');
+    expect(state.posted).toEqual([]);
+  });
+
+  it('refuses to mark the year closed when a carried fee is missing (never closes on a short carry)', async () => {
+    state.shortBy = 1;
+    const r = await close();
+    expect(r.status).toBe(409);
+    expect(r.body.error.code).toBe('CARRY_MISMATCH');
+    expect(state.closed.size).toBe(0);
   });
 });

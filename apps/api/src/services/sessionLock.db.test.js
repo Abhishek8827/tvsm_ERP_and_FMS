@@ -72,9 +72,20 @@ describe.skipIf(!haveDb)('closed session on a real database', () => {
   it('a receipt of a year that was open is read-only once the year closes (edit and delete refused)', async () => {
     const r = (await issue('2026-27', 'k3')).receipt;
     await close('2026-27');
-    await expect(Receipt.updateOne({ tenantId: T, _id: r._id }, { $set: { totalPaise: 1 } })).rejects.toMatchObject({ code: 'SESSION_CLOSED' }); // prettier-ignore
-    await expect(Receipt.deleteOne({ tenantId: T, _id: r._id })).rejects.toMatchObject({ code: 'SESSION_CLOSED' }); // prettier-ignore
+    // Receipts are insert-only anyway (the immutable rule fires first); the closed-year hook is the second lock.
+    await expect(Receipt.updateOne({ tenantId: T, _id: r._id }, { $set: { totalPaise: 1 } })).rejects.toThrow(/immutable|closed/i); // prettier-ignore
+    await expect(Receipt.deleteOne({ tenantId: T, _id: r._id })).rejects.toThrow(/immutable|closed/i); // prettier-ignore
     expect((await Receipt.findOne({ tenantId: T, _id: r._id }).lean()).totalPaise).toBe(100000);
+  });
+
+  it('a charge that can normally be edited is refused with SESSION_CLOSED once its year is closed', async () => {
+    const item = { studentId: sid(), head: 'tuition', period: '2026-06', dueDate: '2026-06-10', amountPaise: 100 }; // prettier-ignore
+    await charges.postBatch(T, '2026-27', [item]);
+    const row = await Charge.findOne({ tenantId: T }).lean();
+    await close('2026-27');
+    await expect(Charge.updateOne({ tenantId: T, _id: row._id }, { $set: { amountPaise: 1 } })).rejects.toMatchObject({ code: 'SESSION_CLOSED' }); // prettier-ignore
+    await expect(Charge.deleteOne({ tenantId: T, _id: row._id })).rejects.toMatchObject({ code: 'SESSION_CLOSED' }); // prettier-ignore
+    expect((await Charge.findOne({ tenantId: T }).lean()).amountPaise).toBe(100);
   });
 
   it('a fee charge cannot be posted into a closed year, but can into the next', async () => {

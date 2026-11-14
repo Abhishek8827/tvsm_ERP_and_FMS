@@ -200,7 +200,12 @@ export function makeStudentStore() {
       if (classKey) base.classKey = classKey;
       if (section) base.section = section;
       addTextSearch(base, q);
-      const filter = status ? { ...base, status } : base;
+      const REASONS = ['left_with_tc', 'left_without_tc', 'passed_out'];
+      const filter = !status
+        ? base
+        : REASONS.includes(status)
+          ? { ...base, status: 'inactive', inactiveReason: status }
+          : { ...base, status };
       const way = dir === 'desc' ? -1 : 1;
       // Every sort ends with the scholar number so the order is stable between pages.
       const SORTS = {

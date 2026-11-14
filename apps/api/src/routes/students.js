@@ -11,7 +11,10 @@ const listQuery = z.object({
   pageSize: z.coerce.number().int().min(1).max(100).default(25),
   q: z.string().trim().max(60).optional(),
   classKey: z.enum(CLASS_KEYS).optional(),
-  status: z.enum(['active', 'inactive']).optional(),
+  // 'inactive' = anyone who left; the three reasons narrow that down (TC / no TC / passed out).
+  status: z
+    .enum(['active', 'inactive', 'left_with_tc', 'left_without_tc', 'passed_out'])
+    .optional(),
   section: z.string().trim().max(5).optional(),
   // Default order: scholar number, smallest first. Name sorts A to Z.
   sort: z

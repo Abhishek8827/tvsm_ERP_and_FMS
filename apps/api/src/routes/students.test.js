@@ -32,8 +32,8 @@ function build() {
   const removedCharges = [];
   const withRecords = new Map(); // studentId -> record names, filled by a test
   const studentStore = {
-    list: async ({ page, pageSize, sort, dir }) => {
-      lastList = { sort, dir };
+    list: async ({ page, pageSize, sort, dir, status }) => {
+      lastList = { sort, dir, status };
       return {
         rows: db.slice((page - 1) * pageSize, page * pageSize),
         total: db.length,
@@ -193,6 +193,17 @@ describe('students API', () => {
       expect(lastList()).toMatchObject({ sort: field });
     }
     expect((await request(app).get('/api/students?sort=salary').set(as('cashier'))).status).toBe(
+      400,
+    );
+  });
+
+  it('the list can be narrowed to students who left with a TC, without one, or passed out', async () => {
+    const { app, lastList } = build();
+    for (const status of ['active', 'inactive', 'left_with_tc', 'left_without_tc', 'passed_out']) {
+      expect((await request(app).get(`/api/students?status=${status}`).set(as('principal'))).status, status).toBe(200); // prettier-ignore
+      expect(lastList()).toMatchObject({ status });
+    }
+    expect((await request(app).get('/api/students?status=gone').set(as('principal'))).status).toBe(
       400,
     );
   });

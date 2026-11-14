@@ -1,6 +1,6 @@
 import request from 'supertest';
 import writeXlsxFile from 'write-excel-file/node';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createApp } from '../app.js';
 import { loadEnv } from '../config/env.js';
 import { OLD_DUES_HEADERS } from '../services/oldDuesImport.js';
@@ -26,12 +26,14 @@ const users = Object.fromEntries(
     },
   ]),
 );
+const state = { openFys: [] };
 function build() {
+  state.openFys = [];
   const charges = [];
   const audit = [];
   const auth = {
     verifyToken: async (t) => ({ uid: t, role: t, tenantId: TENANT }),
-    sessionStore: { isClosed: async () => false }, // closed-session guard asks this on every write
+    sessionStore: { isClosed: async () => false, openFys: async () => state.openFys }, // guard + older-year check
     userStore: { findByFirebaseUid: async (_t, uid) => users[uid], touchLogin: async () => {} },
     auditStore: { append: async (e) => audit.push(e) },
     studentStore: {
@@ -58,6 +60,25 @@ const send = (app, buf, commit, who = 'admin') =>
     .send(buf);
 
 describe('old fees Excel import', () => {
+  it('is refused while an OLDER year is still open (a newer year gets old fees only from that close)', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      vi.setSystemTime(new Date('2027-04-05T10:00:00+05:30')); // already 2027-28
+      const { app, charges } = build();
+      state.openFys = ['2026-27'];
+      const buf = await file([['1', 5000, 0]]);
+      const r = await send(app, buf, 'true');
+      expect(r.status).toBe(409);
+      expect(r.body.error.code).toBe('OLD_YEAR_STILL_OPEN');
+      expect(charges).toEqual([]);
+      // once the older year is closed, the same file imports
+      state.openFys = ['2027-28'];
+      expect((await send(app, buf, 'true')).status).toBe(200);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('is Admin only', async () => {
     const { app } = build();
     const buf = await file([['1', 100, null]]);

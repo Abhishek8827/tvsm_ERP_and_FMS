@@ -1,9 +1,9 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { CLASSES, classLabel } from '@erp/shared';
+import { CLASSES, classLabel, getFinancialYear } from '@erp/shared';
 import { api } from '../api/client';
-import { INACTIVE_REASONS, inactiveLabel } from '../lib/studentStatus';
+import { INACTIVE_REASONS, inactiveLabel, leftOn } from '../lib/studentStatus';
 import { useAuth } from '../auth/AuthContext';
 import {
   Badge,
@@ -25,6 +25,16 @@ const STATUS_OPTIONS = [
   { value: 'active', label: 'Active' },
   { value: 'inactive', label: 'Inactive (all who left)' },
   ...INACTIVE_REASONS,
+];
+
+// "Left in session": this year and the three before (students who left earlier have no date).
+const LEFT_OPTIONS = [
+  { value: '', label: 'Any' },
+  ...Array.from({ length: 4 }, (_, i) => {
+    const y = Number(getFinancialYear(new Date()).slice(0, 4)) - i;
+    const fy = `${y}-${String((y + 1) % 100).padStart(2, '0')}`;
+    return { value: fy, label: fy };
+  }),
 ];
 
 /** Column title that sorts when clicked (first click A to Z / small to big, second click reverses). */
@@ -54,6 +64,7 @@ export function Students() {
   const [classKey, setClassKey] = useState('');
   const [section, setSection] = useState('');
   const [status, setStatus] = useState('active');
+  const [leftFy, setLeftFy] = useState('');
   const [sort, setSort] = useState('admissionNo');
   const [dir, setDir] = useState('asc');
   const [page, setPage] = useState(1);
@@ -72,13 +83,14 @@ export function Students() {
   }, [search]);
 
   const query = useQuery({
-    queryKey: ['students', { q, classKey, section, status, sort, dir, page, pageSize }],
+    queryKey: ['students', { q, classKey, section, status, leftFy, sort, dir, page, pageSize }],
     queryFn: () => {
       const params = new URLSearchParams({ page, pageSize, sort, dir });
       if (q) params.set('q', q);
       if (classKey) params.set('classKey', classKey);
       if (section) params.set('section', section);
       if (status) params.set('status', status);
+      if (leftFy) params.set('leftFy', leftFy);
       return api(`/api/students?${params}`);
     },
     placeholderData: keepPreviousData,
@@ -193,7 +205,10 @@ export function Students() {
         s.status === 'active' ? (
           <Badge tone="success">Active</Badge>
         ) : (
-          <Badge tone="danger">{inactiveLabel(s.inactiveReason)}</Badge>
+          <Badge tone="danger">
+            {inactiveLabel(s.inactiveReason)}
+            {s.leftAt ? ` · ${leftOn(s.leftAt)}` : ''}
+          </Badge>
         ),
     },
   );
@@ -261,6 +276,12 @@ export function Students() {
           value={status}
           onChange={(e) => change(setStatus)(e.target.value)}
         />
+        <Select
+          label="Left in session"
+          options={LEFT_OPTIONS}
+          value={leftFy}
+          onChange={(e) => change(setLeftFy)(e.target.value)}
+        />
       </FilterBar>
 
       <Table
@@ -272,7 +293,7 @@ export function Students() {
         onRetry={() => void query.refetch()}
         emptyTitle="No students found"
         emptyDescription={
-          q || classKey || section || status !== 'active'
+          q || classKey || section || leftFy || status !== 'active'
             ? 'Try a different search or filter.'
             : 'Students will appear here once they are added.'
         }

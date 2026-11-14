@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { classLabel, formatINR, getFinancialYear } from '@erp/shared';
 import { api } from '../api/client';
 import { useAuth } from '../auth/AuthContext';
-import { inactiveLabel } from '../lib/studentStatus';
+import { inactiveLabel, leftOn } from '../lib/studentStatus';
 import {
   Badge,
   Button,
@@ -88,7 +88,10 @@ export function StudentProfile() {
           {s.status === 'active' ? (
             <Badge tone="success">Active</Badge>
           ) : (
-            <Badge tone="danger">{inactiveLabel(s.inactiveReason)}</Badge>
+            <Badge tone="danger">
+              {inactiveLabel(s.inactiveReason)}
+              {s.leftAt ? ` · ${leftOn(s.leftAt)}` : ''}
+            </Badge>
           )}
           {s.isRTE && <Badge tone="info">RTE</Badge>}
           {s.usesTransport && <Badge>Bus: {s.village}</Badge>}

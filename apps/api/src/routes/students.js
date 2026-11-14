@@ -16,6 +16,11 @@ const listQuery = z.object({
     .enum(['active', 'inactive', 'left_with_tc', 'left_without_tc', 'passed_out'])
     .optional(),
   section: z.string().trim().max(5).optional(),
+  // Students who left in this session (e.g. 2026-27).
+  leftFy: z
+    .string()
+    .regex(/^\d{4}-\d{2}$/)
+    .optional(),
   // Default order: scholar number, smallest first. Name sorts A to Z.
   sort: z
     .enum(['admissionNo', 'name', 'class', 'section', 'address', 'status'])
@@ -114,6 +119,8 @@ export function shapeStudent(s, role) {
     village: s.village ?? null,
     status: s.status,
     inactiveReason: s.inactiveReason ?? null,
+    leftAt: s.leftAt ?? null,
+    leftFy: s.leftFy ?? null,
   };
   if (role === 'admin') {
     out.aadhaar = s.aadhaar ?? null;
@@ -266,7 +273,15 @@ export function studentsRouter(deps, authenticate) {
       if (!before) throw notFound('Student');
       checkRules({ ...before, ...data });
       // Clearing "inactive" also clears the reason.
-      if (data.status === 'active') data.inactiveReason = null;
+      if (data.status === 'active') {
+        data.inactiveReason = null;
+        data.leftAt = null;
+        data.leftFy = null;
+      } else if (data.status === 'inactive' && before.status !== 'inactive') {
+        const now = new Date();
+        data.leftAt = now;
+        data.leftFy = getFinancialYear(now);
+      }
       const updated = await deps.studentStore.update(req.user.tenantId, req.params.id, data);
       // Audit stores only which fields changed (no Aadhaar/bank numbers in the log).
       const changed = Object.keys(data).filter((k) => !['aadhaar', 'bankAccount'].includes(k));

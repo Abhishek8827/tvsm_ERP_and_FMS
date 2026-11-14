@@ -56,6 +56,10 @@ const studentSchema = new mongoose.Schema(
       enum: ['left_with_tc', 'left_without_tc', 'passed_out', null],
       default: null,
     },
+    // When the student left (set when status becomes inactive, cleared on re-activation) and the
+    // session it falls in. Students who left before this was recorded have no date.
+    leftAt: { type: Date, default: null },
+    leftFy: { type: String, match: /^\d{4}-\d{2}$/, default: null },
   },
   { timestamps: true },
 );
@@ -65,6 +69,7 @@ studentSchema.index({ tenantId: 1, nameLower: 1 });
 studentSchema.index({ tenantId: 1, classKey: 1, section: 1, status: 1 });
 studentSchema.index({ tenantId: 1, contactNo: 1 });
 studentSchema.index({ tenantId: 1, status: 1 });
+studentSchema.index({ tenantId: 1, leftFy: 1 });
 // Same "numbers as numbers" ordering the list uses, so the default order is served by an index.
 studentSchema.index(
   { tenantId: 1, admissionNo: 1 },

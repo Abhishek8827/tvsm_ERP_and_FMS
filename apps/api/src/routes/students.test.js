@@ -32,8 +32,8 @@ function build() {
   const removedCharges = [];
   const withRecords = new Map(); // studentId -> record names, filled by a test
   const studentStore = {
-    list: async ({ page, pageSize, sort, dir, status }) => {
-      lastList = { sort, dir, status };
+    list: async ({ page, pageSize, sort, dir, status, leftFy }) => {
+      lastList = { sort, dir, status, leftFy };
       return {
         rows: db.slice((page - 1) * pageSize, page * pageSize),
         total: db.length,
@@ -176,6 +176,36 @@ describe('students API', () => {
       .set(as('admin'))
       .send({ status: 'active' });
     expect(back.body.inactiveReason).toBeNull();
+  });
+  it('leaving stamps the date and session; going back to active clears them; a second edit keeps the date', async () => {
+    const { app } = build();
+    await request(app).post('/api/students').set(as('admin')).send(valid);
+    const left = await request(app)
+      .patch('/api/students/s1')
+      .set(as('admin'))
+      .send({ status: 'inactive', inactiveReason: 'left_without_tc' });
+    expect(left.body.leftAt).toBeTruthy();
+    expect(left.body.leftFy).toMatch(/^\d{4}-\d{2}$/);
+    const firstDate = left.body.leftAt;
+    const again = await request(app)
+      .patch('/api/students/s1')
+      .set(as('admin'))
+      .send({ status: 'inactive', inactiveReason: 'left_with_tc' });
+    expect(again.body.leftAt).toBe(firstDate);
+    const back = await request(app)
+      .patch('/api/students/s1')
+      .set(as('admin'))
+      .send({ status: 'active' });
+    expect(back.body.leftAt).toBeNull();
+    expect(back.body.leftFy).toBeNull();
+  });
+  it('the list can be narrowed to the session the students left in', async () => {
+    const { app, lastList } = build();
+    await request(app).get('/api/students?leftFy=2026-27').set(as('cashier'));
+    expect(lastList()).toMatchObject({ leftFy: '2026-27' });
+    expect((await request(app).get('/api/students?leftFy=2026').set(as('cashier'))).status).toBe(
+      400,
+    );
   });
   it('list returns active / inactive / total counts and the sections, default sort is scholar number', async () => {
     const { app, lastList } = build();

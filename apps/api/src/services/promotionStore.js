@@ -30,12 +30,13 @@ async function inTxn(fn) {
 }
 
 /** The update for the "after" state. An empty section / stream is removed, not stored as null. */
-const updateFor = (a) => ({
+const updateFor = (a, fromFy) => ({
   $set: {
     classKey: a.classKey,
     status: a.status,
     inactiveReason: a.inactiveReason ?? null,
     isNewAdmission: a.isNewAdmission,
+    ...(a.status === 'inactive' ? { leftAt: new Date(), leftFy: fromFy } : {}),
     ...(a.section ? { section: a.section } : {}),
     ...(a.stream ? { stream: a.stream } : {}),
   },
@@ -189,7 +190,7 @@ export function makePromotionStore() {
         );
         const res = await Student.updateOne(
           { tenantId, _id: student._id, classKey: before.classKey, status: 'active' },
-          updateFor(after),
+          updateFor(after, fromFy),
           { session },
         );
         if (res.matchedCount !== 1) {

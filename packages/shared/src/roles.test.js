@@ -85,7 +85,6 @@ describe('planned modules', () => {
         'Employee Management',
         'Marks Entry',
         'Results',
-        'Session',
         'Staff & Payroll Management',
         'Time Table',
       ].sort(),

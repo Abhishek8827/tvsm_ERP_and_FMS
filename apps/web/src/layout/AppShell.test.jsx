@@ -113,14 +113,26 @@ describe('Shell', () => {
       unmount();
     }
   });
-  it('the Admin has Session inside the Administration category', () => {
+  it('the Admin has Session and Promotion inside Administration, and they are real pages now', () => {
     role = 'admin';
     at('/session'); // the category holding the open page is open on arrival
     expect(sidebar().getByRole('button', { name: 'Administration' })).toBeInTheDocument();
-    expect(sidebar().getByRole('link', { name: 'Session (Soon)' })).toHaveAttribute(
+    expect(sidebar().getByRole('link', { name: 'Session' })).toHaveAttribute('href', '/session');
+    expect(sidebar().getByRole('link', { name: 'Promotion' })).toHaveAttribute(
       'href',
-      '/session',
+      '/promotion',
     );
+    expect(sidebar().queryByRole('link', { name: /Session \(Soon\)/ })).not.toBeInTheDocument();
+  });
+  it('the Principal can open Session and Promotion; the Cashier cannot see them', () => {
+    role = 'principal';
+    const first = at('/session');
+    expect(sidebar().getByRole('link', { name: 'Promotion' })).toBeInTheDocument();
+    first.unmount();
+    role = 'cashier';
+    at('/');
+    expect(sidebar().queryByRole('link', { name: 'Session' })).not.toBeInTheDocument();
+    expect(sidebar().queryByRole('link', { name: 'Promotion' })).not.toBeInTheDocument();
   });
   it('everyone can reach Transport and Cashbook', () => {
     for (const r of ['admin', 'principal', 'cashier']) {

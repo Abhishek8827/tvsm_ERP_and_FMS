@@ -15,11 +15,18 @@ export const NAV_ITEMS = [
   {
     key: 'session',
     group: 'administration',
-    label: 'Session', // the whole system runs session-wise; planned, not built yet
+    label: 'Session',
     path: '/session',
-    roles: ['admin'],
-    availableFromStep: null,
-    soon: true,
+    roles: ['admin', 'principal'], // the Principal only looks
+    availableFromStep: 12,
+  },
+  {
+    key: 'promotion',
+    group: 'administration',
+    label: 'Promotion',
+    path: '/promotion',
+    roles: ['admin', 'principal'],
+    availableFromStep: 12,
   },
   {
     key: 'approvals',

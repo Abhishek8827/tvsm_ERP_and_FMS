@@ -6,6 +6,8 @@ import { useAuth } from './auth/AuthContext';
 import { ErrorState } from './components/ui';
 import { AppShell } from './layout/AppShell';
 import { ComingSoon } from './pages/ComingSoon';
+import { Promotion } from './pages/Promotion';
+import { Session } from './pages/Session';
 import { Dashboard } from './pages/Dashboard';
 import { BankCash } from './pages/BankCash';
 import { CollectFee } from './pages/CollectFee';
@@ -169,7 +171,9 @@ export function App() {
                 i.key !== 'approvals' &&
                 i.key !== 'users-settings' &&
                 i.key !== 'system-settings' &&
-                i.key !== 'new-admissions',
+                i.key !== 'new-admissions' &&
+                i.key !== 'session' &&
+                i.key !== 'promotion',
             )
             .map((i) => (
               <Route key={i.key} path={i.path} element={<ComingSoon />} />
@@ -202,6 +206,12 @@ export function App() {
           <Route path="/transfer-certificate" element={<TransferCertificate />} />
           <Route path="/bonafide-certificate" element={<BonafideCertificate />} />
           <Route path="/day-close" element={<DayClose />} />
+          {(role === 'admin' || role === 'principal') && (
+            <Route path="/session" element={<Session />} />
+          )}
+          {(role === 'admin' || role === 'principal') && (
+            <Route path="/promotion" element={<Promotion />} />
+          )}
           {role === 'admin' && <Route path="/approvals" element={<Approvals />} />}
           {role === 'admin' && <Route path="/users-settings" element={<UsersSettings />} />}
           {role === 'admin' && <Route path="/system-settings" element={<SystemSettings />} />}

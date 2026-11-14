@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { getFinancialYear, todayIst } from '@erp/shared';
 import { requireRole } from '../middleware/requireRole.js';
 import { recordAudit } from '../services/audit.js';
+import { assertPin } from '../services/pinCheck.js';
 import { buildCashbook } from '../services/cashbook.js';
 import { buildFeeRows } from '../services/feesDatabase.js';
 import {
@@ -162,21 +163,7 @@ export function sessionRouter(deps, authenticate) {
           confirmText: `Type ${body.fy}`,
         });
       // The Settings PIN is the second lock on this one-way action.
-      const pin = await deps.settingsLockStore.verify({ tenantId, pin: body.pin });
-      if (pin.notSet)
-        throw new AppError('PIN_NOT_SET', 409, 'Set the Settings PIN first (System Settings).');
-      if (pin.locked)
-        throw new AppError(
-          'PIN_LOCKED',
-          429,
-          `Too many wrong tries. Try again in ${pin.minutes} minute(s).`,
-        );
-      if (pin.wrong)
-        throw new AppError(
-          'PIN_WRONG',
-          403,
-          `Wrong PIN. ${pin.triesLeft} ${pin.triesLeft === 1 ? 'try' : 'tries'} left.`,
-        );
+      await assertPin(deps, tenantId, body.pin);
 
       const session = await deps.sessionStore.ensure(tenantId, body.fy);
       if (session.status === 'closed')

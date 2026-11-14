@@ -195,8 +195,9 @@ export function onBusFilter(onBus) {
 export function makeStudentStore() {
   return {
     // Search: exact admission number, or name starting with the text (uses the nameLower index).
-    async list({ tenantId, page, pageSize, q, classKey, section, status, sort, dir }) {
+    async list({ tenantId, page, pageSize, q, classKey, section, status, leftFy, sort, dir }) {
       const base = { tenantId };
+      if (leftFy) base.leftFy = leftFy;
       if (classKey) base.classKey = classKey;
       if (section) base.section = section;
       addTextSearch(base, q);

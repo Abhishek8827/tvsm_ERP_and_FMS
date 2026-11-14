@@ -13,6 +13,7 @@ import { admissionsRouter } from './routes/admissions.js';
 import { auditLogRouter } from './routes/auditLog.js';
 import { backupRouter } from './routes/backup.js';
 import { settingsLockRouter } from './routes/settingsLock.js';
+import { promotionRouter } from './routes/promotion.js';
 import { sessionRouter } from './routes/session.js';
 import { hardResetRouter } from './routes/hardReset.js';
 import { authRouter } from './routes/auth.js';
@@ -42,6 +43,7 @@ const PROTECTED_PREFIXES = [
   '/api/backup',
   '/api/settings-lock',
   '/api/session',
+  '/api/promotion',
   '/api/system',
   '/api/auth',
   '/api/banks',
@@ -145,6 +147,7 @@ export function createApp(env, logger, auth) {
       backupRouter,
       settingsLockRouter,
       sessionRouter,
+      promotionRouter,
       hardResetRouter,
       admissionsRouter,
     ];

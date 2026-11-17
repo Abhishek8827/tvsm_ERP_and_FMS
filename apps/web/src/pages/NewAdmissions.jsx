@@ -19,6 +19,7 @@ import {
   useToast,
 } from '../components/ui';
 import { errorText, parseRupees, todayInput } from '../lib/rupees';
+import { useDebouncedValue } from '../lib/useDebouncedValue';
 
 const money = (p) => formatINR(p ?? 0, { hideZeroPaise: true });
 const CLASS_OPTIONS = CLASSES.map((c) => ({ value: c.key, label: c.label }));
@@ -92,14 +93,15 @@ export function NewAdmissions() {
     queryKey: ['admissions', 'settings'],
     queryFn: () => api('/api/admissions/settings'),
   });
+  const dsearch = useDebouncedValue(search.trim());
   const sessionParam = scope === 'all' ? 'all' : (settings.data?.session ?? '');
   const list = useQuery({
-    queryKey: ['admissions', 'list', sessionParam, status, search, page],
+    queryKey: ['admissions', 'list', sessionParam, status, dsearch, page],
     queryFn: () => {
       const p = new URLSearchParams({ page, pageSize: 25 });
       if (sessionParam) p.set('session', sessionParam);
       if (status) p.set('status', status);
-      if (search.trim()) p.set('q', search.trim());
+      if (dsearch) p.set('q', dsearch);
       return api(`/api/admissions?${p}`);
     },
     enabled: settings.isSuccess,

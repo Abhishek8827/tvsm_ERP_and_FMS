@@ -6,6 +6,7 @@ import { Button, Input } from "../../components/ui";
 import { CERT_CSS } from "../../lib/certificateHtml";
 import { approveAfter } from "../../lib/approveAfter";
 import { errorText } from "../../lib/rupees";
+import { useDebouncedValue } from "../../lib/useDebouncedValue";
 
 export const money = (p) => formatINR(p ?? 0, { hideZeroPaise: true });
 export const slText = (n) => String(n).padStart(4, "0");
@@ -13,7 +14,7 @@ export const slText = (n) => String(n).padStart(4, "0");
 /** Find one student by name or Sch. no. `onlyActive` for the Bonafide. */
 export function StudentPicker({ onPick, onlyActive }) {
   const [search, setSearch] = useState("");
-  const q = search.trim();
+  const q = useDebouncedValue(search.trim());
   const found = useQuery({
     queryKey: ["cert-student-search", q, onlyActive],
     queryFn: () =>

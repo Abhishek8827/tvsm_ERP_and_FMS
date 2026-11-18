@@ -31,17 +31,19 @@ export const paymentFields = {
 
 /** The payments of a receipt, with the legacy single-mode fallback. */
 export const splitsOf = (r) =>
-  r.payments?.length
-    ? r.payments
-    : [
-        {
-          mode: r.mode,
-          amountPaise: r.totalPaise,
-          reference: r.reference,
-          bankId: r.bankId,
-          bankName: r.bankName,
-        },
-      ];
+  r.mode === "prior"
+    ? [] // an imported receipt whose money was already counted earlier: no cash / bank movement
+    : r.payments?.length
+      ? r.payments
+      : [
+          {
+            mode: r.mode,
+            amountPaise: r.totalPaise,
+            reference: r.reference,
+            bankId: r.bankId,
+            bankName: r.bankName,
+          },
+        ];
 
 /** Money account a payment went to: 'cash', 'bank:<id>' or 'online:unassigned' (old receipts). */
 export const accountOfSplit = (s) =>
@@ -53,6 +55,7 @@ export const accountOfSplit = (s) =>
 
 /** Aggregation stages: one row per payment (field `pay`), `payIdx` is 0 for the first. */
 export const SPLIT_STAGES = [
+  { $match: { mode: { $ne: "prior" } } },
   {
     $addFields: {
       pay: {

@@ -27,7 +27,6 @@ import { NewAdmissions } from './pages/NewAdmissions';
 import { SystemSettings } from './pages/SystemSettings';
 import { UsersSettings } from './pages/UsersSettings';
 import { Approvals } from './pages/Approvals';
-import { DayClose } from './pages/DayClose';
 import { DataImport } from './pages/DataImport';
 import { ImportOldFees } from './pages/ImportOldFees';
 import { ReceiptView } from './pages/ReceiptView';
@@ -167,7 +166,6 @@ export function App() {
                 i.key !== 'audit-log' &&
                 i.key !== 'transfer-certificate' &&
                 i.key !== 'bonafide-certificate' &&
-                i.key !== 'day-close' &&
                 i.key !== 'approvals' &&
                 i.key !== 'users-settings' &&
                 i.key !== 'system-settings' &&
@@ -205,7 +203,6 @@ export function App() {
           )}
           <Route path="/transfer-certificate" element={<TransferCertificate />} />
           <Route path="/bonafide-certificate" element={<BonafideCertificate />} />
-          <Route path="/day-close" element={<DayClose />} />
           {(role === 'admin' || role === 'principal') && (
             <Route path="/session" element={<Session />} />
           )}

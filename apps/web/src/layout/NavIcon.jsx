@@ -27,7 +27,6 @@ import {
   UsersRound,
   Wallet,
   BarChart3,
-  Lock,
   BadgeCheck,
 } from 'lucide-react';
 
@@ -46,7 +45,6 @@ const ICONS = {
   cashbook: BookOpenCheck,
   expenses: Wallet,
   'petty-cash': PiggyBank,
-  'day-close': Lock,
   'bank-cash': Landmark,
   reports: BarChart3,
   'transfer-certificate': FileBadge,

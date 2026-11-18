@@ -7,7 +7,6 @@ import { CertificateRequest } from '../models/CertificateRequest.js';
 import { CertificateSettings } from '../models/CertificateSettings.js';
 import { Charge } from '../models/Charge.js';
 import { Counter } from '../models/Counter.js';
-import { DayClose } from '../models/DayClose.js';
 import { ExpenseHead } from '../models/ExpenseHead.js';
 import { PromotionDecision } from '../models/PromotionDecision.js';
 import { PromotionLog } from '../models/PromotionLog.js';
@@ -101,7 +100,6 @@ export const PLAN = [
   { name: 'ReceiptCancellation', model: ReceiptCancellation, action: 'wipe' },
   { name: 'Rebate', model: Rebate, action: 'wipe' },
   { name: 'RebateHead', model: RebateHead, action: 'keep', why: 'setup' },
-  { name: 'DayClose', model: DayClose, action: 'wipe' },
   { name: 'PromotionDecision', model: PromotionDecision, action: 'wipe' },
   { name: 'PromotionLog', model: PromotionLog, action: 'wipe' },
   { name: 'PromotionRun', model: PromotionRun, action: 'wipe' },

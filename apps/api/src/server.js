@@ -15,9 +15,7 @@ import { makeOldFeeStore } from './services/oldFeeStore.js';
 import { makeRebateHeadStore, makeRebateStore } from './services/rebateStore.js';
 import { makeAdmissionStore } from './services/admissionStore.js';
 import { startAuditRetentionJob } from './services/auditRetention.js';
-import { startDayAutoLockJob } from './services/dayAutoLock.js';
 import { startMonthlyPlanJob } from './services/monthlyPlan.js';
-import { makeDayCloseStore } from './services/dayCloseStore.js';
 import { makeCashbookStore } from './services/cashbookStore.js';
 import { makePromotionStore } from './services/promotionStore.js';
 import { makeSessionStore } from './services/sessionStore.js';
@@ -52,7 +50,6 @@ async function main() {
         rebateStore: makeRebateStore(),
         rebateHeadStore: makeRebateHeadStore(),
         oldFeeStore: makeOldFeeStore(),
-        dayCloseStore: makeDayCloseStore(),
         cashbookStore: makeCashbookStore(),
         settingsLockStore: makeSettingsLockStore(),
         sessionStore: makeSessionStore(),
@@ -80,12 +77,8 @@ async function main() {
   const stopAuditJob = auth
     ? startAuditRetentionJob({ tenantId: env.DEFAULT_TENANT_ID, logger })
     : () => {};
-  const stopDayLockJob = auth
-    ? startDayAutoLockJob({ deps: auth, tenantId: env.DEFAULT_TENANT_ID, logger })
-    : () => {};
   const shutdown = (signal) => {
     stopMonthlyJob();
-    stopDayLockJob();
     stopAuditJob();
     logger.info(`${signal} received, shutting down`);
     server.close(() => {

@@ -4,14 +4,12 @@ import {
   addDaysToDateString,
   istStartOfDay,
   receiptNumber,
-  todayIst,
 } from '@erp/shared';
 import { AuditLog } from '../models/AuditLog.js';
 import { Charge } from '../models/Charge.js';
 import { Counter } from '../models/Counter.js';
 import { OldFeeAdjustment } from '../models/OldFeeAdjustment.js';
 import { applyOldFeeAdjustments } from './oldFees.js';
-import { DayClose } from '../models/DayClose.js';
 import { FeeStructure } from '../models/FeeStructure.js';
 import { BonafideCertificate } from '../models/BonafideCertificate.js';
 import { CertificateRequest } from '../models/CertificateRequest.js';
@@ -21,8 +19,6 @@ import { Receipt } from '../models/Receipt.js';
 import { ReceiptCancellation } from '../models/ReceiptCancellation.js';
 import { Student } from '../models/Student.js';
 import { User } from '../models/User.js';
-import { AppError } from '../utils/errors.js';
-import { lockDay } from './dayCloseStore.js';
 import { SPLIT_STAGES } from './receiptSplits.js';
 
 /**
@@ -692,17 +688,6 @@ export function makeReceiptStore() {
               { $inc: { seq: 1 } },
               { upsert: true, session },
             );
-            // The day's lock: a Day Close running at this moment queues with us, and a day that is
-            // already closed takes no receipt. (The early check in the route is only a friendly
-            // first answer; this is the one that cannot be raced.)
-            const today = todayIst();
-            await lockDay(tenantId, today, session);
-            if (await DayClose.exists({ tenantId, date: today, status: 'closed' }).session(session))
-              throw new AppError(
-                'DAY_CLOSED',
-                409,
-                "Today's Day Close is done, so fees cannot be collected. Ask the Admin to reopen the day.",
-              );
             // WHY cancelled ones are left out: a cancelled receipt's money was never kept, so it
             // must not count as paid when the next receipt is checked.
             const gone = await cancelledReceiptIds(tenantId, { studentId }, session);

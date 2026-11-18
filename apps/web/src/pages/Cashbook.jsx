@@ -187,11 +187,6 @@ export function Cashbook() {
         <div>
           <h1 className="flex items-center gap-3 text-2xl font-semibold text-ink">
             Cashbook
-            {c && (
-              <Badge tone={c.closed ? "success" : "warning"}>
-                {c.closed ? "Day closed" : "Day open"}
-              </Badge>
-            )}
           </h1>
           <p className="text-sm text-ink-muted">
             The day&apos;s receipts, expenses and balances, taken from the

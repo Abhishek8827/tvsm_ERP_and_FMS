@@ -156,6 +156,19 @@ export function makeAdmissionStore() {
       return { rows, total };
     },
 
+    /** Form number (the digits in "NEW93") -> the student it became, or null while not admitted. */
+    async studentIdsByFormSeq(tenantId, session, seqs) {
+      const rows = await NewAdmission.find({
+        tenantId,
+        session,
+        seq: { $in: seqs },
+      })
+        .select("seq studentId")
+        .lean();
+      return new Map(
+        rows.map((r) => [r.seq, r.studentId ? String(r.studentId) : null]),
+      );
+    },
     /**
      * Forms that took money but are still "Decision Pending": the payer is not yet linked to a
      * student. The Admin is reminded about these until each one is admitted (or cancelled).

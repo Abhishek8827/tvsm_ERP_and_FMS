@@ -16,6 +16,7 @@ import {
 } from '../../components/ui';
 import { bonafideHtml, tcHtml } from '../../lib/certificateHtml';
 import { errorText } from '../../lib/rupees';
+import { useDebouncedValue } from '../../lib/useDebouncedValue';
 import { PreviewDialog, StudentPicker, money } from './shared';
 
 const REQUEST_STATUS = {
@@ -34,13 +35,14 @@ export function RequestsPanel({ kind, isAdmin, onPick, onGoIssued }) {
   const [view, setView] = useState(null);
   const [rejectFor, setRejectFor] = useState(null);
   const [rejectReason, setRejectReason] = useState('');
+  const dq = useDebouncedValue(q);
   const label = kind === 'tc' ? 'Transfer Certificate' : 'Bonafide';
 
   const list = useQuery({
-    queryKey: ['cert-requests', kind, page, pageSize, q, status],
+    queryKey: ['cert-requests', kind, page, pageSize, dq, status],
     queryFn: () =>
       api(
-        `/api/certificate-requests?kind=${kind}&page=${page}&pageSize=${pageSize}&q=${encodeURIComponent(q)}${status ? `&status=${status}` : ''}`,
+        `/api/certificate-requests?kind=${kind}&page=${page}&pageSize=${pageSize}&q=${encodeURIComponent(dq)}${status ? `&status=${status}` : ''}`,
       ),
     refetchInterval: (query) => (query.state.status === 'error' ? false : 30_000),
   });

@@ -13,6 +13,7 @@ import {
   useToast,
 } from '../components/ui';
 import { errorText } from '../lib/rupees';
+import { useDebouncedValue } from '../lib/useDebouncedValue';
 
 const label = (s) => String(s ?? '').replace(/_/g, ' ');
 const stamp = (at) =>
@@ -68,15 +69,16 @@ export function AuditLog() {
     staleTime: 60_000,
     queryFn: () => api('/api/audit-log/options'),
   });
+  const dsearch = useDebouncedValue(search.trim());
   const qs = (extra = {}) => {
     const p = new URLSearchParams();
-    for (const [k, v] of Object.entries({ ...filters, q: search.trim(), ...extra }))
+    for (const [k, v] of Object.entries({ ...filters, q: dsearch, ...extra }))
       if (v !== '' && v !== undefined) p.set(k, v);
     return p;
   };
   const badRange = filters.from && filters.to && filters.from > filters.to;
   const query = useQuery({
-    queryKey: ['audit-log', filters, search.trim(), page, pageSize],
+    queryKey: ['audit-log', filters, dsearch, page, pageSize],
     enabled: !badRange,
     placeholderData: (prev) => prev,
     queryFn: () => api(`/api/audit-log?${qs({ page, pageSize })}`),

@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { ReceiptRuleError, planReceipt, receiptNumber } from "./collect.js";
+import {
+  ReceiptRuleError,
+  planImportedReceipt,
+  planReceipt,
+  receiptNumber,
+} from "./collect.js";
 import { buildCharges } from "./fees.js";
 
 const rs = (n) => n * 100;
@@ -246,5 +251,90 @@ describe("advance payment and old/new dues split", () => {
     });
     expect(r.dueAfterOldPaise).toBe(rs(1500));
     expect(r.dueAfterNewPaise).toBe(rs(1000)); // June tuition fell due on the 15th
+  });
+});
+
+describe("planImportedReceipt (an old receipt from before this system)", () => {
+  const base = {
+    kind: "school",
+    charges: [...old, ...tuition],
+    receipts: [],
+    asOf: "2026-06-20",
+  };
+
+  it("takes old fees and new fees from the oldest unpaid month, like a normal receipt", () => {
+    const r = planImportedReceipt({
+      ...base,
+      input: { oldPaise: rs(2000), newPaise: rs(1500) },
+    });
+    expect(r.lines.filter((l) => l.head === "old_fees")).toEqual([
+      expect.objectContaining({ chargeId: "o1", amountPaise: rs(2000) }),
+    ]);
+    const tuitionLines = r.lines.filter((l) => l.head === "tuition");
+    expect(tuitionLines.map((l) => l.amountPaise)).toEqual([rs(1000), rs(500)]);
+    expect(r.totalPaise).toBe(rs(3500));
+  });
+  it('does NOT apply the "old fees first" block: it records what already happened', () => {
+    const r = planImportedReceipt({ ...base, input: { newPaise: rs(1000) } });
+    expect(r.totalPaise).toBe(rs(1000));
+  });
+  it("asks no late-fee question and marks the paid overdue months as settled", () => {
+    const r = planImportedReceipt({
+      ...base,
+      asOf: "2026-09-20",
+      input: { oldPaise: rs(2000), newPaise: rs(1000) },
+    });
+    expect(r.lateFee).toMatchObject({ calculatedPaise: 0, chargedPaise: 0 });
+    expect(r.lines.some((l) => l.head === "late")).toBe(false);
+    expect(r.lateFee.periods.length).toBeGreaterThan(0);
+  });
+  it("refuses an amount larger than the pending fees (nothing is invented)", () => {
+    let err;
+    try {
+      planImportedReceipt({ ...base, input: { oldPaise: rs(2500) } });
+    } catch (e) {
+      err = e;
+    }
+    expect(err).toBeInstanceOf(ReceiptRuleError);
+    expect(err.code).toBe("OVER_PAYMENT");
+  });
+  it("T.C. / other go in as plain lines; transport has only old and new", () => {
+    const r = planImportedReceipt({
+      ...base,
+      input: { newPaise: rs(1000), otherPaise: rs(100) },
+    });
+    expect(r.lines.at(-1)).toMatchObject({
+      head: "other",
+      amountPaise: rs(100),
+    });
+    let err;
+    try {
+      planImportedReceipt({
+        kind: "transport",
+        charges: bus,
+        receipts: [],
+        asOf: "2026-06-20",
+        input: { otherPaise: 100 },
+      });
+    } catch (e) {
+      err = e;
+    }
+    expect(err.code).toBe("BAD_HEAD");
+  });
+  it("the same receipt can be planned on top of an earlier one (second payment goes to the next month)", () => {
+    const first = planImportedReceipt({
+      ...base,
+      input: { oldPaise: rs(2000), newPaise: rs(1000) },
+    });
+    const second = planImportedReceipt({
+      ...base,
+      receipts: [
+        { kind: "school", lines: first.lines.filter((l) => l.chargeId) },
+      ],
+      input: { newPaise: rs(1000) },
+    });
+    expect(second.lines[0].chargeId).not.toBe(
+      first.lines.find((l) => l.head === "tuition").chargeId,
+    );
   });
 });

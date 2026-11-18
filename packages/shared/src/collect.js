@@ -303,6 +303,112 @@ export function planReceipt({
 }
 
 /**
+ * A receipt that was written on paper / Excel before this system (the Admin imports it). Same
+ * oldest-first allocation as planReceipt, but it records what already happened, so it does not
+ * apply the collection rules: no "old fees first" block and no late-fee question. The months it
+ * pays are marked as late-fee settled, because the school already accepted that payment as final.
+ * Still refuses an amount that is more than the pending fees (nothing is invented).
+ * input: { oldPaise, newPaise, admissionPaise, formPaise, tcPaise, otherPaise, otherNote }
+ */
+export function planImportedReceipt({
+  kind,
+  charges,
+  receipts,
+  asOf = todayIst(),
+  config,
+  input,
+}) {
+  const h = MODULE_HEADS[kind];
+  const v = { oldPaise: 0, newPaise: 0, admissionPaise: 0, formPaise: 0, tcPaise: 0, otherPaise: 0, ...input }; // prettier-ignore
+  for (const [k, value] of Object.entries(v)) {
+    if (!k.endsWith("Paise")) continue;
+    try {
+      assertPaise(value, k);
+    } catch {
+      throw new ReceiptRuleError(
+        "BAD_AMOUNT",
+        "Amounts must be whole paise.",
+        k,
+      );
+    }
+    if (value < 0)
+      throw new ReceiptRuleError(
+        "BAD_AMOUNT",
+        "Amounts cannot be negative.",
+        k,
+      );
+  }
+  if (
+    kind === "transport" &&
+    (v.admissionPaise || v.formPaise || v.tcPaise || v.otherPaise)
+  )
+    throw new ReceiptRuleError(
+      "BAD_HEAD",
+      "Transport receipts have only old and new fees.",
+    );
+  const before = moduleDues({ kind, charges, receipts, asOf, config });
+  const allocations = [
+    ...allocate(before, h.old, v.oldPaise, "oldPaise"),
+    ...allocate(before, h.current, v.newPaise, "newPaise"),
+    ...(kind === "school"
+      ? [
+          ...allocate(before, "admission", v.admissionPaise, "admissionPaise"),
+          ...allocate(before, "form", v.formPaise, "formPaise"),
+        ]
+      : []),
+  ];
+  const lines = allocations.map((a) => ({
+    head: a.item.head,
+    period: a.period,
+    chargeId: a.item.id,
+    amountPaise: a.take,
+  }));
+  if (v.tcPaise > 0) lines.push({ head: "tc", amountPaise: v.tcPaise });
+  if (v.otherPaise > 0)
+    lines.push({
+      head: "other",
+      amountPaise: v.otherPaise,
+      note: (v.otherNote ?? "Other").trim(),
+    });
+  const totalPaise = lines.reduce((s, l) => s + l.amountPaise, 0);
+  if (totalPaise <= 0)
+    throw new ReceiptRuleError("EMPTY", "This receipt has no amount.");
+  const touched = new Set(allocations.map((a) => a.period));
+  const lateFee = {
+    calculatedPaise: 0,
+    chargedPaise: 0,
+    remark: 'Imported receipt',
+    periods: before.instalments.filter((i) => i.lateFee > 0 && touched.has(i.period)).map((i) => i.period),
+  }; // prettier-ignore
+  const afterCredits = [
+    ...receipts,
+    { kind, lines: lines.filter((l) => l.chargeId) },
+  ];
+  const after = moduleDues({
+    kind,
+    charges,
+    receipts: afterCredits,
+    asOf,
+    config,
+  });
+  const dueItems = after.instalments
+    .filter((i) => i.isDue)
+    .flatMap((i) => i.items);
+  const dueAfterOldPaise = dueItems
+    .filter((x) => x.head === h.old)
+    .reduce((a, x) => a + x.due, 0);
+  return {
+    lines,
+    lateFee,
+    totalPaise,
+    monthLabel: monthLabel(allocations),
+    dueAfterPaise: after.totals.dueNow,
+    dueAfterOldPaise,
+    dueAfterNewPaise: after.totals.dueNow - dueAfterOldPaise,
+  };
+}
+
+/**
  * Splits a rebate (concession) over the student's unpaid charges, oldest first, for ONE module.
  * WHY oldest first: the same order payments use, so a rebate never leaves an old month unpaid
  * while a later month is reduced. `head`/`heads` limit it to some heads (e.g. only tuition).

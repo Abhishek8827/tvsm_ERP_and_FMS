@@ -44,7 +44,7 @@ describe.skipIf(!haveDb)('promotion store on a real database', () => {
   it('promotes once: class up, section removed, new-admission cleared, one log entry', async () => {
     const s = await mkStudent();
     expect(await apply(await itemFor(s, { outcome: 'promote' }))).toBe('moved');
-    const after = await Student.findById(s._id).lean();
+    const after = await Student.findOne({ tenantId: T, _id: s._id }).lean();
     expect(after).toMatchObject({ classKey: '6', isNewAdmission: false, status: 'active' });
     expect(after.section).toBeUndefined();
     const log = await PromotionLog.findOne({ tenantId: T, studentId: s._id }).lean();
@@ -56,7 +56,7 @@ describe.skipIf(!haveDb)('promotion store on a real database', () => {
     const item = await itemFor(s, { outcome: 'promote' });
     expect(await apply(item)).toBe('moved');
     expect(await apply(item)).toBe('already');
-    expect((await Student.findById(s._id).lean()).classKey).toBe('6');
+    expect((await Student.findOne({ tenantId: T, _id: s._id }).lean()).classKey).toBe('6');
     expect(await PromotionLog.countDocuments({ tenantId: T })).toBe(1);
   });
 
@@ -64,7 +64,7 @@ describe.skipIf(!haveDb)('promotion store on a real database', () => {
     const s = await mkStudent();
     const item = await itemFor(s, { outcome: 'promote' });
     const res = await Promise.allSettled([apply(item), apply(item)]);
-    expect((await Student.findById(s._id).lean()).classKey).toBe('6');
+    expect((await Student.findOne({ tenantId: T, _id: s._id }).lean()).classKey).toBe('6');
     expect(await PromotionLog.countDocuments({ tenantId: T })).toBe(1);
     expect(res.some((r) => r.status === 'fulfilled')).toBe(true);
   });
@@ -72,7 +72,7 @@ describe.skipIf(!haveDb)('promotion store on a real database', () => {
   it('passed out makes the student inactive with the reason', async () => {
     const s = await mkStudent({ classKey: '12' });
     await apply(await itemFor(s, { outcome: 'passed_out' }));
-    expect(await Student.findById(s._id).lean()).toMatchObject({ status: 'inactive', inactiveReason: 'passed_out', classKey: '12' }); // prettier-ignore
+    expect(await Student.findOne({ tenantId: T, _id: s._id }).lean()).toMatchObject({ status: 'inactive', inactiveReason: 'passed_out', classKey: '12' }); // prettier-ignore
   });
 
   it('a student who changed class meanwhile stops the run and leaves NO log entry (rolled back)', async () => {
@@ -81,7 +81,7 @@ describe.skipIf(!haveDb)('promotion store on a real database', () => {
     await Student.updateOne({ tenantId: T, _id: s._id }, { $set: { classKey: '7' } });
     await expect(apply(item)).rejects.toMatchObject({ code: 'STUDENT_CHANGED' });
     expect(await PromotionLog.countDocuments({ tenantId: T })).toBe(0);
-    expect((await Student.findById(s._id).lean()).classKey).toBe('7');
+    expect((await Student.findOne({ tenantId: T, _id: s._id }).lean()).classKey).toBe('7');
   });
 
   it('the log is insert-only', async () => {

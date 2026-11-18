@@ -18,6 +18,7 @@ import { CERT_CSS, tcHtml } from '../../lib/certificateHtml';
 import { printHtml } from '../../lib/printHtml';
 import { tcMessage, waLink } from '../../lib/whatsapp';
 import { errorText } from '../../lib/rupees';
+import { useDebouncedValue } from '../../lib/useDebouncedValue';
 import { PreviewDialog, askAndApprove, money, notifyIssued, slText } from './shared';
 
 const TC_STATUS = { issued: ['success', 'Issued'], cancelled: ['danger', 'Cancelled'] };
@@ -445,12 +446,13 @@ export function TcIssued({ isAdmin, initialQ = '' }) {
   const [cancelFor, setCancelFor] = useState(null);
   const [cancelReason, setCancelReason] = useState('');
   const [printing, setPrinting] = useState(false);
+  const dq = useDebouncedValue(q);
 
   const list = useQuery({
-    queryKey: ['tc-list', page, pageSize, q, status],
+    queryKey: ['tc-list', page, pageSize, dq, status],
     queryFn: () =>
       api(
-        `/api/tc?page=${page}&pageSize=${pageSize}&q=${encodeURIComponent(q)}${status ? `&status=${status}` : ''}`,
+        `/api/tc?page=${page}&pageSize=${pageSize}&q=${encodeURIComponent(dq)}${status ? `&status=${status}` : ''}`,
       ),
   });
   const refresh = () => qc.invalidateQueries({ queryKey: ['tc-list'] });

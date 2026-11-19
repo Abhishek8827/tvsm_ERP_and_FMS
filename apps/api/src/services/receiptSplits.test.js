@@ -27,6 +27,9 @@ describe("splitsOf", () => {
       payments,
     );
   });
+  it('an imported "prior" receipt (money already counted earlier) has no cash or bank movement', () => {
+    expect(splitsOf({ mode: "prior", totalPaise: 500 })).toEqual([]);
+  });
   it("accountOfSplit maps cash, bank and unassigned", () => {
     expect(accountOfSplit({ mode: "cash" })).toBe("cash");
     expect(accountOfSplit({ mode: "upi", bankId: BANK })).toBe(`bank:${BANK}`);

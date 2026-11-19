@@ -127,7 +127,6 @@ function build(over = {}) {
         payments: [],
         transportBefore: 90000,
         transportHeadName: 'TRANSPORT SERVICES',
-        dayClose: null,
         cancelledToday: 0,
       }),
     },

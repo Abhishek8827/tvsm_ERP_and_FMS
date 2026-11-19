@@ -72,13 +72,12 @@ describe("Cashbook screen", () => {
       screen.getAllByText("Closing balance").length,
     ).toBeGreaterThanOrEqual(2);
   });
-  it("an open day is tagged Day open; a different date asks the server for that date", async () => {
+  it("a different date asks the server for that date", async () => {
     route({
-      "/api/cashbook?": (u) =>
-        book({ closed: false, date: String(u).split("=")[1] }),
+      "/api/cashbook?": (u) => book({ date: String(u).split("=")[1] }),
     });
     show();
-    expect(await screen.findByText("Day open")).toBeInTheDocument();
+    await screen.findByText("1. School fees receipts");
     const date = screen.getByLabelText("Date");
     fireEvent.change(date, { target: { value: "2026-10-01" } });
     await waitFor(() =>

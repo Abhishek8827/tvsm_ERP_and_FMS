@@ -1,44 +1,49 @@
-import { useQueryClient } from '@tanstack/react-query';
-import { useEffect } from 'react';
-import { Navigate, Route, Routes, useNavigate } from 'react-router-dom';
-import { navForRole, SCHOOL } from '@erp/shared';
-import { useAuth } from './auth/AuthContext';
-import { ErrorState } from './components/ui';
-import { AppShell } from './layout/AppShell';
-import { ComingSoon } from './pages/ComingSoon';
-import { Promotion } from './pages/Promotion';
-import { Session } from './pages/Session';
-import { Dashboard } from './pages/Dashboard';
-import { BankCash } from './pages/BankCash';
-import { CollectFee } from './pages/CollectFee';
-import { ExpenseVoucher } from './pages/ExpenseVoucher';
-import { Expenses } from './pages/Expenses';
-import { PettyCash } from './pages/PettyCash';
-import { AuditLog } from './pages/AuditLog';
-import { Cashbook } from './pages/Cashbook';
-import { Reports } from './pages/Reports';
-import { BonafideCertificate } from './pages/BonafideCertificate';
-import { TransferCertificate } from './pages/TransferCertificate';
-import { Rebates } from './pages/Rebates';
-import { Transport } from './pages/Transport';
-import { FeeStructure } from './pages/FeeStructure';
-import { FeesDatabase } from './pages/FeesDatabase';
-import { NewAdmissions } from './pages/NewAdmissions';
-import { SystemSettings } from './pages/SystemSettings';
-import { UsersSettings } from './pages/UsersSettings';
-import { Approvals } from './pages/Approvals';
-import { DataImport } from './pages/DataImport';
-import { ImportOldFees } from './pages/ImportOldFees';
-import { ReceiptView } from './pages/ReceiptView';
-import { Receipts } from './pages/Receipts';
-import { ImportStudents } from './pages/ImportStudents';
-import { Login } from './pages/Login';
-import { StudentFeeDetails } from './pages/StudentFeeDetails';
-import { StudentProfile } from './pages/StudentProfile';
-import { StudentForm } from './pages/StudentForm';
-import { Students } from './pages/Students';
+import { useQueryClient } from "@tanstack/react-query";
+import { useEffect } from "react";
+import { Navigate, Route, Routes, useNavigate } from "react-router-dom";
+import { navForRole, SCHOOL } from "@erp/shared";
+import { useAuth } from "./auth/AuthContext";
+import { ErrorState } from "./components/ui";
+import { AppShell } from "./layout/AppShell";
+import { ComingSoon } from "./pages/ComingSoon";
+import { Promotion } from "./pages/Promotion";
+import { Session } from "./pages/Session";
+import { Dashboard } from "./pages/Dashboard";
+import { BankCash } from "./pages/BankCash";
+import { CollectFee } from "./pages/CollectFee";
+import { ExpenseVoucher } from "./pages/ExpenseVoucher";
+import { Expenses } from "./pages/Expenses";
+import { PettyCash } from "./pages/PettyCash";
+import { AuditLog } from "./pages/AuditLog";
+import { Cashbook } from "./pages/Cashbook";
+import { Reports } from "./pages/Reports";
+import { BonafideCertificate } from "./pages/BonafideCertificate";
+import { TransferCertificate } from "./pages/TransferCertificate";
+import { Rebates } from "./pages/Rebates";
+import { Transport } from "./pages/Transport";
+import { FeeStructure } from "./pages/FeeStructure";
+import { FeesDatabase } from "./pages/FeesDatabase";
+import { NewAdmissions } from "./pages/NewAdmissions";
+import { SystemSettings } from "./pages/SystemSettings";
+import { UsersSettings } from "./pages/UsersSettings";
+import { Approvals } from "./pages/Approvals";
+import { DataImport } from "./pages/DataImport";
+import { ImportOldFees } from "./pages/ImportOldFees";
+import { ImportReceipts } from "./pages/ImportReceipts";
+import { ReceiptView } from "./pages/ReceiptView";
+import { Receipts } from "./pages/Receipts";
+import { ImportStudents } from "./pages/ImportStudents";
+import { Login } from "./pages/Login";
+import { StudentFeeDetails } from "./pages/StudentFeeDetails";
+import { StudentProfile } from "./pages/StudentProfile";
+import { StudentForm } from "./pages/StudentForm";
+import { Students } from "./pages/Students";
 
-const ROLE_NAME = { admin: 'Admin', cashier: 'Cashier', principal: 'Principal' };
+const ROLE_NAME = {
+  admin: "Admin",
+  cashier: "Cashier",
+  principal: "Principal",
+};
 
 /**
  * Shown once, right after a fresh sign-in (not on a page reload): a plain white screen that says
@@ -46,7 +51,9 @@ const ROLE_NAME = { admin: 'Admin', cashier: 'Cashier', principal: 'Principal' }
  */
 function WelcomeSplash({ role, onDone }) {
   useEffect(() => {
-    const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const calm = window.matchMedia?.(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
     const timer = setTimeout(onDone, calm ? 1000 : 2200);
     return () => clearTimeout(timer);
   }, [onDone]);
@@ -57,7 +64,7 @@ function WelcomeSplash({ role, onDone }) {
       className="welcome-screen fixed inset-0 z-[100] flex items-center justify-center bg-white"
     >
       <p className="welcome-text text-3xl font-semibold text-ink md:text-5xl">
-        Welcome, {ROLE_NAME[role] ?? 'User'}
+        Welcome, {ROLE_NAME[role] ?? "User"}
       </p>
     </div>
   );
@@ -75,7 +82,9 @@ function StartScreen({ reconnecting = false }) {
       className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-5 bg-white"
     >
       <img src="/logo.jpg" alt="" className="h-20 w-20 object-contain" />
-      <p className="text-center text-lg font-semibold text-ink">{SCHOOL.name}</p>
+      <p className="text-center text-lg font-semibold text-ink">
+        {SCHOOL.name}
+      </p>
       <span
         aria-hidden
         className="h-8 w-8 animate-spin rounded-full border-[3px] border-line border-t-brand"
@@ -86,9 +95,14 @@ function StartScreen({ reconnecting = false }) {
           role="status"
           className="fixed bottom-4 left-4 flex max-w-xs items-center gap-3 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-900 shadow-card"
         >
-          <span aria-hidden className="h-2.5 w-2.5 shrink-0 animate-pulse rounded-full bg-brand" />
+          <span
+            aria-hidden
+            className="h-2.5 w-2.5 shrink-0 animate-pulse rounded-full bg-brand"
+          />
           <span>
-            <span className="block font-medium">Connecting to the school server…</span>
+            <span className="block font-medium">
+              Connecting to the school server…
+            </span>
             <span className="block text-xs text-blue-800/80">
               It may be starting up. We keep trying by ourselves.
             </span>
@@ -100,7 +114,11 @@ function StartScreen({ reconnecting = false }) {
 }
 
 function FullPage({ children }) {
-  return <div className="mx-auto flex min-h-full max-w-md items-center p-6">{children}</div>;
+  return (
+    <div className="mx-auto flex min-h-full max-w-md items-center p-6">
+      {children}
+    </div>
+  );
 }
 
 /**
@@ -109,37 +127,45 @@ function FullPage({ children }) {
  * through to "/".
  */
 export function App() {
-  const { status, role, loadError, retry, reconnecting, welcome, dismissWelcome } = useAuth();
+  const {
+    status,
+    role,
+    loadError,
+    retry,
+    reconnecting,
+    welcome,
+    dismissWelcome,
+  } = useAuth();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
 
   // After sign-out: forget everything the last person saw (so the next login never shows their
   // cached data) and go back to the dashboard, so a new login always starts at "/".
   useEffect(() => {
-    if (status === 'signedOut') {
+    if (status === "signedOut") {
       queryClient.clear();
-      navigate('/', { replace: true });
+      navigate("/", { replace: true });
     }
   }, [status, queryClient, navigate]);
 
-  if (status === 'unconfigured') {
+  if (status === "unconfigured") {
     return (
       <FullPage>
         <ErrorState message="Sign-in is not configured. Add the VITE_FIREBASE_* values to apps/web/.env.local and restart (see README)." />
       </FullPage>
     );
   }
-  if (status === 'loading') return <StartScreen reconnecting={reconnecting} />;
-  if (status === 'error') {
+  if (status === "loading") return <StartScreen reconnecting={reconnecting} />;
+  if (status === "error") {
     return (
       <FullPage>
         <ErrorState message={loadError} onRetry={retry} />
       </FullPage>
     );
   }
-  if (status === 'signedOut') return <Login />;
+  if (status === "signedOut") return <Login />;
 
-  const items = navForRole(role).filter((i) => i.path !== '/');
+  const items = navForRole(role).filter((i) => i.path !== "/");
   return (
     <>
       {welcome && <WelcomeSplash role={role} onDone={dismissWelcome} />}
@@ -149,84 +175,119 @@ export function App() {
           {items
             .filter(
               (i) =>
-                i.key !== 'students' &&
-                i.key !== 'data-import' &&
-                i.key !== 'fee-structure' &&
-                i.key !== 'collect-fee' &&
-                i.key !== 'receipts' &&
-                i.key !== 'expenses' &&
-                i.key !== 'petty-cash' &&
-                i.key !== 'bank-cash' &&
-                i.key !== 'fees-receipts' &&
-                i.key !== 'fees-database' &&
-                i.key !== 'rebates' &&
-                i.key !== 'transport' &&
-                i.key !== 'cashbook' &&
-                i.key !== 'reports' &&
-                i.key !== 'audit-log' &&
-                i.key !== 'transfer-certificate' &&
-                i.key !== 'bonafide-certificate' &&
-                i.key !== 'approvals' &&
-                i.key !== 'users-settings' &&
-                i.key !== 'system-settings' &&
-                i.key !== 'new-admissions' &&
-                i.key !== 'session' &&
-                i.key !== 'promotion',
+                i.key !== "students" &&
+                i.key !== "data-import" &&
+                i.key !== "fee-structure" &&
+                i.key !== "collect-fee" &&
+                i.key !== "receipts" &&
+                i.key !== "expenses" &&
+                i.key !== "petty-cash" &&
+                i.key !== "bank-cash" &&
+                i.key !== "fees-receipts" &&
+                i.key !== "fees-database" &&
+                i.key !== "rebates" &&
+                i.key !== "transport" &&
+                i.key !== "cashbook" &&
+                i.key !== "reports" &&
+                i.key !== "audit-log" &&
+                i.key !== "transfer-certificate" &&
+                i.key !== "bonafide-certificate" &&
+                i.key !== "approvals" &&
+                i.key !== "users-settings" &&
+                i.key !== "system-settings" &&
+                i.key !== "new-admissions" &&
+                i.key !== "session" &&
+                i.key !== "promotion",
             )
             .map((i) => (
               <Route key={i.key} path={i.path} element={<ComingSoon />} />
             ))}
-          {(role === 'admin' || role === 'principal') && (
+          {(role === "admin" || role === "principal") && (
             <Route path="/petty-cash" element={<PettyCash />} />
           )}
-          {(role === 'admin' || role === 'principal') && (
+          {(role === "admin" || role === "principal") && (
             <Route path="/bank-cash" element={<BankCash />} />
           )}
-          {(role === 'admin' || role === 'principal') && (
+          {(role === "admin" || role === "principal") && (
             <Route path="/expenses" element={<Expenses />} />
           )}
-          {(role === 'admin' || role === 'principal') && (
+          {(role === "admin" || role === "principal") && (
             <Route path="/expenses/:id" element={<ExpenseVoucher />} />
           )}
           <Route path="/fees-database" element={<FeesDatabase />} />
-          <Route path="/fees-database/students/:id" element={<StudentFeeDetails />} />
-          {(role === 'admin' || role === 'principal') && (
+          <Route
+            path="/fees-database/students/:id"
+            element={<StudentFeeDetails />}
+          />
+          {(role === "admin" || role === "principal") && (
             <Route path="/rebates" element={<Rebates />} />
           )}
           <Route path="/transport" element={<Transport />} />
           <Route path="/cashbook" element={<Cashbook />} />
-          {(role === 'admin' || role === 'principal') && (
+          {(role === "admin" || role === "principal") && (
             <Route path="/reports" element={<Reports />} />
           )}
-          {(role === 'admin' || role === 'principal') && (
+          {(role === "admin" || role === "principal") && (
             <Route path="/audit-log" element={<AuditLog />} />
           )}
-          <Route path="/transfer-certificate" element={<TransferCertificate />} />
-          <Route path="/bonafide-certificate" element={<BonafideCertificate />} />
-          {(role === 'admin' || role === 'principal') && (
+          <Route
+            path="/transfer-certificate"
+            element={<TransferCertificate />}
+          />
+          <Route
+            path="/bonafide-certificate"
+            element={<BonafideCertificate />}
+          />
+          {(role === "admin" || role === "principal") && (
             <Route path="/session" element={<Session />} />
           )}
-          {(role === 'admin' || role === 'principal') && (
+          {(role === "admin" || role === "principal") && (
             <Route path="/promotion" element={<Promotion />} />
           )}
-          {role === 'admin' && <Route path="/approvals" element={<Approvals />} />}
-          {role === 'admin' && <Route path="/users-settings" element={<UsersSettings />} />}
-          {role === 'admin' && <Route path="/system-settings" element={<SystemSettings />} />}
+          {role === "admin" && (
+            <Route path="/approvals" element={<Approvals />} />
+          )}
+          {role === "admin" && (
+            <Route path="/users-settings" element={<UsersSettings />} />
+          )}
+          {role === "admin" && (
+            <Route path="/system-settings" element={<SystemSettings />} />
+          )}
           <Route path="/new-admissions" element={<NewAdmissions />} />
           <Route path="/students" element={<Students />} />
           <Route path="/students/:id" element={<StudentProfile />} />
           <Route path="/fee-structure" element={<FeeStructure />} />
           <Route path="/receipts/:id" element={<ReceiptView />} />
-          {role === 'cashier' && <Route path="/receipts" element={<Receipts />} />}
-          {role === 'admin' && <Route path="/fees-receipts" element={<Receipts />} />}
-          {(role === 'cashier' || role === 'admin') && (
+          {role === "cashier" && (
+            <Route path="/receipts" element={<Receipts />} />
+          )}
+          {role === "admin" && (
+            <Route path="/fees-receipts" element={<Receipts />} />
+          )}
+          {(role === "cashier" || role === "admin") && (
             <Route path="/collect-fee" element={<CollectFee />} />
           )}
-          {role === 'admin' && <Route path="/data-import" element={<DataImport />} />}
-          {role === 'admin' && <Route path="/data-import/students" element={<ImportStudents />} />}
-          {role === 'admin' && <Route path="/data-import/old-fees" element={<ImportOldFees />} />}
-          {role === 'admin' && <Route path="/students/new" element={<StudentForm />} />}
-          {role === 'admin' && <Route path="/students/:id/edit" element={<StudentForm />} />}
+          {role === "admin" && (
+            <Route path="/data-import" element={<DataImport />} />
+          )}
+          {role === "admin" && (
+            <Route path="/data-import/students" element={<ImportStudents />} />
+          )}
+          {role === "admin" && (
+            <Route path="/data-import/old-fees" element={<ImportOldFees />} />
+          )}
+          {role === "admin" && (
+            <Route
+              path="/data-import/receipts/:kind"
+              element={<ImportReceipts />}
+            />
+          )}
+          {role === "admin" && (
+            <Route path="/students/new" element={<StudentForm />} />
+          )}
+          {role === "admin" && (
+            <Route path="/students/:id/edit" element={<StudentForm />} />
+          )}
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
       </Routes>

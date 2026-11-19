@@ -23,7 +23,6 @@ import { authRouter } from "./routes/auth.js";
 import { cancellationsRouter } from "./routes/cancellations.js";
 import { cashbookRouter } from "./routes/cashbook.js";
 import { certificatesRouter } from "./routes/certificates.js";
-import { dayCloseRouter } from "./routes/dayClose.js";
 import { feeStructureRouter } from "./routes/feeStructure.js";
 import { feesDatabaseRouter } from "./routes/feesDatabase.js";
 import { oldFeeAdjustmentsRouter } from "./routes/oldFeeAdjustments.js";
@@ -56,7 +55,6 @@ const PROTECTED_PREFIXES = [
   "/api/certificate-requests",
   "/api/certificates",
   "/api/dashboard",
-  "/api/day-close",
   "/api/expense-heads",
   "/api/expense-payments",
   "/api/expense-reversals",
@@ -157,7 +155,6 @@ export function createApp(env, logger, auth) {
       feesDatabaseRouter,
       oldFeeAdjustmentsRouter,
       certificatesRouter,
-      dayCloseRouter,
       cashbookRouter,
       adminDashboardRouter,
       moneyRouter,

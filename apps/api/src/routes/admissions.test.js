@@ -31,14 +31,12 @@ const key = (() => {
 let forms;
 let receipts;
 let audit;
-let dayClosed;
 let nextNo;
 let app;
 beforeEach(() => {
   forms = [];
   receipts = [];
   audit = [];
-  dayClosed = false;
   nextNo = 1251;
   const store = {
     getSettings: async () => ({ session: '2026-27' }),
@@ -129,7 +127,6 @@ beforeEach(() => {
     moneyStore: {
       findActiveBank: async (_t, id) => (id === hex(7) ? { _id: id, name: 'SBI' } : null),
     },
-    dayCloseStore: { isClosed: async () => dayClosed },
   });
 });
 
@@ -254,11 +251,6 @@ describe('fee payments (real receipts)', () => {
       'BANK_REQUIRED',
     );
     expect((await pay(id, { ...body, reference: 'UTR12345', bankId: hex(7) })).status).toBe(201);
-    dayClosed = true;
-    expect((await pay(id, { input: { admissionPaise: 100 }, mode: 'cash' })).body.error.code).toBe(
-      'DAY_CLOSED',
-    );
-    dayClosed = false;
     await request(app)
       .post(`/api/admissions/${id}/status`)
       .set(as('admin'))

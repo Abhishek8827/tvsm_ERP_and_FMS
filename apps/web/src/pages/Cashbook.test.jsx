@@ -15,7 +15,7 @@ import { printHtml } from "../lib/printHtml";
 const rr = (o) => ({ id: o.number, admissionNo: '7', classKey: '5th', section: 'A', name: 'Asha', cashPaise: 0, onlinePaise: 0, duePaise: 0, bankName: null, ...o }); // prettier-ignore
 const block = (o) => ({ openingPaise: 100000, receiptsPaise: 50000, otherPaise: 0, expensePaise: 20000, closingPaise: 130000, ...o }); // prettier-ignore
 const book = (o = {}) => ({
-  date: '2026-10-10', closed: true, closedBy: 'A', cancelledToday: 0,
+  date: '2026-10-10', cancelledToday: 0,
   school: { rows: [rr({ number: 'S-1', cashPaise: 150000, duePaise: 50000 })], cashPaise: 150000, onlinePaise: 0, totalPaise: 150000 },
   bus: { rows: [rr({ number: 'T-1', onlinePaise: 60000, bankName: 'HDFC' })], cashPaise: 0, onlinePaise: 60000, totalPaise: 60000 },
   expenses: { rows: [{ id: 'e1', voucherNo: 'EXP/1', head: 'Stationery', payee: 'Shop', amountPaise: 30000, reversal: false, by: 'President', account: 'cash', mode: 'Cash' }], totalPaise: 30000 },
@@ -53,10 +53,10 @@ describe("Cashbook screen", () => {
     printHtml.mockClear();
     mockRole = "admin";
   });
-  it("shows the six sections and the Day closed tag", async () => {
+  it("shows the six sections", async () => {
     route({ "/api/cashbook?": book() });
     show();
-    expect(await screen.findByText("Day closed")).toBeInTheDocument();
+    await screen.findByText("1. School fees receipts");
     for (const t of [
       "1. School fees receipts",
       "2. Bus fees receipts",
@@ -72,13 +72,12 @@ describe("Cashbook screen", () => {
       screen.getAllByText("Closing balance").length,
     ).toBeGreaterThanOrEqual(2);
   });
-  it("an open day is tagged Day open; a different date asks the server for that date", async () => {
+  it("a different date asks the server for that date", async () => {
     route({
-      "/api/cashbook?": (u) =>
-        book({ closed: false, date: String(u).split("=")[1] }),
+      "/api/cashbook?": (u) => book({ date: String(u).split("=")[1] }),
     });
     show();
-    expect(await screen.findByText("Day open")).toBeInTheDocument();
+    await screen.findByText("1. School fees receipts");
     const date = screen.getByLabelText("Date");
     fireEvent.change(date, { target: { value: "2026-10-01" } });
     await waitFor(() =>
@@ -95,7 +94,7 @@ describe("Cashbook screen", () => {
     URL.createObjectURL = vi.fn(() => "blob:x");
     URL.revokeObjectURL = vi.fn();
     show();
-    await screen.findByText("Day closed");
+    await screen.findByText("1. School fees receipts");
     await userEvent.click(screen.getByRole("button", { name: "Print (A4)" }));
     expect(printHtml).toHaveBeenCalledOnce();
     expect(printHtml.mock.calls[0][0].html).toContain("Cashbook");
@@ -111,7 +110,7 @@ describe("Cashbook screen", () => {
   it("the transport settings moved to System Settings; the Cashbook only shows a message", async () => {
     route({ "/api/cashbook?": book() });
     const { unmount } = show();
-    await screen.findByText("Day closed");
+    await screen.findByText("1. School fees receipts");
     expect(
       screen.queryByRole("button", { name: "Transport account settings" }),
     ).toBeNull();
@@ -121,7 +120,7 @@ describe("Cashbook screen", () => {
     unmount();
     mockRole = "cashier";
     show();
-    await screen.findByText("Day closed");
+    await screen.findByText("1. School fees receipts");
     expect(
       screen.getByText("The Admin has not set up the transport account yet."),
     ).toBeInTheDocument();

@@ -246,7 +246,6 @@ export const GUARDED_PREFIXES = [
   '/api/old-dues',
   '/api/fee-plan',
   '/api/fee-structure',
-  '/api/day-close',
   '/api/fees-database',
 ];
 

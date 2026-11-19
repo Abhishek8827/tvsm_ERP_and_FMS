@@ -1,7 +1,6 @@
 import { TRANSPORT_HEAD_NAME, addDaysToDateString, istStartOfDay } from '@erp/shared';
 import { CashbookSettings } from '../models/CashbookSettings.js';
 import { ExpenseHead } from '../models/ExpenseHead.js';
-import { DayClose } from '../models/DayClose.js';
 import { ExpensePayment } from '../models/ExpensePayment.js';
 import { LedgerEntry } from '../models/LedgerEntry.js';
 import { Receipt } from '../models/Receipt.js';
@@ -72,7 +71,7 @@ export function makeCashbookStore() {
       const gone = await cancelledIds(tenantId);
       const live = { tenantId, _id: { $nin: gone } };
       const transportHeadName = await transportHeadNameOf(tenantId);
-      const [receipts, ledgerDay, ledgerBefore, receiptsBefore, dayClose, cancelledToday] =
+      const [receipts, ledgerDay, ledgerBefore, receiptsBefore, cancelledToday] =
         await Promise.all([
           Receipt.find({ ...live, issuedAt: { $gte: from, $lt: to } })
             .sort({ issuedAt: 1 })
@@ -83,7 +82,6 @@ export function makeCashbookStore() {
             { $group: { _id: '$account', paise: { $sum: '$amountPaise' } } },
           ]),
           Receipt.aggregate([{ $match: { ...live, issuedAt: { $lt: from } } }, ...stagesByAccount]),
-          DayClose.findOne({ tenantId, date }).select('status closedByName closedAt').lean(),
           ReceiptCancellation.countDocuments({
             tenantId,
             status: 'cancelled',
@@ -146,7 +144,6 @@ export function makeCashbookStore() {
         ledgerDay,
         opening,
         payments,
-        dayClose,
         cancelledToday,
         transportBefore,
         transportHeadName,

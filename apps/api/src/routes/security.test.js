@@ -56,7 +56,6 @@ function build() {
     feeStore: emptyStore(),
     moneyStore: emptyStore(),
     certificateStore: emptyStore(),
-    dayCloseStore: emptyStore(),
     reportsStore: emptyStore(),
     cashbookStore: emptyStore(),
     rebateStore: emptyStore(),
@@ -130,7 +129,6 @@ describe('sign-in checks', () => {
       ['post', `/api/tc/${ID}/print`],
       ['post', `/api/receipts/${ID}/cancel`],
       ['post', '/api/vouchers'],
-      ['post', '/api/day-close/2026-10-20/reopen'],
     ];
     for (const [m, p] of tries)
       expect((await request(app)[m](p).set(bearer('cashier')).send({})).status, p).toBe(403);

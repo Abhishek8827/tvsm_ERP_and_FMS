@@ -21,7 +21,6 @@ export function buildCashbook({
   settings,
   transportBefore,
   transportHeadName = TRANSPORT_HEAD_NAME,
-  dayClose,
   cancelledToday = 0,
 }) {
   const bankName = new Map(banks.map((b) => [String(b._id), b.name]));
@@ -167,8 +166,6 @@ export function buildCashbook({
 
   return {
     date,
-    closed: dayClose?.status === 'closed',
-    closedBy: dayClose?.status === 'closed' ? (dayClose.closedByName ?? null) : null,
     cancelledToday,
     school,
     bus,

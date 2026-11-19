@@ -87,14 +87,6 @@ export const NAV_ITEMS = [
     availableFromStep: 8,
   },
   {
-    key: 'day-close',
-    group: 'fees',
-    label: 'Day Closing',
-    path: '/day-close',
-    roles: ['admin', 'principal', 'cashier'],
-    availableFromStep: 7,
-  },
-  {
     key: 'students',
     group: 'students',
     label: 'Student Directory',

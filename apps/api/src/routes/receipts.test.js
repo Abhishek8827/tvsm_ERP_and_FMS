@@ -29,7 +29,7 @@ const S1 = 'a'.repeat(23) + '1';
 const S2 = 'a'.repeat(23) + '2';
 const rs = (n) => n * 100;
 
-function build({ withOld = false, dayClosed = false, chart = null, postedUntil = null } = {}) {
+function build({ withOld = false, chart = null, postedUntil = null } = {}) {
   const audit = [];
   const receipts = [];
   const cancellations = [];
@@ -64,7 +64,6 @@ function build({ withOld = false, dayClosed = false, chart = null, postedUntil =
     auditStore: { append: async (e) => audit.push(e) },
     studentStore: { findById: async (_t, id) => students[id] ?? null },
     feeStore: { get: async () => chart },
-    dayCloseStore: { isClosed: async () => dayClosed },
     chargeStore: { listForStudent: async () => charges },
     // Only the bank lookup is needed here: the bank "b1" is active, anything else is unknown.
     moneyStore: {
@@ -197,14 +196,6 @@ describe('collecting fees', () => {
     const a = await collect(app, { input: { newPaise: rs(1000) } }, 'admin');
     expect(a.status).toBe(201);
     expect(receipts).toHaveLength(1);
-  });
-
-  it('a closed day takes no receipt (409 DAY_CLOSED) and saves nothing', async () => {
-    const { app, receipts } = build({ dayClosed: true });
-    const r = await collect(app, { input: { newPaise: rs(1000) } });
-    expect(r.status).toBe(409);
-    expect(r.body.error.code).toBe('DAY_CLOSED');
-    expect(receipts).toHaveLength(0);
   });
 
   it('needs an Idempotency-Key header', async () => {

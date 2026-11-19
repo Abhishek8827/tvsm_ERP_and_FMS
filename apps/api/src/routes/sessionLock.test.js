@@ -43,7 +43,6 @@ const FINANCIAL = [
   ['post', '/api/rebates', 'admin'],
   ['post', '/api/old-dues/import', 'admin'],
   ['post', '/api/transport/start', 'cashier'],
-  ['post', '/api/day-close', 'admin'],
 ];
 
 describe('closed session: financial writes are refused for every role', () => {

@@ -92,7 +92,6 @@ export function closeChecks({
   pendingCancellations,
   pendingVouchers,
   hasNextStructure,
-  endDayClosed,
   carryConflicts,
 }) {
   const end = fyEndDate(fy);
@@ -109,12 +108,6 @@ export function closeChecks({
       label: `The year has ended (on or after 31 March ${fyStartYear(fy) + 1})`,
       ok: today >= end,
       detail: today >= end ? '' : `Closing opens on ${end}.`,
-    },
-    {
-      key: 'dayclose',
-      label: `The day closing of 31 March ${fyStartYear(fy) + 1} is done`,
-      ok: endDayClosed === true,
-      detail: endDayClosed === true ? '' : `Close the day ${end} in Day Close first.`,
     },
     {
       key: 'backup',

@@ -61,14 +61,14 @@ describe('Session screen', () => {
     preview.ready = false;
     preview.checks = [
       {
-        key: 'dayclose',
-        label: '31 March is day-closed',
+        key: 'backup',
+        label: 'A backup was taken in the last 24 hours',
         ok: false,
-        detail: 'Close 31 March first.',
+        detail: 'The last backup is older than 24 hours. Take a fresh one.',
       },
     ];
     show();
-    expect(await screen.findByText('Close 31 March first.')).toBeInTheDocument();
+    expect(await screen.findByText('The last backup is older than 24 hours. Take a fresh one.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Close 2026-27' })).toBeDisabled();
   });
 

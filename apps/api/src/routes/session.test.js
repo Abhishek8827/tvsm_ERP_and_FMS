@@ -95,7 +95,6 @@ function build(over = {}) {
     settingsLockStore: {
       verify: async ({ pin }) => (state.noPin ? { notSet: true } : pin === state.pins.ok ? { ok: true } : { wrong: true, triesLeft: 4 }), // prettier-ignore
     },
-    dayCloseStore: { isClosed: async () => !state.dayOpen },
     feeStore: { get: async (_t, fy) => (fy === '2027-28' && !state.noStructure ? { fy } : null) },
     studentStore: { forFees: async () => students },
     chargeStore: {
@@ -128,7 +127,6 @@ function build(over = {}) {
         payments: [],
         transportBefore: 90000,
         transportHeadName: 'TRANSPORT SERVICES',
-        dayClose: null,
         cancelledToday: 0,
       }),
     },
@@ -219,15 +217,6 @@ describe('Session', () => {
 });
 
 describe('Session close: safe to retry, one operation, audited', () => {
-  it('is blocked until the day closing of 31 March is done', async () => {
-    build({ dayOpen: true });
-    const r = await close();
-    expect(r.status).toBe(409);
-    expect(r.body.error.code).toBe('CLOSE_NOT_READY');
-    expect(r.body.error.fields.checks).toContain('dayclose');
-    expect(state.posted).toEqual([]);
-  });
-
   it('is blocked when a hand-entered Old Fee already sits in the next year (it would be skipped silently)', async () => {
     build({ conflicts: 2 });
     const r = await close();

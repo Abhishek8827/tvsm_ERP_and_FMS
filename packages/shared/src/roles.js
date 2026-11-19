@@ -4,7 +4,7 @@ export const ROLES = ['admin', 'principal', 'cashier'];
 export const roleSchema = z.enum(ROLES);
 /**
  * Role-based navigation matches the Figma sidebars:
- *  Cashier:   Dashboard, Collect Fee, Receipts, Students, Day Close (no Petty Cash, no Bank & Cash)
+ *  Cashier:   Dashboard, Collect Fee, Receipts, Students (no Petty Cash, no Bank & Cash)
  *  Principal: read-only (no approvals since 2026-10-31): Dashboard, Rebates (view), Reports, Students, Expenses, Petty Cash, Bank & Cash, Audit Log
  *  Admin:     Dashboard, Approvals (Cashier cancellation requests), Students, Fee Structure, Fees & Receipts, Fees Database, Rebates, Expenses,
  *             Petty Cash, Bank & Cash, Reports, TC & Bonafide, Data Import, Users & Settings, Audit Log
@@ -85,14 +85,6 @@ export const NAV_ITEMS = [
     // Everyone can look (the Cashier needs it at the counter); only the Admin changes it.
     roles: ROLES,
     availableFromStep: 8,
-  },
-  {
-    key: 'day-close',
-    group: 'fees',
-    label: 'Day Closing',
-    path: '/day-close',
-    roles: ['admin', 'principal', 'cashier'],
-    availableFromStep: 7,
   },
   {
     key: 'students',

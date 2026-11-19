@@ -5,6 +5,7 @@ describe('navForRole', () => {
     const keys = navForRole('cashier').map((n) => n.key);
     expect(keys).toContain('collect-fee');
     expect(keys).toContain('fee-structure');
+    expect(keys).not.toContain('day-close');
     for (const forbidden of ['data-import', 'users-settings', 'audit-log', 'approvals']) {
       expect(keys).not.toContain(forbidden);
     }

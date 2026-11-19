@@ -49,7 +49,7 @@ export function MenuSearch({ layout }) {
   return (
     <div
       ref={box}
-      className="relative hidden w-56 sm:block lg:w-64"
+      className="relative hidden w-56 min-w-0 max-w-full lg:block xl:w-64"
       onBlur={(e) => {
         if (!box.current?.contains(e.relatedTarget)) setOpen(false);
       }}

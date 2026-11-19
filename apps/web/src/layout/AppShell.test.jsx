@@ -45,6 +45,7 @@ describe('Shell', () => {
     const logo = screen.getByLabelText('Sidebar').querySelector('img');
     expect(logo).toHaveAttribute('src', '/logo.jpg');
     expect(logo).toHaveAttribute('alt', 'TVSM School logo');
+    expect(sidebar().queryByText('TVSM School')).toBeNull();
     expect(sidebar().queryByText(/Soon/)).toBeNull();
     expect(sidebar().queryByText('THAKUR VIRENDRA SINGH MEMORIAL SCHOOL')).toBeNull();
   });
@@ -260,6 +261,7 @@ describe('Icon sidebar and profile panel', () => {
     fireEvent.mouseEnter(aside);
     expect(within(aside).queryByText('Sign out')).toBeNull();
     const link = within(aside).getByRole('link', { name: 'Collect Fee' });
+    expect(link.className).not.toMatch(/hover:scale|hover:-translate/);
     fireEvent.mouseEnter(link.parentElement);
     expect(screen.getByRole('tooltip')).toHaveTextContent('Collect Fee');
     fireEvent.mouseLeave(link.parentElement);

@@ -14,7 +14,7 @@ export function NavItem({ to, label, icon, soon = false, collapsed = false, onNa
       end={to === '/'}
       onClick={onNavigate}
       className={({ isActive }) =>
-        `flex min-h-10 items-center rounded-xl text-sm transition duration-150 hover:-translate-y-px hover:scale-110 hover:shadow-md hover:ring-1 hover:ring-blue-300 active:scale-100 ${
+        `flex min-h-10 items-center rounded-xl text-sm transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-1 ${
           collapsed ? 'justify-center px-0' : 'origin-left gap-3 px-3'
         } ${isActive ? 'bg-blue-100 font-semibold text-brand-dark' : 'text-ink hover:bg-blue-100 hover:text-brand-dark'}`
       }

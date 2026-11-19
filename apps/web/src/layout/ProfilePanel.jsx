@@ -11,9 +11,7 @@ import { useWide } from './useWide';
 
 const ROLE_LABEL = { admin: 'Admin', principal: 'Principal', cashier: 'Cashier' };
 const KEY = 'erp.profileCollapsed';
-// the same hover look as the sidebar items
-const RAIL_HOVER =
-  'hover:-translate-y-px hover:scale-110 hover:shadow-md hover:ring-1 hover:ring-blue-300 active:scale-100';
+const RAIL_HOVER = 'hover:shadow-sm';
 
 const readSaved = () => {
   try {
@@ -187,7 +185,7 @@ export function ProfilePanel({ user, role, layout }) {
                     <Link
                       to={i.path}
                       aria-label={i.label}
-                      className="flex h-11 w-11 items-center justify-center rounded-full border border-line text-ink transition duration-150 hover:scale-110 hover:bg-blue-100 hover:text-brand-dark"
+                      className="flex h-11 w-11 items-center justify-center rounded-full border border-line text-ink transition-colors duration-150 hover:bg-blue-100 hover:text-brand-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
                     >
                       <NavIcon name={i.key} />
                     </Link>

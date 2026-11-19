@@ -19,6 +19,8 @@ describe('data cleaner plan', () => {
       [
         'AdmissionSettings',
         'CertificateSettings',
+        'Employee',
+        'EmployeeSalary',
         'ExpenseHead',
         'FeeStructure',
         'RebateHead',

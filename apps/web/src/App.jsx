@@ -1,43 +1,124 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useEffect } from "react";
+import { lazy, useEffect } from "react";
 import { Navigate, Route, Routes, useNavigate } from "react-router-dom";
 import { navForRole, SCHOOL } from "@erp/shared";
 import { useAuth } from "./auth/AuthContext";
 import { ErrorState } from "./components/ui";
 import { AppShell } from "./layout/AppShell";
 import { ComingSoon } from "./pages/ComingSoon";
-import { Promotion } from "./pages/Promotion";
-import { Session } from "./pages/Session";
-import { Dashboard } from "./pages/Dashboard";
-import { BankCash } from "./pages/BankCash";
-import { CollectFee } from "./pages/CollectFee";
-import { ExpenseVoucher } from "./pages/ExpenseVoucher";
-import { Expenses } from "./pages/Expenses";
-import { PettyCash } from "./pages/PettyCash";
-import { AuditLog } from "./pages/AuditLog";
-import { Cashbook } from "./pages/Cashbook";
-import { Reports } from "./pages/Reports";
-import { BonafideCertificate } from "./pages/BonafideCertificate";
-import { TransferCertificate } from "./pages/TransferCertificate";
-import { Rebates } from "./pages/Rebates";
-import { Transport } from "./pages/Transport";
-import { FeeStructure } from "./pages/FeeStructure";
-import { FeesDatabase } from "./pages/FeesDatabase";
-import { NewAdmissions } from "./pages/NewAdmissions";
-import { SystemSettings } from "./pages/SystemSettings";
-import { UsersSettings } from "./pages/UsersSettings";
-import { Approvals } from "./pages/Approvals";
-import { DataImport } from "./pages/DataImport";
-import { ImportOldFees } from "./pages/ImportOldFees";
-import { ImportReceipts } from "./pages/ImportReceipts";
-import { ReceiptView } from "./pages/ReceiptView";
-import { Receipts } from "./pages/Receipts";
-import { ImportStudents } from "./pages/ImportStudents";
 import { Login } from "./pages/Login";
-import { StudentFeeDetails } from "./pages/StudentFeeDetails";
-import { StudentProfile } from "./pages/StudentProfile";
-import { StudentForm } from "./pages/StudentForm";
-import { Students } from "./pages/Students";
+
+// Pages load on demand, so the first screen after sign-in downloads far less code.
+const Promotion = lazy(() =>
+  import("./pages/Promotion").then((m) => ({ default: m.Promotion })),
+);
+const Session = lazy(() =>
+  import("./pages/Session").then((m) => ({ default: m.Session })),
+);
+const Dashboard = lazy(() =>
+  import("./pages/Dashboard").then((m) => ({ default: m.Dashboard })),
+);
+const BankCash = lazy(() =>
+  import("./pages/BankCash").then((m) => ({ default: m.BankCash })),
+);
+const CollectFee = lazy(() =>
+  import("./pages/CollectFee").then((m) => ({ default: m.CollectFee })),
+);
+const ExpenseVoucher = lazy(() =>
+  import("./pages/ExpenseVoucher").then((m) => ({ default: m.ExpenseVoucher })),
+);
+const Expenses = lazy(() =>
+  import("./pages/Expenses").then((m) => ({ default: m.Expenses })),
+);
+const PettyCash = lazy(() =>
+  import("./pages/PettyCash").then((m) => ({ default: m.PettyCash })),
+);
+const AuditLog = lazy(() =>
+  import("./pages/AuditLog").then((m) => ({ default: m.AuditLog })),
+);
+const Cashbook = lazy(() =>
+  import("./pages/Cashbook").then((m) => ({ default: m.Cashbook })),
+);
+const Reports = lazy(() =>
+  import("./pages/Reports").then((m) => ({ default: m.Reports })),
+);
+const BonafideCertificate = lazy(() =>
+  import("./pages/BonafideCertificate").then((m) => ({
+    default: m.BonafideCertificate,
+  })),
+);
+const TransferCertificate = lazy(() =>
+  import("./pages/TransferCertificate").then((m) => ({
+    default: m.TransferCertificate,
+  })),
+);
+const Rebates = lazy(() =>
+  import("./pages/Rebates").then((m) => ({ default: m.Rebates })),
+);
+const Transport = lazy(() =>
+  import("./pages/Transport").then((m) => ({ default: m.Transport })),
+);
+const FeeStructure = lazy(() =>
+  import("./pages/FeeStructure").then((m) => ({ default: m.FeeStructure })),
+);
+const FeesDatabase = lazy(() =>
+  import("./pages/FeesDatabase").then((m) => ({ default: m.FeesDatabase })),
+);
+const NewAdmissions = lazy(() =>
+  import("./pages/NewAdmissions").then((m) => ({ default: m.NewAdmissions })),
+);
+const SystemSettings = lazy(() =>
+  import("./pages/SystemSettings").then((m) => ({ default: m.SystemSettings })),
+);
+const UsersSettings = lazy(() =>
+  import("./pages/UsersSettings").then((m) => ({ default: m.UsersSettings })),
+);
+const Approvals = lazy(() =>
+  import("./pages/Approvals").then((m) => ({ default: m.Approvals })),
+);
+const DataImport = lazy(() =>
+  import("./pages/DataImport").then((m) => ({ default: m.DataImport })),
+);
+const ImportOldFees = lazy(() =>
+  import("./pages/ImportOldFees").then((m) => ({ default: m.ImportOldFees })),
+);
+const ImportReceipts = lazy(() =>
+  import("./pages/ImportReceipts").then((m) => ({ default: m.ImportReceipts })),
+);
+const ReceiptView = lazy(() =>
+  import("./pages/ReceiptView").then((m) => ({ default: m.ReceiptView })),
+);
+const Receipts = lazy(() =>
+  import("./pages/Receipts").then((m) => ({ default: m.Receipts })),
+);
+const ImportStudents = lazy(() =>
+  import("./pages/ImportStudents").then((m) => ({ default: m.ImportStudents })),
+);
+const StudentFeeDetails = lazy(() =>
+  import("./pages/StudentFeeDetails").then((m) => ({
+    default: m.StudentFeeDetails,
+  })),
+);
+const StudentProfile = lazy(() =>
+  import("./pages/StudentProfile").then((m) => ({ default: m.StudentProfile })),
+);
+const StudentForm = lazy(() =>
+  import("./pages/StudentForm").then((m) => ({ default: m.StudentForm })),
+);
+const Employees = lazy(() =>
+  import("./pages/Employees").then((m) => ({ default: m.Employees })),
+);
+const EmployeeProfile = lazy(() =>
+  import("./pages/EmployeeProfile").then((m) => ({
+    default: m.EmployeeProfile,
+  })),
+);
+const EmployeeForm = lazy(() =>
+  import("./pages/EmployeeForm").then((m) => ({ default: m.EmployeeForm })),
+);
+const Students = lazy(() =>
+  import("./pages/Students").then((m) => ({ default: m.Students })),
+);
 
 const ROLE_NAME = {
   admin: "Admin",
@@ -54,7 +135,7 @@ function WelcomeSplash({ role, onDone }) {
     const calm = window.matchMedia?.(
       "(prefers-reduced-motion: reduce)",
     ).matches;
-    const timer = setTimeout(onDone, calm ? 1000 : 2200);
+    const timer = setTimeout(onDone, calm ? 500 : 800);
     return () => clearTimeout(timer);
   }, [onDone]);
   return (
@@ -176,6 +257,7 @@ export function App() {
             .filter(
               (i) =>
                 i.key !== "students" &&
+                i.key !== "employees" &&
                 i.key !== "data-import" &&
                 i.key !== "fee-structure" &&
                 i.key !== "collect-fee" &&
@@ -255,6 +337,12 @@ export function App() {
           )}
           <Route path="/new-admissions" element={<NewAdmissions />} />
           <Route path="/students" element={<Students />} />
+          {(role === "admin" || role === "principal") && (
+            <Route path="/employees" element={<Employees />} />
+          )}
+          {(role === "admin" || role === "principal") && (
+            <Route path="/employees/:id" element={<EmployeeProfile />} />
+          )}
           <Route path="/students/:id" element={<StudentProfile />} />
           <Route path="/fee-structure" element={<FeeStructure />} />
           <Route path="/receipts/:id" element={<ReceiptView />} />
@@ -281,6 +369,12 @@ export function App() {
               path="/data-import/receipts/:kind"
               element={<ImportReceipts />}
             />
+          )}
+          {role === "admin" && (
+            <Route path="/employees/new" element={<EmployeeForm />} />
+          )}
+          {role === "admin" && (
+            <Route path="/employees/:id/edit" element={<EmployeeForm />} />
           )}
           {role === "admin" && (
             <Route path="/students/new" element={<StudentForm />} />

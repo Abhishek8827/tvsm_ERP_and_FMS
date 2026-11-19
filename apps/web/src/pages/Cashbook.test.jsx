@@ -56,7 +56,11 @@ describe("Cashbook screen", () => {
   it("shows the six sections", async () => {
     route({ "/api/cashbook?": book() });
     show();
+<<<<<<< HEAD
     expect(await screen.findByText("Cashbook")).toBeInTheDocument();
+=======
+    await screen.findByText("1. School fees receipts");
+>>>>>>> 23ae826f077f848109beb9648119e022ff4fecb0
     for (const t of [
       "1. School fees receipts",
       "2. Bus fees receipts",
@@ -74,10 +78,17 @@ describe("Cashbook screen", () => {
   });
   it("a different date asks the server for that date", async () => {
     route({
+<<<<<<< HEAD
       "/api/cashbook?": (u) =>
         book({ date: String(u).split("=")[1] }),
     });
     show();
+=======
+      "/api/cashbook?": (u) => book({ date: String(u).split("=")[1] }),
+    });
+    show();
+    await screen.findByText("1. School fees receipts");
+>>>>>>> 23ae826f077f848109beb9648119e022ff4fecb0
     const date = screen.getByLabelText("Date");
     fireEvent.change(date, { target: { value: "2026-10-01" } });
     await waitFor(() =>
@@ -94,7 +105,7 @@ describe("Cashbook screen", () => {
     URL.createObjectURL = vi.fn(() => "blob:x");
     URL.revokeObjectURL = vi.fn();
     show();
-    await screen.findByText("Day closed");
+    await screen.findByText("1. School fees receipts");
     await userEvent.click(screen.getByRole("button", { name: "Print (A4)" }));
     expect(printHtml).toHaveBeenCalledOnce();
     expect(printHtml.mock.calls[0][0].html).toContain("Cashbook");
@@ -110,7 +121,7 @@ describe("Cashbook screen", () => {
   it("the transport settings moved to System Settings; the Cashbook only shows a message", async () => {
     route({ "/api/cashbook?": book() });
     const { unmount } = show();
-    await screen.findByText("Day closed");
+    await screen.findByText("1. School fees receipts");
     expect(
       screen.queryByRole("button", { name: "Transport account settings" }),
     ).toBeNull();
@@ -120,7 +131,7 @@ describe("Cashbook screen", () => {
     unmount();
     mockRole = "cashier";
     show();
-    await screen.findByText("Day closed");
+    await screen.findByText("1. School fees receipts");
     expect(
       screen.getByText("The Admin has not set up the transport account yet."),
     ).toBeInTheDocument();

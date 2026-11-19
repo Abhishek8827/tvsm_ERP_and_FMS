@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useState } from 'react';
+import { Suspense, useEffect, useMemo, useState } from 'react';
 import { Link, Outlet, useLocation } from 'react-router-dom';
 import { navLayoutForRole, SCHOOL } from '@erp/shared';
 import { useAuth } from '../auth/AuthContext';
-import { HoverTip, NavGroup, NavItem } from '../components/ui';
+import { HoverTip, NavGroup, NavItem, Spinner } from '../components/ui';
 import { Breadcrumbs } from './Breadcrumbs';
 import { Clock } from './Clock';
 import { ThemeToggle } from './ThemeToggle';
@@ -295,7 +295,15 @@ export function AppShell() {
           <div className="relative flex h-full flex-col overflow-y-auto">
             <main className="min-w-0 flex-1 p-4 md:p-8">
               <Breadcrumbs />
-              <Outlet />
+              <Suspense
+                fallback={
+                  <div className="flex min-h-[16rem] items-center justify-center p-6">
+                    <Spinner label="Just a moment" />
+                  </div>
+                }
+              >
+                <Outlet />
+              </Suspense>
             </main>
             <Footer />
           </div>

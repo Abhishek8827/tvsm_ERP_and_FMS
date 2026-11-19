@@ -12,12 +12,8 @@ import { useIdleTimeout } from './useIdleTimeout';
 
 export const IDLE_TIMEOUT_MS = 10 * 60 * 1000; // decision: 10 minutes on shared counter PCs
 
-// When `pnpm dev` starts, the web side is ready before the API (it connects to the database
-// first), so the very first sign-in check can hit a closed door. One patient, sequential wait
-// (about 45 seconds in total) instead of a 502 screen: a hosted server that was asleep or is being
-// restarted can need that long. The person sees the loading screen meanwhile, not an error.
-// Not a retry storm: one call at a time.
-const STARTUP_RETRY = [500, 1000, 2000, 3000, 4000, 5000, 5000, 5000, 5000, 5000, 5000, 5000];
+// Give the API a few seconds to come up, then show a helpful status while quietly retrying.
+const STARTUP_RETRY = [500, 1000, 2000, 3000];
 
 const RECONNECT_MS = 4000;
 
@@ -42,7 +38,7 @@ export function friendlyAuthError(err) {
     return 'Too many attempts. Please wait a few minutes and try again.';
   }
   if (code === 'auth/network-request-failed') {
-    return 'Could not reach the sign-in service. Check the internet connection.';
+    return "We couldn't connect to sign-in. Please check your internet connection and try again.";
   }
   return 'Could not sign in. Please try again.';
 }

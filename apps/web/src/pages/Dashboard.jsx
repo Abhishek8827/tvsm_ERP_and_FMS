@@ -440,16 +440,18 @@ export function Dashboard() {
           )}
           {(role === 'admin' || role === 'principal') && <Overview />}
           <Card title="System status">
-            {health.isPending && <Spinner label="Checking the server" />}
+            {health.isPending && <Spinner label="Checking that everything is ready" />}
             {health.isError && (
-              <ErrorState message={health.error.message} onRetry={() => void health.refetch()} />
+              <ErrorState
+                message="We couldn't check the system status. Please try again in a moment."
+                onRetry={() => void health.refetch()}
+              />
             )}
             {health.data && (
               <div className="flex items-center gap-3">
                 <Badge tone={health.data.status === 'ok' ? 'success' : 'warning'}>
-                  {health.data.status === 'ok' ? 'All systems normal' : 'Database not connected'}
+                  {health.data.status === 'ok' ? 'Everything is working' : 'Some features may be unavailable'}
                 </Badge>
-                <span className="text-sm text-ink-muted">Database: {health.data.db}</span>
               </div>
             )}
           </Card>

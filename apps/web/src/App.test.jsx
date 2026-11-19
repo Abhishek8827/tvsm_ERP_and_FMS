@@ -79,7 +79,7 @@ afterEach(() => vi.unstubAllGlobals());
 describe('sign-in', () => {
   it('says so honestly when Firebase is not configured (no fake login)', () => {
     renderApp(null);
-    expect(screen.getByRole('alert')).toHaveTextContent(/Sign-in is not configured/);
+    expect(screen.getByRole('alert')).toHaveTextContent(/contact your school administrator/);
     expect(screen.queryByLabelText('Password')).toBeNull();
   });
 
@@ -87,7 +87,7 @@ describe('sign-in', () => {
     mockApi();
     // The sign-in check has not answered yet, so the app is still starting.
     renderApp({ ...fakeService(), onChange: vi.fn(() => () => {}) });
-    expect(screen.getByRole('status')).toHaveTextContent('Loading...');
+    expect(screen.getByRole('status')).toHaveTextContent('Getting things ready');
     expect(screen.getByRole('status')).toHaveTextContent(/MEMORIAL SCHOOL/i);
     expect(screen.queryByText('Checking sign-in')).toBeNull();
   });
@@ -196,13 +196,13 @@ describe('sign-in', () => {
       }),
     );
     renderApp(fakeService({ signedIn: true }));
-    expect(await screen.findByText(/Connecting to the school server/)).toBeInTheDocument();
+    expect(await screen.findByText(/This is taking longer than usual/)).toBeInTheDocument();
     expect(screen.queryByRole('alert')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
     expect(
       await screen.findByRole('heading', { name: 'Dashboard' }, { timeout: 9000 }),
     ).toBeInTheDocument();
-    expect(screen.queryByText(/Connecting to the school server/)).toBeNull();
+    expect(screen.queryByText(/This is taking longer than usual/)).toBeNull();
   });
 
   it('Sign out calls the server and Firebase and returns to the login screen', async () => {
@@ -241,7 +241,7 @@ describe('signed-in shell', () => {
 
   it('shows the live database status from the API', async () => {
     renderApp(fakeService({ signedIn: true }));
-    expect(await screen.findByText('All systems normal')).toBeInTheDocument();
+    expect(await screen.findByText('Everything is working')).toBeInTheDocument();
   });
 
   it('the Marks Entry page says Coming soon', async () => {

@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 import { AuditLog } from "../models/AuditLog.js";
 import { AdmissionSettings } from "../models/AdmissionSettings.js";
 import { BankAccount } from "../models/BankAccount.js";
@@ -30,39 +29,6 @@ import { ReportSettings } from "../models/ReportSettings.js";
 import { Student } from "../models/Student.js";
 import { TransferCertificate } from "../models/TransferCertificate.js";
 import { User } from "../models/User.js";
-=======
-import { AuditLog } from '../models/AuditLog.js';
-import { AdmissionSettings } from '../models/AdmissionSettings.js';
-import { BankAccount } from '../models/BankAccount.js';
-import { BonafideCertificate } from '../models/BonafideCertificate.js';
-import { CashbookSettings } from '../models/CashbookSettings.js';
-import { CertificateRequest } from '../models/CertificateRequest.js';
-import { CertificateSettings } from '../models/CertificateSettings.js';
-import { Charge } from '../models/Charge.js';
-import { Counter } from '../models/Counter.js';
-import { ExpenseHead } from '../models/ExpenseHead.js';
-import { PromotionDecision } from '../models/PromotionDecision.js';
-import { PromotionLog } from '../models/PromotionLog.js';
-import { PromotionRun } from '../models/PromotionRun.js';
-import { SessionYear } from '../models/SessionYear.js';
-import { SettingsLock } from '../models/SettingsLock.js';
-import { ExpensePayment } from '../models/ExpensePayment.js';
-import { ExpenseReversal } from '../models/ExpenseReversal.js';
-import { ExpenseVoucher } from '../models/ExpenseVoucher.js';
-import { FeeStructure } from '../models/FeeStructure.js';
-import { LedgerEntry } from '../models/LedgerEntry.js';
-import { NewAdmission } from '../models/NewAdmission.js';
-import { OldFeeAdjustment } from '../models/OldFeeAdjustment.js';
-import { PettyEntry } from '../models/PettyEntry.js';
-import { Rebate } from '../models/Rebate.js';
-import { RebateHead } from '../models/RebateHead.js';
-import { Receipt } from '../models/Receipt.js';
-import { ReceiptCancellation } from '../models/ReceiptCancellation.js';
-import { ReportSettings } from '../models/ReportSettings.js';
-import { Student } from '../models/Student.js';
-import { TransferCertificate } from '../models/TransferCertificate.js';
-import { User } from '../models/User.js';
->>>>>>> 23ae826f077f848109beb9648119e022ff4fecb0
 
 /**
  * "Make the application new": removes test data before the school starts using it for real.
@@ -134,7 +100,6 @@ export const PLAN = [
     action: "wipe",
     why: "sessions start fresh with the data",
   },
-<<<<<<< HEAD
   { name: "OldFeeAdjustment", model: OldFeeAdjustment, action: "wipe" },
   { name: "Receipt", model: Receipt, action: "wipe" },
   { name: "ReceiptCancellation", model: ReceiptCancellation, action: "wipe" },
@@ -147,20 +112,6 @@ export const PLAN = [
   { name: "ExpensePayment", model: ExpensePayment, action: "wipe" },
   { name: "ExpenseReversal", model: ExpenseReversal, action: "wipe" },
   { name: "PettyEntry", model: PettyEntry, action: "wipe" },
-=======
-  { name: 'OldFeeAdjustment', model: OldFeeAdjustment, action: 'wipe' },
-  { name: 'Receipt', model: Receipt, action: 'wipe' },
-  { name: 'ReceiptCancellation', model: ReceiptCancellation, action: 'wipe' },
-  { name: 'Rebate', model: Rebate, action: 'wipe' },
-  { name: 'RebateHead', model: RebateHead, action: 'keep', why: 'setup' },
-  { name: 'PromotionDecision', model: PromotionDecision, action: 'wipe' },
-  { name: 'PromotionLog', model: PromotionLog, action: 'wipe' },
-  { name: 'PromotionRun', model: PromotionRun, action: 'wipe' },
-  { name: 'ExpenseVoucher', model: ExpenseVoucher, action: 'wipe' },
-  { name: 'ExpensePayment', model: ExpensePayment, action: 'wipe' },
-  { name: 'ExpenseReversal', model: ExpenseReversal, action: 'wipe' },
-  { name: 'PettyEntry', model: PettyEntry, action: 'wipe' },
->>>>>>> 23ae826f077f848109beb9648119e022ff4fecb0
   {
     name: "LedgerEntry",
     model: LedgerEntry,

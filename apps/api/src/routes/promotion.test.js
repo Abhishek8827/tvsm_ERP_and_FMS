@@ -1,18 +1,8 @@
-<<<<<<< HEAD
-import { describe, expect, it } from 'vitest';
-import {
-  afterState,
-  buildPlan,
-  decisionProblem,
-  promotionChecks,
-} from '../services/promotion.js';
-=======
 import request from 'supertest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../app.js';
 import { loadEnv } from '../config/env.js';
 import { createLogger } from '../utils/logger.js';
->>>>>>> 23ae826f077f848109beb9648119e022ff4fecb0
 
 const T = 'tvsm';
 const env = loadEnv({ MONGODB_URI: 'mongodb://unused', NODE_ENV: 'test', DEFAULT_TENANT_ID: T });

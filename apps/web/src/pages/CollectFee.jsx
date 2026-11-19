@@ -548,7 +548,6 @@ function CollectForm({ student, kind }) {
       await queryClient.invalidateQueries({ queryKey: ["money"] });
       await queryClient.invalidateQueries({ queryKey: ["cashbook"] });
       await queryClient.invalidateQueries({ queryKey: ["fee-details"] });
-      await queryClient.invalidateQueries({ queryKey: ["day-close"] });
       await queryClient.invalidateQueries({ queryKey: ["report"] });
       notify(`Receipt ${receipt.number} created.`, "success");
       navigate(`/receipts/${receipt.id}`, { state: { fresh: true } });

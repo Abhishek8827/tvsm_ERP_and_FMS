@@ -550,12 +550,6 @@ export function admissionsRouter(deps, authenticate) {
           409,
           "This admission is cancelled; no fee can be collected.",
         );
-      if (await deps.dayCloseStore.isClosed(tenantId, todayIst()))
-        throw new AppError(
-          "DAY_CLOSED",
-          409,
-          "Today's Day Close is done, so fees cannot be collected. Ask the Admin to reopen the day.",
-        );
       const { receipt, replay } = await deps.receiptStore.issue({
         tenantId,
         studentId: a._id,

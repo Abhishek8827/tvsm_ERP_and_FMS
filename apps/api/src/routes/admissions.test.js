@@ -31,14 +31,12 @@ const key = (() => {
 let forms;
 let receipts;
 let audit;
-let dayClosed;
 let nextNo;
 let app;
 beforeEach(() => {
   forms = [];
   receipts = [];
   audit = [];
-  dayClosed = false;
   nextNo = 1251;
   const store = {
     getSettings: async () => ({ session: '2026-27' }),
@@ -129,7 +127,6 @@ beforeEach(() => {
     moneyStore: {
       findActiveBank: async (_t, id) => (id === hex(7) ? { _id: id, name: 'SBI' } : null),
     },
-    dayCloseStore: { isClosed: async () => dayClosed },
   });
 });
 
@@ -246,7 +243,7 @@ describe('fee payments (real receipts)', () => {
     expect(over.body.error.code).toBe('MORE_THAN_DUE');
     expect((await pay(id, { input: {}, mode: 'cash' })).status).toBe(422);
   });
-  it('UPI needs a reference and a bank; a closed day and a cancelled form refuse money', async () => {
+  it('UPI needs a reference and a bank; a cancelled form refuses money', async () => {
     const id = (await newForm()).body.id;
     const body = { input: { formPaise: 10000 }, mode: 'upi' };
     expect((await pay(id, body)).body.error.code).toBe('REFERENCE_REQUIRED');
@@ -254,11 +251,6 @@ describe('fee payments (real receipts)', () => {
       'BANK_REQUIRED',
     );
     expect((await pay(id, { ...body, reference: 'UTR12345', bankId: hex(7) })).status).toBe(201);
-    dayClosed = true;
-    expect((await pay(id, { input: { admissionPaise: 100 }, mode: 'cash' })).body.error.code).toBe(
-      'DAY_CLOSED',
-    );
-    dayClosed = false;
     await request(app)
       .post(`/api/admissions/${id}/status`)
       .set(as('admin'))

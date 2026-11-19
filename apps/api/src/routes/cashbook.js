@@ -59,7 +59,7 @@ export function cashbookRouter(deps, authenticate) {
       const c = await build(req);
       const R = (p) => p / 100;
       const bold = (value) => ({ value, fontWeight: 'bold' });
-      const rows = [[bold(`Cashbook ${c.date}${c.closed ? '  (Day closed)' : ''}`)], []];
+      const rows = [[bold(`Cashbook ${c.date}`)], []];
       for (const [title, s] of [
         ['1. School fees receipts', c.school],
         ['2. Bus fees receipts', c.bus],

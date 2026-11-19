@@ -53,7 +53,6 @@ const day = {
   ],
   settings: { transportStartDate: '2026-10-01', transportOpeningPaise: 300000 },
   transportBefore: 450000,
-  dayClose: { status: 'closed', closedByName: 'Cashier A' },
 }; // prettier-ignore
 
 describe('buildCashbook (one day)', () => {
@@ -110,11 +109,6 @@ describe('buildCashbook (one day)', () => {
     expect(first.transport.openingPaise).toBe(300000);
     const before = buildCashbook({ ...day, date: '2026-09-30' });
     expect(before.transport).toMatchObject({ started: false, openingPaise: 0 });
-  });
-  it('shows the Day closed tag only for a closed day', () => {
-    expect(c.closed).toBe(true);
-    expect(buildCashbook({ ...day, dayClose: { status: 'open' } }).closed).toBe(false);
-    expect(buildCashbook({ ...day, dayClose: null }).closed).toBe(false);
   });
   it('an empty day is all zeros with the opening carried to the closing', () => {
     const e = buildCashbook({ ...day, receipts: [], ledgerDay: [], payments: [] });

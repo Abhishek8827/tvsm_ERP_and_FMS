@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { afterState, buildPlan, decisionProblem, promotionChecks } from './promotion.js';
+import {
+  afterState,
+  buildPlan,
+  decisionProblem,
+  promotionChecks,
+} from '../services/promotion.js';
 
 const stu = (id, classKey, extra = {}) => ({ _id: id, classKey, section: 'A', status: 'active', isNewAdmission: false, ...extra }); // prettier-ignore
 

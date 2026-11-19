@@ -76,7 +76,7 @@ So, to find "where is X done", look in this order: page -> route -> service -> m
 | `collect.js` | Receipt number format (`2026-27/S-0001`) and payment splitting rules |
 | `financialYear.js` | Financial year April to March, IST dates |
 | `money.js` | Paise <-> rupees |
-| `certificates.js`, `classes.js`, `admissions.js`, `expenses.js`, `transport.js`, `dayClose.js`, `rebateCategories.js`, `school.js` | Rules and lists for those features |
+| `certificates.js`, `classes.js`, `admissions.js`, `expenses.js`, `transport.js`, `rebateCategories.js`, `school.js` | Rules and lists for those features |
 
 ## 4. Screen -> files table ("I want to change ...")
 
@@ -89,7 +89,6 @@ So, to find "where is X done", look in this order: page -> route -> service -> m
 | Fees Database | `pages/FeesDatabase.jsx`, `StudentFeeDetails.jsx` | `routes/feesDatabase.js` | `services/feesDatabase.js` |
 | Rebate & Concession | `pages/Rebates.jsx` | `routes/rebates.js` | `services/rebateStore.js`, `rebates.js` |
 | Transport Fees | `pages/Transport.jsx` | `routes/transport.js` | `services/stores.js` |
-| Day Closing | `pages/DayClose.jsx` | `routes/dayClose.js` | `services/dayCloseStore.js`, `dayAutoLock.js` |
 | Student Directory / profile | `pages/Students.jsx`, `StudentProfile.jsx`, `StudentForm.jsx` | `routes/students.js` | `services/stores.js` |
 | New Admissions | `pages/NewAdmissions.jsx` | `routes/admissions.js` | `services/admissionStore.js` |
 | Certificates & TC / Bonafide | `pages/TcBonafide.jsx` + `pages/certificates/*` | `routes/certificates.js` | `services/certificateStore.js`, `certificates.js` |

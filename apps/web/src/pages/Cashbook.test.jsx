@@ -56,6 +56,7 @@ describe("Cashbook screen", () => {
   it("shows the six sections", async () => {
     route({ "/api/cashbook?": book() });
     show();
+    expect(await screen.findByText("Cashbook")).toBeInTheDocument();
     await screen.findByText("1. School fees receipts");
     for (const t of [
       "1. School fees receipts",
@@ -74,7 +75,8 @@ describe("Cashbook screen", () => {
   });
   it("a different date asks the server for that date", async () => {
     route({
-      "/api/cashbook?": (u) => book({ date: String(u).split("=")[1] }),
+      "/api/cashbook?": (u) =>
+        book({ date: String(u).split("=")[1] }),
     });
     show();
     await screen.findByText("1. School fees receipts");

@@ -1,36 +1,36 @@
-import { AuditLog } from '../models/AuditLog.js';
-import { AdmissionSettings } from '../models/AdmissionSettings.js';
-import { BankAccount } from '../models/BankAccount.js';
-import { BonafideCertificate } from '../models/BonafideCertificate.js';
-import { CashbookSettings } from '../models/CashbookSettings.js';
-import { CertificateRequest } from '../models/CertificateRequest.js';
-import { CertificateSettings } from '../models/CertificateSettings.js';
-import { Charge } from '../models/Charge.js';
-import { Counter } from '../models/Counter.js';
-import { Employee } from '../models/Employee.js';
-import { EmployeeSalary } from '../models/EmployeeSalary.js';
-import { ExpenseHead } from '../models/ExpenseHead.js';
-import { PromotionDecision } from '../models/PromotionDecision.js';
-import { PromotionLog } from '../models/PromotionLog.js';
-import { PromotionRun } from '../models/PromotionRun.js';
-import { SessionYear } from '../models/SessionYear.js';
-import { SettingsLock } from '../models/SettingsLock.js';
-import { ExpensePayment } from '../models/ExpensePayment.js';
-import { ExpenseReversal } from '../models/ExpenseReversal.js';
-import { ExpenseVoucher } from '../models/ExpenseVoucher.js';
-import { FeeStructure } from '../models/FeeStructure.js';
-import { LedgerEntry } from '../models/LedgerEntry.js';
-import { NewAdmission } from '../models/NewAdmission.js';
-import { OldFeeAdjustment } from '../models/OldFeeAdjustment.js';
-import { PettyEntry } from '../models/PettyEntry.js';
-import { Rebate } from '../models/Rebate.js';
-import { RebateHead } from '../models/RebateHead.js';
-import { Receipt } from '../models/Receipt.js';
-import { ReceiptCancellation } from '../models/ReceiptCancellation.js';
-import { ReportSettings } from '../models/ReportSettings.js';
-import { Student } from '../models/Student.js';
-import { TransferCertificate } from '../models/TransferCertificate.js';
-import { User } from '../models/User.js';
+import { AuditLog } from "../models/AuditLog.js";
+import { AdmissionSettings } from "../models/AdmissionSettings.js";
+import { BankAccount } from "../models/BankAccount.js";
+import { BonafideCertificate } from "../models/BonafideCertificate.js";
+import { CashbookSettings } from "../models/CashbookSettings.js";
+import { CertificateRequest } from "../models/CertificateRequest.js";
+import { CertificateSettings } from "../models/CertificateSettings.js";
+import { Charge } from "../models/Charge.js";
+import { Counter } from "../models/Counter.js";
+import { Employee } from "../models/Employee.js";
+import { EmployeeSalary } from "../models/EmployeeSalary.js";
+import { ExpenseHead } from "../models/ExpenseHead.js";
+import { PromotionDecision } from "../models/PromotionDecision.js";
+import { PromotionLog } from "../models/PromotionLog.js";
+import { PromotionRun } from "../models/PromotionRun.js";
+import { SessionYear } from "../models/SessionYear.js";
+import { SettingsLock } from "../models/SettingsLock.js";
+import { ExpensePayment } from "../models/ExpensePayment.js";
+import { ExpenseReversal } from "../models/ExpenseReversal.js";
+import { ExpenseVoucher } from "../models/ExpenseVoucher.js";
+import { FeeStructure } from "../models/FeeStructure.js";
+import { LedgerEntry } from "../models/LedgerEntry.js";
+import { NewAdmission } from "../models/NewAdmission.js";
+import { OldFeeAdjustment } from "../models/OldFeeAdjustment.js";
+import { PettyEntry } from "../models/PettyEntry.js";
+import { Rebate } from "../models/Rebate.js";
+import { RebateHead } from "../models/RebateHead.js";
+import { Receipt } from "../models/Receipt.js";
+import { ReceiptCancellation } from "../models/ReceiptCancellation.js";
+import { ReportSettings } from "../models/ReportSettings.js";
+import { Student } from "../models/Student.js";
+import { TransferCertificate } from "../models/TransferCertificate.js";
+import { User } from "../models/User.js";
 
 /**
  * "Make the application new": removes test data before the school starts using it for real.
@@ -46,115 +46,125 @@ import { User } from '../models/User.js';
  */
 export const PLAN = [
   // --- kept
-  { name: 'User', model: User, action: 'keep', why: 'logins stay' },
+  { name: "User", model: User, action: "keep", why: "logins stay" },
   {
-    name: 'FeeStructure',
+    name: "FeeStructure",
     model: FeeStructure,
-    action: 'keep',
-    why: 'fee chart is setup, not test data',
+    action: "keep",
+    why: "fee chart is setup, not test data",
   },
-  { name: 'ExpenseHead', model: ExpenseHead, action: 'keep', why: 'setup' },
+  { name: "ExpenseHead", model: ExpenseHead, action: "keep", why: "setup" },
   {
-    name: 'Employee',
+    name: "Employee",
     model: Employee,
-    action: 'keep',
-    why: 'real staff records, typed in by the Admin (not imported test data)',
+    action: "keep",
+    why: "real staff records, typed in by the Admin (not imported test data)",
   },
-  { name: 'EmployeeSalary', model: EmployeeSalary, action: 'keep', why: 'salary history of the staff' },
-  { name: 'SettingsLock', model: SettingsLock, action: 'keep', why: 'the Settings PIN stays' },
   {
-    name: 'AdmissionSettings',
+    name: "EmployeeSalary",
+    model: EmployeeSalary,
+    action: "keep",
+    why: "salary history of the staff",
+  },
+  {
+    name: "SettingsLock",
+    model: SettingsLock,
+    action: "keep",
+    why: "the Settings PIN stays",
+  },
+  {
+    name: "AdmissionSettings",
     model: AdmissionSettings,
-    action: 'keep',
-    why: 'which session admission forms are collected for',
+    action: "keep",
+    why: "which session admission forms are collected for",
   },
   {
-    name: 'CertificateSettings',
+    name: "CertificateSettings",
     model: CertificateSettings,
-    action: 'keep',
-    why: 'TC book no. and start Sl. No.',
+    action: "keep",
+    why: "TC book no. and start Sl. No.",
   },
   // --- reset to empty
   {
-    name: 'CashbookSettings',
+    name: "CashbookSettings",
     model: CashbookSettings,
-    action: 'reset',
+    action: "reset",
     set: { transportOpeningPaise: 0, history: [] },
-    why: 'transport opening balance back to zero (heads and start date stay)',
+    why: "transport opening balance back to zero (heads and start date stay)",
   },
   {
-    name: 'ReportSettings',
+    name: "ReportSettings",
     model: ReportSettings,
-    action: 'reset',
+    action: "reset",
     set: { fixedAssetsPaise: 0, capitalPaise: 0, history: [] },
-    why: 'fixed assets and capital back to zero',
+    why: "fixed assets and capital back to zero",
   },
   // --- wiped
   {
-    name: 'Student',
+    name: "Student",
     model: Student,
-    action: 'wipe',
-    why: 'students are re-imported from the real Excel',
+    action: "wipe",
+    why: "students are re-imported from the real Excel",
   },
-  { name: 'NewAdmission', model: NewAdmission, action: 'wipe' },
-  { name: 'Charge', model: Charge, action: 'wipe' },
+  { name: "NewAdmission", model: NewAdmission, action: "wipe" },
+  { name: "Charge", model: Charge, action: "wipe" },
   {
-    name: 'SessionYear',
+    name: "SessionYear",
     model: SessionYear,
-    action: 'wipe',
-    why: 'sessions start fresh with the data',
+    action: "wipe",
+    why: "sessions start fresh with the data",
   },
-  { name: 'OldFeeAdjustment', model: OldFeeAdjustment, action: 'wipe' },
-  { name: 'Receipt', model: Receipt, action: 'wipe' },
-  { name: 'ReceiptCancellation', model: ReceiptCancellation, action: 'wipe' },
-  { name: 'Rebate', model: Rebate, action: 'wipe' },
-  { name: 'RebateHead', model: RebateHead, action: 'keep', why: 'setup' },
-  { name: 'PromotionDecision', model: PromotionDecision, action: 'wipe' },
-  { name: 'PromotionLog', model: PromotionLog, action: 'wipe' },
-  { name: 'PromotionRun', model: PromotionRun, action: 'wipe' },
-  { name: 'ExpenseVoucher', model: ExpenseVoucher, action: 'wipe' },
-  { name: 'ExpensePayment', model: ExpensePayment, action: 'wipe' },
-  { name: 'ExpenseReversal', model: ExpenseReversal, action: 'wipe' },
-  { name: 'PettyEntry', model: PettyEntry, action: 'wipe' },
+  { name: "OldFeeAdjustment", model: OldFeeAdjustment, action: "wipe" },
+  { name: "Receipt", model: Receipt, action: "wipe" },
+  { name: "ReceiptCancellation", model: ReceiptCancellation, action: "wipe" },
+  { name: "Rebate", model: Rebate, action: "wipe" },
+  { name: "RebateHead", model: RebateHead, action: "keep", why: "setup" },
+  { name: "PromotionDecision", model: PromotionDecision, action: "wipe" },
+  { name: "PromotionLog", model: PromotionLog, action: "wipe" },
+  { name: "PromotionRun", model: PromotionRun, action: "wipe" },
+  { name: "ExpenseVoucher", model: ExpenseVoucher, action: "wipe" },
+  { name: "ExpensePayment", model: ExpensePayment, action: "wipe" },
+  { name: "ExpenseReversal", model: ExpenseReversal, action: "wipe" },
+  { name: "PettyEntry", model: PettyEntry, action: "wipe" },
   {
-    name: 'LedgerEntry',
+    name: "LedgerEntry",
     model: LedgerEntry,
-    action: 'wipe',
-    why: 'includes the DEMO opening balances (cash, banks, petty)',
+    action: "wipe",
+    why: "includes the DEMO opening balances (cash, banks, petty)",
   },
-  { name: 'TransferCertificate', model: TransferCertificate, action: 'wipe' },
-  { name: 'BonafideCertificate', model: BonafideCertificate, action: 'wipe' },
-  { name: 'CertificateRequest', model: CertificateRequest, action: 'wipe' },
+  { name: "TransferCertificate", model: TransferCertificate, action: "wipe" },
+  { name: "BonafideCertificate", model: BonafideCertificate, action: "wipe" },
+  { name: "CertificateRequest", model: CertificateRequest, action: "wipe" },
   {
-    name: 'Counter',
+    name: "Counter",
     model: Counter,
-    action: 'wipe',
-    why: 'receipt / voucher / petty / Bonafide numbers restart at 0001',
+    action: "wipe",
+    why: "receipt / voucher / petty / Bonafide numbers restart at 0001",
   },
   {
-    name: 'AuditLog',
+    name: "AuditLog",
     model: AuditLog,
-    action: 'wipe',
-    why: 'test history; ONE entry recording this cleanup is written afterwards',
+    action: "wipe",
+    why: "test history; ONE entry recording this cleanup is written afterwards",
   },
   {
-    name: 'BankAccount',
+    name: "BankAccount",
     model: BankAccount,
-    action: 'wipe',
-    filter: { name: { $regex: '\\(DEMO\\)', $options: 'i' } },
+    action: "wipe",
+    filter: { name: { $regex: "\\(DEMO\\)", $options: "i" } },
     why: 'only banks whose name contains "(DEMO)"; real bank accounts stay',
   },
 ];
 
-export const CONFIRM_PHRASE = 'DELETE ALL TEST DATA';
+export const CONFIRM_PHRASE = "DELETE ALL TEST DATA";
 
 /** Reads the command line: --wipe, --db=NAME, --phrase="..." . */
 export function parseArgs(argv) {
   const out = { wipe: false, db: undefined, phrase: undefined };
   for (const a of argv) {
-    if (a === '--wipe') out.wipe = true;
-    else if (a.startsWith('--db=')) out.db = a.slice(5);
-    else if (a.startsWith('--phrase=')) out.phrase = a.slice(9);
+    if (a === "--wipe") out.wipe = true;
+    else if (a.startsWith("--db=")) out.db = a.slice(5);
+    else if (a.startsWith("--phrase=")) out.phrase = a.slice(9);
   }
   return out;
 }
@@ -165,11 +175,12 @@ export function parseArgs(argv) {
  * exact database name, and the exact confirmation phrase. A dry run needs none of them.
  */
 export function wipeBlockedReason({ args, env, dbName }) {
-  if (env.ALLOW_DATA_RESET !== 'yes')
-    return 'ALLOW_DATA_RESET=yes is not set. Set it only for this cleanup and remove it afterwards.';
+  if (env.ALLOW_DATA_RESET !== "yes")
+    return "ALLOW_DATA_RESET=yes is not set. Set it only for this cleanup and remove it afterwards.";
   if (args.db !== dbName)
-    return `--db must be the exact database name in use (${dbName}). You typed: ${args.db ?? 'nothing'}.`;
-  if (args.phrase !== CONFIRM_PHRASE) return `--phrase must be exactly: ${CONFIRM_PHRASE}`;
+    return `--db must be the exact database name in use (${dbName}). You typed: ${args.db ?? "nothing"}.`;
+  if (args.phrase !== CONFIRM_PHRASE)
+    return `--phrase must be exactly: ${CONFIRM_PHRASE}`;
   return null;
 }
 
@@ -180,7 +191,12 @@ export async function countPlan(tenantId, plan = PLAN) {
   const rows = [];
   for (const step of plan) {
     const n = await step.model.collection.countDocuments(scope(tenantId, step));
-    rows.push({ name: step.name, action: step.action, count: n, why: step.why });
+    rows.push({
+      name: step.name,
+      action: step.action,
+      count: n,
+      why: step.why,
+    });
   }
   return rows;
 }
@@ -196,29 +212,32 @@ export async function runWipe(
   {
     by,
     plan = PLAN,
-    role = 'system',
-    entityId = 'pre-launch-cleanup',
-    reason = 'Pre-launch cleanup: all test data removed, numbers restarted, opening balances zeroed',
+    role = "system",
+    entityId = "pre-launch-cleanup",
+    reason = "Pre-launch cleanup: all test data removed, numbers restarted, opening balances zeroed",
   } = {},
 ) {
   const before = await countPlan(tenantId, plan);
   const removed = {};
   const reset = [];
   for (const step of plan) {
-    if (step.action === 'wipe') {
+    if (step.action === "wipe") {
       const r = await step.model.collection.deleteMany(scope(tenantId, step));
       removed[step.name] = r.deletedCount;
-    } else if (step.action === 'reset') {
-      const r = await step.model.collection.updateMany({ tenantId }, { $set: step.set });
+    } else if (step.action === "reset") {
+      const r = await step.model.collection.updateMany(
+        { tenantId },
+        { $set: step.set },
+      );
       if (r.matchedCount > 0) reset.push(step.name);
     }
   }
   await AuditLog.create({
     tenantId,
-    userId: by ?? 'data-reset-script',
+    userId: by ?? "data-reset-script",
     userRole: role,
-    action: 'delete',
-    entity: 'system_data',
+    action: "delete",
+    entity: "system_data",
     entityId,
     reason,
     newValue: { removed, reset },

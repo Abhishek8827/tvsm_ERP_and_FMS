@@ -90,11 +90,19 @@ describe('api client', () => {
       expect(fetchMock).toHaveBeenCalledTimes(1);
     });
 
-    it('a gateway error that never clears says the server is starting, not "Request failed (502)"', async () => {
+    it('a gateway error that never clears gives a friendly message', async () => {
       fetchMock.mockResolvedValue(json(502, {}));
       await expect(api('/api/dashboard/overview')).rejects.toMatchObject({
         status: 502,
-        message: expect.stringContaining('starting up'),
+        message: expect.stringContaining('taking longer than usual'),
+      });
+    });
+
+    it('an unexpected response does not show a technical status code', async () => {
+      fetchMock.mockResolvedValue(json(500, {}));
+      await expect(api('/api/x')).rejects.toMatchObject({
+        status: 500,
+        message: 'Something went wrong. Please try again.',
       });
     });
 

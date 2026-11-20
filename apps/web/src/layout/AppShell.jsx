@@ -131,14 +131,13 @@ export function AppShell() {
           to="/"
           aria-label="TVSM School home"
           onClick={() => setDrawer(false)}
-          className="flex min-w-0 flex-1 items-center gap-2"
+          className="flex min-w-0 flex-1 items-center"
         >
           <img
             src="/logo.jpg"
             alt="TVSM School logo"
             className="h-10 w-10 shrink-0 rounded-full bg-white object-contain ring-1 ring-line"
           />
-          {!rail && <span className="truncate text-base font-bold text-ink">TVSM School</span>}
         </Link>
         {!drawer && (
           <button
@@ -201,7 +200,7 @@ export function AppShell() {
           type="button"
           onClick={() => void signOut()}
           aria-label="Sign out"
-          className={`flex min-h-10 w-full items-center rounded-xl text-sm font-medium text-ink transition duration-150 hover:scale-105 hover:bg-red-50 hover:text-danger ${
+          className={`flex min-h-10 w-full items-center rounded-xl text-sm font-medium text-ink transition-colors duration-150 hover:bg-red-50 hover:text-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger focus-visible:ring-offset-2 ${
             rail ? 'justify-center px-0' : 'gap-3 px-3'
           }`}
         >
@@ -258,7 +257,7 @@ export function AppShell() {
       )}
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="relative z-10 mx-3 mt-3 grid h-16 shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-3 rounded-2xl bg-white px-3 text-ink shadow-card ring-1 ring-line md:px-5">
+        <header className="relative z-10 mx-3 mt-3 grid h-16 shrink-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 rounded-2xl bg-white px-3 text-ink shadow-card ring-1 ring-line md:px-5">
           <div className="flex min-w-0 items-center gap-2">
             <Hamburger
               className="md:hidden"
@@ -271,7 +270,7 @@ export function AppShell() {
           </div>
           <h1
             data-testid="school-name"
-            className="max-w-[56vw] truncate text-center text-sm font-bold tracking-wide text-brand-dark sm:text-base md:max-w-none lg:text-base 2xl:text-xl"
+            className="min-w-0 max-w-[42vw] truncate text-center text-xs font-bold tracking-wide text-brand-dark sm:max-w-[40vw] sm:text-sm md:max-w-[35vw] md:text-base 2xl:max-w-[44vw] 2xl:text-xl"
           >
             <span className="sm:hidden">TVSM School</span>
             <span className="hidden sm:inline">{SCHOOL.name}</span>
@@ -297,8 +296,8 @@ export function AppShell() {
               <Breadcrumbs />
               <Suspense
                 fallback={
-                  <div className="flex justify-center py-16">
-                    <Spinner label="Loading page" />
+                  <div className="flex min-h-[16rem] items-center justify-center p-6">
+                    <Spinner label="Just a moment" />
                   </div>
                 }
               >

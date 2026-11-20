@@ -243,7 +243,7 @@ describe('fee payments (real receipts)', () => {
     expect(over.body.error.code).toBe('MORE_THAN_DUE');
     expect((await pay(id, { input: {}, mode: 'cash' })).status).toBe(422);
   });
-  it('UPI needs a reference and a bank; a closed day and a cancelled form refuse money', async () => {
+  it('UPI needs a reference and a bank; a cancelled form refuses money', async () => {
     const id = (await newForm()).body.id;
     const body = { input: { formPaise: 10000 }, mode: 'upi' };
     expect((await pay(id, body)).body.error.code).toBe('REFERENCE_REQUIRED');

@@ -40,11 +40,11 @@ export function configureRetry(delays) {
   retryDelays = delays;
 }
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-const NETWORK_MESSAGE = 'Could not reach the server. Check the connection and try again.';
+const NETWORK_MESSAGE = "We couldn't connect just now. Check your internet connection and try again.";
 // 502/503/504 = a gateway could not get an answer from the API.
 const GATEWAY = [502, 503, 504];
 const STARTING_MESSAGE =
-  'The server is starting up. Please wait a few seconds and press Try again.';
+  'The school system is taking longer than usual to respond. Please wait a moment, then try again.';
 // A retry is only safe when repeating the call cannot do the work twice: reads, and writes
 // that carry an Idempotency-Key.
 const safeToRetry = (opts) =>
@@ -124,7 +124,9 @@ export async function api(path, opts = {}) {
       e?.code ?? 'HTTP_ERROR',
       res.status,
       e?.message ??
-        (GATEWAY.includes(res.status) ? STARTING_MESSAGE : `Request failed (${res.status}).`),
+        (GATEWAY.includes(res.status)
+          ? STARTING_MESSAGE
+          : 'Something went wrong. Please try again.'),
       e?.fields,
       e?.requestId,
     );

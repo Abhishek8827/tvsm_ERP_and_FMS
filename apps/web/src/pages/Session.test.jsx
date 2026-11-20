@@ -64,11 +64,11 @@ describe('Session screen', () => {
         key: 'backup',
         label: 'A backup was taken in the last 24 hours',
         ok: false,
-        detail: 'Take a backup first.',
+        detail: 'The last backup is older than 24 hours. Take a fresh one.',
       },
     ];
     show();
-    expect(await screen.findByText('Take a backup first.')).toBeInTheDocument();
+    expect(await screen.findByText('The last backup is older than 24 hours. Take a fresh one.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Close 2026-27' })).toBeDisabled();
   });
 

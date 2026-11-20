@@ -14,7 +14,7 @@ export function ThemeToggle() {
         aria-label={label}
         aria-pressed={dark}
         onClick={toggle}
-        className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-brand-dark ring-1 ring-blue-100 transition hover:-translate-y-px hover:scale-105 hover:shadow-md hover:ring-blue-300 active:scale-100"
+        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-brand-dark ring-1 ring-blue-100 transition-colors hover:bg-blue-100 hover:ring-blue-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
       >
         {dark ? <Sun size={18} aria-hidden="true" /> : <Moon size={18} aria-hidden="true" />}
       </button>

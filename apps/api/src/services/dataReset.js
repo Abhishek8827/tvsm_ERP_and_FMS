@@ -10,6 +10,8 @@ import { Counter } from "../models/Counter.js";
 import { Employee } from "../models/Employee.js";
 import { EmployeeSalary } from "../models/EmployeeSalary.js";
 import { ExpenseHead } from "../models/ExpenseHead.js";
+import { PayrollAttendance } from "../models/PayrollAttendance.js";
+import { PayrollSettings } from "../models/PayrollSettings.js";
 import { PromotionDecision } from "../models/PromotionDecision.js";
 import { PromotionLog } from "../models/PromotionLog.js";
 import { PromotionRun } from "../models/PromotionRun.js";
@@ -59,6 +61,18 @@ export const PLAN = [
     model: Employee,
     action: "keep",
     why: "real staff records, typed in by the Admin (not imported test data)",
+  },
+  {
+    name: "PayrollSettings",
+    model: PayrollSettings,
+    action: "keep",
+    why: "monthly payroll rules typed by the Admin",
+  },
+  {
+    name: "PayrollAttendance",
+    model: PayrollAttendance,
+    action: "keep",
+    why: "uploaded staff attendance, needed for payroll",
   },
   {
     name: "EmployeeSalary",

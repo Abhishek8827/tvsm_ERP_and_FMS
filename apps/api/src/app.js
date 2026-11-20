@@ -36,6 +36,7 @@ import { receiptsRouter } from "./routes/receipts.js";
 import { reportsRouter } from "./routes/reports.js";
 import { studentImportRouter } from "./routes/studentImport.js";
 import { employeesRouter } from "./routes/employees.js";
+import { payrollRouter } from "./routes/payroll.js";
 import { studentsRouter } from "./routes/students.js";
 import { transportRouter } from "./routes/transport.js";
 import { usersRouter } from "./routes/users.js";
@@ -57,6 +58,7 @@ const PROTECTED_PREFIXES = [
   "/api/certificates",
   "/api/dashboard",
   "/api/employees",
+  "/api/payroll",
   "/api/expense-heads",
   "/api/expense-payments",
   "/api/expense-reversals",
@@ -146,6 +148,7 @@ export function createApp(env, logger, auth) {
       usersRouter,
       studentImportRouter, // before studentsRouter: /students/import-template must not match /students/:id
       employeesRouter,
+      payrollRouter,
       studentsRouter,
       feeStructureRouter,
       transportRouter,

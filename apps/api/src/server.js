@@ -1,3 +1,4 @@
+import { makePayrollStore } from "./services/payrollStore.js";
 import { makeEmployeeStore } from './services/employeeStore.js';
 import { createApp } from './app.js';
 import { loadEnv } from './config/env.js';
@@ -37,6 +38,7 @@ async function main() {
   }
   const studentStore = makeStudentStore();
   const employeeStore = makeEmployeeStore();
+  const payrollStore = makePayrollStore();
   const receiptStore = makeReceiptStore();
   const certificateStore = makeCertificateStore();
   const auth = firebaseAuth
@@ -46,6 +48,7 @@ async function main() {
         userStore: makeUserStore(),
         studentStore,
         employeeStore,
+        payrollStore,
         feeStore: makeFeeStore(),
         chargeStore: makeChargeStore(),
         receiptStore,

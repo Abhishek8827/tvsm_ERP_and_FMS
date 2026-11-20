@@ -7,6 +7,7 @@ export * from "./school.js";
 export * from "./collect.js";
 export * from "./expenses.js";
 export * from "./employees.js";
+export * from "./payroll.js";
 export * from "./rebateCategories.js";
 export * from "./transport.js";
 export * from "./certificates.js";

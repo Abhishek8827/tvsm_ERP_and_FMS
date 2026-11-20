@@ -1,10 +1,18 @@
 // Employee Management: values and rules shared by the server and the web page.
 
-export const EMPLOYEE_GROUPS = ["teaching", "non_teaching", "admin"];
+export const EMPLOYEE_GROUPS = [
+  "principal",
+  "teaching",
+  "admin",
+  "non_teaching",
+  "part_time",
+];
 export const EMPLOYEE_GROUP_LABEL = {
-  teaching: "Teaching",
-  non_teaching: "Non-teaching",
+  principal: "Principal",
+  teaching: "Teachers",
   admin: "Admin",
+  non_teaching: "Non-teaching",
+  part_time: "Part-time",
 };
 
 // Why an employee left. Left staff stay on record (never deleted) and drop out of payroll.

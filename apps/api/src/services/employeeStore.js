@@ -53,6 +53,11 @@ export function makeEmployeeStore() {
       };
     },
 
+    /** Everyone, light fields only: used to match the PDF's e-Time codes to employees. */
+    async allForMatching(tenantId) {
+      return Employee.find({ tenantId }).select("empCode name group status").lean();
+    },
+
     async findById(tenantId, id) {
       if (!mongoose.isValidObjectId(id)) return null;
       return Employee.findOne({ tenantId, _id: id }).lean();

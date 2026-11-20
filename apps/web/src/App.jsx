@@ -8,6 +8,9 @@ import { AppShell } from "./layout/AppShell";
 import { ComingSoon } from "./pages/ComingSoon";
 import { Login } from "./pages/Login";
 
+const Payroll = lazy(() =>
+  import("./pages/Payroll").then((m) => ({ default: m.Payroll })),
+);
 const Employees = lazy(() =>
   import("./pages/Employees").then((m) => ({ default: m.Employees })),
 );
@@ -285,6 +288,7 @@ export function App() {
               (i) =>
                 i.key !== "students" &&
                 i.key !== "employees" &&
+                i.key !== "payroll" &&
                 i.key !== "data-import" &&
                 i.key !== "fee-structure" &&
                 i.key !== "collect-fee" &&
@@ -366,6 +370,9 @@ export function App() {
           <Route path="/students" element={<Students />} />
           {(role === "admin" || role === "principal") && (
             <Route path="/employees" element={<Employees />} />
+          )}
+          {(role === "admin" || role === "principal") && (
+            <Route path="/payroll" element={<Payroll />} />
           )}
           {(role === "admin" || role === "principal") && (
             <Route path="/employees/:id" element={<EmployeeProfile />} />

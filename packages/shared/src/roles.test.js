@@ -83,7 +83,6 @@ describe('planned modules', () => {
       [
         'Admit Cards',
         'Attendance Management',
-        'Employee Management',
         'Marks Entry',
         'Results',
         'Staff & Payroll Management',

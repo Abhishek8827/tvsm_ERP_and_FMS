@@ -7,6 +7,8 @@ import { CertificateRequest } from "../models/CertificateRequest.js";
 import { CertificateSettings } from "../models/CertificateSettings.js";
 import { Charge } from "../models/Charge.js";
 import { Counter } from "../models/Counter.js";
+import { Employee } from "../models/Employee.js";
+import { EmployeeSalary } from "../models/EmployeeSalary.js";
 import { ExpenseHead } from "../models/ExpenseHead.js";
 import { PromotionDecision } from "../models/PromotionDecision.js";
 import { PromotionLog } from "../models/PromotionLog.js";
@@ -52,6 +54,18 @@ export const PLAN = [
     why: "fee chart is setup, not test data",
   },
   { name: "ExpenseHead", model: ExpenseHead, action: "keep", why: "setup" },
+  {
+    name: "Employee",
+    model: Employee,
+    action: "keep",
+    why: "real staff records, typed in by the Admin (not imported test data)",
+  },
+  {
+    name: "EmployeeSalary",
+    model: EmployeeSalary,
+    action: "keep",
+    why: "salary history of the staff",
+  },
   {
     name: "SettingsLock",
     model: SettingsLock,

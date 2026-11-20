@@ -1,3 +1,4 @@
+import { makeEmployeeStore } from './services/employeeStore.js';
 import { createApp } from './app.js';
 import { loadEnv } from './config/env.js';
 import { initFirebaseAuth } from './auth/firebase.js';
@@ -35,6 +36,7 @@ async function main() {
     logger.warn('Firebase is not configured: sign-in endpoints answer 503 until it is.');
   }
   const studentStore = makeStudentStore();
+  const employeeStore = makeEmployeeStore();
   const receiptStore = makeReceiptStore();
   const certificateStore = makeCertificateStore();
   const auth = firebaseAuth
@@ -43,6 +45,7 @@ async function main() {
         firebaseAuth, // used by the Admin Users screen to create accounts and reset passwords
         userStore: makeUserStore(),
         studentStore,
+        employeeStore,
         feeStore: makeFeeStore(),
         chargeStore: makeChargeStore(),
         receiptStore,

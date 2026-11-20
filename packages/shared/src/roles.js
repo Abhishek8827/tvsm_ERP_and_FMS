@@ -171,9 +171,8 @@ export const NAV_ITEMS = [
     group: 'staff',
     label: 'Employee Management',
     path: '/employees',
-    roles: ['admin', 'principal'],
-    availableFromStep: null,
-    soon: true,
+    roles: ['admin', 'principal'], // the Principal only looks
+    availableFromStep: 12,
   },
   {
     key: 'payroll',

@@ -8,6 +8,15 @@ import { AppShell } from "./layout/AppShell";
 import { ComingSoon } from "./pages/ComingSoon";
 import { Login } from "./pages/Login";
 
+const Employees = lazy(() =>
+  import("./pages/Employees").then((m) => ({ default: m.Employees })),
+);
+const EmployeeProfile = lazy(() =>
+  import("./pages/EmployeeProfile").then((m) => ({ default: m.EmployeeProfile })),
+);
+const EmployeeForm = lazy(() =>
+  import("./pages/EmployeeForm").then((m) => ({ default: m.EmployeeForm })),
+);
 const Dashboard = lazy(() =>
   import("./pages/Dashboard").then(({ Dashboard }) => ({ default: Dashboard })),
 );
@@ -153,7 +162,7 @@ function WelcomeSplash({ role, onDone }) {
     const calm = window.matchMedia?.(
       "(prefers-reduced-motion: reduce)",
     ).matches;
-    const timer = setTimeout(onDone, calm ? 1000 : 2200);
+    const timer = setTimeout(onDone, calm ? 500 : 800);
     return () => clearTimeout(timer);
   }, [onDone]);
   return (
@@ -275,6 +284,7 @@ export function App() {
             .filter(
               (i) =>
                 i.key !== "students" &&
+                i.key !== "employees" &&
                 i.key !== "data-import" &&
                 i.key !== "fee-structure" &&
                 i.key !== "collect-fee" &&
@@ -354,6 +364,12 @@ export function App() {
           )}
           <Route path="/new-admissions" element={<NewAdmissions />} />
           <Route path="/students" element={<Students />} />
+          {(role === "admin" || role === "principal") && (
+            <Route path="/employees" element={<Employees />} />
+          )}
+          {(role === "admin" || role === "principal") && (
+            <Route path="/employees/:id" element={<EmployeeProfile />} />
+          )}
           <Route path="/students/:id" element={<StudentProfile />} />
           <Route path="/fee-structure" element={<FeeStructure />} />
           <Route path="/receipts/:id" element={<ReceiptView />} />
@@ -380,6 +396,12 @@ export function App() {
               path="/data-import/receipts/:kind"
               element={<ImportReceipts />}
             />
+          )}
+          {role === "admin" && (
+            <Route path="/employees/new" element={<EmployeeForm />} />
+          )}
+          {role === "admin" && (
+            <Route path="/employees/:id/edit" element={<EmployeeForm />} />
           )}
           {role === "admin" && (
             <Route path="/students/new" element={<StudentForm />} />

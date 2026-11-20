@@ -1,6 +1,7 @@
 import { PayrollAttendance } from "../models/PayrollAttendance.js";
 import { PayrollSettings } from "../models/PayrollSettings.js";
 
+// The upsert filter { tenantId, month } supplies tenantId and month to a new document; tenantId must never be in the update itself.
 /** Database work for Staff & Payroll (settings and attendance). Every query carries tenantId. */
 export function makePayrollStore() {
   return {
@@ -15,7 +16,7 @@ export function makePayrollStore() {
     saveSettings: (tenantId, month, data) =>
       PayrollSettings.findOneAndUpdate(
         { tenantId, month },
-        { $set: data, $setOnInsert: { tenantId, month } },
+        { $set: data },
         { upsert: true, returnDocument: "after", runValidators: true },
       ).lean(),
 
@@ -25,7 +26,7 @@ export function makePayrollStore() {
     saveAttendance: (tenantId, month, data) =>
       PayrollAttendance.findOneAndUpdate(
         { tenantId, month },
-        { $set: data, $setOnInsert: { tenantId, month } },
+        { $set: data },
         { upsert: true, returnDocument: "after" },
       ).lean(),
   };

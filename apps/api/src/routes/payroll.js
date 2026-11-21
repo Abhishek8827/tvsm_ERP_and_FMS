@@ -4,15 +4,17 @@ import { z } from "zod";
 import {
   EMPLOYEE_GROUPS,
   EMPLOYEE_GROUP_LABEL,
+  calculateMonth,
   dateInMonth,
   defaultTimings,
+  grossForMonth,
   isPayrollMonth,
   normalizeEmpCode,
   timingProblems,
 } from "@erp/shared";
 import { requireRole } from "../middleware/requireRole.js";
 import { recordAudit } from "../services/audit.js";
-import { parseEtimePdf } from "../services/etimePdf.js";
+import { countStatuses, parseEtimePdf } from "../services/etimePdf.js";
 import { AppError } from "../utils/errors.js";
 
 const monthSchema = z.string().refine(isPayrollMonth, "Use a month like 2026-10");
@@ -153,6 +155,83 @@ export function payrollRouter(deps, authenticate) {
           header: e.header,
           days: e.days,
         })),
+      });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  // The month's pay worked out fresh from the saved attendance, the month's settings and the salary
+  // lines. Nothing is saved: change the settings or upload again and the numbers change.
+  router.get("/payroll/review", ...read, async (req, res, next) => {
+    try {
+      const { month } = monthQuery.parse(req.query);
+      const tenantId = req.user.tenantId;
+      const att = await deps.payrollStore.getAttendance(tenantId, month);
+      if (!att) return res.json({ month, hasAttendance: false });
+      const saved = await deps.payrollStore.getSettings(tenantId, month);
+      const earlier = saved ? null : await deps.payrollStore.latestSettingsBefore(tenantId, month);
+      const settings = shapeSettings(month, saved ?? earlier, saved ? "saved" : earlier ? "previous" : "default");
+      const holidays = (saved?.holidays ?? []).map((h) => h.date);
+      const relax = (saved?.relaxationDays ?? []).map((h) => h.date);
+      const missed = (saved?.missedPunchRelaxationDays ?? []).map((h) => h.date);
+      const ids = att.employees.map((e) => String(e.employeeId));
+      const [people, lines] = await Promise.all([
+        deps.employeeStore.forPayroll(tenantId, ids),
+        deps.employeeStore.salaryLinesFor(tenantId, ids),
+      ]);
+      const person = new Map(people.map((p) => [String(p._id), p]));
+      const rows = att.employees.map((e) => {
+        const p = person.get(String(e.employeeId));
+        const warnings = [];
+        if (!p)
+          return { employeeId: String(e.employeeId), empCode: e.empCode, name: e.name, group: e.group, problem: "This employee record no longer exists.", warnings, days: [], summary: null }; // prettier-ignore
+        const mine = lines.filter((l) => String(l.employeeId) === String(p._id));
+        const gross = grossForMonth(mine, month);
+        const calc = calculateMonth({
+          month,
+          timing: settings.timings[p.group],
+          holidays,
+          relaxationDays: relax,
+          missedPunchRelaxationDays: missed,
+          days: e.days,
+          grossPaise: gross,
+          esicApplies: !!p.esicApplies,
+        });
+        warnings.push(...calc.warnings);
+        if (gross === null) warnings.push("No salary line has started for this month, so no amount is worked out. Add it on the employee's page.");
+        // The attendance file's own totals, to catch a misread or a different rule at e-Time.
+        const h = e.header ?? {};
+        const mine2 = countStatuses(e.days);
+        if (h.present != null && h.present !== mine2.present)
+          warnings.push(`e-Time header says Present ${h.present} but the days add up to ${mine2.present}.`);
+        if (h.absent != null && h.absent !== mine2.absent)
+          warnings.push(`e-Time header says Absent ${h.absent} but the days add up to ${mine2.absent}.`);
+        const ym = (d) => (d ? new Date(d).toISOString().slice(0, 7) : null);
+        if (ym(p.joiningDate) === month) warnings.push("Joined this month: check that the days before joining are not paid.");
+        if (p.status === "left" && ym(p.leftAt) === month) warnings.push("Left this month: check the days after leaving.");
+        else if (p.status === "left" && ym(p.leftAt) < month) warnings.push("Marked as Left before this month.");
+        return {
+          employeeId: String(p._id),
+          empCode: p.empCode,
+          name: p.name,
+          group: p.group,
+          esicApplies: !!p.esicApplies,
+          problem: null,
+          warnings,
+          summary: calc.summary,
+          days: calc.days,
+        };
+      });
+      const sum = (f) => rows.reduce((s, r) => s + (r.summary?.[f] ?? 0), 0);
+      res.json({
+        month,
+        hasAttendance: true,
+        finalized: !!att.finalizedAt,
+        settingsSource: settings.source,
+        fileName: att.fileName ?? null,
+        rows,
+        totals: { employees: rows.length, grossPaise: sum("grossPaise"), earnedPaise: sum("earnedPaise"), esiPaise: sum("esiPaise"), netPaise: sum("netPaise"), withoutSalary: rows.filter((r) => r.summary && r.summary.netPaise === null).length }, // prettier-ignore
       });
     } catch (err) {
       next(err);

@@ -58,6 +58,20 @@ export function makeEmployeeStore() {
       return Employee.find({ tenantId }).select("empCode name group status").lean();
     },
 
+    /** What the payroll review needs: who they are, their group, ESIC flag and dates. */
+    async forPayroll(tenantId, ids) {
+      return Employee.find({ tenantId, _id: { $in: ids } })
+        .select("empCode name group status esicApplies joiningDate leftAt")
+        .lean();
+    },
+
+    /** Every salary line of the given employees (the review picks the one in force for the month). */
+    async salaryLinesFor(tenantId, ids) {
+      return EmployeeSalary.find({ tenantId, employeeId: { $in: ids } })
+        .select("employeeId fromMonth grossPaise")
+        .lean();
+    },
+
     async findById(tenantId, id) {
       if (!mongoose.isValidObjectId(id)) return null;
       return Employee.findOne({ tenantId, _id: id }).lean();

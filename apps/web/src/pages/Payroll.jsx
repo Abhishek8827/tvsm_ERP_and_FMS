@@ -4,6 +4,7 @@ import { EMPLOYEE_GROUPS, EMPLOYEE_GROUP_LABEL } from "@erp/shared";
 import { api } from "../api/client";
 import { useAuth } from "../auth/AuthContext";
 import { todayInput } from "../lib/rupees";
+import { PayrollReview } from "./PayrollReview";
 import {
   Badge,
   Button,
@@ -371,25 +372,23 @@ export function Payroll() {
       <div>
         <h1 className="text-xl font-semibold text-ink">Staff & Payroll</h1>
         <p className="text-sm text-ink-muted">
-          Set the month's timings and holidays, then upload the e-Time Office attendance PDF.
+          Set the month's timings and holidays, upload the e-Time Office attendance PDF, then review the pay.
           {!isAdmin && " You can look only."}
         </p>
       </div>
       <div className="flex flex-wrap items-end gap-3">
         <Input label="Month" type="month" value={month} onChange={(e) => e.target.value && setMonth(e.target.value)} />
         <div role="tablist" className="flex gap-2">
-          {[["settings", "Monthly settings"], ["attendance", "Attendance"]].map(([k, l]) => (
+          {[["settings", "Monthly settings"], ["attendance", "Attendance"], ["review", "Review"]].map(([k, l]) => (
             <Button key={k} role="tab" aria-selected={tab === k} variant={tab === k ? "primary" : "secondary"} onClick={() => setTab(k)}>
               {l}
             </Button>
           ))}
         </div>
       </div>
-      {tab === "settings" ? (
-        <SettingsTab key={month} month={month} isAdmin={isAdmin} />
-      ) : (
-        <AttendanceTab key={month} month={month} isAdmin={isAdmin} />
-      )}
+      {tab === "settings" && <SettingsTab key={month} month={month} isAdmin={isAdmin} />}
+      {tab === "attendance" && <AttendanceTab key={month} month={month} isAdmin={isAdmin} />}
+      {tab === "review" && <PayrollReview key={month} month={month} />}
     </div>
   );
 }

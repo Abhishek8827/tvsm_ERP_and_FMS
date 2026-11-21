@@ -4,6 +4,7 @@ import { EMPLOYEE_GROUPS, EMPLOYEE_GROUP_LABEL } from "@erp/shared";
 import { api } from "../api/client";
 import { useAuth } from "../auth/AuthContext";
 import { todayInput } from "../lib/rupees";
+import { PayrollEntries } from "./PayrollEntries";
 import { PayrollReview } from "./PayrollReview";
 import {
   Badge,
@@ -379,7 +380,7 @@ export function Payroll() {
       <div className="flex flex-wrap items-end gap-3">
         <Input label="Month" type="month" value={month} onChange={(e) => e.target.value && setMonth(e.target.value)} />
         <div role="tablist" className="flex gap-2">
-          {[["settings", "Monthly settings"], ["attendance", "Attendance"], ["review", "Review"]].map(([k, l]) => (
+          {[["settings", "Monthly settings"], ["attendance", "Attendance"], ["entries", "Leave & extras"], ["review", "Review"]].map(([k, l]) => (
             <Button key={k} role="tab" aria-selected={tab === k} variant={tab === k ? "primary" : "secondary"} onClick={() => setTab(k)}>
               {l}
             </Button>
@@ -388,6 +389,7 @@ export function Payroll() {
       </div>
       {tab === "settings" && <SettingsTab key={month} month={month} isAdmin={isAdmin} />}
       {tab === "attendance" && <AttendanceTab key={month} month={month} isAdmin={isAdmin} />}
+      {tab === "entries" && <PayrollEntries key={month} month={month} />}
       {tab === "review" && <PayrollReview key={month} month={month} />}
     </div>
   );

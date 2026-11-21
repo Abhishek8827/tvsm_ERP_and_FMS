@@ -91,3 +91,43 @@ export const normalizeEmpCode = (v) =>
   String(v ?? "")
     .trim()
     .replace(/^0+(?=\d)/, "");
+
+/** The school session (April to March) a payroll month belongs to: "2026-10" -> "2026-27". */
+export const sessionOfMonth = (month) => {
+  const [y, m] = month.split("-").map(Number);
+  const start = m >= 4 ? y : y - 1;
+  return `${start}-${String((start + 1) % 100).padStart(2, "0")}`;
+};
+/** First month of a session: "2026-27" -> "2026-04". */
+export const sessionStartMonth = (session) => `${session.slice(0, 4)}-04`;
+export const isPayrollSession = (v) => {
+  const m = /^(\d{4})-(\d{2})$/.exec(String(v ?? ""));
+  return !!m && (Number(m[1]) + 1) % 100 === Number(m[2]);
+};
+
+/**
+ * Casual leave (CL) available in `month`: 1 CL is added every month of the session (from the
+ * joining month for someone who joined later), unused CL carries on within the session, and the
+ * Admin may type an opening balance for the session. Approved leave uses CL first.
+ * @param {object} p
+ * @param {string} p.month the month to work out
+ * @param {string|null} p.joinMonth "YYYY-MM" the employee joined (null = before this session)
+ * @param {number} p.opening CL at the start of the session (whole days)
+ * @param {Record<string, number>} p.leaveByMonth approved leave days entered in the EARLIER months
+ * @returns {number} CL available to use in `month` (carry-over + this month's 1)
+ */
+export function clAvailable({ month, joinMonth = null, opening = 0, leaveByMonth = {} }) {
+  const start = sessionStartMonth(sessionOfMonth(month));
+  let m = joinMonth && joinMonth > start ? joinMonth : start;
+  let balance = opening;
+  while (m < month) {
+    balance += 1;
+    balance -= Math.min(balance, leaveByMonth[m] ?? 0);
+    m = nextMonth(m);
+  }
+  return m === month && (!joinMonth || joinMonth <= month) ? balance + 1 : 0;
+}
+export const nextMonth = (month) => {
+  const [y, m] = month.split("-").map(Number);
+  return m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, "0")}`;
+};

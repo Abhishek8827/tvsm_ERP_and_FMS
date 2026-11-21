@@ -12,6 +12,9 @@ import { EmployeeSalary } from "../models/EmployeeSalary.js";
 import { ExpenseHead } from "../models/ExpenseHead.js";
 import { PayrollAttendance } from "../models/PayrollAttendance.js";
 import { PayrollSettings } from "../models/PayrollSettings.js";
+import { PayrollRun } from "../models/PayrollRun.js";
+import { PayrollEntry } from "../models/PayrollEntry.js";
+import { CasualLeaveOpening } from "../models/CasualLeaveOpening.js";
 import { PromotionDecision } from "../models/PromotionDecision.js";
 import { PromotionLog } from "../models/PromotionLog.js";
 import { PromotionRun } from "../models/PromotionRun.js";
@@ -73,6 +76,24 @@ export const PLAN = [
     model: PayrollAttendance,
     action: "keep",
     why: "uploaded staff attendance, needed for payroll",
+  },
+  {
+    name: "PayrollRun",
+    model: PayrollRun,
+    action: "keep",
+    why: "finalised payroll months of real staff",
+  },
+  {
+    name: "PayrollEntry",
+    model: PayrollEntry,
+    action: "keep",
+    why: "approved leave, advances and extras typed by the Admin for real staff",
+  },
+  {
+    name: "CasualLeaveOpening",
+    model: CasualLeaveOpening,
+    action: "keep",
+    why: "opening casual-leave balances typed by the Admin",
   },
   {
     name: "EmployeeSalary",

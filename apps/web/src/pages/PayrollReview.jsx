@@ -1,0 +1,167 @@
+import { useQuery } from "@tanstack/react-query";
+import { Fragment, useState } from "react";
+import { EMPLOYEE_GROUPS, EMPLOYEE_GROUP_LABEL, formatINR } from "@erp/shared";
+import { api } from "../api/client";
+import { Badge, Card, EmptyState, ErrorState, Select, Spinner } from "../components/ui";
+
+const KIND_LABEL = { off: "Off", full: "Present", lc: "Late (LC)", half: "Half Day", absent: "Absent", leave: "Leave" }; // prettier-ignore
+const KIND_TONE = { off: "neutral", full: "success", lc: "warning", half: "warning", absent: "danger", leave: "danger" }; // prettier-ignore
+const GROUP_OPTIONS = [{ value: "", label: "All groups" }].concat(
+  EMPLOYEE_GROUPS.map((g) => ({ value: g, label: EMPLOYEE_GROUP_LABEL[g] })),
+);
+const money = (p) => (p === null || p === undefined ? "-" : formatINR(p));
+const days = (n) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
+const th = "px-3 py-2 font-medium";
+
+function DayTable({ rows }) {
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full text-left text-xs">
+        <thead className="text-ink-muted">
+          <tr>
+            {["Date", "IN", "OUT", "e-Time", "Result", "Why"].map((h) => (
+              <th key={h} scope="col" className="px-2 py-1 font-medium">{h}</th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((d) => (
+            <tr key={d.day} className="border-t border-line">
+              <td className="px-2 py-1">{d.date.slice(8)}/{d.date.slice(5, 7)}</td>
+              <td className="px-2 py-1">{d.in ?? "-"}</td>
+              <td className="px-2 py-1">{d.out ?? "-"}</td>
+              <td className="px-2 py-1">{d.eTime || "-"}</td>
+              <td className="px-2 py-1">
+                <Badge tone={KIND_TONE[d.kind]}>{KIND_LABEL[d.kind]}</Badge>
+              </td>
+              <td className="px-2 py-1 text-ink-muted">{d.note}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+/** The month's pay worked out fresh from the saved attendance. Saves nothing. */
+export function PayrollReview({ month }) {
+  const [group, setGroup] = useState("");
+  const [open, setOpen] = useState(null);
+  const query = useQuery({
+    queryKey: ["payroll-review", month],
+    queryFn: () => api(`/api/payroll/review?month=${month}`),
+  });
+  if (query.isLoading) return <Spinner label="Working out the month" />;
+  if (query.isError) return <ErrorState message={query.error.message} onRetry={query.refetch} />;
+  const data = query.data;
+  if (!data.hasAttendance)
+    return (
+      <EmptyState
+        title="No attendance saved for this month"
+        description="Upload and save the e-Time Office PDF in the Attendance tab first."
+      />
+    );
+  const rows = data.rows.filter((r) => !group || r.group === group);
+  const t = data.totals;
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="rounded-xl border border-line bg-white p-3 text-sm text-ink-muted">
+        This is worked out fresh every time and <strong>nothing is saved</strong>. Casual leave,
+        advances and extras are not included yet.
+        {data.settingsSource !== "saved" && (
+          <span role="alert" className="mt-1 block text-warning">
+            Monthly settings are not saved for this month, so no holidays are applied. Save the
+            settings first or holidays will be counted as absences.
+          </span>
+        )}
+      </div>
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <Card title="Employees"><p className="text-xl font-semibold">{t.employees}</p></Card>
+        <Card title="Gross"><p className="text-xl font-semibold">{money(t.grossPaise)}</p></Card>
+        <Card title="ESIC"><p className="text-xl font-semibold">{money(t.esiPaise)}</p></Card>
+        <Card title="Net payable"><p className="text-xl font-semibold">{money(t.netPaise)}</p></Card>
+      </div>
+      {t.withoutSalary > 0 && (
+        <p role="alert" className="text-sm text-danger">
+          {t.withoutSalary} employee(s) have no salary line for this month, so their amount is blank.
+        </p>
+      )}
+      <div className="max-w-xs">
+        <Select label="Group" value={group} options={GROUP_OPTIONS} onChange={(e) => setGroup(e.target.value)} />
+      </div>
+      {rows.length === 0 ? (
+        <EmptyState title="Nobody in this group" />
+      ) : (
+        <div className="glass overflow-x-auto rounded-2xl shadow-card">
+          <table className="w-full text-left text-sm">
+            <thead className="bg-slate-50 text-xs uppercase tracking-wide text-ink-muted">
+              <tr>
+                {["Code", "Name", "Group", "Present", "Half", "Absent", "LC", "Cut (days)", "Gross", "Earned", "ESIC", "Net", ""].map((h) => (
+                  <th key={h} scope="col" className={th}>{h}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((r) => {
+                const s = r.summary;
+                const isOpen = open === r.employeeId;
+                return (
+                  <Fragment key={r.employeeId}>
+                    <tr className="border-t border-line">
+                      <td className="px-3 py-2">{r.empCode}</td>
+                      <td className="px-3 py-2">
+                        <button
+                          type="button"
+                          aria-expanded={isOpen}
+                          className="text-left font-medium text-brand hover:underline"
+                          onClick={() => setOpen(isOpen ? null : r.employeeId)}
+                        >
+                          {r.name}
+                        </button>
+                        {r.warnings.length > 0 && <> <Badge tone="warning">{r.warnings.length} note{r.warnings.length > 1 ? "s" : ""}</Badge></>}
+                      </td>
+                      <td className="px-3 py-2">{EMPLOYEE_GROUP_LABEL[r.group] ?? r.group}</td>
+                      {s ? (
+                        <>
+                          <td className="px-3 py-2">{s.fullDays}</td>
+                          <td className="px-3 py-2">{s.halfDays}</td>
+                          <td className="px-3 py-2">{s.absentDays + s.leaveDays}</td>
+                          <td className="px-3 py-2">{s.lcCount}</td>
+                          <td className="px-3 py-2">{days(s.deductionDays)}</td>
+                          <td className="px-3 py-2">{money(s.grossPaise)}</td>
+                          <td className="px-3 py-2">{money(s.earnedPaise)}</td>
+                          <td className="px-3 py-2">{money(s.esiPaise)}</td>
+                          <td className="px-3 py-2 font-medium">{money(s.netPaise)}</td>
+                        </>
+                      ) : (
+                        <td colSpan={9} className="px-3 py-2 text-danger">{r.problem}</td>
+                      )}
+                      <td className="px-3 py-2" />
+                    </tr>
+                    {isOpen && (
+                      <tr className="border-t border-line bg-slate-50/60">
+                        <td colSpan={13} className="px-3 py-3">
+                          {r.warnings.length > 0 && (
+                            <ul className="mb-3 list-disc pl-5 text-xs text-warning">
+                              {r.warnings.map((w, i) => <li key={i}>{w}</li>)}
+                            </ul>
+                          )}
+                          {s && (
+                            <p className="mb-2 text-xs text-ink-muted">
+                              Late-coming cut {days(s.lcDeductionDays)} day(s). Sandwich days {s.sandwichDays}. Total cut {days(s.deductionDays)} of {s.daysInMonth} days.
+                            </p>
+                          )}
+                          <DayTable rows={r.days} />
+                        </td>
+                      </tr>
+                    )}
+                  </Fragment>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}

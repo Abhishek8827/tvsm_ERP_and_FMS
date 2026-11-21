@@ -14,9 +14,13 @@ const mk = (id, role) => ({
 const users = { admin: mk("admin", "admin"), principal: mk("principal", "principal"), cashier: mk("cashier", "cashier") }; // prettier-ignore
 const as = (role) => ({ Authorization: `Bearer ${role}` });
 
-let app, audit, settings, attendance, people, parsed;
+let app, audit, settings, attendance, people, parsed, salary; // prettier-ignore
 function build() {
   audit = [];
+  salary = [
+    { employeeId: "e1", fromMonth: "2024-01", grossPaise: 6000000 },
+    { employeeId: "e2", fromMonth: "2024-01", grossPaise: 3000000 },
+  ];
   settings = [];
   attendance = [];
   people = [
@@ -52,7 +56,12 @@ function build() {
     sessionStore: { isClosed: async () => false },
     userStore: { findByFirebaseUid: async (_t, uid) => users[uid] ?? null, touchLogin: async () => {} },
     auditStore: { append: async (e) => audit.push(e) },
-    employeeStore: { allForMatching: async () => people },
+    employeeStore: {
+      allForMatching: async () => people,
+      forPayroll: async (_t, ids) =>
+        people.filter((p) => ids.includes(p._id)).map((p) => ({ esicApplies: p._id === "e2", joiningDate: "2024-01-01", ...p })),
+      salaryLinesFor: async (_t, ids) => salary.filter((l) => ids.includes(l.employeeId)),
+    },
     payrollStore,
     parseEtimePdf: async (buf) => {
       if (buf.toString() === "notpdf") throw new Error("This file is not a readable PDF.");
@@ -235,5 +244,81 @@ describe("attendance upload", () => {
   });
   it("a bad month is refused", async () => {
     expect((await request(app).get("/api/payroll/attendance?month=oct").set(as("admin"))).status).toBe(400);
+  });
+});
+
+describe("review (the month's pay, worked out fresh)", () => {
+  const get = (role = "admin", m = "2026-10") => request(app).get(`/api/payroll/review?month=${m}`).set(as(role));
+  const punch = (d, i, o) => ({ day: d, in: i, out: o, status: i || o ? "P" : "A" });
+  const fullMonth = (over = {}) => {
+    const days = [];
+    for (let d = 1; d <= 31; d += 1) days.push(over[d] ?? punch(d, "07:45", "14:30"));
+    return days;
+  };
+  beforeEach(async () => {
+    parsed.employees = parsed.employees.map((e) => ({ ...e, header: {}, days: fullMonth() }));
+    await upload("&commit=true");
+  });
+
+  it("says so when no attendance is saved for the month", async () => {
+    expect((await get("admin", "2026-09")).body).toEqual({ month: "2026-09", hasAttendance: false });
+  });
+  it("works out each person: full pay, then ESIC for the one it applies to", async () => {
+    const r = await get();
+    expect(r.status).toBe(200);
+    const [a, b] = r.body.rows;
+    expect(a.summary).toMatchObject({ grossPaise: 6000000, earnedPaise: 6000000, esiPaise: 0, netPaise: 6000000 });
+    expect(b.summary).toMatchObject({ earnedPaise: 3000000, esiPaise: 22500, netPaise: 2977500 });
+    expect(a.days).toHaveLength(31);
+  });
+  it("uses the month's settings: holiday, and the group's own timing", async () => {
+    const t = defaultTimings();
+    t.teaching.reportTime = "07:40";
+    t.teaching.leaveTime = "14:00";
+    await put("2026-10", settingsBody({ timings: t, holidays: [{ date: "2026-10-02", name: "G" }] }));
+    attendance[0].employees[1].days[0] = { day: 1, in: "08:05", out: "14:30", status: "P" }; // 25 min after 07:40 -> LC 1 (free)
+    attendance[0].employees[1].days[1] = { day: 2, in: null, out: null, status: "A" }; // on the holiday
+    const r = await get();
+    const sunita = r.body.rows[1];
+    expect(sunita.days[0].kind).toBe("lc");
+    expect(sunita.days[1].kind).toBe("off");
+    expect(sunita.summary.deductionDays).toBe(0);
+    expect(r.body.settingsSource).toBe("saved");
+  });
+  it("a changed salary line changes the pay, an older line stays for older months", async () => {
+    salary.push({ employeeId: "e2", fromMonth: "2026-11", grossPaise: 4000000 });
+    expect((await get()).body.rows[1].summary.grossPaise).toBe(3000000);
+    expect((await get("admin", "2026-10")).body.totals.grossPaise).toBe(9000000);
+  });
+  it("an employee with no salary line gets the days but no amount, with a warning", async () => {
+    salary = salary.filter((l) => l.employeeId !== "e2");
+    const r = await get();
+    expect(r.body.rows[1].summary.netPaise).toBeNull();
+    expect(r.body.rows[1].warnings.join()).toMatch(/No salary line/);
+    expect(r.body.totals.withoutSalary).toBe(2);
+  });
+  it("warns when the e-Time header totals differ from the days", async () => {
+    attendance[0].employees[0].header = { present: 20, absent: 0 };
+    const w = (await get()).body.rows[0].warnings.join();
+    expect(w).toMatch(/Present 20 but the days add up to 31/);
+  });
+  it("shows a Left employee's month with a warning", async () => {
+    people[2].status = "left";
+    people[2].leftAt = "2026-10-15";
+    expect((await get()).body.rows[2].warnings.join()).toMatch(/Left this month/);
+  });
+  it("saves nothing: no audit entry and no change to the attendance", async () => {
+    const before = JSON.stringify(attendance);
+    const n = audit.length;
+    await get();
+    expect(audit.length).toBe(n);
+    expect(JSON.stringify(attendance)).toBe(before);
+  });
+  it("the Principal can look; the Cashier cannot", async () => {
+    expect((await get("principal")).status).toBe(200);
+    expect((await get("cashier")).status).toBe(403);
+  });
+  it("a bad month is refused", async () => {
+    expect((await get("admin", "oct")).status).toBe(400);
   });
 });

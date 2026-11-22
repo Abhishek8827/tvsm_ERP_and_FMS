@@ -23,7 +23,7 @@ const paymentSchema = new mongoose.Schema(
     bankName: { type: String },
     amountPaise: { type: Number, required: true, min: 1 },
     authorisedBy: { type: String, enum: ['President', 'Vice President'], required: true },
-    approvedByName: { type: String }, // the Principal who approved the voucher
+    approvedByName: { type: String }, // who approved the voucher
     remark: { type: String, default: '' },
     status: { type: String, enum: ['active', 'reversed'], default: 'active', required: true },
     idempotencyKey: { type: String, required: true }, // a double click never saves twice

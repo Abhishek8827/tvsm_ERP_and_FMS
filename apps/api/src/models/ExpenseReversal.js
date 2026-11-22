@@ -6,7 +6,7 @@ registerGlobalPlugins();
 
 /**
  * A request to undo a payment or cancel an unpaid voucher. The Admin asks (reason compulsory),
- * the Principal approves or rejects. Approval writes the reversing ledger entry; nothing is edited.
+ * the Admin approves or rejects. Approval writes the reversing ledger entry; nothing is edited.
  * Only one open request per target.
  */
 const reversalSchema = new mongoose.Schema(

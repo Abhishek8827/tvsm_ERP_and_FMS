@@ -16,7 +16,7 @@ const day = (d) =>
     : '-';
 
 /**
- * Principal's inbox: Transfer Certificate and Bonafide requests the Admin has sent. The
+ * Admin's inbox: Transfer Certificate and Bonafide requests the Admin has sent. The
  * certificate is read and decided on the Transfer Certificate / Bonafide Certificate page (the "Review" button there).
  */
 export function PendingCertificates() {

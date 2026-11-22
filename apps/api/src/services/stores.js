@@ -1226,7 +1226,7 @@ export function makeReceiptStore() {
       }
     },
     /**
-     * The Admin cancels directly (no Principal approval). If the Cashier had already asked, that
+     * The Admin cancels directly (no extra approval). If the Cashier had already asked, that
      * request is the one that becomes "cancelled". Returns null if it is already cancelled.
      */
     async cancelDirect({ tenantId, receipt, reason, user, audit }) {

@@ -44,7 +44,7 @@ const bonafideSchema = new mongoose.Schema(
     idempotencyKey: { type: String, required: true, immutable: true },
     issuedBy: { type: String, immutable: true },
     issuedByName: { type: String, immutable: true },
-    // Who asked for it and who approved it (the Principal approves before it can be printed).
+    // Who asked for it and who approved it (the Admin approves before it can be printed).
     requestId: { type: String, immutable: true },
     approvedByName: { type: String, immutable: true },
     approvedAt: { type: Date, immutable: true },

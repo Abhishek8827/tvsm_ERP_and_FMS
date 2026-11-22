@@ -262,7 +262,7 @@ export function makeCertificateStore() {
     getBonafide: (tenantId, id) => BonafideCertificate.findOne({ tenantId, _id: id }).lean(),
     printBonafide: (tenantId, id) => printOnce(BonafideCertificate, tenantId, id),
 
-    // ---------- requests (the Principal approves before a number is given)
+    // ---------- requests (the Admin approves before a number is given)
     findRequestByKey: (tenantId, idempotencyKey) =>
       CertificateRequest.findOne({ tenantId, idempotencyKey }).lean(),
     pendingRequestFor: (tenantId, studentId, kind) =>

@@ -36,7 +36,7 @@ function letterhead() {
   return `${letterheadHtml()}<div class="note" style="margin:0 0 6px">Affiliation No. ${esc(SCHOOL.affiliationNo)}</div>`;
 }
 
-// DUPLICATE COPY n for a reprint; PENDING APPROVAL for a request the Principal has not approved yet.
+// DUPLICATE COPY n for a reprint; PENDING APPROVAL for a request that is not approved yet.
 const markHtml = (copyNo, pending) =>
   pending
     ? '<div class="mark"><span>PENDING APPROVAL - NOT VALID</span></div>'

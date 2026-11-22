@@ -1,6 +1,12 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { lazy, useEffect } from "react";
-import { Navigate, Route, Routes, useNavigate } from "react-router-dom";
+import {
+  Navigate,
+  Route,
+  Routes,
+  useNavigate,
+  useParams,
+} from "react-router-dom";
 import { navForRole, SCHOOL } from "@erp/shared";
 import { useAuth } from "./auth/AuthContext";
 import { ErrorState } from "./components/ui";
@@ -15,7 +21,9 @@ const Employees = lazy(() =>
   import("./pages/Employees").then((m) => ({ default: m.Employees })),
 );
 const EmployeeProfile = lazy(() =>
-  import("./pages/EmployeeProfile").then((m) => ({ default: m.EmployeeProfile })),
+  import("./pages/EmployeeProfile").then((m) => ({
+    default: m.EmployeeProfile,
+  })),
 );
 const EmployeeForm = lazy(() =>
   import("./pages/EmployeeForm").then((m) => ({ default: m.EmployeeForm })),
@@ -36,8 +44,15 @@ const ExpenseVoucher = lazy(() =>
     default: ExpenseVoucher,
   })),
 );
-const Expenses = lazy(() =>
-  import("./pages/Expenses").then(({ Expenses }) => ({ default: Expenses })),
+const ExpenseVouchers = lazy(() =>
+  import("./pages/Expenses").then(({ ExpenseVouchers }) => ({
+    default: ExpenseVouchers,
+  })),
+);
+const ExpensePayments = lazy(() =>
+  import("./pages/Expenses").then(({ ExpensePayments }) => ({
+    default: ExpensePayments,
+  })),
 );
 const PettyCash = lazy(() =>
   import("./pages/PettyCash").then(({ PettyCash }) => ({ default: PettyCash })),
@@ -237,6 +252,11 @@ function FullPage({ children }) {
  * Routes come from the signed-in role's own navigation, so typing another role's URL falls
  * through to "/".
  */
+function LegacyVoucherRedirect() {
+  const { id } = useParams();
+  return <Navigate to={`/expense-vouchers/${id}`} replace />;
+}
+
 export function App() {
   const {
     status,
@@ -293,7 +313,8 @@ export function App() {
                 i.key !== "fee-structure" &&
                 i.key !== "collect-fee" &&
                 i.key !== "receipts" &&
-                i.key !== "expenses" &&
+                i.key !== "expense-vouchers" &&
+                i.key !== "payments" &&
                 i.key !== "petty-cash" &&
                 i.key !== "bank-cash" &&
                 i.key !== "fees-receipts" &&
@@ -322,11 +343,20 @@ export function App() {
             <Route path="/bank-cash" element={<BankCash />} />
           )}
           {(role === "admin" || role === "principal") && (
-            <Route path="/expenses" element={<Expenses />} />
+            <Route path="/expense-vouchers" element={<ExpenseVouchers />} />
           )}
           {(role === "admin" || role === "principal") && (
-            <Route path="/expenses/:id" element={<ExpenseVoucher />} />
+            <Route path="/payments" element={<ExpensePayments />} />
           )}
+          {(role === "admin" || role === "principal") && (
+            <Route path="/expense-vouchers/:id" element={<ExpenseVoucher />} />
+          )}
+          {/* old addresses (bookmarks, old links) */}
+          <Route
+            path="/expenses"
+            element={<Navigate to="/expense-vouchers" replace />}
+          />
+          <Route path="/expenses/:id" element={<LegacyVoucherRedirect />} />
           <Route path="/fees-database" element={<FeesDatabase />} />
           <Route
             path="/fees-database/students/:id"

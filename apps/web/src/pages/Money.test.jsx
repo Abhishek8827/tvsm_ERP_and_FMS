@@ -7,7 +7,7 @@ import { ApiError } from "../api/client";
 import { ToastProvider } from "../components/ui";
 import { BankCash } from "./BankCash";
 import { ExpenseVoucher } from "./ExpenseVoucher";
-import { Expenses } from "./Expenses";
+import { ExpensePayments, ExpenseVouchers } from "./Expenses";
 import { PettyCash } from "./PettyCash";
 
 vi.mock("../api/client", async (orig) => ({
@@ -31,8 +31,8 @@ function show(ui, path = "/") {
       <ToastProvider>
         <MemoryRouter initialEntries={[path]}>
           <Routes>
-            <Route path="/expenses" element={ui} />
-            <Route path="/expenses/:id" element={ui} />
+            <Route path="/expense-vouchers" element={ui} />
+            <Route path="/expense-vouchers/:id" element={ui} />
             <Route path="*" element={ui} />
           </Routes>
         </MemoryRouter>
@@ -84,7 +84,7 @@ describe("Expenses register", () => {
       },
       ...lists,
     });
-    show(<Expenses />, "/expenses");
+    show(<ExpenseVouchers />, "/expense-vouchers");
     const head = await screen.findByRole("button", { name: "Repairs" });
     const row = head.closest("tr");
     expect(within(row).getByText("₹10,000")).toBeInTheDocument();
@@ -109,7 +109,7 @@ describe("Expenses register", () => {
         ],
       },
     });
-    show(<Expenses />, "/expenses");
+    show(<ExpenseVouchers />, "/expense-vouchers");
     expect(
       await screen.findByRole("button", { name: "Petty Cash" }),
     ).toBeInTheDocument();
@@ -124,7 +124,7 @@ describe("Expenses register", () => {
 
   it("shows the voucher register with the school columns", async () => {
     route(lists);
-    show(<Expenses />, "/expenses");
+    show(<ExpenseVouchers />, "/expense-vouchers");
     expect(await screen.findByText("EXP-FY2026-27/0001")).toBeInTheDocument();
     for (const h of [
       "S.No",
@@ -138,7 +138,7 @@ describe("Expenses register", () => {
 
   it('only the Admin gets "New voucher"; the Heads tab moved to System Settings', async () => {
     route(lists);
-    show(<Expenses />, "/expenses");
+    show(<ExpenseVouchers />, "/expense-vouchers");
     expect(
       await screen.findByRole("button", { name: "New voucher" }),
     ).toBeInTheDocument();
@@ -150,7 +150,7 @@ describe("Expenses register", () => {
   it("the Principal sees the register but cannot make vouchers or heads", async () => {
     role = "principal";
     route(lists);
-    show(<Expenses />, "/expenses");
+    show(<ExpenseVouchers />, "/expense-vouchers");
     await screen.findByText("EXP-FY2026-27/0001");
     expect(
       screen.queryByRole("button", { name: "New voucher" }),
@@ -183,7 +183,7 @@ describe("Expenses register", () => {
       },
     };
     route(withDue);
-    show(<Expenses />, "/expenses");
+    show(<ExpenseVouchers />, "/expense-vouchers");
     await screen.findByText("EXP-FY2026-27/0001");
     // Only the approved voucher that still owes money is payable.
     expect(screen.getAllByRole("button", { name: "Pay" })).toHaveLength(1);
@@ -203,7 +203,7 @@ describe("Expenses register", () => {
         totals: {},
       },
     });
-    show(<Expenses />, "/expenses");
+    show(<ExpenseVouchers />, "/expense-vouchers");
     await screen.findByText("EXP-FY2026-27/0001");
     expect(
       screen.queryByRole("button", { name: "Pay" }),
@@ -216,7 +216,7 @@ describe("Expenses register", () => {
       "/api/vouchers/v1/approve": voucher({ status: "approved" }),
       "/api/vouchers/v1/reject": voucher({ status: "rejected" }),
     });
-    show(<Expenses />, "/expenses");
+    show(<ExpenseVouchers />, "/expense-vouchers");
     await screen.findByText("EXP-FY2026-27/0001");
     await userEvent.click(screen.getByRole("button", { name: "Approve" }));
     const dlg = within(await screen.findByRole("dialog"));
@@ -243,7 +243,7 @@ describe("Expenses register", () => {
   it("the Principal is read-only: no Approve or Reject on a pending voucher row", async () => {
     role = "principal";
     route(lists);
-    show(<Expenses />, "/expenses");
+    show(<ExpenseVouchers />, "/expense-vouchers");
     await screen.findByText("EXP-FY2026-27/0001");
     expect(
       screen.queryByRole("button", { name: "Approve" }),
@@ -266,7 +266,7 @@ describe("Expenses register", () => {
       }),
       "/api/vouchers/v2/approve": voucher({ id: "v2", status: "approved" }),
     });
-    show(<Expenses />, "/expenses");
+    show(<ExpenseVouchers />, "/expense-vouchers");
     await userEvent.click(
       await screen.findByRole("button", { name: "New voucher" }),
     );
@@ -305,7 +305,7 @@ describe("Expenses register", () => {
 
   it("shows an error with retry when the list fails", async () => {
     api.mockRejectedValue(new ApiError("X", 500, "Boom", undefined, "req1"));
-    show(<Expenses />, "/expenses");
+    show(<ExpenseVouchers />, "/expense-vouchers");
     expect(await screen.findByText(/Boom/)).toBeInTheDocument();
   });
 });
@@ -317,7 +317,7 @@ describe("Voucher page", () => {
       "/api/vouchers/v1/approve": voucher({ status: "approved" }),
       "/api/vouchers/v1": voucher(),
     });
-    show(<ExpenseVoucher />, "/expenses/v1");
+    show(<ExpenseVoucher />, "/expense-vouchers/v1");
     await userEvent.click(
       await screen.findByRole("button", { name: "Reject" }),
     );
@@ -336,7 +336,7 @@ describe("Voucher page", () => {
   it("the Principal cannot approve and nobody can pay a voucher that is not approved yet", async () => {
     role = "principal";
     route({ "/api/vouchers/v1": voucher() });
-    show(<ExpenseVoucher />, "/expenses/v1");
+    show(<ExpenseVoucher />, "/expense-vouchers/v1");
     await screen.findByRole("heading", { name: "EXP-FY2026-27/0001" });
     expect(
       screen.queryByRole("button", { name: "Approve" }),
@@ -354,7 +354,7 @@ describe("Voucher page", () => {
       "/api/vouchers/v1/payments": { id: "p1" },
       "/api/vouchers/v1": voucher({ status: "approved" }),
     });
-    show(<ExpenseVoucher />, "/expenses/v1");
+    show(<ExpenseVoucher />, "/expense-vouchers/v1");
     await userEvent.click(
       await screen.findByRole("button", { name: "Record payment" }),
     );
@@ -389,7 +389,7 @@ describe("Voucher page", () => {
   it("Principal has no pay or adjust buttons on an approved voucher", async () => {
     role = "principal";
     route({ "/api/vouchers/v1": voucher({ status: "approved" }) });
-    show(<ExpenseVoucher />, "/expenses/v1");
+    show(<ExpenseVoucher />, "/expense-vouchers/v1");
     await screen.findByRole("heading", { name: "EXP-FY2026-27/0001" });
     expect(
       screen.queryByRole("button", { name: "Record payment" }),
@@ -565,5 +565,83 @@ describe("Bank & Cash", () => {
     });
     show(<BankCash />);
     expect(await screen.findByRole("alert")).toHaveTextContent("₹2,500");
+  });
+});
+
+describe("Expense Vouchers and Payments pages (split)", () => {
+  const payment = (over = {}) => ({
+    id: "p1", seq: 1, voucherId: "v1", voucherNumber: "EXP-FY2026-27/0001", date: "2026-06-02",
+    headName: "Repairs", payeeName: "Sharma", details: "Cheque 12", mode: "cash", amountPaise: 500000,
+    approvedBy: "Principal", status: "active", ...over,
+  }); // prettier-ignore
+
+  it("Vouchers page has a Reversal requests section that shows the pending count", async () => {
+    route({
+      "/api/money/pending": { reversals: 3 },
+      "/api/vouchers?": { rows: [], total: 0, totals: {} },
+      "/api/expense-heads": { heads: [] },
+      "/api/expense-reversals": { rows: [], total: 0 },
+    });
+    show(<ExpenseVouchers />, "/expense-vouchers");
+    expect(
+      await screen.findByRole("heading", { name: "Expense Vouchers" }),
+    ).toBeInTheDocument();
+    expect(
+      await screen.findByRole("tab", { name: "Reversal requests (3)" }),
+    ).toBeInTheDocument();
+    // payments are no longer a tab here
+    expect(screen.queryByRole("tab", { name: "Payments" })).toBeNull();
+  });
+
+  it("Payments page lists payments from the payments API only", async () => {
+    route({ "/api/expense-payments": { rows: [payment()], total: 1 } });
+    show(<ExpensePayments />, "/payments");
+    expect(
+      await screen.findByRole("heading", { name: "Payments" }),
+    ).toBeInTheDocument();
+    expect(await screen.findByText("Sharma")).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "EXP-FY2026-27/0001" }),
+    ).toHaveAttribute("href", "/expense-vouchers/v1");
+    expect(screen.queryByRole("tablist")).toBeNull();
+    expect(
+      api.mock.calls.every((c) =>
+        String(c[0]).startsWith("/api/expense-payments"),
+      ),
+    ).toBe(true);
+  });
+
+  it("Payments page: empty state, error with retry, and search sends q", async () => {
+    route({ "/api/expense-payments": { rows: [], total: 0 } });
+    const first = show(<ExpensePayments />, "/payments");
+    expect(await screen.findByText("No payments yet")).toBeInTheDocument();
+    await userEvent.type(screen.getByLabelText("Search"), "Sharma");
+    await waitFor(() =>
+      expect(
+        api.mock.calls.some((c) => String(c[0]).includes("q=Sharma")),
+      ).toBe(true),
+    );
+    first.unmount();
+    api.mockReset();
+    api.mockRejectedValue(
+      new ApiError("X", 500, "Server down", undefined, "req1"),
+    );
+    show(<ExpensePayments />, "/payments");
+    expect(await screen.findByText(/Server down/)).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Try again" }),
+    ).toBeInTheDocument();
+  });
+
+  it("the Principal sees both pages read-only (no New voucher)", async () => {
+    role = "principal";
+    route({
+      "/api/money/pending": { reversals: 0 },
+      "/api/vouchers?": { rows: [voucher()], total: 1, totals: {} },
+      "/api/expense-heads": { heads: [] },
+    });
+    show(<ExpenseVouchers />, "/expense-vouchers");
+    expect(await screen.findByText("Sharma")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /New voucher/i })).toBeNull();
   });
 });

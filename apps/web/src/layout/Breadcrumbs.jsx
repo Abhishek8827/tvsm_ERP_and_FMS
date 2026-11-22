@@ -48,8 +48,8 @@ export function crumbsFor(pathname, role) {
       ? [...withGroup(base, false), profile, { label: "Edit" }]
       : [...withGroup(base, false), { label: profile.label }];
   }
-  if (first === "expenses" && second) {
-    const base = page("/expenses");
+  if (first === "expense-vouchers" && second) {
+    const base = page("/expense-vouchers");
     if (base) return [...withGroup(base, false), { label: "Voucher" }];
   }
   if (first === "data-import" && second) {

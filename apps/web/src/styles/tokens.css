@@ -1,6 +1,6 @@
 /* Design tokens from the Figma variables (TDD 12.4). Values are "R G B" so Tailwind can add alpha. */
 :root {
-  --bg-app: 239 246 255; /* blue-100 #eff6ff page */
+  --bg-app: 241 245 249; /* slate-100 #f1f5f9 page: light grey-blue */
   --bg-surface: 255 255 255; /* #FFFFFF */
   --bg-sidebar: 30 58 138; /* blue-900 #1e3a8a sidebar */
   --brand: 37 99 235; /* blue-600 #2563eb */

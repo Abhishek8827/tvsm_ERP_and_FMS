@@ -1,20 +1,26 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { ToastProvider } from '../components/ui';
-import { AppShell } from './AppShell';
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { ToastProvider } from "../components/ui";
+import { AppShell } from "./AppShell";
 
 const signOutMock = vi.fn();
-let role = 'admin';
+let role = "admin";
 let pending = { cancellations: 0, vouchers: 0, reversals: 0 };
-vi.mock('../api/client', () => ({ api: vi.fn(async () => ({ pending })) }));
-vi.mock('../auth/AuthContext', () => ({
-  useAuth: () => ({ role, user: { name: 'Abhishek Wani' }, signOut: signOutMock }),
+vi.mock("../api/client", () => ({ api: vi.fn(async () => ({ pending })) }));
+vi.mock("../auth/AuthContext", () => ({
+  useAuth: () => ({
+    role,
+    user: { name: "Abhishek Wani" },
+    signOut: signOutMock,
+  }),
 }));
 
 function at(path) {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
   return render(
     <QueryClientProvider client={client}>
       <ToastProvider>
@@ -29,249 +35,308 @@ function at(path) {
     </QueryClientProvider>,
   );
 }
-const sidebar = () => within(screen.getByLabelText('Sidebar'));
+const sidebar = () => within(screen.getByLabelText("Sidebar"));
 
-describe('Shell', () => {
+describe("Shell", () => {
   beforeEach(() => {
-    role = 'admin';
+    role = "admin";
     try {
       localStorage.clear();
-      localStorage.setItem('erp.navCollapsed', 'false'); // the sidebar starts as icons only; these tests need it open
+      localStorage.setItem("erp.navCollapsed", "false"); // the sidebar starts as icons only; these tests need it open
     } catch {
       /* not available */
     }
   });
-  it('the sidebar starts with the school logo, then the menu; no school name in it', () => {
-    at('/');
-    const logo = screen.getByLabelText('Sidebar').querySelector('img');
-    expect(logo).toHaveAttribute('src', '/logo.jpg');
-    expect(logo).toHaveAttribute('alt', 'TVSM School logo');
-    expect(sidebar().queryByText('TVSM School')).toBeNull();
+  it("the sidebar starts with the school logo, then the menu; no school name in it", () => {
+    at("/");
+    const logo = screen.getByLabelText("Sidebar").querySelector("img");
+    expect(logo).toHaveAttribute("src", "/logo.jpg");
+    expect(logo).toHaveAttribute("alt", "TVSM School logo");
+    expect(sidebar().queryByText("TVSM School")).toBeNull();
     expect(sidebar().queryByText(/Soon/)).toBeNull();
-    expect(sidebar().queryByText('THAKUR VIRENDRA SINGH MEMORIAL SCHOOL')).toBeNull();
+    expect(
+      sidebar().queryByText("THAKUR VIRENDRA SINGH MEMORIAL SCHOOL"),
+    ).toBeNull();
   });
-  it('the top bar says TVSM; name, post and school are in the profile panel, not the top bar', () => {
-    at('/');
-    expect(screen.getByTestId('school-name')).toHaveTextContent(/^TVSM$/);
-    const panel = within(screen.getByTestId('profile-panel'));
-    expect(panel.getByTestId('profile-name')).toHaveTextContent('Abhishek Wani');
-    expect(panel.getByTestId('profile-post')).toHaveTextContent('Admin');
-    expect(panel.getByText('THAKUR VIRENDRA SINGH MEMORIAL SCHOOL')).toBeInTheDocument();
-    expect(panel.queryByText(/Good (morning|afternoon|evening)/)).toBeNull();
-    expect(screen.getByRole('banner')).not.toHaveTextContent(/Abhishek/);
-    // the sidebar keeps only Sign out at the bottom: no name, no role
-    expect(sidebar().getByRole('button', { name: 'Sign out' })).toBeInTheDocument();
-    expect(sidebar().queryByText('Abhishek Wani')).toBeNull();
-  });
-  it('categories open and close; closed ones hide their links', () => {
-    at('/');
-    const money = sidebar().getByRole('button', { name: 'Accounts & Finance' });
-    expect(money).toHaveAttribute('aria-expanded', 'false');
-    expect(sidebar().queryByRole('link', { name: 'Cashbook' })).toBeNull();
-    fireEvent.click(money);
-    expect(money).toHaveAttribute('aria-expanded', 'true');
-    expect(sidebar().getByRole('link', { name: 'Cashbook' })).toBeInTheDocument();
-    fireEvent.click(money);
-    expect(sidebar().queryByRole('link', { name: 'Cashbook' })).toBeNull();
-  });
-  it('the category holding the open page is open on arrival', () => {
-    at('/cashbook');
-    expect(sidebar().getByRole('button', { name: 'Accounts & Finance' })).toHaveAttribute(
-      'aria-expanded',
-      'true',
+  it("the top bar says TVSM; name, post and school are in the profile panel, not the top bar", () => {
+    at("/");
+    expect(screen.getByTestId("school-name")).toHaveTextContent(/^TVSM$/); // phone header
+    expect(screen.getByTestId("school-name").className).toMatch(/md:hidden/); // desktop: the tag is in the sidebar
+    expect(
+      within(screen.getByLabelText("Sidebar")).getByTestId("sidebar-tag"),
+    ).toHaveTextContent(/^TVSM$/);
+    const panel = within(screen.getByTestId("profile-panel"));
+    expect(panel.getByTestId("profile-name")).toHaveTextContent(
+      "Abhishek Wani",
     );
-    expect(sidebar().getByRole('link', { name: 'Cashbook' })).toBeInTheDocument();
+    expect(panel.getByTestId("profile-post")).toHaveTextContent("Admin");
+    expect(
+      panel.getByText("THAKUR VIRENDRA SINGH MEMORIAL SCHOOL"),
+    ).toBeInTheDocument();
+    expect(panel.queryByText(/Good (morning|afternoon|evening)/)).toBeNull();
+    expect(screen.getByRole("banner")).not.toHaveTextContent(/Abhishek/);
+    // the sidebar keeps only Sign out at the bottom: no name, no role
+    expect(
+      sidebar().getByRole("button", { name: "Sign out" }),
+    ).toBeInTheDocument();
+    expect(sidebar().queryByText("Abhishek Wani")).toBeNull();
   });
-  it('the sidebar always stays open: no hide or pin button anywhere', () => {
-    at('/');
-    expect(screen.getByLabelText('Sidebar')).toBeInTheDocument();
-    for (const n of ['Hide sidebar', 'Show sidebar', 'Pin sidebar', 'Unpin sidebar'])
-      expect(screen.queryByRole('button', { name: n })).toBeNull();
+  it("categories open and close; closed ones hide their links", () => {
+    at("/");
+    const money = sidebar().getByRole("button", { name: "Accounts & Finance" });
+    expect(money).toHaveAttribute("aria-expanded", "false");
+    expect(sidebar().queryByRole("link", { name: "Cashbook" })).toBeNull();
+    fireEvent.click(money);
+    expect(money).toHaveAttribute("aria-expanded", "true");
+    expect(
+      sidebar().getByRole("link", { name: "Cashbook" }),
+    ).toBeInTheDocument();
+    fireEvent.click(money);
+    expect(sidebar().queryByRole("link", { name: "Cashbook" })).toBeNull();
   });
-  it('the Cashier has no Rebates link and no Administration category', () => {
-    role = 'cashier';
-    at('/rebates');
-    expect(screen.queryByRole('link', { name: /Rebates/ })).toBeNull();
-    expect(sidebar().queryByRole('button', { name: 'Administration' })).toBeNull();
-    expect(sidebar().getByRole('link', { name: 'Fee Structure' })).toBeInTheDocument();
+  it("the category holding the open page is open on arrival", () => {
+    at("/cashbook");
+    expect(
+      sidebar().getByRole("button", { name: "Accounts & Finance" }),
+    ).toHaveAttribute("aria-expanded", "true");
+    expect(
+      sidebar().getByRole("link", { name: "Cashbook" }),
+    ).toBeInTheDocument();
   });
-  it('Admin and Principal have an Examination Module category; the Cashier does not', () => {
+  it("the sidebar always stays open: no hide or pin button anywhere", () => {
+    at("/");
+    expect(screen.getByLabelText("Sidebar")).toBeInTheDocument();
+    for (const n of [
+      "Hide sidebar",
+      "Show sidebar",
+      "Pin sidebar",
+      "Unpin sidebar",
+    ])
+      expect(screen.queryByRole("button", { name: n })).toBeNull();
+  });
+  it("the Cashier has no Rebates link and no Administration category", () => {
+    role = "cashier";
+    at("/rebates");
+    expect(screen.queryByRole("link", { name: /Rebates/ })).toBeNull();
+    expect(
+      sidebar().queryByRole("button", { name: "Administration" }),
+    ).toBeNull();
+    expect(
+      sidebar().getByRole("link", { name: "Fee Structure" }),
+    ).toBeInTheDocument();
+  });
+  it("Admin and Principal have an Examination Module category; the Cashier does not", () => {
     for (const [r, has] of [
-      ['admin', true],
-      ['principal', true],
-      ['cashier', false],
+      ["admin", true],
+      ["principal", true],
+      ["cashier", false],
     ]) {
       role = r;
-      const { unmount } = at('/examination/marks');
-      const btn = sidebar().queryByRole('button', { name: 'Examination Module' });
+      const { unmount } = at("/examination/marks");
+      const btn = sidebar().queryByRole("button", {
+        name: "Examination Module",
+      });
       expect(Boolean(btn)).toBe(has);
       if (has)
-        for (const n of ['Marks Entry', 'Admit Cards', 'Results', 'Time Table'])
+        for (const n of ["Marks Entry", "Admit Cards", "Results", "Time Table"])
           expect(
-            sidebar().getByRole('link', { name: new RegExp(`^${n} \\(Soon\\)$`) }),
+            sidebar().getByRole("link", {
+              name: new RegExp(`^${n} \\(Soon\\)$`),
+            }),
           ).toBeInTheDocument();
       unmount();
     }
   });
-  it('the Admin has Session and Promotion inside Administration, and they are real pages now', () => {
-    role = 'admin';
-    at('/session'); // the category holding the open page is open on arrival
-    expect(sidebar().getByRole('button', { name: 'Administration' })).toBeInTheDocument();
-    expect(sidebar().getByRole('link', { name: 'Session' })).toHaveAttribute('href', '/session');
-    expect(sidebar().getByRole('link', { name: 'Promotion' })).toHaveAttribute(
-      'href',
-      '/promotion',
+  it("the Admin has Session and Promotion inside Administration, and they are real pages now", () => {
+    role = "admin";
+    at("/session"); // the category holding the open page is open on arrival
+    expect(
+      sidebar().getByRole("button", { name: "Administration" }),
+    ).toBeInTheDocument();
+    expect(sidebar().getByRole("link", { name: "Session" })).toHaveAttribute(
+      "href",
+      "/session",
     );
-    expect(sidebar().queryByRole('link', { name: /Session \(Soon\)/ })).not.toBeInTheDocument();
+    expect(sidebar().getByRole("link", { name: "Promotion" })).toHaveAttribute(
+      "href",
+      "/promotion",
+    );
+    expect(
+      sidebar().queryByRole("link", { name: /Session \(Soon\)/ }),
+    ).not.toBeInTheDocument();
   });
-  it('the Principal can open Session and Promotion; the Cashier cannot see them', () => {
-    role = 'principal';
-    const first = at('/session');
-    expect(sidebar().getByRole('link', { name: 'Promotion' })).toBeInTheDocument();
+  it("the Principal can open Session and Promotion; the Cashier cannot see them", () => {
+    role = "principal";
+    const first = at("/session");
+    expect(
+      sidebar().getByRole("link", { name: "Promotion" }),
+    ).toBeInTheDocument();
     first.unmount();
-    role = 'cashier';
-    at('/');
-    expect(sidebar().queryByRole('link', { name: 'Session' })).not.toBeInTheDocument();
-    expect(sidebar().queryByRole('link', { name: 'Promotion' })).not.toBeInTheDocument();
+    role = "cashier";
+    at("/");
+    expect(
+      sidebar().queryByRole("link", { name: "Session" }),
+    ).not.toBeInTheDocument();
+    expect(
+      sidebar().queryByRole("link", { name: "Promotion" }),
+    ).not.toBeInTheDocument();
   });
-  it('everyone can reach Transport and Cashbook', () => {
-    for (const r of ['admin', 'principal', 'cashier']) {
+  it("everyone can reach Transport and Cashbook", () => {
+    for (const r of ["admin", "principal", "cashier"]) {
       role = r;
-      const { unmount } = at('/');
+      const { unmount } = at("/");
       // one category is open at a time (accordion), so open each in turn
       for (const [name, link] of [
-        ['Fee Management', /Transport/],
-        ['Accounts & Finance', /Cashbook/],
+        ["Fee Management", /Transport/],
+        ["Accounts & Finance", /Cashbook/],
       ]) {
-        const b = sidebar().queryByRole('button', { name });
-        if (b && b.getAttribute('aria-expanded') === 'false') fireEvent.click(b);
-        expect(sidebar().getByRole('link', { name: link })).toBeInTheDocument();
+        const b = sidebar().queryByRole("button", { name });
+        if (b && b.getAttribute("aria-expanded") === "false")
+          fireEvent.click(b);
+        expect(sidebar().getByRole("link", { name: link })).toBeInTheDocument();
       }
       unmount();
     }
   });
-  it('opening a category closes the one that was open (accordion)', () => {
-    role = 'admin';
-    at('/');
-    const fees = sidebar().getByRole('button', { name: 'Fee Management' });
-    const money = sidebar().getByRole('button', { name: 'Accounts & Finance' });
+  it("opening a category closes the one that was open (accordion)", () => {
+    role = "admin";
+    at("/");
+    const fees = sidebar().getByRole("button", { name: "Fee Management" });
+    const money = sidebar().getByRole("button", { name: "Accounts & Finance" });
     fireEvent.click(fees);
-    expect(fees).toHaveAttribute('aria-expanded', 'true');
+    expect(fees).toHaveAttribute("aria-expanded", "true");
     fireEvent.click(money);
-    expect(money).toHaveAttribute('aria-expanded', 'true');
-    expect(fees).toHaveAttribute('aria-expanded', 'false');
+    expect(money).toHaveAttribute("aria-expanded", "true");
+    expect(fees).toHaveAttribute("aria-expanded", "false");
   });
-  it('has a Home button in the top bar that opens the Dashboard from any page, and no page search', () => {
-    role = 'cashier';
-    at('/receipts');
-    expect(screen.queryByLabelText('Search pages')).toBeNull();
-    expect(within(screen.getByRole('banner')).getByRole('link', { name: 'Home' })).toHaveAttribute(
-      'href',
-      '/',
-    );
+  it("has a Home button in the top bar that opens the Dashboard from any page, and no page search", () => {
+    role = "cashier";
+    at("/receipts");
+    expect(screen.queryByLabelText("Search pages")).toBeNull();
+    expect(
+      within(screen.getByRole("banner")).getByRole("link", { name: "Home" }),
+    ).toHaveAttribute("href", "/");
   });
-  it('the phone menu closes by itself: on choosing a page, on Escape, and on the backdrop', () => {
-    role = 'cashier';
-    at('/');
-    const open = () => fireEvent.click(screen.getByRole('button', { name: 'Open menu' }));
+  it("the phone menu closes by itself: on choosing a page, on Escape, and on the backdrop", () => {
+    role = "cashier";
+    at("/");
+    const open = () =>
+      fireEvent.click(screen.getByRole("button", { name: "Open menu" }));
     open();
-    const menu = () => document.getElementById('mobile-menu');
+    const menu = () => document.getElementById("mobile-menu");
     expect(menu()).not.toBeNull();
-    fireEvent.click(within(menu()).getByRole('link', { name: 'Dashboard' }));
+    fireEvent.click(within(menu()).getByRole("link", { name: "Dashboard" }));
     expect(menu()).toBeNull();
     open();
-    fireEvent.keyDown(window, { key: 'Escape' });
+    fireEvent.keyDown(window, { key: "Escape" });
     expect(menu()).toBeNull();
     open();
-    fireEvent.click(screen.getByRole('button', { name: 'Close menu' }));
+    fireEvent.click(screen.getByRole("button", { name: "Close menu" }));
     expect(menu()).toBeNull();
   });
 
-  it('the Admin menu follows the school order: standalone links, then eight categories', () => {
-    at('/');
-    const nav = screen.getByRole('navigation', { name: 'Main' });
+  it("the Admin menu follows the school order: standalone links, then eight categories", () => {
+    at("/");
+    const nav = screen.getByRole("navigation", { name: "Main" });
     const top = [...nav.children].map((el) => el.textContent.trim());
     expect(top).toEqual([
-      'Dashboard',
-      'Approvals',
-      'Fee Management',
-      'Admission Management',
-      'Student Management',
-      'Examination Module',
-      'Staff & HR',
-      'Accounts & Finance',
-      'Reports & Audit',
-      'Administration',
-      'System Settings',
+      "Dashboard",
+      "Approvals",
+      "Fee Management",
+      "Admission Management",
+      "Student Management",
+      "Examination Module",
+      "Staff & HR",
+      "Accounts & Finance",
+      "Reports & Audit",
+      "Administration",
+      "System Settings",
     ]);
   });
 
-  it('the bell opens Approvals and shows a red dot only when something is waiting (Admin only)', async () => {
+  it("the bell opens Approvals and shows a red dot only when something is waiting (Admin only)", async () => {
     pending = { cancellations: 0, vouchers: 0, reversals: 0 };
-    const view = at('/');
-    expect(await screen.findByRole('link', { name: /nothing waiting/ })).toHaveAttribute(
-      'href',
-      '/approvals',
-    );
-    expect(screen.queryByTestId('bell-dot')).toBeNull();
+    const view = at("/");
+    expect(
+      await screen.findByRole("link", { name: /nothing waiting/ }),
+    ).toHaveAttribute("href", "/approvals");
+    expect(screen.queryByTestId("bell-dot")).toBeNull();
     view.unmount();
     pending = { cancellations: 1, vouchers: 2, reversals: 0 };
-    at('/');
+    at("/");
     expect(
-      await screen.findByRole('link', { name: /3 waiting for a decision/ }),
+      await screen.findByRole("link", { name: /3 waiting for a decision/ }),
     ).toBeInTheDocument();
-    expect(screen.getByTestId('bell-dot')).toBeInTheDocument();
+    expect(screen.getByTestId("bell-dot")).toBeInTheDocument();
   });
-  it('the bell also warns about new students who paid but are not linked to a student yet', async () => {
-    pending = { cancellations: 0, vouchers: 0, reversals: 0, unlinkedPayers: 2 };
-    at('/');
-    const bell = await screen.findByRole('link', { name: /2 new students paid but not linked/ });
-    expect(bell).toHaveAttribute('href', '/new-admissions');
-    expect(screen.getByTestId('bell-dot')).toBeInTheDocument();
+  it("the bell also warns about new students who paid but are not linked to a student yet", async () => {
+    pending = {
+      cancellations: 0,
+      vouchers: 0,
+      reversals: 0,
+      unlinkedPayers: 2,
+    };
+    at("/");
+    const bell = await screen.findByRole("link", {
+      name: /2 new students paid but not linked/,
+    });
+    expect(bell).toHaveAttribute("href", "/new-admissions");
+    expect(screen.getByTestId("bell-dot")).toBeInTheDocument();
   });
-  it('the bell is not shown to the Cashier', () => {
-    role = 'cashier';
-    at('/');
-    expect(screen.queryByRole('link', { name: /Alerts:/ })).toBeNull();
+  it("the bell is not shown to the Cashier", () => {
+    role = "cashier";
+    at("/");
+    expect(screen.queryByRole("link", { name: /Alerts:/ })).toBeNull();
   });
-  it('shows the breadcrumb trail on inner pages but not on the Dashboard', () => {
-    const dash = at('/');
-    expect(screen.queryByRole('navigation', { name: 'Breadcrumb' })).toBeNull();
+  it("shows the breadcrumb trail on inner pages but not on the Dashboard", () => {
+    const dash = at("/");
+    expect(screen.queryByRole("navigation", { name: "Breadcrumb" })).toBeNull();
     dash.unmount();
-    at('/fees-database/students/abc');
-    const trail = within(screen.getByRole('navigation', { name: 'Breadcrumb' }));
-    expect(trail.getByRole('link', { name: 'Home' })).toHaveAttribute('href', '/');
-    expect(trail.getByRole('link', { name: 'Fees Database' })).toHaveAttribute(
-      'href',
-      '/fees-database',
+    at("/fees-database/students/abc");
+    const trail = within(
+      screen.getByRole("navigation", { name: "Breadcrumb" }),
     );
-    expect(trail.getByText('Student Fee Details')).toHaveAttribute('aria-current', 'page');
+    expect(trail.getByRole("link", { name: "Home" })).toHaveAttribute(
+      "href",
+      "/",
+    );
+    expect(trail.getByRole("link", { name: "Fees Database" })).toHaveAttribute(
+      "href",
+      "/fees-database",
+    );
+    expect(trail.getByText("Student Fee Details")).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
   });
 });
 
-describe('Icon sidebar and profile panel', () => {
+describe("Icon sidebar and profile panel", () => {
   beforeEach(() => {
-    role = 'admin';
+    role = "admin";
     localStorage.clear();
-    localStorage.setItem('erp.navCollapsed', 'true');
+    localStorage.setItem("erp.navCollapsed", "true");
   });
-  it('the sidebar is always on screen; hovering does NOT open it; it shows the name; only the chevron opens it', () => {
-    at('/'); // saved choice: icons only
-    const aside = screen.getByLabelText('Sidebar');
-    expect(aside).toHaveAttribute('data-collapsed', 'true');
+  it("the sidebar is always on screen; hovering does NOT open it; it shows the name; only the chevron opens it", () => {
+    at("/"); // saved choice: icons only
+    const aside = screen.getByLabelText("Sidebar");
+    expect(aside).toHaveAttribute("data-collapsed", "true");
+    expect(within(aside).queryByTestId("sidebar-tag")).toBeNull(); // icons only: logo alone
     fireEvent.mouseEnter(aside);
-    expect(within(aside).queryByText('Sign out')).toBeNull();
-    const link = within(aside).getByRole('link', { name: 'Collect Fee' });
+    expect(within(aside).queryByText("Sign out")).toBeNull();
+    const link = within(aside).getByRole("link", { name: "Collect Fee" });
     fireEvent.mouseEnter(link.parentElement);
-    expect(screen.getByRole('tooltip')).toHaveTextContent('Collect Fee');
+    expect(screen.getByRole("tooltip")).toHaveTextContent("Collect Fee");
     fireEvent.mouseLeave(link.parentElement);
-    expect(screen.queryByRole('tooltip')).toBeNull();
-    fireEvent.click(within(aside).getByRole('button', { name: 'Expand sidebar' }));
-    expect(within(aside).getByText('Sign out')).toBeInTheDocument();
-    expect(aside).toHaveAttribute('data-collapsed', 'false');
-    expect(localStorage.getItem('erp.navCollapsed')).toBe('false'); // remembered
+    expect(screen.queryByRole("tooltip")).toBeNull();
+    fireEvent.click(
+      within(aside).getByRole("button", { name: "Expand sidebar" }),
+    );
+    expect(within(aside).getByText("Sign out")).toBeInTheDocument();
+    expect(aside).toHaveAttribute("data-collapsed", "false");
+    expect(localStorage.getItem("erp.navCollapsed")).toBe("false"); // remembered
   });
-  it('with nothing saved, the sidebar is open on a wide screen and icons-only on a narrow one', () => {
+  it("with nothing saved, the sidebar is open on a wide screen and icons-only on a narrow one", () => {
     localStorage.clear();
     const mq = (matches) => () => ({
       matches,
@@ -280,114 +345,137 @@ describe('Icon sidebar and profile panel', () => {
     });
     try {
       window.matchMedia = mq(true); // >= 1024px
-      const wide = at('/');
-      expect(screen.getByLabelText('Sidebar')).toHaveAttribute('data-collapsed', 'false');
+      const wide = at("/");
+      expect(screen.getByLabelText("Sidebar")).toHaveAttribute(
+        "data-collapsed",
+        "false",
+      );
       wide.unmount();
       window.matchMedia = mq(false);
-      at('/');
-      expect(screen.getByLabelText('Sidebar')).toHaveAttribute('data-collapsed', 'true');
+      at("/");
+      expect(screen.getByLabelText("Sidebar")).toHaveAttribute(
+        "data-collapsed",
+        "true",
+      );
     } finally {
       delete window.matchMedia;
     }
   });
-  it('the sidebar is a fixed full-height panel with its own scrolling menu', () => {
-    at('/');
-    const aside = screen.getByLabelText('Sidebar');
+  it("the sidebar is a fixed full-height panel with its own scrolling menu", () => {
+    at("/");
+    const aside = screen.getByLabelText("Sidebar");
     expect(aside.className).toMatch(/\bpanel\b/);
     expect(aside.className).toMatch(/h-full/);
-    expect(within(aside).getByRole('navigation', { name: 'Main' }).className).toMatch(
-      /overflow-y-auto/,
+    expect(
+      within(aside).getByRole("navigation", { name: "Main" }).className,
+    ).toMatch(/overflow-y-auto/);
+  });
+  it("the icon-only sidebar is one column with every page icon (no category buttons)", () => {
+    at("/");
+    const aside = within(screen.getByLabelText("Sidebar"));
+    expect(
+      aside.queryByRole("button", { name: "Accounts & Finance" }),
+    ).toBeNull();
+    expect(aside.getByRole("link", { name: "Cashbook" })).toBeInTheDocument();
+    expect(
+      aside.getByRole("link", { name: "Expense Vouchers" }),
+    ).toBeInTheDocument();
+    expect(aside.getByRole("link", { name: "Payments" })).toBeInTheDocument();
+    expect(
+      aside.getByRole("link", { name: /System Settings/ }),
+    ).toBeInTheDocument();
+    expect(aside.getByRole("navigation", { name: "Main" }).className).toMatch(
+      /relative/,
     );
   });
-  it('the icon-only sidebar is one column with every page icon (no category buttons)', () => {
-    at('/');
-    const aside = within(screen.getByLabelText('Sidebar'));
-    expect(aside.queryByRole('button', { name: 'Accounts & Finance' })).toBeNull();
-    expect(aside.getByRole('link', { name: 'Cashbook' })).toBeInTheDocument();
-    expect(aside.getByRole('link', { name: 'Expense Vouchers' })).toBeInTheDocument();
-    expect(aside.getByRole('link', { name: 'Payments' })).toBeInTheDocument();
-    expect(aside.getByRole('link', { name: /System Settings/ })).toBeInTheDocument();
-    expect(aside.getByRole('navigation', { name: 'Main' }).className).toMatch(/relative/);
-  });
-  it('the panel: Settings shortcut shows its name on hover; Edit profile opens the form', () => {
-    at('/');
-    const panel = within(screen.getByTestId('profile-panel'));
-    const settings = panel.getByRole('link', { name: 'Settings' });
-    expect(settings).toHaveAttribute('href', '/system-settings');
+  it("the panel: Settings shortcut shows its name on hover; Edit profile opens the form", () => {
+    at("/");
+    const panel = within(screen.getByTestId("profile-panel"));
+    const settings = panel.getByRole("link", { name: "Settings" });
+    expect(settings).toHaveAttribute("href", "/system-settings");
     fireEvent.mouseEnter(settings.parentElement);
-    expect(screen.getByRole('tooltip')).toHaveTextContent('Settings');
-    fireEvent.click(panel.getByRole('button', { name: 'Edit profile' }));
-    expect(screen.getByRole('dialog')).toBeInTheDocument();
-    expect(screen.getByLabelText('Your name')).toHaveValue('Abhishek Wani');
+    expect(screen.getByRole("tooltip")).toHaveTextContent("Settings");
+    fireEvent.click(panel.getByRole("button", { name: "Edit profile" }));
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    expect(screen.getByLabelText("Your name")).toHaveValue("Abhishek Wani");
   });
-  it('the panel lists five real pages and has no See All button', () => {
-    at('/');
-    const panel = within(screen.getByTestId('profile-panel'));
-    expect(panel.getByText('Quick links')).toBeInTheDocument();
-    expect(panel.getAllByRole('link', { name: /^Go to / })).toHaveLength(5);
-    expect(panel.queryByRole('button', { name: 'See All' })).toBeNull();
+  it("the panel lists five real pages and has no See All button", () => {
+    at("/");
+    const panel = within(screen.getByTestId("profile-panel"));
+    expect(panel.getByText("Quick links")).toBeInTheDocument();
+    expect(panel.getAllByRole("link", { name: /^Go to / })).toHaveLength(5);
+    expect(panel.queryByRole("button", { name: "See All" })).toBeNull();
     expect(panel.queryByText(/Soon/)).toBeNull();
   });
-  it('the profile panel is only on the Dashboard, and has no collapse button', () => {
-    at('/');
-    const panel = screen.getByTestId('profile-panel');
+  it("the profile panel is only on the Dashboard, and has no collapse button", () => {
+    at("/");
+    const panel = screen.getByTestId("profile-panel");
     expect(panel.firstElementChild.className).toMatch(/\bpanel\b/);
-    expect(within(panel).queryByRole('button', { name: /profile panel/ })).toBeNull();
-    expect(within(panel).queryByRole('link', { name: 'Home' })).toBeNull();
-    expect(within(panel).queryByRole('link', { name: /Alerts/ })).toBeNull();
+    expect(
+      within(panel).queryByRole("button", { name: /profile panel/ }),
+    ).toBeNull();
+    expect(within(panel).queryByRole("link", { name: "Home" })).toBeNull();
+    expect(within(panel).queryByRole("link", { name: /Alerts/ })).toBeNull();
   });
-  it('on any other page there is no profile panel', () => {
-    at('/cashbook');
-    expect(screen.queryByTestId('profile-panel')).toBeNull();
+  it("on any other page there is no profile panel", () => {
+    at("/cashbook");
+    expect(screen.queryByTestId("profile-panel")).toBeNull();
   });
-  it('the page has no AK watermark behind it', () => {
-    at('/');
+  it("the page has no AK watermark behind it", () => {
+    at("/");
     expect(document.querySelector("[class*='ak.jpg']")).toBeNull();
   });
-  it('Home and the bell are in the top bar on every page', async () => {
-    at('/');
-    const bar = within(screen.getByRole('banner'));
-    expect(bar.getByRole('link', { name: 'Home' })).toBeInTheDocument();
-    expect(await bar.findByRole('link', { name: /Alerts/ })).toBeInTheDocument();
+  it("Home and the bell are in the top bar on every page", async () => {
+    at("/");
+    const bar = within(screen.getByRole("banner"));
+    expect(bar.getByRole("link", { name: "Home" })).toBeInTheDocument();
+    expect(
+      await bar.findByRole("link", { name: /Alerts/ }),
+    ).toBeInTheDocument();
   });
-  it('the profile menu in the top bar: name and post, Edit profile, Sign out', () => {
-    at('/cashbook');
-    const bar = within(screen.getByRole('banner'));
-    expect(bar.queryByRole('menu')).toBeNull();
-    fireEvent.click(bar.getByRole('button', { name: 'Profile menu' }));
-    const menu = within(screen.getByRole('menu'));
-    expect(menu.getByTestId('menu-name')).toHaveTextContent('Abhishek Wani');
-    expect(menu.getByText('Admin')).toBeInTheDocument();
-    fireEvent.click(menu.getByRole('menuitem', { name: 'Edit profile' }));
-    expect(screen.getByRole('dialog')).toBeInTheDocument();
-    expect(screen.getByLabelText('Your name')).toHaveValue('Abhishek Wani');
+  it("the profile menu in the top bar: name and post, Edit profile, Sign out", () => {
+    at("/cashbook");
+    const bar = within(screen.getByRole("banner"));
+    expect(bar.queryByRole("menu")).toBeNull();
+    fireEvent.click(bar.getByRole("button", { name: "Profile menu" }));
+    const menu = within(screen.getByRole("menu"));
+    expect(menu.getByTestId("menu-name")).toHaveTextContent("Abhishek Wani");
+    expect(menu.getByText("Admin")).toBeInTheDocument();
+    fireEvent.click(menu.getByRole("menuitem", { name: "Edit profile" }));
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    expect(screen.getByLabelText("Your name")).toHaveValue("Abhishek Wani");
   });
-  it('the profile menu closes on Escape and Sign out calls signOut', () => {
-    at('/');
-    const bar = within(screen.getByRole('banner'));
-    fireEvent.click(bar.getByRole('button', { name: 'Profile menu' }));
-    fireEvent.keyDown(document, { key: 'Escape' });
-    expect(screen.queryByRole('menu')).toBeNull();
-    fireEvent.click(bar.getByRole('button', { name: 'Profile menu' }));
-    fireEvent.click(within(screen.getByRole('menu')).getByRole('menuitem', { name: 'Sign out' }));
+  it("the profile menu closes on Escape and Sign out calls signOut", () => {
+    at("/");
+    const bar = within(screen.getByRole("banner"));
+    fireEvent.click(bar.getByRole("button", { name: "Profile menu" }));
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("menu")).toBeNull();
+    fireEvent.click(bar.getByRole("button", { name: "Profile menu" }));
+    fireEvent.click(
+      within(screen.getByRole("menu")).getByRole("menuitem", {
+        name: "Sign out",
+      }),
+    );
     expect(signOutMock).toHaveBeenCalled();
   });
-  it('the header search finds menus only and opens the chosen one', () => {
-    at('/');
-    const box = screen.getByLabelText('Search menus');
-    fireEvent.change(box, { target: { value: 'zzzz' } });
+  it("the header search finds menus only and opens the chosen one", () => {
+    at("/");
+    const box = screen.getByLabelText("Search menus");
+    fireEvent.change(box, { target: { value: "zzzz" } });
     expect(screen.getByText(/No menu found/i)).toBeInTheDocument();
-    fireEvent.change(box, { target: { value: 'bank' } });
-    const opt = screen.getAllByRole('option')[0];
+    fireEvent.change(box, { target: { value: "bank" } });
+    const opt = screen.getAllByRole("option")[0];
     expect(opt).toHaveTextContent(/Bank/i);
-    fireEvent.keyDown(box, { key: 'Enter' });
-    expect(screen.queryByRole('option')).toBeNull();
+    fireEvent.keyDown(box, { key: "Enter" });
+    expect(screen.queryByRole("option")).toBeNull();
   });
-  it('the icon-only sidebar separates the groups with a line', () => {
-    localStorage.setItem('erp.navCollapsed', 'true');
-    at('/');
+  it("the icon-only sidebar separates the groups with a line", () => {
+    localStorage.setItem("erp.navCollapsed", "true");
+    at("/");
     expect(
-      screen.getByLabelText('Sidebar').querySelectorAll('[role="separator"]').length,
+      screen.getByLabelText("Sidebar").querySelectorAll('[role="separator"]')
+        .length,
     ).toBeGreaterThan(0);
   });
 });

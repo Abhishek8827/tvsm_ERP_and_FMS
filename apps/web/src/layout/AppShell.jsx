@@ -160,6 +160,14 @@ export function AppShell() {
             alt="TVSM School logo"
             className="h-10 w-10 shrink-0 rounded-full bg-white object-contain ring-1 ring-line"
           />
+          {!rail && (
+            <span
+              data-testid="sidebar-tag"
+              className="ml-3 text-lg font-bold tracking-[0.18em] text-brand-dark"
+            >
+              TVSM
+            </span>
+          )}
         </Link>
         {!drawer && (
           <button
@@ -295,7 +303,7 @@ export function AppShell() {
       )}
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="panel relative z-30 mx-3 mt-3 grid h-16 shrink-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 px-3 text-ink md:px-4">
+        <header className="panel relative z-30 mx-3 mt-3 grid h-16 shrink-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center md:grid-cols-[minmax(0,1fr)_auto] gap-3 px-3 text-ink md:px-4">
           <div className="flex min-w-0 items-center gap-2">
             <Hamburger
               className="md:hidden"
@@ -308,7 +316,7 @@ export function AppShell() {
           </div>
           <h1
             data-testid="school-name"
-            className="text-center text-base font-bold tracking-[0.18em] text-brand-dark md:text-lg"
+            className="text-center text-base font-bold tracking-[0.18em] text-brand-dark md:hidden"
           >
             TVSM
           </h1>

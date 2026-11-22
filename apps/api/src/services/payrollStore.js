@@ -1,4 +1,8 @@
+import mongoose from "mongoose";
 import { PayrollAttendance } from "../models/PayrollAttendance.js";
+import { CasualLeaveOpening } from "../models/CasualLeaveOpening.js";
+import { PayrollEntry } from "../models/PayrollEntry.js";
+import { PayrollRun } from "../models/PayrollRun.js";
 import { PayrollSettings } from "../models/PayrollSettings.js";
 
 // The upsert filter { tenantId, month } supplies tenantId and month to a new document; tenantId must never be in the update itself.
@@ -29,5 +33,48 @@ export function makePayrollStore() {
         { $set: data },
         { upsert: true, returnDocument: "after" },
       ).lean(),
+
+    // ---- approved leave, advances, extras ----
+    listEntries: (tenantId, month) => PayrollEntry.find({ tenantId, month }).sort({ createdAt: 1 }).lean(),
+
+    /** Approved-leave lines of a run of months (for the casual-leave balance carried within a session). */
+    listLeaveBetween: (tenantId, fromMonth, toMonth) =>
+      PayrollEntry.find({ tenantId, type: "leave", month: { $gte: fromMonth, $lte: toMonth } })
+        .select("employeeId month date")
+        .lean(),
+
+    addEntry: async (tenantId, data) => (await PayrollEntry.create({ ...data, tenantId })).toObject(),
+
+    findEntry: (tenantId, id) =>
+      mongoose.isValidObjectId(id) ? PayrollEntry.findOne({ tenantId, _id: id }).lean() : null,
+
+    deleteEntry: (tenantId, id) => PayrollEntry.deleteOne({ tenantId, _id: id }),
+
+    // ---- casual leave openings ----
+    listClOpenings: (tenantId, session) => CasualLeaveOpening.find({ tenantId, session }).lean(),
+
+    setClOpening: (tenantId, employeeId, session, data) =>
+      CasualLeaveOpening.findOneAndUpdate(
+        { tenantId, employeeId, session },
+        { $set: data },
+        { upsert: true, returnDocument: "after", runValidators: true },
+      ).lean(),
+
+    // ---- finalised months ----
+    findFinalRun: (tenantId, month) => PayrollRun.findOne({ tenantId, month, status: "final" }).lean(),
+
+    /** Saves the snapshot. A second final run for the same month fails with code 11000 (unique index). */
+    createRun: async (tenantId, data) => (await PayrollRun.create({ ...data, tenantId })).toObject(),
+
+    markReopened: (tenantId, month, data) =>
+      PayrollRun.findOneAndUpdate(
+        { tenantId, month, status: "final" },
+        { $set: { status: "reopened", ...data } },
+        { returnDocument: "after" },
+      ).lean(),
+
+    /** Locks (a Date) or unlocks (null) the month's saved attendance. */
+    setFinalized: (tenantId, month, when) =>
+      PayrollAttendance.updateOne({ tenantId, month }, { $set: { finalizedAt: when } }),
   };
 }

@@ -3,6 +3,10 @@ import {
   DEFAULT_GROUP_TIMING,
   EMPLOYEE_GROUPS,
   LC_TABLE,
+  clAvailable,
+  isPayrollSession,
+  sessionOfMonth,
+  sessionStartMonth,
   daysInMonth,
   defaultTimings,
   isPayrollMonth,
@@ -97,5 +101,41 @@ describe("group timings", () => {
     expect(timingProblems(undefined)).toMatchObject({
       reportTime: expect.any(String),
     });
+  });
+});
+
+describe("casual leave (CL) balance", () => {
+  it("sessions run April to March", () => {
+    expect(sessionOfMonth("2026-10")).toBe("2026-27");
+    expect(sessionOfMonth("2027-03")).toBe("2026-27");
+    expect(sessionOfMonth("2026-04")).toBe("2026-27");
+    expect(sessionOfMonth("2026-03")).toBe("2025-26");
+    expect(sessionStartMonth("2026-27")).toBe("2026-04");
+    expect(isPayrollSession("2026-27")).toBe(true);
+    expect(isPayrollSession("2026-28")).toBe(false);
+    expect(isPayrollSession("2099-00")).toBe(true);
+  });
+  it("1 CL a month, carried within the session", () => {
+    expect(clAvailable({ month: "2026-04" })).toBe(1);
+    expect(clAvailable({ month: "2026-10" })).toBe(7); // Apr..Oct, none used
+  });
+  it("earlier leave uses CL and what is left carries on", () => {
+    expect(clAvailable({ month: "2026-10", leaveByMonth: { "2026-04": 1, "2026-05": 1, "2026-06": 2 } })).toBe(4); // Apr, May, Jun each use their 1 CL (Jun's 2nd day is unpaid), then Jul..Oct add 4
+  });
+  it("leave can never take the balance below zero", () => {
+    // April: 1 available, 3 leaves -> uses 1. May: +1 = 1 available.
+    expect(clAvailable({ month: "2026-05", leaveByMonth: { "2026-04": 3 } })).toBe(1);
+  });
+  it("the Admin's opening balance is added at the start", () => {
+    expect(clAvailable({ month: "2026-04", opening: 5 })).toBe(6);
+  });
+  it("a new joiner starts from the joining month", () => {
+    expect(clAvailable({ month: "2026-10", joinMonth: "2026-08" })).toBe(3);
+    expect(clAvailable({ month: "2026-10", joinMonth: "2025-01" })).toBe(7);
+    expect(clAvailable({ month: "2026-10", joinMonth: "2026-10" })).toBe(1);
+    expect(clAvailable({ month: "2026-10", joinMonth: "2026-11" })).toBe(0);
+  });
+  it("the balance does not cross into the next session", () => {
+    expect(clAvailable({ month: "2027-04", leaveByMonth: {} })).toBe(1);
   });
 });

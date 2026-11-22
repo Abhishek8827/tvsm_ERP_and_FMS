@@ -39,8 +39,10 @@ export function classifyDays({
   holidays = [],
   relaxationDays = [],
   missedPunchRelaxationDays = [],
+  approvedLeaveDates = [],
   days,
 }) {
+  const approved = new Set(approvedLeaveDates);
   const hol = new Set(holidays);
   const relax = new Set(relaxationDays);
   const missedOk = new Set(missedPunchRelaxationDays);
@@ -58,6 +60,11 @@ export function classifyDays({
     if (isSunday(date) || hol.has(date) || ["WO", "HL"].includes(src.status)) {
       row.kind = DAY_KIND.OFF;
       row.note = hol.has(date) ? "Holiday" : isSunday(date) ? "Sunday" : src.status === "HL" ? "Holiday (e-Time)" : "Weekly off"; // prettier-ignore
+    } else if (approved.has(date)) {
+      row.kind = DAY_KIND.LEAVE;
+      row.approved = true;
+      row.halfUnits = 2; // paid from CL by calculateMonth where the balance allows
+      row.note = "Approved leave";
     } else if (!hasIn && !hasOut) {
       if (src.status === "LV") {
         row.kind = DAY_KIND.LEAVE;
@@ -110,12 +117,12 @@ export function classifyDays({
 
 /**
  * Sandwich rule: a run of off days (Sundays/holidays) whose working day just before AND just after
- * are both full-day absences is deducted too. The first/last day of the month have no known
+ * are both full-day absences without approved leave is deducted too. The first/last day of the month have no known
  * neighbour, so a run touching the month's edge is never deducted.
  */
 export function sandwichDays(rows) {
   const hit = [];
-  const gone = (r) => r && (r.kind === DAY_KIND.ABSENT || r.kind === DAY_KIND.LEAVE);
+  const gone = (r) => r && (r.kind === DAY_KIND.ABSENT || (r.kind === DAY_KIND.LEAVE && !r.approved));
   for (let i = 0; i < rows.length; i += 1) {
     if (rows[i].kind !== DAY_KIND.OFF || (i > 0 && rows[i - 1].kind === DAY_KIND.OFF)) continue;
     let j = i;
@@ -137,15 +144,35 @@ export const esiRupees = (earnedRupees) => Math.floor((earnedRupees * 75 + 9999)
  * One employee's month. `grossPaise` null = no salary line has started yet (no money is worked out).
  * @returns {{days, summary, warnings}}
  */
-export function calculateMonth({ month, grossPaise, esicApplies, ...rest }) {
+export function calculateMonth({
+  month,
+  grossPaise,
+  esicApplies,
+  clAvailable = 0,
+  paperLateCount = 0,
+  advancesPaise = 0,
+  extrasPaise = 0,
+  ...rest
+}) {
   const days = classifyDays({ month, ...rest });
-  const warnings = []; // reserved: anything the Admin should double-check
+  const warnings = [];
   const sand = sandwichDays(days);
   for (const k of sand) {
     days[k].halfUnits = 2;
     days[k].sandwich = true;
     days[k].note = `${days[k].note}: deducted (absent before and after, sandwich rule)`;
   }
+  // Approved leave uses casual leave first, in date order; the rest is unpaid.
+  let clLeft = clAvailable;
+  for (const r of days)
+    if (r.kind === DAY_KIND.LEAVE && r.approved) {
+      if (clLeft >= 1) {
+        clLeft -= 1;
+        r.halfUnits = 0;
+        r.note = "Approved leave: paid from casual leave (CL)";
+        r.paidByCl = true;
+      } else r.note = "Approved leave: no CL left, so unpaid";
+    }
   let lcUnits = 0;
   for (const r of days)
     if (r.lcNumber) {
@@ -154,16 +181,25 @@ export function calculateMonth({ month, grossPaise, esicApplies, ...rest }) {
     }
   const lcCount = days.filter((r) => r.lcNumber).length;
   const dayUnits = days.reduce((s, r) => s + r.halfUnits, 0);
+  const paperLateUnits = paperLateCount * 2; // signed paper late: 1 extra day each
   const D = daysInMonth(month);
-  const deductionUnits = Math.min(2 * D, dayUnits + lcUnits);
+  const deductionUnits = Math.min(2 * D, dayUnits + lcUnits + paperLateUnits);
   const count = (k) => days.filter((r) => r.kind === k).length;
+  const clUsed = days.filter((r) => r.paidByCl).length;
+  const clRemaining = clAvailable - clUsed;
+  const encashDays = month.endsWith("-03") ? clRemaining : 0; // unused CL is paid with March
   const summary = {
     daysInMonth: D,
     offDays: count(DAY_KIND.OFF),
     fullDays: count(DAY_KIND.FULL) + count(DAY_KIND.LC),
     halfDays: count(DAY_KIND.HALF),
     absentDays: count(DAY_KIND.ABSENT),
-    leaveDays: count(DAY_KIND.LEAVE),
+    leaveDays: days.filter((r) => r.kind === DAY_KIND.LEAVE && !r.approved).length,
+    approvedLeaveDays: days.filter((r) => r.approved).length,
+    clAvailable,
+    clUsed,
+    clRemaining,
+    paperLateDays: paperLateCount,
     sandwichDays: sand.length,
     lcCount,
     lcDeductionDays: lcUnits / 2,
@@ -171,14 +207,23 @@ export function calculateMonth({ month, grossPaise, esicApplies, ...rest }) {
     grossPaise: grossPaise ?? null,
     earnedPaise: null,
     esiPaise: null,
+    clEncashDays: encashDays,
+    clEncashPaise: null,
+    advancesPaise,
+    extrasPaise,
     netPaise: null,
   };
   if (grossPaise !== null && grossPaise !== undefined) {
     const earned = roundedRupees(grossPaise, 2 * D - deductionUnits, 2 * D);
     const esi = esicApplies ? esiRupees(earned) : 0;
+    // Unused CL in March: paid at March gross / 31 per day.
+    const encash = encashDays > 0 ? roundedRupees(grossPaise, encashDays, 31) : 0;
     summary.earnedPaise = earned * 100;
     summary.esiPaise = esi * 100;
-    summary.netPaise = (earned - esi) * 100;
+    summary.clEncashPaise = encash * 100;
+    summary.netPaise = (earned - esi + encash) * 100 - advancesPaise + extrasPaise;
+    if (summary.netPaise < 0)
+      warnings.push("The advances are more than the pay, so the net is below zero.");
   }
   return { days, summary, warnings };
 }

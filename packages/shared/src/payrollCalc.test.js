@@ -172,3 +172,53 @@ describe("money", () => {
     expect(r.summary.earnedPaise).toBe(10100);
   });
 });
+
+describe("approved leave, casual leave (CL), paper, advances and extras", () => {
+  const leave = (...ds) => ({ approvedLeaveDates: ds.map((d) => `2026-10-${String(d).padStart(2, "0")}`) });
+  const gone = (d) => ({ day: d, in: null, out: null, status: "A" });
+  it("approved leave is paid from CL while the balance lasts", () => {
+    const r = calc({ 1: gone(1) }, { ...leave(1), clAvailable: 1 });
+    expect(r.summary).toMatchObject({ approvedLeaveDays: 1, clUsed: 1, clRemaining: 0, deductionDays: 0, earnedPaise: 3000000 }); // prettier-ignore
+    expect(r.days[0].note).toMatch(/paid from casual leave/);
+  });
+  it("leave beyond the CL balance is unpaid, in date order", () => {
+    const r = calc({ 1: gone(1), 2: gone(2), 3: gone(3) }, { ...leave(1, 2, 3), clAvailable: 1 });
+    expect(r.summary).toMatchObject({ clUsed: 1, deductionDays: 2 });
+    expect(r.days[0].halfUnits).toBe(0);
+    expect(r.days[1].note).toMatch(/no CL left/);
+  });
+  it("approved leave wins over punches, and over e-Time Absent", () => {
+    expect(kindOf(calc({}, { ...leave(1), clAvailable: 0 }), 1)).toBe(DAY_KIND.LEAVE);
+  });
+  it("leave on a Sunday or holiday changes nothing", () => {
+    const r = calc({}, { ...leave(4), clAvailable: 1 });
+    expect(r.summary.clUsed).toBe(0);
+    expect(kindOf(r, 4)).toBe(DAY_KIND.OFF);
+  });
+  it("approved leave does not trigger the sandwich rule, unapproved absence still does", () => {
+    const sat = 3, mon = 5;
+    expect(calc({ [sat]: gone(sat), [mon]: gone(mon) }, { ...leave(sat, mon), clAvailable: 0 }).summary.sandwichDays).toBe(0); // prettier-ignore
+    expect(calc({ [sat]: gone(sat), [mon]: gone(mon) }).summary.sandwichDays).toBe(1);
+  });
+  it("a signed paper that came late cuts 1 extra day for each such leave", () => {
+    const r = calc({}, { ...leave(1), clAvailable: 1, paperLateCount: 1 });
+    expect(r.summary).toMatchObject({ paperLateDays: 1, deductionDays: 1 });
+  });
+  it("advances come off and extras go on, and ESIC is only on the earned gross", () => {
+    const r = calc({}, { esicApplies: true, advancesPaise: 100000, extrasPaise: 50000 });
+    expect(r.summary).toMatchObject({ esiPaise: 22500, netPaise: 3000000 - 22500 - 100000 + 50000 });
+  });
+  it("a net below zero is shown with a warning", () => {
+    const r = calc({}, { advancesPaise: 4000000 });
+    expect(r.summary.netPaise).toBe(-1000000);
+    expect(r.warnings.join()).toMatch(/below zero/);
+  });
+  it("unused CL is paid with March at March gross / 31 per day", () => {
+    const days = month({}, "2027-03");
+    const r = calculateMonth({ month: "2027-03", timing, days, grossPaise: 3100000, esicApplies: false, clAvailable: 3 });
+    expect(r.summary).toMatchObject({ clRemaining: 3, clEncashDays: 3, clEncashPaise: 300000, netPaise: 3100000 + 300000 }); // prettier-ignore
+  });
+  it("no CL payout in other months", () => {
+    expect(calc({}, { clAvailable: 3 }).summary.clEncashDays).toBe(0);
+  });
+});

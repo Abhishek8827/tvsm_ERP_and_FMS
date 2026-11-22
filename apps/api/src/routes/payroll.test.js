@@ -14,7 +14,7 @@ const mk = (id, role) => ({
 const users = { admin: mk("admin", "admin"), principal: mk("principal", "principal"), cashier: mk("cashier", "cashier") }; // prettier-ignore
 const as = (role) => ({ Authorization: `Bearer ${role}` });
 
-let app, audit, settings, attendance, people, parsed, salary; // prettier-ignore
+let app, audit, settings, attendance, people, parsed, salary, entries, openings, runs; // prettier-ignore
 function build() {
   audit = [];
   salary = [
@@ -22,6 +22,9 @@ function build() {
     { employeeId: "e2", fromMonth: "2024-01", grossPaise: 3000000 },
   ];
   settings = [];
+  entries = [];
+  openings = [];
+  runs = [];
   attendance = [];
   people = [
     { _id: "e1", empCode: "1", name: "Principal Sir", group: "principal", status: "active" },
@@ -42,6 +45,41 @@ function build() {
       else settings.push(doc);
       return doc;
     },
+    listEntries: async (_t, m) => entries.filter((x) => x.month === m),
+    listLeaveBetween: async (_t, a, b) => entries.filter((x) => x.type === "leave" && x.month >= a && x.month <= b),
+    addEntry: async (_t, d) => {
+      if (d.date && entries.some((x) => x.employeeId === d.employeeId && x.type === d.type && x.date === d.date && ["leave", "missed_punch_ok"].includes(d.type)))
+        throw Object.assign(new Error("dup"), { code: 11000 });
+      const x = { ...d, _id: `n${entries.length + 1}` };
+      entries.push(x);
+      return x;
+    },
+    findEntry: async (_t, id) => entries.find((x) => x._id === id) ?? null,
+    deleteEntry: async (_t, id) => {
+      entries = entries.filter((x) => x._id !== id);
+    },
+    listClOpenings: async (_t, s) => openings.filter((o) => o.session === s),
+    setClOpening: async (_t, e, s, d) => {
+      openings = openings.filter((o) => !(o.employeeId === e && o.session === s));
+      const o = { employeeId: e, session: s, ...d };
+      openings.push(o);
+      return o;
+    },
+    findFinalRun: async (_t, m) => runs.find((r) => r.month === m && r.status === "final") ?? null,
+    createRun: async (_t, d) => {
+      if (runs.some((r) => r.month === d.month && r.status === "final")) throw Object.assign(new Error("dup"), { code: 11000 });
+      runs.push({ ...d });
+      return d;
+    },
+    markReopened: async (_t, m, d) => {
+      const r = runs.find((x) => x.month === m && x.status === "final");
+      Object.assign(r, { status: "reopened", ...d });
+      return r;
+    },
+    setFinalized: async (_t, m, when) => {
+      const a = attendance.find((x) => x.month === m);
+      if (a) a.finalizedAt = when;
+    },
     getAttendance: async (_t, m) => attendance.find((a) => a.month === m) ?? null,
     saveAttendance: async (_t, m, data) => {
       const i = attendance.findIndex((a) => a.month === m);
@@ -58,8 +96,9 @@ function build() {
     auditStore: { append: async (e) => audit.push(e) },
     employeeStore: {
       allForMatching: async () => people,
+      findById: async (_t, id) => people.find((p) => p._id === id) ?? null,
       forPayroll: async (_t, ids) =>
-        people.filter((p) => ids.includes(p._id)).map((p) => ({ esicApplies: p._id === "e2", joiningDate: "2024-01-01", ...p })),
+        people.filter((p) => ids.includes(p._id)).map((p) => ({ esicApplies: p._id === "e2", joiningDate: "2024-01-01", designation: "Teacher", bankAccount: "123456789012", ...p })),
       salaryLinesFor: async (_t, ids) => salary.filter((l) => ids.includes(l.employeeId)),
     },
     payrollStore,
@@ -320,5 +359,228 @@ describe("review (the month's pay, worked out fresh)", () => {
   });
   it("a bad month is refused", async () => {
     expect((await get("admin", "oct")).status).toBe(400);
+  });
+});
+
+describe("leave, advances and extras", () => {
+  const post = (b, role = "admin") => request(app).post("/api/payroll/entries").set(as(role)).send({ month: "2026-10", employeeId: "e2", ...b }); // prettier-ignore
+  const del = (id, role = "admin") => request(app).delete(`/api/payroll/entries/${id}`).set(as(role));
+  const list = (role = "admin") => request(app).get("/api/payroll/entries?month=2026-10").set(as(role));
+  const rev = () => request(app).get("/api/payroll/review?month=2026-10").set(as("admin"));
+  const fullMonth = () => Array.from({ length: 31 }, (_, i) => ({ day: i + 1, in: "07:45", out: "14:30", status: "P" }));
+  async function withAttendance() {
+    parsed.employees = parsed.employees.map((e) => ({ ...e, header: {}, days: fullMonth() }));
+    await upload("&commit=true");
+  }
+
+  it("only the Admin writes; the Principal looks; the Cashier has nothing", async () => {
+    expect((await post({ type: "leave", date: "2026-10-01" }, "principal")).status).toBe(403);
+    expect((await post({ type: "leave", date: "2026-10-01" }, "cashier")).status).toBe(403);
+    expect((await list("principal")).status).toBe(200);
+    expect((await list("cashier")).status).toBe(403);
+    await post({ type: "leave", date: "2026-10-01" });
+    expect((await del("n1", "principal")).status).toBe(403);
+  });
+  it("adds approved leave, lists it with the employee and audits it", async () => {
+    const r = await post({ type: "leave", date: "2026-10-01", paperLate: true });
+    expect(r.status).toBe(201);
+    const l = (await list()).body;
+    expect(l.entries[0]).toMatchObject({ type: "leave", date: "2026-10-01", paperLate: true, employeeName: "Sunita" });
+    expect(l.employees.map((e) => e.name)).toContain("Sunita");
+    expect(audit.at(-1)).toMatchObject({ entity: "payroll_entry", action: "create" });
+  });
+  it("refuses a date outside the month, a Sunday, a saved holiday, and the same day twice", async () => {
+    expect((await post({ type: "leave", date: "2026-11-02" })).status).toBe(400);
+    expect((await post({ type: "leave" })).status).toBe(400);
+    expect((await post({ type: "leave", date: "2026-10-04" })).status).toBe(400); // Sunday
+    await put("2026-10", settingsBody()); // holiday 2 Oct
+    expect((await post({ type: "leave", date: "2026-10-02" })).status).toBe(400);
+    expect((await post({ type: "leave", date: "2026-10-01" })).status).toBe(201);
+    expect((await post({ type: "leave", date: "2026-10-01" })).status).toBe(409);
+    expect(entries).toHaveLength(1);
+  });
+  it("advances and extras need an amount and a note; they can repeat", async () => {
+    expect((await post({ type: "advance", note: "x" })).status).toBe(400);
+    expect((await post({ type: "advance", amountPaise: 500000, note: "" })).status).toBe(400);
+    expect((await post({ type: "advance", amountPaise: 0, note: "Advance" })).status).toBe(400);
+    expect((await post({ type: "advance", amountPaise: 500000, note: "Festival advance" })).status).toBe(201);
+    expect((await post({ type: "advance", amountPaise: 500000, note: "Festival advance" })).status).toBe(201);
+    expect((await post({ type: "extra", amountPaise: 100000, note: "Exam duty" })).status).toBe(201);
+  });
+  it("refuses an unknown employee and a bad type", async () => {
+    expect((await post({ type: "leave", date: "2026-10-01", employeeId: "nope" })).status).toBe(404);
+    expect((await post({ type: "bonus", amountPaise: 1, note: "abc" })).status).toBe(400);
+  });
+  it("removes a line and audits it; a missing line is a 404", async () => {
+    await post({ type: "extra", amountPaise: 100000, note: "Exam duty" });
+    expect((await del("n1")).status).toBe(200);
+    expect(entries).toHaveLength(0);
+    expect(audit.at(-1)).toMatchObject({ action: "delete", entity: "payroll_entry" });
+    expect((await del("n1")).status).toBe(404);
+  });
+  it("a finalised month cannot be changed", async () => {
+    await withAttendance();
+    attendance[0].finalizedAt = "2026-11-05T00:00:00Z";
+    expect((await post({ type: "leave", date: "2026-10-01" })).status).toBe(409);
+    entries.push({ _id: "z", month: "2026-10", employeeId: "e2", type: "extra", amountPaise: 1, note: "abc" });
+    expect((await del("z")).status).toBe(409);
+    expect((await list()).body.locked).toBe(true);
+  });
+  it("review: approved leave is paid from CL, a missing OUT is forgiven, advance and extra change the net", async () => {
+    await withAttendance();
+    attendance[0].employees[1].days[0] = { day: 1, in: null, out: null, status: "A" };
+    attendance[0].employees[1].days[1] = { day: 2, in: "07:45", out: null, status: "P" };
+    await post({ type: "leave", date: "2026-10-01" });
+    await post({ type: "missed_punch_ok", date: "2026-10-02" });
+    await post({ type: "advance", amountPaise: 100000, note: "Advance" });
+    await post({ type: "extra", amountPaise: 50000, note: "Duty" });
+    const s = (await rev()).body.rows[1].summary;
+    // Oct = 7th CL of the session, none used earlier
+    expect(s).toMatchObject({ approvedLeaveDays: 1, clUsed: 1, clAvailable: 7, clRemaining: 6, deductionDays: 0, advancesPaise: 100000, extrasPaise: 50000 }); // prettier-ignore
+    expect(s.netPaise).toBe(3000000 - 22500 - 100000 + 50000);
+  });
+  it("review: leave in earlier months of the session uses up CL, and the Admin's opening adds to it", async () => {
+    await withAttendance();
+    entries.push(
+      { _id: "a", month: "2026-04", employeeId: "e2", type: "leave", date: "2026-04-01" },
+      { _id: "b", month: "2026-04", employeeId: "e2", type: "leave", date: "2026-04-02" },
+    );
+    expect((await rev()).body.rows[1].summary.clAvailable).toBe(6); // Apr: 1, used 1 (2nd day unpaid) -> then May..Oct +6
+    await request(app).put("/api/payroll/cl-opening/e2?session=2026-27").set(as("admin")).send({ days: 3 });
+    expect((await rev()).body.rows[1].summary.clAvailable).toBe(8); // 3 opening + 1 in April, both April leaves now paid from CL
+  });
+  it("review: paper that came late costs one extra day", async () => {
+    await withAttendance();
+    await post({ type: "leave", date: "2026-10-01", paperLate: true });
+    expect((await rev()).body.rows[1].summary).toMatchObject({ paperLateDays: 1, deductionDays: 1 });
+  });
+  it("review: leave on a Sunday has no effect and says so", async () => {
+    await withAttendance();
+    entries.push({ _id: "s", month: "2026-10", employeeId: "e2", type: "leave", date: "2026-10-04" });
+    const r = (await rev()).body.rows[1];
+    expect(r.warnings.join()).toMatch(/no effect/);
+    expect(r.summary.clUsed).toBe(0);
+  });
+  it("CL opening: Admin sets it, everyone allowed can read it, bad values are refused", async () => {
+    const put1 = (q, b, role = "admin") => request(app).put(`/api/payroll/cl-opening/e2${q}`).set(as(role)).send(b);
+    expect((await put1("?session=2026-27", { days: 4 })).body.openingDays).toBe(4);
+    expect((await put1("?session=2026-27", { days: 4 }, "principal")).status).toBe(403);
+    expect((await put1("?session=2026-28", { days: 4 })).status).toBe(400);
+    expect((await put1("?session=2026-27", { days: -1 })).status).toBe(400);
+    expect((await put1("?session=2026-27", { days: 1.5 })).status).toBe(400);
+    const g = await request(app).get("/api/payroll/cl-opening?session=2026-27").set(as("principal"));
+    expect(g.body.openings).toEqual([{ employeeId: "e2", openingDays: 4 }]);
+    expect(audit.at(-1)).toMatchObject({ entity: "cl_opening" });
+  });
+});
+
+describe("finalise, reopen and the Excel sheet", () => {
+  const fin = (role = "admin", b = { month: "2026-10" }) => request(app).post("/api/payroll/finalize").set(as(role)).send(b);
+  const reopen = (b, role = "admin") => request(app).post("/api/payroll/reopen").set(as(role)).send(b);
+  const rev = (role = "admin") => request(app).get("/api/payroll/review?month=2026-10").set(as(role));
+  const xlsx = (role = "admin") =>
+    request(app).get("/api/payroll/export?month=2026-10").set(as(role)).buffer(true).parse((res, cb) => {
+      const c = [];
+      res.on("data", (d) => c.push(d));
+      res.on("end", () => cb(null, Buffer.concat(c)));
+    });
+  async function ready() {
+    parsed.employees = parsed.employees.map((e) => ({ ...e, header: {}, days: Array.from({ length: 31 }, (_, i) => ({ day: i + 1, in: "07:45", out: "14:30", status: "P" })) })); // prettier-ignore
+    await upload("&commit=true");
+    salary.push({ employeeId: "e3", fromMonth: "2024-01", grossPaise: 2000000 }); // everyone has a salary
+  }
+
+  it("needs attendance, and a salary line for everyone", async () => {
+    expect((await fin()).status).toBe(409);
+    await ready();
+    salary = salary.filter((l) => l.employeeId !== "e3");
+    const r = await fin();
+    expect(r.status).toBe(409);
+    expect(r.body.error?.message ?? r.body.message).toMatch(/no salary line/);
+    expect(runs).toHaveLength(0);
+    expect(attendance[0].finalizedAt).toBeUndefined();
+  });
+  it("freezes the month: snapshot saved, attendance locked, audited", async () => {
+    await ready();
+    const r = await fin();
+    expect(r.status).toBe(201);
+    expect(runs).toHaveLength(1);
+    expect(runs[0].rows).toHaveLength(3);
+    expect(runs[0].totals.netPaise).toBe(6000000 + 2977500 + 2000000);
+    expect(attendance[0].finalizedAt).toBeTruthy();
+    expect(audit.at(-1)).toMatchObject({ action: "finalize", entity: "payroll_run" });
+    expect((await upload("&commit=true", "admin", "pdf-bytes-2")).status).toBe(409); // locked
+  });
+  it("pressing Finalise twice makes one snapshot and one audit entry", async () => {
+    await ready();
+    await fin();
+    const n = audit.length;
+    const again = await fin();
+    expect(again.status).toBe(200);
+    expect(again.body.alreadyFinalized).toBe(true);
+    expect(runs).toHaveLength(1);
+    expect(audit.length).toBe(n);
+  });
+  it("after finalising, review shows the frozen numbers even if the salary changes", async () => {
+    await ready();
+    await fin();
+    salary.find((l) => l.employeeId === "e1").grossPaise = 9999999;
+    const r = (await rev()).body;
+    expect(r.finalized).toBe(true);
+    expect(r.rows[0].summary.grossPaise).toBe(6000000);
+    expect(r.rows[0].designation).toBe("Teacher");
+  });
+  it("bank digits are for the Admin only", async () => {
+    await ready();
+    await fin();
+    expect((await rev("admin")).body.rows[0].bankLast4).toBe("9012");
+    expect((await rev("principal")).body.rows[0].bankLast4).toBeUndefined();
+    expect(JSON.stringify((await rev("principal")).body)).not.toMatch(/9012|123456789012/);
+  });
+  it("only the Admin can finalise or reopen", async () => {
+    await ready();
+    expect((await fin("principal")).status).toBe(403);
+    expect((await fin("cashier")).status).toBe(403);
+    await fin();
+    expect((await reopen({ month: "2026-10", reason: "Fix leave" }, "principal")).status).toBe(403);
+  });
+  it("reopen needs a reason, unlocks the month, keeps history, and a new finalise works", async () => {
+    await ready();
+    await fin();
+    expect((await reopen({ month: "2026-10", reason: "" })).status).toBe(400);
+    expect((await reopen({ month: "2026-10", reason: "Fix leave" })).status).toBe(200);
+    expect(runs[0]).toMatchObject({ status: "reopened", reopenReason: "Fix leave" });
+    expect(attendance[0].finalizedAt).toBeNull();
+    expect(audit.at(-1)).toMatchObject({ action: "reopen" });
+    expect((await rev()).body.finalized).toBe(false);
+    expect((await fin()).status).toBe(201);
+    expect(runs).toHaveLength(2);
+    expect((await reopen({ month: "2026-09", reason: "Not final" })).status).toBe(409);
+  });
+  it("Excel: only for a finalised month; Admin and Principal can download; no bank details", async () => {
+    await ready();
+    expect((await xlsx()).status).toBe(409);
+    await fin();
+    expect((await xlsx("cashier")).status).toBe(403);
+    const a = await xlsx("admin");
+    expect(a.status).toBe(200);
+    expect(a.headers["content-type"]).toMatch(/spreadsheetml/);
+    expect(a.headers["content-disposition"]).toMatch(/payroll-2026-10\.xlsx/);
+    expect(a.body.subarray(0, 2).toString()).toBe("PK");
+    const p = await xlsx("principal");
+    expect(p.status).toBe(200);
+    expect(audit.at(-1)).toMatchObject({ action: "export", entity: "payroll_run" });
+  });
+  it("Excel holds the right rows and a total", async () => {
+    await ready();
+    await fin();
+    const { readSheet } = await import("read-excel-file/universal");
+    const rows = await readSheet(new Blob([(await xlsx()).body]));
+    expect(rows[0][0]).toBe("Code");
+    expect(rows).toHaveLength(1 + 3 + 1);
+    expect(rows[1][1]).toBe("Principal Sir");
+    expect(rows.at(-1)[1]).toBe("Total (3)");
+    expect(rows.at(-1)[14]).toBe((6000000 + 2977500 + 2000000) / 100);
+    expect(JSON.stringify(rows)).not.toMatch(/123456789012|9012/);
   });
 });

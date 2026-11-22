@@ -61,7 +61,7 @@ export function makeEmployeeStore() {
     /** What the payroll review needs: who they are, their group, ESIC flag and dates. */
     async forPayroll(tenantId, ids) {
       return Employee.find({ tenantId, _id: { $in: ids } })
-        .select("empCode name group status esicApplies joiningDate leftAt")
+        .select("empCode name group status esicApplies joiningDate leftAt designation bankAccount")
         .lean();
     },
 

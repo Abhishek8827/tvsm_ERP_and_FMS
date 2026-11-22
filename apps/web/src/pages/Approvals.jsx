@@ -191,7 +191,7 @@ function PendingVouchers() {
       render: (r) => (
         <Link
           className="font-medium text-brand hover:underline"
-          to={`/expenses/${r.id}`}
+          to={`/expense-vouchers/${r.id}`}
         >
           {r.number}
         </Link>
@@ -210,7 +210,7 @@ function PendingVouchers() {
       key: "open",
       header: "",
       render: (r) => (
-        <Link className="text-brand hover:underline" to={`/expenses/${r.id}`}>
+        <Link className="text-brand hover:underline" to={`/expense-vouchers/${r.id}`}>
           Review and decide
         </Link>
       ),
@@ -250,7 +250,7 @@ function PendingReversals() {
           ) : (
             <>
               <b>{query.data.reversals}</b> waiting.{" "}
-              <Link className="text-brand hover:underline" to="/expenses">
+              <Link className="text-brand hover:underline" to="/expense-vouchers">
                 Open Expenses, "Reversal requests" tab
               </Link>
             </>

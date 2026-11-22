@@ -1,6 +1,6 @@
-import { z } from 'zod';
+import { z } from "zod";
 /** One role per account (confirmed). Separate accounts for separate roles. */
-export const ROLES = ['admin', 'principal', 'cashier'];
+export const ROLES = ["admin", "principal", "cashier"];
 export const roleSchema = z.enum(ROLES);
 /**
  * Role-based navigation matches the Figma sidebars:
@@ -11,275 +11,290 @@ export const roleSchema = z.enum(ROLES);
  * Server-side RBAC (Step 2) is the real enforcement; this only drives the UI.
  */
 export const NAV_ITEMS = [
-  { key: 'dashboard', label: 'Dashboard', path: '/', roles: ROLES, availableFromStep: 1 },
   {
-    key: 'session',
-    group: 'administration',
-    label: 'Session',
-    path: '/session',
-    roles: ['admin', 'principal'], // the Principal only looks
+    key: "dashboard",
+    label: "Dashboard",
+    path: "/",
+    roles: ROLES,
+    availableFromStep: 1,
+  },
+  {
+    key: "session",
+    group: "administration",
+    label: "Session",
+    path: "/session",
+    roles: ["admin", "principal"], // the Principal only looks
     availableFromStep: 12,
   },
   {
-    key: 'promotion',
-    group: 'administration',
-    label: 'Promotion',
-    path: '/promotion',
-    roles: ['admin', 'principal'],
+    key: "promotion",
+    group: "administration",
+    label: "Promotion",
+    path: "/promotion",
+    roles: ["admin", "principal"],
     availableFromStep: 12,
   },
   {
-    key: 'approvals',
-    label: 'Approvals',
-    path: '/approvals',
-    roles: ['admin'], // Cashier cancellation requests; the Principal is read-only
+    key: "approvals",
+    label: "Approvals",
+    path: "/approvals",
+    roles: ["admin"], // Cashier cancellation requests; the Principal is read-only
     availableFromStep: 8,
   },
   {
-    key: 'collect-fee',
-    group: 'fees',
-    label: 'Collect Fee',
-    path: '/collect-fee',
-    roles: ['cashier', 'admin'],
+    key: "collect-fee",
+    group: "fees",
+    label: "Collect Fee",
+    path: "/collect-fee",
+    roles: ["cashier", "admin"],
     availableFromStep: 4,
   },
   {
-    key: 'receipts',
-    group: 'fees',
-    label: 'Receipts',
-    path: '/receipts',
-    roles: ['cashier'],
+    key: "receipts",
+    group: "fees",
+    label: "Receipts",
+    path: "/receipts",
+    roles: ["cashier"],
     availableFromStep: 5,
   },
   {
-    key: 'fees-receipts',
-    group: 'fees',
-    label: 'Fees & Receipts',
-    path: '/fees-receipts',
-    roles: ['admin'],
+    key: "fees-receipts",
+    group: "fees",
+    label: "Fees & Receipts",
+    path: "/fees-receipts",
+    roles: ["admin"],
     availableFromStep: 5,
   },
   {
-    key: 'fees-database',
-    group: 'fees',
-    label: 'Fees Database',
-    path: '/fees-database',
+    key: "fees-database",
+    group: "fees",
+    label: "Fees Database",
+    path: "/fees-database",
     // Everyone can LOOK; the Cashier sees it read-only (no export, no changes).
-    roles: ['admin', 'principal', 'cashier'],
+    roles: ["admin", "principal", "cashier"],
     availableFromStep: 6,
   },
   {
-    key: 'rebates',
-    group: 'fees',
-    label: 'Rebate & Concession',
-    path: '/rebates',
+    key: "rebates",
+    group: "fees",
+    label: "Rebate & Concession",
+    path: "/rebates",
     // Admin gives, imports and reverses; the Principal can look and export. Not for the Cashier.
-    roles: ['admin', 'principal'],
+    roles: ["admin", "principal"],
     availableFromStep: 8,
   },
   {
-    key: 'transport',
-    group: 'fees',
-    label: 'Transport Fees',
-    path: '/transport',
+    key: "transport",
+    group: "fees",
+    label: "Transport Fees",
+    path: "/transport",
     // Everyone can look (the Cashier needs it at the counter); only the Admin changes it.
     roles: ROLES,
     availableFromStep: 8,
   },
   {
-    key: 'students',
-    group: 'students',
-    label: 'Student Directory',
-    path: '/students',
+    key: "students",
+    group: "students",
+    label: "Student Directory",
+    path: "/students",
     roles: ROLES,
     availableFromStep: 3,
   },
   {
-    key: 'new-admissions',
-    group: 'admissions',
-    label: 'New Admissions',
-    path: '/new-admissions',
+    key: "new-admissions",
+    group: "admissions",
+    label: "New Admissions",
+    path: "/new-admissions",
     // Admin and Cashier enter forms and collect fees; only the Admin decides. Principal can look.
     roles: ROLES,
     availableFromStep: 12,
   },
   {
-    key: 'transfer-certificate',
-    group: 'students',
-    label: 'Transfer Certificate',
-    path: '/transfer-certificate',
-    roles: ['admin', 'principal', 'cashier'], // Principal and Cashier can only look
+    key: "transfer-certificate",
+    group: "students",
+    label: "Transfer Certificate",
+    path: "/transfer-certificate",
+    roles: ["admin", "principal", "cashier"], // Principal and Cashier can only look
     availableFromStep: 8,
   },
   {
-    key: 'bonafide-certificate',
-    group: 'students',
-    label: 'Bonafide Certificate',
-    path: '/bonafide-certificate',
-    roles: ['admin', 'principal', 'cashier'], // Principal and Cashier can only look
+    key: "bonafide-certificate",
+    group: "students",
+    label: "Bonafide Certificate",
+    path: "/bonafide-certificate",
+    roles: ["admin", "principal", "cashier"], // Principal and Cashier can only look
     availableFromStep: 8,
   },
   // Examination Module: planned, not built yet. Each page says "Coming soon".
   {
-    key: 'marks-entry',
-    group: 'examination',
-    label: 'Marks Entry',
-    path: '/examination/marks',
-    roles: ['admin', 'principal'],
+    key: "marks-entry",
+    group: "examination",
+    label: "Marks Entry",
+    path: "/examination/marks",
+    roles: ["admin", "principal"],
     availableFromStep: null,
     soon: true,
   },
   {
-    key: 'admit-cards',
-    group: 'examination',
-    label: 'Admit Cards',
-    path: '/examination/admit-cards',
-    roles: ['admin', 'principal'],
+    key: "admit-cards",
+    group: "examination",
+    label: "Admit Cards",
+    path: "/examination/admit-cards",
+    roles: ["admin", "principal"],
     availableFromStep: null,
     soon: true,
   },
   {
-    key: 'results',
-    group: 'examination',
-    label: 'Results',
-    path: '/examination/results',
-    roles: ['admin', 'principal'],
+    key: "results",
+    group: "examination",
+    label: "Results",
+    path: "/examination/results",
+    roles: ["admin", "principal"],
     availableFromStep: null,
     soon: true,
   },
   // Planned modules: the link shows "(Soon)" and opens a Coming soon page.
   {
-    key: 'attendance',
-    group: 'students',
-    label: 'Attendance Management',
-    path: '/attendance',
-    roles: ['admin', 'principal'],
+    key: "attendance",
+    group: "students",
+    label: "Attendance Management",
+    path: "/attendance",
+    roles: ["admin", "principal"],
     availableFromStep: null,
     soon: true,
   },
   {
-    key: 'timetable',
-    group: 'examination',
-    label: 'Time Table',
-    path: '/examination/time-table',
-    roles: ['admin', 'principal'],
+    key: "timetable",
+    group: "examination",
+    label: "Time Table",
+    path: "/examination/time-table",
+    roles: ["admin", "principal"],
     availableFromStep: null,
     soon: true,
   },
   {
-    key: 'employees',
-    group: 'staff',
-    label: 'Employee Management',
-    path: '/employees',
-    roles: ['admin', 'principal'], // the Principal only looks
+    key: "employees",
+    group: "staff",
+    label: "Employee Management",
+    path: "/employees",
+    roles: ["admin", "principal"], // the Principal only looks
     availableFromStep: 12,
   },
   {
-    key: 'payroll',
-    group: 'staff',
-    label: 'Staff & Payroll Management',
-    path: '/payroll',
-    roles: ['admin', 'principal'], // the Principal only looks
+    key: "payroll",
+    group: "staff",
+    label: "Staff & Payroll Management",
+    path: "/payroll",
+    roles: ["admin", "principal"], // the Principal only looks
     availableFromStep: 13,
   },
   {
-    key: 'cashbook',
-    group: 'money',
-    label: 'Cashbook',
-    path: '/cashbook',
+    key: "cashbook",
+    group: "money",
+    label: "Cashbook",
+    path: "/cashbook",
     // The school's daily notebook as a report. Everyone can look; only the Admin edits settings.
     roles: ROLES,
     availableFromStep: 8,
   },
   {
-    key: 'expenses',
-    group: 'money',
-    label: 'Expenses',
-    path: '/expenses',
-    // Admin makes vouchers; the Principal approves and views. The Cashier has no expense screen.
-    roles: ['admin', 'principal'],
+    key: "expense-vouchers",
+    group: "money",
+    label: "Expense Vouchers",
+    path: "/expense-vouchers",
+    // Admin makes vouchers and reversal requests; the Principal views. The Cashier has no expense screen.
+    roles: ["admin", "principal"],
     availableFromStep: 6,
   },
   {
-    key: 'petty-cash',
-    group: 'money',
-    label: 'Petty Cash',
-    path: '/petty-cash',
+    key: "payments",
+    group: "money",
+    label: "Payments",
+    path: "/payments",
+    // Payments made against expense vouchers. Same access as the vouchers.
+    roles: ["admin", "principal"],
+    availableFromStep: 6,
+  },
+  {
+    key: "petty-cash",
+    group: "money",
+    label: "Petty Cash",
+    path: "/petty-cash",
     // The Cashier has no petty cash screen (removed 2026-10-29).
-    roles: ['admin', 'principal'],
+    roles: ["admin", "principal"],
     availableFromStep: 6,
   },
   {
-    key: 'bank-cash',
-    group: 'money',
-    label: 'Bank & Cash',
-    path: '/bank-cash',
+    key: "bank-cash",
+    group: "money",
+    label: "Bank & Cash",
+    path: "/bank-cash",
     // The Cashier has no Bank & Cash screen and no PIN (removed 2026-10-29).
-    roles: ['admin', 'principal'],
+    roles: ["admin", "principal"],
     availableFromStep: 6,
   },
   {
-    key: 'reports',
-    group: 'reports',
-    label: 'MIS',
-    path: '/reports',
-    roles: ['admin', 'principal'],
+    key: "reports",
+    group: "reports",
+    label: "MIS",
+    path: "/reports",
+    roles: ["admin", "principal"],
     availableFromStep: 12,
   },
   {
-    key: 'audit-log',
-    group: 'reports',
-    label: 'Audit Trail',
-    path: '/audit-log',
-    roles: ['admin', 'principal'],
+    key: "audit-log",
+    group: "reports",
+    label: "Audit Trail",
+    path: "/audit-log",
+    roles: ["admin", "principal"],
     availableFromStep: 12,
   },
   {
-    key: 'fee-structure',
-    group: 'administration',
-    label: 'Fee Structure',
-    path: '/fee-structure',
+    key: "fee-structure",
+    group: "administration",
+    label: "Fee Structure",
+    path: "/fee-structure",
     // Cashier and Principal can only LOOK at the chart; only Admin can change it.
-    roles: ['admin', 'principal', 'cashier'],
+    roles: ["admin", "principal", "cashier"],
     availableFromStep: 3,
   },
   {
-    key: 'data-import',
-    group: 'administration',
-    label: 'Data Import',
-    path: '/data-import',
-    roles: ['admin'],
+    key: "data-import",
+    group: "administration",
+    label: "Data Import",
+    path: "/data-import",
+    roles: ["admin"],
     availableFromStep: 3,
   },
   {
-    key: 'users-settings',
-    group: 'administration',
-    label: 'Users & Permissions',
-    path: '/users-settings',
-    roles: ['admin'],
+    key: "users-settings",
+    group: "administration",
+    label: "Users & Permissions",
+    path: "/users-settings",
+    roles: ["admin"],
     availableFromStep: 6,
   },
   {
-    key: 'system-settings',
-    group: 'system',
-    label: 'System Settings',
-    path: '/system-settings',
+    key: "system-settings",
+    group: "system",
+    label: "System Settings",
+    path: "/system-settings",
     // Backup & Restore and other system-wide settings. Admin only.
-    roles: ['admin'],
+    roles: ["admin"],
     availableFromStep: 12,
   },
 ];
 /** Sidebar categories, in the order they appear. Items without a group (Dashboard, Approvals) stand alone. */
 export const NAV_GROUPS = [
-  { key: 'fees', label: 'Fee Management' },
-  { key: 'admissions', label: 'Admission Management', alwaysCategory: true },
-  { key: 'students', label: 'Student Management' },
-  { key: 'examination', label: 'Examination Module' },
-  { key: 'staff', label: 'Staff & HR' },
-  { key: 'money', label: 'Accounts & Finance' },
-  { key: 'reports', label: 'Reports & Audit' },
-  { key: 'administration', label: 'Administration' },
-  { key: 'system', label: 'System Settings' },
+  { key: "fees", label: "Fee Management" },
+  { key: "admissions", label: "Admission Management", alwaysCategory: true },
+  { key: "students", label: "Student Management" },
+  { key: "examination", label: "Examination Module" },
+  { key: "staff", label: "Staff & HR" },
+  { key: "money", label: "Accounts & Finance" },
+  { key: "reports", label: "Reports & Audit" },
+  { key: "administration", label: "Administration" },
+  { key: "system", label: "System Settings" },
 ];
 
 export function navForRole(role) {
@@ -293,12 +308,14 @@ export function navForRole(role) {
 export function navLayoutForRole(role) {
   const items = navForRole(role);
   const out = [];
-  for (const item of items.filter((i) => !i.group)) out.push({ type: 'link', item });
+  for (const item of items.filter((i) => !i.group))
+    out.push({ type: "link", item });
   for (const g of NAV_GROUPS) {
     const inGroup = items.filter((i) => i.group === g.key);
-    if (inGroup.length === 1 && !g.alwaysCategory) out.push({ type: 'link', item: inGroup[0] });
+    if (inGroup.length === 1 && !g.alwaysCategory)
+      out.push({ type: "link", item: inGroup[0] });
     else if (inGroup.length >= 1)
-      out.push({ type: 'group', key: g.key, label: g.label, items: inGroup });
+      out.push({ type: "group", key: g.key, label: g.label, items: inGroup });
   }
   return out;
 }

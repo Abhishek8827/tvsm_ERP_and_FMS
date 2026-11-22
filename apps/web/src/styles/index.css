@@ -1,6 +1,6 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap');
-@import './tokens.css';
-@import 'tailwindcss';
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap");
+@import "./tokens.css";
+@import "tailwindcss";
 @config '../../tailwind.config.js';
 
 @layer base {
@@ -19,9 +19,9 @@
 }
 
 @layer components {
-  /* The page panel: a plain light surface, like the sidebar and header. */
-  .page-bg {
-    background-color: rgb(var(--bg-app));
+  /* One panel look for the sidebar, header, profile card: white, hairline, soft shadow, round corners. */
+  .panel {
+    @apply rounded-2xl border border-line bg-white shadow-card;
   }
   /* White card with a hairline, same family as the sidebar. Shadow comes from shadow-card / shadow-lift. */
   .glass {
@@ -92,6 +92,7 @@ html.dark {
   --border: 37 50 74;
 }
 html.dark .glass,
+html.dark .panel,
 html.dark .bg-white {
   background-color: rgb(var(--bg-surface));
 }
@@ -175,8 +176,13 @@ html.dark .page-bg {
   background-color: rgb(var(--bg-app));
 }
 html.dark .profile-rail {
-  background-image: linear-gradient(to bottom, rgb(23 37 84), rgb(17 26 46), rgb(23 37 84));
+  background-image: linear-gradient(
+    to bottom,
+    rgb(23 37 84),
+    rgb(17 26 46),
+    rgb(23 37 84)
+  );
 }
-html.dark .profile-rail [class*='rounded-full'][class*='bg-blue'] {
+html.dark .profile-rail [class*="rounded-full"][class*="bg-blue"] {
   background-color: rgb(59 130 246 / 0.2);
 }

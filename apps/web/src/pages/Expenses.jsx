@@ -256,7 +256,7 @@ function VouchersTab({ isAdmin }) {
       render: (r) => (
         <Link
           className="font-medium text-brand hover:underline"
-          to={`/expenses/${r.id}`}
+          to={`/expense-vouchers/${r.id}`}
         >
           {r.number}
         </Link>
@@ -474,7 +474,7 @@ function PaymentsTab() {
       render: (r) => (
         <Link
           className="text-brand hover:underline"
-          to={`/expenses/${r.voucherId}`}
+          to={`/expense-vouchers/${r.voucherId}`}
         >
           {r.voucherNumber}
         </Link>
@@ -590,7 +590,7 @@ function RequestsTab({ isAdmin }) {
       render: (r) => (
         <Link
           className="text-brand hover:underline"
-          to={`/expenses/${r.voucherId}`}
+          to={`/expense-vouchers/${r.voucherId}`}
         >
           {r.voucherNumber}
         </Link>
@@ -765,7 +765,8 @@ function HeadsOverview({ selected, onPick }) {
   );
 }
 
-export function Expenses() {
+/** Expense Vouchers page: the vouchers, and the reversal requests as a second section. */
+export function ExpenseVouchers() {
   const { role } = useAuth();
   const isAdmin = role === "admin";
   const [tab, setTab] = useState("vouchers");
@@ -775,8 +776,7 @@ export function Expenses() {
     refetchInterval: 60_000,
   });
   const tabs = [
-    ["vouchers", "Expense vouchers"],
-    ["payments", "Payments"],
+    ["vouchers", "Vouchers"],
     [
       "requests",
       `Reversal requests${pending.data?.reversals ? ` (${pending.data.reversals})` : ""}`,
@@ -785,7 +785,10 @@ export function Expenses() {
   return (
     <div className="flex flex-col gap-4">
       <div>
-        <h1 className="text-2xl font-semibold text-ink">Expenses</h1>
+        <h1 className="text-2xl font-semibold text-ink">Expense Vouchers</h1>
+        <p className="text-sm text-ink-muted">
+          Every expense voucher, and requests to reverse a paid voucher.
+        </p>
       </div>
       <div role="tablist" className="flex flex-wrap gap-2 border-b border-line">
         {tabs.map(([key, label]) => (
@@ -801,8 +804,22 @@ export function Expenses() {
         ))}
       </div>
       {tab === "vouchers" && <VouchersTab isAdmin={isAdmin} />}
-      {tab === "payments" && <PaymentsTab />}
       {tab === "requests" && <RequestsTab isAdmin={isAdmin} />}
+    </div>
+  );
+}
+
+/** Payments page: every payment made against vouchers, searchable. */
+export function ExpensePayments() {
+  return (
+    <div className="flex flex-col gap-4">
+      <div>
+        <h1 className="text-2xl font-semibold text-ink">Payments</h1>
+        <p className="text-sm text-ink-muted">
+          Money paid out against expense vouchers.
+        </p>
+      </div>
+      <PaymentsTab />
     </div>
   );
 }

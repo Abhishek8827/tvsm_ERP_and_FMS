@@ -1,24 +1,26 @@
-import { Suspense, useEffect, useMemo, useState } from 'react';
-import { Link, Outlet, useLocation } from 'react-router-dom';
-import { navLayoutForRole, SCHOOL } from '@erp/shared';
-import { useAuth } from '../auth/AuthContext';
-import { HoverTip, NavGroup, NavItem, Spinner } from '../components/ui';
-import { Breadcrumbs } from './Breadcrumbs';
-import { Clock } from './Clock';
-import { ThemeToggle } from './ThemeToggle';
-import { NotificationBell } from './NotificationBell';
-import { Footer } from './Footer';
-import { HomeButton } from './HomeButton';
-import { MenuSearch } from './MenuSearch';
-import { ProfilePanel } from './ProfilePanel';
-import { useWide } from './useWide';
+import { Suspense, useEffect, useMemo, useState } from "react";
+import { Link, Outlet, useLocation } from "react-router-dom";
+import { navLayoutForRole } from "@erp/shared";
+import { useAuth } from "../auth/AuthContext";
+import { HoverTip, NavGroup, NavItem, Spinner } from "../components/ui";
+import { Breadcrumbs } from "./Breadcrumbs";
+import { Clock } from "./Clock";
+import { ThemeToggle } from "./ThemeToggle";
+import { NotificationBell } from "./NotificationBell";
+import { Footer } from "./Footer";
+import { HomeButton } from "./HomeButton";
+import { MenuSearch } from "./MenuSearch";
+import { ProfilePanel } from "./ProfilePanel";
+import { ProfileMenu } from "./ProfileMenu";
 
-const GROUPS_KEY = 'erp.navOpen';
-const COLLAPSED_KEY = 'erp.navCollapsed';
+const GROUPS_KEY = "erp.navOpen";
+const COLLAPSED_KEY = "erp.navCollapsed";
 
 /** Every category closed except `key` (or all closed when key is null). */
 const onlyOpen = (layout, key) =>
-  Object.fromEntries(layout.filter((e) => e.type === 'group').map((e) => [e.key, e.key === key]));
+  Object.fromEntries(
+    layout.filter((e) => e.type === "group").map((e) => [e.key, e.key === key]),
+  );
 
 // localStorage can throw (private window, blocked data), so these choices are conveniences only.
 const read = (key, fallback) => {
@@ -37,14 +39,20 @@ const write = (key, value) => {
   }
 };
 
-function Hamburger({ className = '', ...props }) {
+function Hamburger({ className = "", ...props }) {
   return (
     <button
       type="button"
       className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-ink transition-colors hover:bg-slate-100 ${className}`}
       {...props}
     >
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <svg
+        width="22"
+        height="22"
+        viewBox="0 0 24 24"
+        fill="none"
+        aria-hidden="true"
+      >
         <path
           d="M4 7h16M4 12h16M4 17h10"
           stroke="currentColor"
@@ -64,10 +72,18 @@ function Hamburger({ className = '', ...props }) {
  */
 export function AppShell() {
   const { user, role, signOut } = useAuth();
-  const wide = useWide();
   const [drawer, setDrawer] = useState(false);
   const [openGroups, setOpenGroups] = useState(() => read(GROUPS_KEY, {}));
-  const [collapsed, setCollapsed] = useState(() => read(COLLAPSED_KEY, true) === true);
+  const [collapsed, setCollapsed] = useState(() =>
+    (() => {
+      const saved = read(COLLAPSED_KEY, null);
+      if (saved !== null) return saved === true;
+      // nothing chosen yet: open on wide screens, icons only on narrower ones
+      return typeof window.matchMedia === "function"
+        ? !window.matchMedia("(min-width: 1024px)").matches
+        : false;
+    })(),
+  );
   const { pathname } = useLocation();
   const layout = useMemo(() => (role ? navLayoutForRole(role) : []), [role]);
   // Icon-only sidebar: one single column with every page's icon, no category breaks.
@@ -75,15 +91,19 @@ export function AppShell() {
     () =>
       layout.flatMap((e, i) => [
         // a thin line between one group and the next
-        ...(i > 0 ? [{ type: 'sep', key: `sep-${i}` }] : []),
-        ...(e.type === 'link' ? [e] : e.items.map((item) => ({ type: 'link', item }))),
+        ...(i > 0 ? [{ type: "sep", key: `sep-${i}` }] : []),
+        ...(e.type === "link"
+          ? [e]
+          : e.items.map((item) => ({ type: "link", item }))),
       ]),
     [layout],
   );
 
   // Arriving on a page opens its category (a category the person closed earlier opens again).
   const activeKey = layout.find(
-    (e) => e.type === 'group' && e.items.some((i) => i.path !== '/' && pathname.startsWith(i.path)),
+    (e) =>
+      e.type === "group" &&
+      e.items.some((i) => i.path !== "/" && pathname.startsWith(i.path)),
   )?.key;
   const [seenPath, setSeenPath] = useState(pathname);
   if (seenPath !== pathname) {
@@ -95,14 +115,14 @@ export function AppShell() {
   // never be left open behind the page.
   useEffect(() => {
     if (!drawer) return undefined;
-    const onKey = (e) => e.key === 'Escape' && setDrawer(false);
-    const mq = window.matchMedia?.('(min-width: 768px)');
+    const onKey = (e) => e.key === "Escape" && setDrawer(false);
+    const mq = window.matchMedia?.("(min-width: 768px)");
     const onWide = (e) => e.matches && setDrawer(false);
-    window.addEventListener('keydown', onKey);
-    mq?.addEventListener?.('change', onWide);
+    window.addEventListener("keydown", onKey);
+    mq?.addEventListener?.("change", onWide);
     return () => {
-      window.removeEventListener('keydown', onKey);
-      mq?.removeEventListener?.('change', onWide);
+      window.removeEventListener("keydown", onKey);
+      mq?.removeEventListener?.("change", onWide);
     };
   }, [drawer]);
   const isOpen = (key) => openGroups[key] ?? key === activeKey;
@@ -126,7 +146,9 @@ export function AppShell() {
   /** `rail` = the icon-only sidebar (desktop only). The phone drawer is always full width. */
   const renderMenu = (rail) => (
     <>
-      <div className={`flex shrink-0 items-center ${rail ? 'flex-col gap-2' : 'gap-2'}`}>
+      <div
+        className={`flex shrink-0 items-center ${rail ? "flex-col gap-2" : "gap-2"}`}
+      >
         <Link
           to="/"
           aria-label="TVSM School home"
@@ -143,14 +165,20 @@ export function AppShell() {
           <button
             type="button"
             onClick={toggleCollapsed}
-            aria-label={rail ? 'Expand sidebar' : 'Collapse sidebar'}
+            aria-label={rail ? "Expand sidebar" : "Collapse sidebar"}
             aria-expanded={!rail}
-            title={rail ? 'Expand sidebar' : 'Collapse sidebar'}
+            title={rail ? "Expand sidebar" : "Collapse sidebar"}
             className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-blue-50 text-brand-dark transition-colors hover:bg-blue-100"
           >
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <svg
+              width="14"
+              height="14"
+              viewBox="0 0 24 24"
+              fill="none"
+              aria-hidden="true"
+            >
               <path
-                d={rail ? 'm9 6 6 6-6 6' : 'm15 6-6 6 6 6'}
+                d={rail ? "m9 6 6 6-6 6" : "m15 6-6 6 6 6"}
                 stroke="currentColor"
                 strokeWidth="2.4"
                 strokeLinecap="round"
@@ -165,9 +193,13 @@ export function AppShell() {
         className="relative flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {(rail ? flatLayout : layout).map((e) =>
-          e.type === 'sep' ? (
-            <div key={e.key} role="separator" className="mx-auto my-1 h-px w-8 shrink-0 bg-line" />
-          ) : e.type === 'link' ? (
+          e.type === "sep" ? (
+            <div
+              key={e.key}
+              role="separator"
+              className="mx-auto my-1 h-px w-8 shrink-0 bg-line"
+            />
+          ) : e.type === "link" ? (
             <NavItem
               key={e.item.key}
               to={e.item.path}
@@ -201,10 +233,16 @@ export function AppShell() {
           onClick={() => void signOut()}
           aria-label="Sign out"
           className={`flex min-h-10 w-full items-center rounded-xl text-sm font-medium text-ink transition-colors duration-150 hover:bg-red-50 hover:text-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger focus-visible:ring-offset-2 ${
-            rail ? 'justify-center px-0' : 'gap-3 px-3'
+            rail ? "justify-center px-0" : "gap-3 px-3"
           }`}
         >
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            aria-hidden="true"
+          >
             <path
               d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 8l-4 4 4 4M6 12h10"
               stroke="currentColor"
@@ -221,17 +259,17 @@ export function AppShell() {
 
   return (
     <div className="flex h-dvh overflow-hidden bg-app">
-      {/* Light rounded sidebar. Icon-only by default (hover shows a name); the chevron opens it. */}
+      {/* Sidebar: always on screen (md+), its own scroll inside. Icons + names, or icons only. */}
       <div
-        className={`relative z-20 hidden shrink-0 transition-[width] md:block ${
-          collapsed ? 'w-[84px]' : 'w-[268px]'
+        className={`hidden shrink-0 p-3 pr-0 transition-[width] duration-200 md:block ${
+          rail ? "w-[76px]" : "w-[272px]"
         }`}
       >
         <aside
           aria-label="Sidebar"
-          className={`absolute bottom-3 left-3 top-3 flex flex-col gap-3 rounded-2xl bg-white px-3 pb-3 pt-4 shadow-card ring-1 ring-line transition-[width] duration-200 ${
-            rail ? 'w-[60px]' : 'w-64'
-          }`}
+          data-testid="sidebar"
+          data-collapsed={rail}
+          className="panel flex h-full flex-col gap-3 px-3 pb-3 pt-4"
         >
           {renderMenu(rail)}
           {renderAccount(rail)}
@@ -257,7 +295,7 @@ export function AppShell() {
       )}
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="relative z-10 mx-3 mt-3 grid h-16 shrink-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 rounded-2xl bg-white px-3 text-ink shadow-card ring-1 ring-line md:px-5">
+        <header className="panel relative z-30 mx-3 mt-3 grid h-16 shrink-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 px-3 text-ink md:px-4">
           <div className="flex min-w-0 items-center gap-2">
             <Hamburger
               className="md:hidden"
@@ -270,29 +308,27 @@ export function AppShell() {
           </div>
           <h1
             data-testid="school-name"
-            className="min-w-0 max-w-[42vw] truncate text-center text-xs font-bold tracking-wide text-brand-dark sm:max-w-[40vw] sm:text-sm md:max-w-[35vw] md:text-base 2xl:max-w-[44vw] 2xl:text-xl"
+            className="text-center text-base font-bold tracking-[0.18em] text-brand-dark md:text-lg"
           >
-            <span className="sm:hidden">TVSM School</span>
-            <span className="hidden sm:inline">{SCHOOL.name}</span>
+            TVSM
           </h1>
-          <div className="flex min-w-0 items-center justify-end gap-3">
-            {/* On wide screens Home and the bell live in the profile panel instead. */}
-            {!wide && <HomeButton />}
-            {!wide && <NotificationBell compact />}
-            <div className="hidden sm:block">
+          <div className="flex min-w-0 items-center justify-end gap-2">
+            <div className="hidden lg:block">
               <Clock />
             </div>
-            <ThemeToggle />
+            <div className="hidden md:block">
+              <ThemeToggle />
+            </div>
+            <div className="hidden md:block">
+              <HomeButton className="h-10 w-10" />
+            </div>
+            <NotificationBell compact />
+            <ProfileMenu />
           </div>
         </header>
-        <div className="page-bg relative min-h-0 flex-1">
-          {/* The AK mark, large and very faint, fixed behind every page (it does not scroll). */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 bg-[url('/ak.jpg')] bg-contain bg-center bg-no-repeat opacity-[0.07]"
-          />
-          <div className="relative flex h-full flex-col overflow-y-auto">
-            <main className="min-w-0 flex-1 p-4 md:p-8">
+        <div className="min-h-0 flex-1 overflow-y-auto">
+          <div className="flex min-h-full flex-col">
+            <main className="min-w-0 flex-1 p-4 md:p-6">
               <Breadcrumbs />
               <Suspense
                 fallback={

@@ -5,11 +5,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ToastProvider } from '../components/ui';
 import { AppShell } from './AppShell';
 
+const signOutMock = vi.fn();
 let role = 'admin';
 let pending = { cancellations: 0, vouchers: 0, reversals: 0 };
 vi.mock('../api/client', () => ({ api: vi.fn(async () => ({ pending })) }));
 vi.mock('../auth/AuthContext', () => ({
-  useAuth: () => ({ role, user: { name: 'Abhishek Wani' }, signOut: () => {} }),
+  useAuth: () => ({ role, user: { name: 'Abhishek Wani' }, signOut: signOutMock }),
 }));
 
 function at(path) {
@@ -49,11 +50,9 @@ describe('Shell', () => {
     expect(sidebar().queryByText(/Soon/)).toBeNull();
     expect(sidebar().queryByText('THAKUR VIRENDRA SINGH MEMORIAL SCHOOL')).toBeNull();
   });
-  it('the school name is in the top bar; name, post and school are in the profile panel, not the top bar', () => {
+  it('the top bar says TVSM; name, post and school are in the profile panel, not the top bar', () => {
     at('/');
-    expect(screen.getByTestId('school-name')).toHaveTextContent(
-      'THAKUR VIRENDRA SINGH MEMORIAL SCHOOL',
-    );
+    expect(screen.getByTestId('school-name')).toHaveTextContent(/^TVSM$/);
     const panel = within(screen.getByTestId('profile-panel'));
     expect(panel.getByTestId('profile-name')).toHaveTextContent('Abhishek Wani');
     expect(panel.getByTestId('profile-post')).toHaveTextContent('Admin');
@@ -254,28 +253,60 @@ describe('Icon sidebar and profile panel', () => {
   beforeEach(() => {
     role = 'admin';
     localStorage.clear();
+    localStorage.setItem('erp.navCollapsed', 'true');
   });
-  it('hovering does NOT open the sidebar; it shows the name; only the chevron opens it', () => {
-    at('/'); // no saved choice: icons only
+  it('the sidebar is always on screen; hovering does NOT open it; it shows the name; only the chevron opens it', () => {
+    at('/'); // saved choice: icons only
     const aside = screen.getByLabelText('Sidebar');
+    expect(aside).toHaveAttribute('data-collapsed', 'true');
     fireEvent.mouseEnter(aside);
     expect(within(aside).queryByText('Sign out')).toBeNull();
     const link = within(aside).getByRole('link', { name: 'Collect Fee' });
-    expect(link.className).not.toMatch(/hover:scale|hover:-translate/);
     fireEvent.mouseEnter(link.parentElement);
     expect(screen.getByRole('tooltip')).toHaveTextContent('Collect Fee');
     fireEvent.mouseLeave(link.parentElement);
     expect(screen.queryByRole('tooltip')).toBeNull();
     fireEvent.click(within(aside).getByRole('button', { name: 'Expand sidebar' }));
     expect(within(aside).getByText('Sign out')).toBeInTheDocument();
+    expect(aside).toHaveAttribute('data-collapsed', 'false');
+    expect(localStorage.getItem('erp.navCollapsed')).toBe('false'); // remembered
+  });
+  it('with nothing saved, the sidebar is open on a wide screen and icons-only on a narrow one', () => {
+    localStorage.clear();
+    const mq = (matches) => () => ({
+      matches,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    });
+    try {
+      window.matchMedia = mq(true); // >= 1024px
+      const wide = at('/');
+      expect(screen.getByLabelText('Sidebar')).toHaveAttribute('data-collapsed', 'false');
+      wide.unmount();
+      window.matchMedia = mq(false);
+      at('/');
+      expect(screen.getByLabelText('Sidebar')).toHaveAttribute('data-collapsed', 'true');
+    } finally {
+      delete window.matchMedia;
+    }
+  });
+  it('the sidebar is a fixed full-height panel with its own scrolling menu', () => {
+    at('/');
+    const aside = screen.getByLabelText('Sidebar');
+    expect(aside.className).toMatch(/\bpanel\b/);
+    expect(aside.className).toMatch(/h-full/);
+    expect(within(aside).getByRole('navigation', { name: 'Main' }).className).toMatch(
+      /overflow-y-auto/,
+    );
   });
   it('the icon-only sidebar is one column with every page icon (no category buttons)', () => {
     at('/');
     const aside = within(screen.getByLabelText('Sidebar'));
     expect(aside.queryByRole('button', { name: 'Accounts & Finance' })).toBeNull();
     expect(aside.getByRole('link', { name: 'Cashbook' })).toBeInTheDocument();
+    expect(aside.getByRole('link', { name: 'Expense Vouchers' })).toBeInTheDocument();
+    expect(aside.getByRole('link', { name: 'Payments' })).toBeInTheDocument();
     expect(aside.getByRole('link', { name: /System Settings/ })).toBeInTheDocument();
-    // the list scrolls inside the sidebar and is positioned, so it cannot stretch the page
     expect(aside.getByRole('navigation', { name: 'Main' }).className).toMatch(/relative/);
   });
   it('the panel: Settings shortcut shows its name on hover; Edit profile opens the form', () => {
@@ -297,53 +328,50 @@ describe('Icon sidebar and profile panel', () => {
     expect(panel.queryByRole('button', { name: 'See All' })).toBeNull();
     expect(panel.queryByText(/Soon/)).toBeNull();
   });
-  it('the panel is open on the Dashboard, collapsed on other pages, and the Dashboard button folds it', () => {
+  it('the profile panel is only on the Dashboard, and has no collapse button', () => {
     at('/');
-    let panel = screen.getByTestId('profile-panel');
-    expect(panel).toHaveAttribute('data-collapsed', 'false');
-    fireEvent.click(within(panel).getByRole('button', { name: 'Collapse profile panel' }));
-    panel = screen.getByTestId('profile-panel');
-    expect(panel).toHaveAttribute('data-collapsed', 'true');
-    // collapsed: photo and post only (no name); no shortcuts, no quick links
-    expect(within(panel).queryByTestId('profile-name')).toBeNull();
-    expect(within(panel).getByTestId('profile-post')).toHaveTextContent('Admin');
-    expect(within(panel).queryByText('Quick links')).toBeNull();
-    expect(within(panel).queryByRole('link', { name: 'Settings' })).toBeNull();
-    fireEvent.click(within(panel).getByRole('button', { name: 'Expand profile panel' }));
-    expect(screen.getByTestId('profile-panel')).toHaveAttribute('data-collapsed', 'false');
-  });
-  it('on any other page the panel starts collapsed but the expand button is there', () => {
-    at('/cashbook');
     const panel = screen.getByTestId('profile-panel');
-    expect(panel).toHaveAttribute('data-collapsed', 'true');
-    fireEvent.click(within(panel).getByRole('button', { name: 'Expand profile panel' }));
-    expect(screen.getByTestId('profile-panel')).toHaveAttribute('data-collapsed', 'false');
+    expect(panel.firstElementChild.className).toMatch(/\bpanel\b/);
+    expect(within(panel).queryByRole('button', { name: /profile panel/ })).toBeNull();
+    expect(within(panel).queryByRole('link', { name: 'Home' })).toBeNull();
+    expect(within(panel).queryByRole('link', { name: /Alerts/ })).toBeNull();
   });
-  it('the AK mark is a faint fixed background behind every page', () => {
+  it('on any other page there is no profile panel', () => {
+    at('/cashbook');
+    expect(screen.queryByTestId('profile-panel')).toBeNull();
+  });
+  it('the page has no AK watermark behind it', () => {
     at('/');
-    const mark = document.querySelector("[class*='ak.jpg']");
-    expect(mark).not.toBeNull();
-    expect(mark).toHaveAttribute('aria-hidden', 'true');
+    expect(document.querySelector("[class*='ak.jpg']")).toBeNull();
   });
-  it('on wide screens Home and the bell are in the panel title row, not in the top bar', async () => {
-    window.matchMedia = () => ({
-      matches: true,
-      addEventListener: () => {},
-      removeEventListener: () => {},
-    });
-    try {
-      at('/');
-      const panel = within(screen.getByTestId('profile-panel'));
-      expect(panel.getByRole('link', { name: 'Home' })).toBeInTheDocument();
-      expect(await panel.findByRole('link', { name: /Alerts/ })).toBeInTheDocument();
-      const bar = within(screen.getByRole('banner'));
-      expect(bar.queryByRole('link', { name: 'Home' })).toBeNull();
-      expect(bar.queryByRole('link', { name: /Alerts/ })).toBeNull();
-    } finally {
-      delete window.matchMedia;
-    }
+  it('Home and the bell are in the top bar on every page', async () => {
+    at('/');
+    const bar = within(screen.getByRole('banner'));
+    expect(bar.getByRole('link', { name: 'Home' })).toBeInTheDocument();
+    expect(await bar.findByRole('link', { name: /Alerts/ })).toBeInTheDocument();
   });
-
+  it('the profile menu in the top bar: name and post, Edit profile, Sign out', () => {
+    at('/cashbook');
+    const bar = within(screen.getByRole('banner'));
+    expect(bar.queryByRole('menu')).toBeNull();
+    fireEvent.click(bar.getByRole('button', { name: 'Profile menu' }));
+    const menu = within(screen.getByRole('menu'));
+    expect(menu.getByTestId('menu-name')).toHaveTextContent('Abhishek Wani');
+    expect(menu.getByText('Admin')).toBeInTheDocument();
+    fireEvent.click(menu.getByRole('menuitem', { name: 'Edit profile' }));
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(screen.getByLabelText('Your name')).toHaveValue('Abhishek Wani');
+  });
+  it('the profile menu closes on Escape and Sign out calls signOut', () => {
+    at('/');
+    const bar = within(screen.getByRole('banner'));
+    fireEvent.click(bar.getByRole('button', { name: 'Profile menu' }));
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.queryByRole('menu')).toBeNull();
+    fireEvent.click(bar.getByRole('button', { name: 'Profile menu' }));
+    fireEvent.click(within(screen.getByRole('menu')).getByRole('menuitem', { name: 'Sign out' }));
+    expect(signOutMock).toHaveBeenCalled();
+  });
   it('the header search finds menus only and opens the chosen one', () => {
     at('/');
     const box = screen.getByLabelText('Search menus');

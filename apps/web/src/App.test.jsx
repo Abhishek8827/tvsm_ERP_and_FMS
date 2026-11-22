@@ -123,14 +123,17 @@ describe("sign-in", () => {
     expect(screen.queryByLabelText("Password")).toBeNull();
   });
 
-  it("shows a full loading screen with the school name while the first sign-in check runs", () => {
+  it("shows a full loading screen with only the logo (no school name) while the first sign-in check runs", () => {
     mockApi();
     // The sign-in check has not answered yet, so the app is still starting.
     renderApp({ ...fakeService(), onChange: vi.fn(() => () => {}) });
     expect(screen.getByRole("status")).toHaveTextContent(
       "Getting things ready",
     );
-    expect(screen.getByRole("status")).toHaveTextContent(/MEMORIAL SCHOOL/i);
+    expect(screen.getByRole("status")).not.toHaveTextContent(
+      /MEMORIAL SCHOOL/i,
+    );
+    expect(screen.getByAltText("TVSM logo")).toBeInTheDocument();
     expect(screen.queryByText("Checking sign-in")).toBeNull();
   });
 

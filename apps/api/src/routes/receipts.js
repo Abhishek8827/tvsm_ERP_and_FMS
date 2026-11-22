@@ -615,7 +615,7 @@ export function receiptsRouter(deps, authenticate) {
     },
   );
 
-  // The Admin cancels directly, without Principal approval. The receipt itself is never edited;
+  // The Admin cancels directly, without a second approval. The receipt itself is never edited;
   // its payments simply stop counting, so the fees become payable again.
   router.post(
     "/receipts/:id/cancel",

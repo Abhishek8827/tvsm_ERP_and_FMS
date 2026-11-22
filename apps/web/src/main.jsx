@@ -6,9 +6,14 @@ import { App } from "./App";
 import { AuthProvider } from "./auth/AuthContext";
 import { createFirebaseService } from "./auth/firebaseService";
 import { ToastProvider } from "./components/ui";
+import { listenForInstall, registerServiceWorker } from "./pwa/pwa";
+import { UpdatePrompt } from "./pwa/UpdatePrompt";
 import "./styles/index.css";
 // Created once. Null when the Firebase keys are missing; the app then says so on screen.
 const authService = createFirebaseService();
+
+listenForInstall();
+void registerServiceWorker();
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -22,6 +27,7 @@ createRoot(document.getElementById("root")).render(
         <AuthProvider service={authService}>
           <ToastProvider>
             <App />
+            <UpdatePrompt />
           </ToastProvider>
         </AuthProvider>
       </BrowserRouter>

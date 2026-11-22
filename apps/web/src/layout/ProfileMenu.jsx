@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { LogOut, UserPen } from "lucide-react";
+import { Download, LogOut, UserPen } from "lucide-react";
 import { useAuth } from "../auth/AuthContext";
+import { useInstall } from "../pwa/pwa";
 import { EditProfileDialog } from "./EditProfileDialog";
 
 const ROLE_LABEL = {
@@ -33,6 +34,7 @@ export function ProfileMenu() {
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState(false);
   const box = useRef(null);
+  const { canInstall, install } = useInstall();
 
   useEffect(() => {
     if (!open) return undefined;
@@ -90,6 +92,20 @@ export function ProfileMenu() {
               <UserPen size={18} aria-hidden="true" />
               Edit profile
             </button>
+            {canInstall && (
+              <button
+                type="button"
+                role="menuitem"
+                className={`${item} hover:bg-blue-50 hover:text-brand-dark`}
+                onClick={() => {
+                  setOpen(false);
+                  void install();
+                }}
+              >
+                <Download size={18} aria-hidden="true" />
+                Install app
+              </button>
+            )}
             <button
               type="button"
               role="menuitem"

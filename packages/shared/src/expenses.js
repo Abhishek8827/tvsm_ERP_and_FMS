@@ -6,7 +6,7 @@ import { assertPaise } from './money.js';
  *
  * Confirmed by the school:
  *  - under Rs 500 -> Petty Cash module (serial number only, no voucher, no approval);
- *  - Rs 500 or more -> School Expense voucher, paid only after Principal approval,
+ *  - Rs 500 or more -> School Expense voucher, paid only after the Admin approves it,
  *    from one of the bank accounts or from cash in hand;
  *  - when petty cash runs out, the Admin tops it up from cash in hand (a transfer);
  *  - a transfer between accounts is neither income nor expense; an adjustment is not a payment.
@@ -84,7 +84,7 @@ export function voucherFigures({ voucher, payments }) {
 export function checkPayment({ voucher, payments, input, balances }) {
   const { amountPaise, mode, bankId, authorisedBy } = input;
   if (voucher.status !== 'approved')
-    fail('NOT_APPROVED', 'No payment can be made before the Principal approves the voucher.');
+    fail('NOT_APPROVED', 'No payment can be made before the voucher is approved.');
   positivePaise(amountPaise, 'amountPaise');
   if (!PAY_MODES.includes(mode)) fail('BAD_MODE', 'Choose Cash or Bank.', 'mode');
   if (mode === 'bank' && !bankId) fail('BANK_REQUIRED', 'Choose the bank account.', 'bankId');

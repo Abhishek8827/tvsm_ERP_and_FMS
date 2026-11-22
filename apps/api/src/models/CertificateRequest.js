@@ -5,7 +5,7 @@ registerGlobalPlugins();
 
 /**
  * A request for a Transfer Certificate or a Bonafide certificate. The Admin makes the request,
- * the Principal approves or rejects it online, and only on approval is the certificate (and its
+ * the Admin approves or rejects it, and only on approval is the certificate (and its
  * gap-free number) created. A rejected request never takes a number.
  *
  * `payload` is what the Admin entered (re-checked at approval, because dues can change in

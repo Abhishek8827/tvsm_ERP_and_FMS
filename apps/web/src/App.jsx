@@ -7,7 +7,7 @@ import {
   useNavigate,
   useParams,
 } from "react-router-dom";
-import { navForRole, SCHOOL } from "@erp/shared";
+import { navForRole } from "@erp/shared";
 import { useAuth } from "./auth/AuthContext";
 import { ErrorState } from "./components/ui";
 import { AppShell } from "./layout/AppShell";
@@ -207,10 +207,11 @@ function StartScreen({ reconnecting = false }) {
       aria-live="polite"
       className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-5 bg-white"
     >
-      <img src="/logo.jpg" alt="" className="h-20 w-20 object-contain" />
-      <p className="text-center text-lg font-semibold text-ink">
-        {SCHOOL.name}
-      </p>
+      <img
+        src="/logo.jpg"
+        alt="TVSM logo"
+        className="h-24 w-24 object-contain"
+      />
       <span
         aria-hidden
         className="h-8 w-8 animate-spin rounded-full border-[3px] border-line border-t-brand"

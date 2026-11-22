@@ -17,9 +17,9 @@ export const SCHOOL = {
 /** Who built the software. Shown in the footer and on the login page. */
 export const SOFTWARE = {
   name: "TVSM School ERP & Fee Management",
-  madeBy: "Abhishek & Khushboo",
-  phone: "+91 8827587252, +91 6268578818",
-  email: "abhishekwani.dev@gmail.com, khushboosawale8@gmail.com",
+  madeBy: "Abhishek Wani",
+  phone: "+91 8827587252",
+  email: "abhishekwani.dev@gmail.com",
   // website: "www.abhishekwani.dev",
   version: "v1.5.1", // Version of the software, shown on the login page.
   year: 2026,

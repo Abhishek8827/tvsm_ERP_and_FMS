@@ -26,6 +26,8 @@ import { Receipt } from '../models/Receipt.js';
 import { ReceiptCancellation } from '../models/ReceiptCancellation.js';
 import { SPLIT_STAGES } from './receiptSplits.js';
 
+const oid = (x) => new mongoose.Types.ObjectId(String(x));
+
 const isDuplicateKey = (err) => err?.code === 11000;
 const isRetryable = (err) =>
   isDuplicateKey(err) || err?.hasErrorLabel?.('TransientTransactionError');
@@ -358,7 +360,7 @@ export function makeMoneyStore() {
         .sort({ nameLower: 1 })
         .lean();
     },
-    async createHead({ tenantId, name, user, audit }) {
+    async createHead({ tenantId, name, staffPayment = false, user, audit }) {
       if (name.trim().toLowerCase() === PETTY_HEAD)
         fail('HEAD_EXISTS', 'The "Petty Cash" head is made by the system already.', 'name');
       if (isTransportHeadName(name))
@@ -368,6 +370,7 @@ export function makeMoneyStore() {
           tenantId,
           name: name.trim(),
           nameLower: name.trim().toLowerCase(),
+          staffPayment: staffPayment === true,
           createdBy: String(user.id),
         });
         if (audit) await audit(head.toObject());
@@ -400,6 +403,10 @@ export function makeMoneyStore() {
         set.nameLower = patch.name.trim().toLowerCase();
       }
       if (patch.active !== undefined) set.active = patch.active;
+      if (patch.staffPayment !== undefined) {
+        if (current?.systemKey) fail('HEAD_LOCKED', 'A system head cannot be a staff-payment head.');
+        set.staffPayment = patch.staffPayment;
+      }
       const renamed = current && set.name !== undefined && set.name !== current.name;
       try {
         // A rename is copied onto every voucher, payment and petty entry of the head in the SAME
@@ -467,7 +474,7 @@ export function makeMoneyStore() {
     },
 
     // ---------- vouchers ----------
-    async createVoucher({ tenantId, fy, input, idempotencyKey, user, audit }) {
+    async createVoucher({ tenantId, fy, input, staff, staffLimitPaise, idempotencyKey, user, audit }) {
       return runTxn(tenantId, async (session) => {
         const existing = await ExpenseVoucher.findOne({ tenantId, idempotencyKey })
           .session(session)
@@ -478,6 +485,31 @@ export function makeMoneyStore() {
           .session(session)
           .lean();
         if (!head) fail('HEAD_NOT_FOUND', 'Choose an active expense head.', 'headId');
+        if (head.staffPayment && !staff)
+          fail('STAFF_REQUIRED', 'This head is for staff payments. Choose the employee and the type.', 'staff');
+        if (!head.staffPayment && staff)
+          fail('NOT_STAFF_HEAD', 'Employee and type can only be used on a staff-payment head.', 'staff');
+        if (staff?.kind === 'salary') {
+          // Counted again inside the transaction, so two vouchers saved together cannot pass the limit.
+          const [{ paise = 0 } = {}] = await ExpenseVoucher.aggregate([
+            {
+              $match: {
+                tenantId,
+                'staff.employeeId': oid(staff.employeeId),
+                'staff.kind': 'salary',
+                'staff.month': staff.month,
+                status: { $in: ['pending', 'approved'] },
+              },
+            },
+            { $group: { _id: null, paise: { $sum: '$amountPaise' } } },
+          ]).session(session);
+          if (paise + input.amountPaise > staffLimitPaise)
+            fail(
+              'OVER_NET_SALARY',
+              'This is more than the salary still to be paid for that month.',
+              'amountPaise',
+            );
+        }
         const seq = await nextSeq(tenantId, `voucher:${fy}`, session);
         const [created] = await ExpenseVoucher.create(
           [
@@ -492,6 +524,7 @@ export function makeMoneyStore() {
               payeeName: input.payeeName.trim(),
               particulars: input.particulars.trim(),
               amountPaise: input.amountPaise,
+              ...(staff ? { staff } : {}),
               status: 'pending',
               idempotencyKey,
               ...byUser(user),
@@ -553,6 +586,45 @@ export function makeMoneyStore() {
         if (audit) await audit(saved, session);
         return saved;
       });
+    },
+    /** Salary vouchers already made (pending or approved) for one employee and month. */
+    async salaryVouchered({ tenantId, employeeIds, month }) {
+      const rows = await ExpenseVoucher.aggregate([
+        {
+          $match: {
+            tenantId,
+            'staff.employeeId': { $in: employeeIds.map(oid) },
+            'staff.kind': 'salary',
+            'staff.month': month,
+            status: { $in: ['pending', 'approved'] },
+          },
+        },
+        { $group: { _id: '$staff.employeeId', paise: { $sum: '$amountPaise' } } },
+      ]);
+      return new Map(rows.map((r) => [String(r._id), r.paise]));
+    },
+    /** Money really paid out as advance, per employee (active payments only; a reversed one is not counted). */
+    async advancePaid({ tenantId, employeeIds }) {
+      const vouchers = await ExpenseVoucher.find({
+        tenantId,
+        'staff.kind': 'advance',
+        'staff.employeeId': { $in: employeeIds.map(oid) },
+        status: { $in: ['approved'] },
+      })
+        .select('_id staff.employeeId')
+        .lean();
+      if (!vouchers.length) return new Map();
+      const owner = new Map(vouchers.map((v) => [String(v._id), String(v.staff.employeeId)]));
+      const pays = await ExpensePayment.aggregate([
+        { $match: { tenantId, voucherId: { $in: vouchers.map((v) => v._id) }, status: 'active' } },
+        { $group: { _id: '$voucherId', paise: { $sum: '$amountPaise' } } },
+      ]);
+      const out = new Map();
+      for (const p of pays) {
+        const emp = owner.get(String(p._id));
+        out.set(emp, (out.get(emp) ?? 0) + p.paise);
+      }
+      return out;
     },
     async listVouchers({ tenantId, status, q, from, to, page, pageSize, headId }) {
       const match = { tenantId, ...dateRange('date', from, to) };

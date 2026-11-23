@@ -273,6 +273,17 @@ export function ExpenseVoucher() {
             <dt className="text-ink-muted">Payee</dt>
             <dd>{v.payeeName}</dd>
           </div>
+          {v.staff && (
+            <div>
+              <dt className="text-ink-muted">Staff payment</dt>
+              <dd>
+                {v.staff.kind === "advance"
+                  ? "Advance (taken back from payroll)"
+                  : `Salary for ${v.staff.month}`}
+                {v.staff.empCode ? ` · Emp. ${v.staff.empCode}` : ""}
+              </dd>
+            </div>
+          )}
           <div>
             <dt className="text-ink-muted">Made by</dt>
             <dd>{v.createdByName ?? "-"}</dd>

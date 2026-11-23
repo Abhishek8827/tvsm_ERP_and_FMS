@@ -282,7 +282,27 @@ describe('System Settings: all settings on one page', () => {
     await waitFor(() =>
       expect(api).toHaveBeenCalledWith(
         '/api/expense-heads',
-        expect.objectContaining({ method: 'POST', body: { name: 'Electricity' } }),
+        expect.objectContaining({ method: 'POST', body: { name: 'Electricity', staffPayment: false } }),
+      ),
+    );
+  });
+
+  it('expense heads: a head can be marked as a staff payment head', async () => {
+    settingsApi({
+      '/api/expense-heads': (u, o) =>
+        o?.method === 'POST' ? { id: 'h2' } : { heads: [{ id: 'h1', name: 'Stationery', active: true }] },
+    });
+    wrap(<SystemSettingsContent />);
+    await screen.findByText('Stationery');
+    await userEvent.click(screen.getByRole('button', { name: 'Add Expense Head' }));
+    const dlg = within(await screen.findByRole('dialog'));
+    await userEvent.type(dlg.getByLabelText('Head name'), 'Salaries');
+    await userEvent.click(dlg.getByLabelText(/Staff payment head/));
+    await userEvent.click(dlg.getByRole('button', { name: 'Add head' }));
+    await waitFor(() =>
+      expect(api).toHaveBeenCalledWith(
+        '/api/expense-heads',
+        expect.objectContaining({ body: { name: 'Salaries', staffPayment: true } }),
       ),
     );
   });
@@ -318,7 +338,7 @@ describe('System Settings: all settings on one page', () => {
         '/api/expense-heads/h1',
         expect.objectContaining({
           method: 'PATCH',
-          body: { name: 'Stationery & Print', active: true },
+          body: { name: 'Stationery & Print', active: true, staffPayment: false },
         }),
       ),
     );

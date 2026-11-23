@@ -5,6 +5,7 @@ import { z } from "zod";
 import {
   EMPLOYEE_GROUPS,
   EMPLOYEE_GROUP_LABEL,
+  formatINR,
   calculateMonth,
   clAvailable,
   isPayrollSession,
@@ -246,6 +247,18 @@ export function payrollRouter(deps, authenticate) {
       const emp = await deps.employeeStore.findById(tenantId, b.employeeId);
       if (!emp) throw new AppError("NOT_FOUND", 404, "Employee not found.");
       await lockedMonth(tenantId, b.month);
+      if (b.type === "advance") {
+        // An advance is only ever taken back from money really paid out as an advance (by voucher).
+        const [paid, recovered, mine] = await Promise.all([
+          deps.moneyStore.advancePaid({ tenantId, employeeIds: [b.employeeId] }),
+          deps.payrollStore.advanceRecovered(tenantId, [b.employeeId], b.month),
+          deps.payrollStore.listEntries(tenantId, b.month),
+        ]);
+        const already = mine.filter((x) => x.type === "advance" && String(x.employeeId) === String(b.employeeId)).reduce((a, x) => a + x.amountPaise, 0);
+        const room = Math.max(0, (paid.get(String(b.employeeId)) ?? 0) - (recovered.get(String(b.employeeId)) ?? 0) - already);
+        if (b.amountPaise > room)
+          throw new AppError("OVER_ADVANCE", 400, "Please check the entry.", { amountPaise: room ? `Only ${formatINR(room)} of advance is left to take back.` : "No advance is left to take back for this employee." }); // prettier-ignore
+      }
       let saved;
       try {
         saved = await deps.payrollStore.addEntry(tenantId, {
@@ -355,6 +368,11 @@ export function payrollRouter(deps, authenticate) {
         : [],
       deps.payrollStore.listClOpenings(tenantId, session),
     ]);
+    const [advPaid, advRecovered, salaryVouchered] = await Promise.all([
+      deps.moneyStore.advancePaid({ tenantId, employeeIds: ids }),
+      deps.payrollStore.advanceRecovered(tenantId, ids, month),
+      deps.moneyStore.salaryVouchered({ tenantId, employeeIds: ids, month }),
+    ]);
     const person = new Map(people.map((p) => [String(p._id), p]));
     const rows = att.employees.map((e) => {
       const p = person.get(String(e.employeeId));
@@ -387,6 +405,11 @@ export function payrollRouter(deps, authenticate) {
         esicApplies: !!p.esicApplies,
       });
       warnings.push(...calc.warnings);
+      // Advance paid by voucher and not yet taken back (before this month's deduction).
+      const advanceOutstandingPaise = Math.max(0, (advPaid.get(String(p._id)) ?? 0) - (advRecovered.get(String(p._id)) ?? 0));
+      const deductedPaise = ofType("advance").reduce((a, x) => a + x.amountPaise, 0);
+      if (advanceOutstandingPaise > deductedPaise && !att.finalizedAt)
+        warnings.push(`Advance still to take back: ${formatINR(advanceOutstandingPaise)}. This month's deduction is ${formatINR(deductedPaise)}; the rest stays for a later month.`);
       const offLeave = ofType("leave").filter((x) => calc.days.find((d) => d.date === x.date)?.kind === "off");
       if (offLeave.length) warnings.push(`Leave entered on a Sunday/holiday (${offLeave.map((x) => x.date.slice(8)).join(", ")}) has no effect.`);
       if (gross === null) warnings.push("No salary line has started for this month, so no amount is worked out. Add it on the employee's page.");
@@ -412,6 +435,8 @@ export function payrollRouter(deps, authenticate) {
         problem: null,
         warnings,
         summary: calc.summary,
+        advanceOutstandingPaise,
+        salaryVoucheredPaise: salaryVouchered.get(String(p._id)) ?? 0,
         days: calc.days,
         entries: myEntries.map(shapeEntry),
       };

@@ -303,6 +303,43 @@ describe("Expenses register", () => {
     );
   });
 
+  it("a staff-payment head asks for the employee and type instead of a payee", async () => {
+    route({
+      ...lists,
+      "/api/expense-heads": {
+        heads: [{ id: "h9", name: "Salaries", active: true, staffPayment: true }],
+      },
+      "/api/employees?status=active&pageSize=100": {
+        rows: [{ id: "e1", name: "Sunita", empCode: "7" }],
+      },
+      "/api/vouchers": () => ({ ...voucher(), id: "v3", status: "approved" }),
+    });
+    show(<ExpenseVouchers />, "/expense-vouchers");
+    await userEvent.click(
+      await screen.findByRole("button", { name: "New voucher" }),
+    );
+    const dlg = within(await screen.findByRole("dialog"));
+    await userEvent.selectOptions(await dlg.findByLabelText("Head"), "h9");
+    expect(dlg.queryByLabelText("Payee name")).not.toBeInTheDocument();
+    await userEvent.selectOptions(await dlg.findByLabelText("Employee"), "e1");
+    await userEvent.selectOptions(dlg.getByLabelText("Payment type"), "advance");
+    expect(dlg.queryByLabelText("Salary month")).not.toBeInTheDocument();
+    await userEvent.type(dlg.getByLabelText("Particulars"), "Advance");
+    await userEvent.type(dlg.getByLabelText("Amount (₹)"), "5,000");
+    await userEvent.click(dlg.getByRole("button", { name: "Save voucher" }));
+    await vi.waitFor(() => {
+      const post = api.mock.calls.find(
+        (c) => c[0] === "/api/vouchers" && c[1]?.method === "POST",
+      );
+      expect(post[1].body).toMatchObject({
+        headId: "h9",
+        amountPaise: 500000,
+        staff: { employeeId: "e1", kind: "advance" },
+      });
+      expect(post[1].body.payeeName).toBeUndefined();
+    });
+  });
+
   it("shows an error with retry when the list fails", async () => {
     api.mockRejectedValue(new ApiError("X", 500, "Boom", undefined, "req1"));
     show(<ExpenseVouchers />, "/expense-vouchers");

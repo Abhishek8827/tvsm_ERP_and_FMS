@@ -48,6 +48,28 @@ export function makePayrollStore() {
     findEntry: (tenantId, id) =>
       mongoose.isValidObjectId(id) ? PayrollEntry.findOne({ tenantId, _id: id }).lean() : null,
 
+    /**
+     * Advance already taken back, per employee, in FINALISED months (not counting `excludeMonth`).
+     * Outstanding advance = advance paid by voucher minus this.
+     */
+    advanceRecovered: async (tenantId, ids, excludeMonth) => {
+      const runs = await PayrollRun.find({ tenantId, status: "final" }).select("month").lean();
+      const months = runs.map((r) => r.month).filter((m) => m !== excludeMonth);
+      if (!months.length || !ids.length) return new Map();
+      const rows = await PayrollEntry.aggregate([
+        {
+          $match: {
+            tenantId,
+            type: "advance",
+            month: { $in: months },
+            employeeId: { $in: ids.map((i) => new mongoose.Types.ObjectId(String(i))) },
+          },
+        },
+        { $group: { _id: "$employeeId", paise: { $sum: "$amountPaise" } } },
+      ]);
+      return new Map(rows.map((r) => [String(r._id), r.paise]));
+    },
+
     deleteEntry: (tenantId, id) => PayrollEntry.deleteOne({ tenantId, _id: id }),
 
     // ---- casual leave openings ----

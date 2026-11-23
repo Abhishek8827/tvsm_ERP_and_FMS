@@ -27,6 +27,7 @@ const users = Object.fromEntries(
 );
 const ID = 'a'.repeat(24);
 const ID2 = 'c'.repeat(24);
+const EMP = 'e'.repeat(24);
 const doc = {
   _id: ID,
   number: 'EXP-FY2026-27/0001',
@@ -56,7 +57,11 @@ function makeStore() {
     listBanks: async () => [{ _id: ID, name: 'IDFC', last4: '1234', defaultForModes: ['upi'] }],
     createBank: async () => doc,
     updateBank: async () => doc,
-    listHeads: async () => [{ _id: ID, name: 'Stationery', active: true }],
+    listHeads: async () => [
+      { _id: ID, name: 'Stationery', active: true },
+      { _id: ID2, name: 'Salaries', active: true, staffPayment: true },
+    ],
+    salaryVouchered: vi.fn(async () => new Map()),
     headSummary: async () => [
       { headId: ID, vouchersPaise: 100000, paidPaise: 40000, balanceDuePaise: 60000 },
     ],
@@ -90,6 +95,16 @@ function build() {
     userStore: { findByFirebaseUid: async (_t, uid) => users[uid], touchLogin: async () => {} },
     auditStore: { append: async (e) => audit.push(e) },
     moneyStore,
+    employeeStore: {
+      forPayroll: async (_t, ids) =>
+        ids.includes(EMP) ? [{ _id: EMP, empCode: '7', name: 'Sunita' }] : [],
+    },
+    payrollStore: {
+      findFinalRun: async (_t, m) =>
+        m === '2026-10'
+          ? { rows: [{ employeeId: EMP, summary: { netPaise: 2500000 } }] }
+          : null,
+    },
   };
   return { app: createApp(env, createLogger('silent'), auth), moneyStore, audit };
 }
@@ -273,5 +288,68 @@ describe('input checks', () => {
     // The fake store does not call the audit callback, so we only check that routes pass one.
     expect(ctx.moneyStore.decideVoucher.mock.calls[0][0].audit).toBeTypeOf('function');
     expect(ctx.moneyStore.decideVoucher.mock.calls[0][0].decision).toBe('approve');
+  });
+});
+
+describe('staff payment vouchers (salary and advance)', () => {
+  const staffVoucher = (staff, o = {}) => ({
+    date: '2026-11-02',
+    headId: ID2,
+    particulars: 'Staff payment',
+    amountPaise: 1000000,
+    staff,
+    ...o,
+  });
+  it('an advance names the employee; the payee is the employee name', async () => {
+    const ctx = build();
+    const r = await send(ctx.app, 'post', '/vouchers', 'admin', staffVoucher({ employeeId: EMP, kind: 'advance' }));
+    expect(r.status).toBe(201);
+    const call = ctx.moneyStore.createVoucher.mock.calls[0][0];
+    expect(call.input.payeeName).toBe('Sunita');
+    expect(call.staff).toMatchObject({ employeeId: EMP, empCode: '7', employeeName: 'Sunita', kind: 'advance' });
+    expect(call.staff.month).toBeUndefined();
+  });
+  it('a salary voucher needs a finalised month', async () => {
+    const ctx = build();
+    const none = await send(ctx.app, 'post', '/vouchers', 'admin', staffVoucher({ employeeId: EMP, kind: 'salary' }));
+    expect(none.status).toBe(422);
+    expect(none.body.error.code).toBe('MONTH_REQUIRED');
+    const open = await send(ctx.app, 'post', '/vouchers', 'admin', staffVoucher({ employeeId: EMP, kind: 'salary', month: '2026-09' }));
+    expect(open.body.error.code).toBe('MONTH_NOT_FINAL');
+    expect(ctx.moneyStore.createVoucher).not.toHaveBeenCalled();
+  });
+  it('a salary voucher cannot be more than the net pay still to be paid', async () => {
+    const ctx = build();
+    ctx.moneyStore.salaryVouchered.mockResolvedValue(new Map([[EMP, 2000000]]));
+    const over = await send(ctx.app, 'post', '/vouchers', 'admin', staffVoucher({ employeeId: EMP, kind: 'salary', month: '2026-10' }, { amountPaise: 600000 }));
+    expect(over.status).toBe(422);
+    expect(over.body.error.code).toBe('OVER_NET_SALARY');
+    const ok = await send(ctx.app, 'post', '/vouchers', 'admin', staffVoucher({ employeeId: EMP, kind: 'salary', month: '2026-10' }, { amountPaise: 500000 }));
+    expect(ok.status).toBe(201);
+    expect(ctx.moneyStore.createVoucher.mock.calls[0][0]).toMatchObject({ staffLimitPaise: 2500000 });
+  });
+  it('an advance has no month; an unknown employee is refused', async () => {
+    const ctx = build();
+    const m = await send(ctx.app, 'post', '/vouchers', 'admin', staffVoucher({ employeeId: EMP, kind: 'advance', month: '2026-10' }));
+    expect(m.body.error.code).toBe('MONTH_NOT_FOR_ADVANCE');
+    const who = await send(ctx.app, 'post', '/vouchers', 'admin', staffVoucher({ employeeId: 'f'.repeat(24), kind: 'advance' }));
+    expect(who.body.error.code).toBe('EMPLOYEE_NOT_FOUND');
+  });
+  it('an ordinary voucher still needs a payee', async () => {
+    const ctx = build();
+    const r = await send(ctx.app, 'post', '/vouchers', 'admin', { ...voucher, payeeName: '' });
+    expect(r.status).toBe(422);
+    expect(r.body.error.code).toBe('PAYEE_REQUIRED');
+  });
+  it('only the Admin makes them', async () => {
+    const ctx = build();
+    for (const who of ['principal', 'cashier'])
+      expect((await send(ctx.app, 'post', '/vouchers', who, staffVoucher({ employeeId: EMP, kind: 'advance' }))).status).toBe(403);
+  });
+  it('the head list says which heads are staff-payment heads', async () => {
+    const ctx = build();
+    const r = await send(ctx.app, 'get', '/expense-heads', 'admin', null, false);
+    expect(r.body.heads.find((h) => h.name === 'Salaries').staffPayment).toBe(true);
+    expect(r.body.heads.find((h) => h.name === 'Stationery').staffPayment).toBe(false);
   });
 });

@@ -7,8 +7,10 @@ import { useAuth } from "../auth/AuthContext";
 import {
   Badge,
   Button,
+  EntityLink,
   FilterBar,
   Input,
+  links,
   Pagination,
   Select,
   StatCard,
@@ -138,7 +140,11 @@ export function Receipts() {
       header: "Student",
       render: (r) => (
         <div>
-          <p className="font-medium text-ink">{r.student.name}</p>
+          <p className="font-medium text-ink">
+            <EntityLink to={links.student(r.studentId)} className="!text-ink">
+              {r.student.name}
+            </EntityLink>
+          </p>
           <p className="text-xs text-ink-muted">
             Sch. {r.student.admissionNo} · {classLabel(r.student.classKey)}
           </p>

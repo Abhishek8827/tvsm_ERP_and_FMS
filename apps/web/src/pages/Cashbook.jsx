@@ -11,7 +11,7 @@ import {
   StatCard,
   useToast,
 } from "../components/ui";
-import { ErrorState, Spinner } from "../components/ui";
+import { EntityLink, ErrorState, links, Spinner } from "../components/ui";
 import { CASHBOOK_CSS, cashbookHtml } from "../lib/cashbookHtml";
 import { printHtml } from "../lib/printHtml";
 import { errorText, todayInput } from "../lib/rupees";
@@ -118,12 +118,20 @@ const receiptRows = (s) =>
   s.rows.map((r) => ({
     key: r.id,
     cells: [
-      r.number,
+      <EntityLink key="n" to={links.receipt(r.id)}>
+        {r.number}
+      </EntityLink>,
       r.admissionNo,
       r.classKey
         ? `${classLabel(r.classKey)}${r.section ? ` - ${r.section}` : ""}`
         : "",
-      r.name,
+      <EntityLink
+        key="s"
+        to={links.student(r.studentId)}
+        className="!font-normal"
+      >
+        {r.name}
+      </EntityLink>,
       r.cashPaise ? money(r.cashPaise) : "",
       r.onlinePaise ? (
         <span>
@@ -285,7 +293,9 @@ export function Cashbook() {
                 key: e.id,
                 cells: [
                   <span key="v">
-                    {e.voucherNo}
+                    <EntityLink to={links.voucher(e.voucherId)}>
+                      {e.voucherNo}
+                    </EntityLink>
                     {e.reversal && <Badge tone="warning">reversal</Badge>}
                   </span>,
                   e.head,

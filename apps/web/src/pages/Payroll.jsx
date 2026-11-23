@@ -219,6 +219,7 @@ function AttendanceTab({ month, isAdmin }) {
   const url = (commit) =>
     `/api/payroll/attendance?month=${month}&commit=${commit}&fileName=${encodeURIComponent(file?.name ?? "")}`;
   const check = useMutation({
+    meta: { sync: false }, // a preview only reads; it must not refresh the app
     mutationFn: (f) => api(`/api/payroll/attendance?month=${month}&commit=false`, { method: "POST", file: f }),
     onSuccess: (r) => {
       setPreview(r);

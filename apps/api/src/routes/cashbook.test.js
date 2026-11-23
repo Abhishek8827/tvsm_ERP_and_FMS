@@ -23,7 +23,7 @@ const as = (t) => ({ Authorization: `Bearer ${t}` });
 
 const rec = (o) => ({
   _id: o.number, kind: 'school', mode: 'cash', totalPaise: 100000, dueAfterPaise: 0,
-  student: { admissionNo: '7', name: 'Asha', classKey: '5th', section: 'A' }, ...o,
+  studentId: 'stu1', student: { admissionNo: '7', name: 'Asha', classKey: '5th', section: 'A' }, ...o,
 }); // prettier-ignore
 const banks = [
   { _id: 'hdfc', name: 'HDFC' },
@@ -48,7 +48,7 @@ const day = {
   ],
   opening: { cash: 1000000, 'bank:hdfc': 500000 },
   payments: [
-    { _id: 'p1', voucherNumber: 'EXP/1', headName: 'Stationery', payeeName: 'Shop', authorisedBy: 'President' },
+    { _id: 'p1', voucherId: 'vch1', voucherNumber: 'EXP/1', headName: 'Stationery', payeeName: 'Shop', authorisedBy: 'President' },
     { _id: 'p2', voucherNumber: 'EXP/2', headName: 'TRANSPORT SERVICES', payeeName: 'Pump', authorisedBy: 'Vice President' },
   ],
   settings: { transportStartDate: '2026-10-01', transportOpeningPaise: 300000 },
@@ -86,6 +86,10 @@ describe('buildCashbook (one day)', () => {
     const k = c.online.banks.find((b) => b.id === 'kotak');
     expect(k).toMatchObject({ receiptsPaise: 40000, otherPaise: 20000, closingPaise: 60000 });
     expect(c.online.unassignedPaise).toBe(5000);
+  });
+  it('rows carry the ids that let the screen link to the student, receipt and voucher', () => {
+    expect(c.school.rows[0]).toMatchObject({ id: expect.any(String), studentId: 'stu1' });
+    expect(c.expenses.rows[0].voucherId).toBe('vch1');
   });
   it('expense summary lists voucher, head and who authorised; total nets the reversal', () => {
     expect(c.expenses.rows.map((r) => [r.voucherNo, r.head, r.amountPaise, r.by])).toEqual([

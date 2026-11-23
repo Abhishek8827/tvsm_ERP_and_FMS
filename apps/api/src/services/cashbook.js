@@ -29,6 +29,7 @@ export function buildCashbook({
   const receiptRow = (r) => ({
     id: String(r._id),
     number: r.number,
+    studentId: r.studentId ? String(r.studentId) : null,
     admissionNo: r.student?.admissionNo ?? '',
     classKey: r.student?.classKey ?? '',
     section: r.student?.section ?? '',
@@ -65,12 +66,15 @@ export function buildCashbook({
 
   const accountLabel = (a) =>
     a === 'cash' ? 'Cash' : (bankName.get(a.replace('bank:', '')) ?? 'Bank');
-  const expenseEntries = ledgerDay.filter((e) => EXPENSE_TYPES.includes(e.type));
+  const expenseEntries = ledgerDay.filter((e) =>
+    EXPENSE_TYPES.includes(e.type),
+  );
   const expenseRows = expenseEntries.map((e) => {
     const p = pay.get(String(e.refId));
     const reversal = e.type === 'payment_reversal';
     return {
       id: String(e._id),
+      voucherId: p?.voucherId ? String(p.voucherId) : null,
       voucherNo: p?.voucherNumber ?? e.note ?? '',
       head: p?.headName ?? '',
       payee: p?.payeeName ?? '',
@@ -92,7 +96,9 @@ export function buildCashbook({
       (r) => r.amountPaise,
     );
     const other = sum(
-      ledgerDay.filter((e) => e.account === account && !EXPENSE_TYPES.includes(e.type)),
+      ledgerDay.filter(
+        (e) => e.account === account && !EXPENSE_TYPES.includes(e.type),
+      ),
       (e) => e.amountPaise,
     );
     return {
@@ -112,15 +118,22 @@ export function buildCashbook({
 
   // Every active bank, plus any bank that has money movements even if it was switched off.
   const bankIds = new Set(banks.map((b) => String(b._id)));
-  for (const k of Object.keys(opening)) if (k.startsWith('bank:')) bankIds.add(k.slice(5));
-  for (const e of ledgerDay) if (e.account.startsWith('bank:')) bankIds.add(e.account.slice(5));
-  for (const s of allSplits) if (s.mode !== 'cash' && s.bankId) bankIds.add(String(s.bankId));
+  for (const k of Object.keys(opening))
+    if (k.startsWith('bank:')) bankIds.add(k.slice(5));
+  for (const e of ledgerDay)
+    if (e.account.startsWith('bank:')) bankIds.add(e.account.slice(5));
+  for (const s of allSplits)
+    if (s.mode !== 'cash' && s.bankId) bankIds.add(String(s.bankId));
   const banksOut = [...bankIds].map((id) => {
     const rec = sum(
       allSplits.filter((s) => s.mode !== 'cash' && String(s.bankId) === id),
       (s) => s.amountPaise,
     );
-    return { id, name: bankName.get(id) ?? 'Bank', ...block(`bank:${id}`, rec) };
+    return {
+      id,
+      name: bankName.get(id) ?? 'Bank',
+      ...block(`bank:${id}`, rec),
+    };
   });
   const online = {
     banks: banksOut,
@@ -139,7 +152,9 @@ export function buildCashbook({
   // Transport vendor account (needs the Admin's settings).
   // The transport head is fixed (decision 2026-11-09): only TRANSPORT SERVICES is transport expense.
   const heads = [transportHeadName.toLowerCase()];
-  const tExpenseRows = expenseRows.filter((r) => heads.includes(r.head.toLowerCase()));
+  const tExpenseRows = expenseRows.filter((r) =>
+    heads.includes(r.head.toLowerCase()),
+  );
   const configured = !!settings?.transportStartDate;
   const started = configured && date >= settings.transportStartDate;
   const tIncomeCash = bus.cashPaise;

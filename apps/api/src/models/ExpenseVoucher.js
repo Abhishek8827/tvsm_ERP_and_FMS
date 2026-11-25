@@ -20,6 +20,17 @@ const adjustmentSchema = new mongoose.Schema(
   },
   { _id: false, tenantScope: false },
 );
+// Who a staff-payment voucher is for. Salary vouchers also name the (finalised) payroll month.
+const staffSchema = new mongoose.Schema(
+  {
+    employeeId: { type: mongoose.Schema.Types.ObjectId, required: true },
+    empCode: { type: String },
+    employeeName: { type: String, required: true },
+    kind: { type: String, enum: ['salary', 'advance'], required: true },
+    month: { type: String }, // YYYY-MM, salary only
+  },
+  { _id: false, tenantScope: false },
+);
 const voucherSchema = new mongoose.Schema(
   {
     fy: { type: String, required: true },
@@ -31,6 +42,7 @@ const voucherSchema = new mongoose.Schema(
     payeeName: { type: String, required: true, trim: true },
     particulars: { type: String, required: true, trim: true },
     amountPaise: { type: Number, required: true, min: 1 },
+    staff: { type: staffSchema },
     status: {
       type: String,
       enum: ['pending', 'approved', 'rejected', 'cancelled'],
@@ -52,6 +64,7 @@ voucherSchema.index({ tenantId: 1, fy: 1, seq: 1 }, { unique: true });
 voucherSchema.index({ tenantId: 1, number: 1 }, { unique: true });
 voucherSchema.index({ tenantId: 1, status: 1, date: -1 });
 voucherSchema.index({ tenantId: 1, date: -1 });
+voucherSchema.index({ tenantId: 1, 'staff.employeeId': 1, 'staff.kind': 1, 'staff.month': 1 }, { sparse: true });
 
 voucherSchema.index({ tenantId: 1, idempotencyKey: 1 }, { unique: true });
 

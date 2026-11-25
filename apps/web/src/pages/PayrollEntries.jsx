@@ -16,7 +16,7 @@ import {
   useToast,
 } from "../components/ui";
 
-const TYPE_LABEL = { leave: "Approved leave", missed_punch_ok: "Missed punch (signed application)", advance: "Advance (deduct)", extra: "Extra (add)" }; // prettier-ignore
+const TYPE_LABEL = { leave: "Approved leave", missed_punch_ok: "Missed punch (signed application)", advance: "Advance deduction (take back)", extra: "Extra (add)" }; // prettier-ignore
 const TYPE_OPTIONS = Object.entries(TYPE_LABEL).map(([value, label]) => ({ value, label }));
 const dateText = (d) => (d ? `${d.slice(8)}/${d.slice(5, 7)}/${d.slice(0, 4)}` : "-");
 
@@ -88,6 +88,13 @@ function EntryForm({ month, employees, onSaved }) {
           </>
         )}
       </div>
+      {f.type === "advance" && (
+        <p className="mt-2 text-xs text-ink-muted">
+          Advances are given by an expense voucher. Here you only decide how much to take back this
+          month; it cannot be more than the advance still outstanding. What you do not take stays for
+          a later month.
+        </p>
+      )}
       {f.type === "missed_punch_ok" && (
         <p className="mt-2 text-xs text-ink-muted">Use this only when the Principal-signed application for the missing IN/OUT has been received.</p>
       )}

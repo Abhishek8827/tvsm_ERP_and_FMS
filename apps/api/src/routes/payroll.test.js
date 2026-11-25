@@ -14,9 +14,11 @@ const mk = (id, role) => ({
 const users = { admin: mk("admin", "admin"), principal: mk("principal", "principal"), cashier: mk("cashier", "cashier") }; // prettier-ignore
 const as = (role) => ({ Authorization: `Bearer ${role}` });
 
-let app, audit, settings, attendance, people, parsed, salary, entries, openings, runs; // prettier-ignore
+let app, audit, settings, attendance, people, parsed, salary, entries, openings, runs, advPaid, vouchered; // prettier-ignore
 function build() {
   audit = [];
+  advPaid = new Map([["e2", 1000000]]); // Rs 10,000 of advance paid by voucher to e2
+  vouchered = new Map();
   salary = [
     { employeeId: "e1", fromMonth: "2024-01", grossPaise: 6000000 },
     { employeeId: "e2", fromMonth: "2024-01", grossPaise: 3000000 },
@@ -65,6 +67,13 @@ function build() {
       openings.push(o);
       return o;
     },
+    advanceRecovered: async (_t, ids, exclude) => {
+      const done = new Map();
+      for (const x of entries)
+        if (x.type === "advance" && x.month !== exclude && runs.some((r) => r.month === x.month && r.status === "final"))
+          done.set(x.employeeId, (done.get(x.employeeId) ?? 0) + x.amountPaise);
+      return done;
+    },
     findFinalRun: async (_t, m) => runs.find((r) => r.month === m && r.status === "final") ?? null,
     createRun: async (_t, d) => {
       if (runs.some((r) => r.month === d.month && r.status === "final")) throw Object.assign(new Error("dup"), { code: 11000 });
@@ -101,6 +110,7 @@ function build() {
         people.filter((p) => ids.includes(p._id)).map((p) => ({ esicApplies: p._id === "e2", joiningDate: "2024-01-01", designation: "Teacher", bankAccount: "123456789012", ...p })),
       salaryLinesFor: async (_t, ids) => salary.filter((l) => ids.includes(l.employeeId)),
     },
+    moneyStore: { advancePaid: async () => advPaid, salaryVouchered: async () => vouchered },
     payrollStore,
     parseEtimePdf: async (buf) => {
       if (buf.toString() === "notpdf") throw new Error("This file is not a readable PDF.");
@@ -398,6 +408,31 @@ describe("leave, advances and extras", () => {
     expect((await post({ type: "leave", date: "2026-10-01" })).status).toBe(201);
     expect((await post({ type: "leave", date: "2026-10-01" })).status).toBe(409);
     expect(entries).toHaveLength(1);
+  });
+  it("an advance deduction is limited to the advance really paid by voucher and not yet taken back", async () => {
+    expect((await post({ type: "advance", amountPaise: 600000, note: "Take back" })).status).toBe(201);
+    const over = await post({ type: "advance", amountPaise: 500000, note: "More" });
+    expect(over.status).toBe(400);
+    expect(over.body.error.fields.amountPaise).toMatch(/4,000/);
+    advPaid = new Map(); // nothing was paid as advance
+    const none = await post({ type: "advance", amountPaise: 100, note: "Nothing paid", employeeId: "e3" });
+    expect(none.status).toBe(400);
+    expect(none.body.error.fields.amountPaise).toMatch(/No advance/);
+  });
+  it("review shows the advance still to take back, and what is left after finalised months", async () => {
+    await withAttendance();
+    let s = (await rev()).body.rows.find((r) => r.employeeId === "e2");
+    expect(s.advanceOutstandingPaise).toBe(1000000);
+    expect(s.warnings.join(" ")).toMatch(/Advance still to take back/);
+    await post({ type: "advance", amountPaise: 400000, note: "Take back" });
+    s = (await rev()).body.rows.find((r) => r.employeeId === "e2");
+    expect(s.summary.advancesPaise).toBe(400000);
+    expect(s.advanceOutstandingPaise).toBe(1000000); // before this month's deduction
+    // a finalised EARLIER month already took 3,000 back
+    entries.push({ month: "2026-09", employeeId: "e2", type: "advance", amountPaise: 300000 });
+    runs.push({ month: "2026-09", status: "final" });
+    s = (await rev()).body.rows.find((r) => r.employeeId === "e2");
+    expect(s.advanceOutstandingPaise).toBe(700000);
   });
   it("advances and extras need an amount and a note; they can repeat", async () => {
     expect((await post({ type: "advance", note: "x" })).status).toBe(400);

@@ -85,7 +85,7 @@ describe("Payroll review", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Sunita Verma" }));
     expect(screen.getByText(/CL: 7 available, 1 used, 6 left/)).toBeInTheDocument();
     expect(screen.getByText(/Signed paper late: 1 extra day/)).toBeInTheDocument();
-    expect(screen.getByText(/Advance ₹1,000.00: Festival/)).toBeInTheDocument();
+    expect(screen.getByText(/Advance deduction ₹1,000.00: Festival/)).toBeInTheDocument();
   });
   it("shows the adjustment column (extras plus CL payout minus advances)", async () => {
     api.mockResolvedValue(data({ rows: [row({ summary: summary({ advancesPaise: 100000, extrasPaise: 150000 }) })] }));

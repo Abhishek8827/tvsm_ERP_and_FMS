@@ -56,17 +56,27 @@ function NewVoucherDialog({ open, onClose }) {
     enabled: open,
   });
   const key = useRef(newIdempotencyKey());
-  const [f, setF] = useState({
+  const blank = {
     date: todayInput(),
     headId: "",
     payeeName: "",
     particulars: "",
     amount: "",
-  });
+    employeeId: "",
+    kind: "salary",
+    month: "",
+  };
+  const [f, setF] = useState(blank);
   const [errors, setErrors] = useState({});
   const amount = parseRupees(f.amount);
   const set = (patch) => setF((p) => ({ ...p, ...patch }));
   const active = (heads.data?.heads ?? []).filter((h) => h.active);
+  const staffHead = active.find((h) => h.id === f.headId)?.staffPayment;
+  const people = useQuery({
+    queryKey: ["employees", "voucher-picker"],
+    queryFn: () => api("/api/employees?status=active&pageSize=100"),
+    enabled: open && !!staffHead,
+  });
   const create = useMutation({
     mutationFn: async () => {
       const v = await api("/api/vouchers", {
@@ -75,9 +85,17 @@ function NewVoucherDialog({ open, onClose }) {
         body: {
           date: f.date,
           headId: f.headId,
-          payeeName: f.payeeName,
           particulars: f.particulars,
           amountPaise: amount.paise,
+          ...(staffHead
+            ? {
+                staff: {
+                  employeeId: f.employeeId,
+                  kind: f.kind,
+                  ...(f.kind === "salary" ? { month: f.month } : {}),
+                },
+              }
+            : { payeeName: f.payeeName }),
         },
       });
       if (v.status !== "pending") return { voucher: v, approveError: null };
@@ -96,13 +114,7 @@ function NewVoucherDialog({ open, onClose }) {
           "error",
         );
       else notify(`Voucher ${v.number} saved and approved.`, "success");
-      setF({
-        date: todayInput(),
-        headId: "",
-        payeeName: "",
-        particulars: "",
-        amount: "",
-      });
+      setF(blank);
       setErrors({});
       onClose();
     },
@@ -114,7 +126,9 @@ function NewVoucherDialog({ open, onClose }) {
   });
   const ready =
     f.headId &&
-    f.payeeName.trim() &&
+    (staffHead
+      ? f.employeeId && (f.kind === "advance" || f.month)
+      : f.payeeName.trim()) &&
     f.particulars.trim() &&
     !amount.error &&
     amount.paise > 0;
@@ -166,12 +180,53 @@ function NewVoucherDialog({ open, onClose }) {
           ]}
           onChange={(e) => set({ headId: e.target.value })}
         />
-        <Input
-          label="Payee name"
-          value={f.payeeName}
-          error={errors.payeeName}
-          onChange={(e) => set({ payeeName: e.target.value })}
-        />
+        {staffHead ? (
+          <>
+            <Select
+              label="Employee"
+              value={f.employeeId}
+              error={errors.staff}
+              options={[
+                { value: "", label: "Choose the employee" },
+                ...(people.data?.rows ?? []).map((e) => ({
+                  value: e.id,
+                  label: `${e.name} (${e.empCode})`,
+                })),
+              ]}
+              onChange={(e) => set({ employeeId: e.target.value })}
+            />
+            <Select
+              label="Payment type"
+              value={f.kind}
+              options={[
+                { value: "salary", label: "Salary" },
+                { value: "advance", label: "Advance" },
+              ]}
+              onChange={(e) => set({ kind: e.target.value })}
+            />
+            {f.kind === "salary" ? (
+              <Input
+                label="Salary month"
+                type="month"
+                value={f.month}
+                hint="Only a finalised month, and up to that month's net pay."
+                onChange={(e) => set({ month: e.target.value })}
+              />
+            ) : (
+              <p className="text-xs text-ink-muted">
+                An advance is taken back from the next payroll. The Admin decides how much at
+                finalise; the rest stays for later.
+              </p>
+            )}
+          </>
+        ) : (
+          <Input
+            label="Payee name"
+            value={f.payeeName}
+            error={errors.payeeName}
+            onChange={(e) => set({ payeeName: e.target.value })}
+          />
+        )}
         <Input
           label="Particulars"
           value={f.particulars}
@@ -270,7 +325,7 @@ function VouchersTab({ isAdmin }) {
       render: (r) => money(r.amountPaise),
     },
     { key: "head", header: "Head", render: (r) => r.headName },
-    { key: "payee", header: "Payee name", render: (r) => r.payeeName },
+    { key: "payee", header: "Payee name", render: (r) => r.staff ? `${r.payeeName} · ${r.staff.kind === "advance" ? "Advance" : `Salary ${r.staff.month}`}` : r.payeeName },
     { key: "part", header: "Particular", render: (r) => r.particulars },
     {
       key: "due",
@@ -482,7 +537,7 @@ function PaymentsTab() {
     },
     { key: "date", header: "Date", render: (r) => r.date },
     { key: "head", header: "Head", render: (r) => r.headName },
-    { key: "payee", header: "Payee name", render: (r) => r.payeeName },
+    { key: "payee", header: "Payee name", render: (r) => r.staff ? `${r.payeeName} · ${r.staff.kind === "advance" ? "Advance" : `Salary ${r.staff.month}`}` : r.payeeName },
     {
       key: "details",
       header: "Particulars / payment details",

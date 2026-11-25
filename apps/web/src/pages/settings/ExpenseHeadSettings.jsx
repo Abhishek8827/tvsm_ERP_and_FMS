@@ -8,16 +8,25 @@ import { errorText } from '../../lib/rupees';
 function HeadDialog({ head, onClose, onSaved }) {
   const [name, setName] = useState(head?.name ?? '');
   const [active, setActive] = useState(head?.active ?? true);
+  const [staffPayment, setStaffPayment] = useState(head?.staffPayment ?? false);
   const [error, setError] = useState('');
-  const changed = !head || name.trim() !== head.name || active !== head.active;
+  const changed =
+    !head ||
+    name.trim() !== head.name ||
+    active !== head.active ||
+    staffPayment !== !!head.staffPayment;
   const save = useMutation({
     mutationFn: () =>
       head
         ? api(`/api/expense-heads/${head.id}`, {
             method: 'PATCH',
-            body: { ...(name.trim() !== head.name ? { name: name.trim() } : {}), active },
+            body: {
+              ...(name.trim() !== head.name ? { name: name.trim() } : {}),
+              active,
+              staffPayment,
+            },
           })
-        : api('/api/expense-heads', { method: 'POST', body: { name: name.trim() } }),
+        : api('/api/expense-heads', { method: 'POST', body: { name: name.trim(), staffPayment } }),
     onSuccess: onSaved,
     onError: (e) => setError(e.fields?.name ?? errorText(e)),
   });
@@ -48,6 +57,20 @@ function HeadDialog({ head, onClose, onSaved }) {
           error={error}
           onChange={(e) => setName(e.target.value)}
         />
+        {!head?.system && (
+          <label className="flex items-start gap-2 text-sm">
+            <input
+              type="checkbox"
+              className="mt-1"
+              checked={staffPayment}
+              onChange={(e) => setStaffPayment(e.target.checked)}
+            />
+            <span>
+              Staff payment head (salary or advance). A voucher on this head asks for the employee and
+              the type.
+            </span>
+          </label>
+        )}
         {head && !head.system && (
           <>
             <label className="flex items-center gap-2 text-sm">
@@ -130,6 +153,7 @@ export function ExpenseHeadSettings() {
         <span>
           {h.active ? h.name : `${h.name} (not in use)`}
           {h.system && <span className="ml-2 text-xs text-ink-muted">System head</span>}
+          {h.staffPayment && <span className="ml-2 text-xs text-ink-muted">Staff payment</span>}
         </span>
       ),
     },

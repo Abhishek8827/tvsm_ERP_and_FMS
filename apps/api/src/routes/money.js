@@ -41,12 +41,19 @@ const bankPatch = z.object({
   active: z.boolean().optional(),
   defaultForModes: z.array(z.enum(['upi'])).optional(),
 });
+const monthField = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'Use a month like 2026-06');
+const staffInput = z.object({
+  employeeId: objectId,
+  kind: z.enum(['salary', 'advance']),
+  month: monthField.optional(), // salary only: the finalised payroll month
+});
 const voucherBody = z.object({
   date: dateField,
   headId: objectId,
-  payeeName: text(80),
+  payeeName: text(80).optional(), // a staff voucher takes the employee's name
   particulars: text(300),
   amountPaise: paise,
+  staff: staffInput.optional(),
 });
 const paymentBody = z.object({
   date: dateField,
@@ -80,6 +87,15 @@ const shapeVoucher = (v) => ({
   payeeName: v.payeeName,
   particulars: v.particulars,
   amountPaise: v.amountPaise,
+  staff: v.staff
+    ? {
+        employeeId: String(v.staff.employeeId),
+        empCode: v.staff.empCode ?? null,
+        employeeName: v.staff.employeeName,
+        kind: v.staff.kind,
+        month: v.staff.month ?? null,
+      }
+    : null,
   status: v.status,
   paidPaise: v.paidPaise ?? 0,
   adjustedPaise: v.adjustedPaise ?? 0,
@@ -153,7 +169,44 @@ const wrap = (fn) => async (req, res, next) => {
   }
 };
 
+const fail = (code, message, field) => {
+  throw new ExpenseRuleError(code, message, field);
+};
+
 export function moneyRouter(deps, authenticate) {
+  /**
+   * A staff-payment voucher names the employee and the type. A SALARY voucher must be for a finalised
+   * month and cannot be more than that month's net pay (less the salary vouchers already made).
+   */
+  async function resolveStaff(tenantId, body) {
+    const input = body.staff;
+    if (!input) {
+      if (!body.payeeName?.trim()) fail('PAYEE_REQUIRED', 'Write who is being paid.', 'payeeName');
+      return { staff: undefined, staffLimitPaise: undefined, payeeName: body.payeeName.trim() };
+    }
+    const [person] = await deps.employeeStore.forPayroll(tenantId, [input.employeeId]);
+    if (!person) fail('EMPLOYEE_NOT_FOUND', 'Choose an employee from the list.', 'staff');
+    const staff = {
+      employeeId: input.employeeId,
+      empCode: person.empCode,
+      employeeName: person.name,
+      kind: input.kind,
+    };
+    if (input.kind === 'advance') {
+      if (input.month) fail('MONTH_NOT_FOR_ADVANCE', 'An advance has no payroll month.', 'staff');
+      return { staff, staffLimitPaise: undefined, payeeName: person.name };
+    }
+    if (!input.month) fail('MONTH_REQUIRED', 'Choose the salary month.', 'staff');
+    const run = await deps.payrollStore.findFinalRun(tenantId, input.month);
+    if (!run) fail('MONTH_NOT_FINAL', 'That month is not finalised yet. Finalise the payroll first.', 'staff');
+    const row = (run.rows ?? []).find((r) => String(r.employeeId) === String(input.employeeId));
+    const net = row?.summary?.netPaise;
+    if (net == null || net <= 0) fail('NO_NET_SALARY', 'This employee has no salary to pay for that month.', 'staff');
+    const done = (await store().salaryVouchered({ tenantId, employeeIds: [input.employeeId], month: input.month })).get(String(input.employeeId)) ?? 0;
+    if (done + body.amountPaise > net)
+      fail('OVER_NET_SALARY', 'This is more than the salary still to be paid for that month.', 'amountPaise');
+    return { staff: { ...staff, month: input.month }, staffLimitPaise: net, payeeName: person.name };
+  }
   const router = Router();
   const store = () => deps.moneyStore;
   const adminOnly = [authenticate, requireRole('admin')];
@@ -317,6 +370,7 @@ export function moneyRouter(deps, authenticate) {
           name: h.name,
           active: h.active,
           system: h.system === true,
+          staffPayment: h.staffPayment === true,
         })),
       });
     }),
@@ -332,10 +386,13 @@ export function moneyRouter(deps, authenticate) {
     '/expense-heads',
     ...adminOnly,
     wrap(async (req, res) => {
-      const { name } = z.object({ name: text(60).min(2, 'Write the head name') }).parse(req.body);
+      const { name, staffPayment } = z
+        .object({ name: text(60).min(2, 'Write the head name'), staffPayment: z.boolean().optional() })
+        .parse(req.body);
       const head = await store().createHead({
         tenantId: tenant(req),
         name,
+        staffPayment,
         user: req.user,
         audit: (h) =>
           recordAudit(
@@ -345,12 +402,17 @@ export function moneyRouter(deps, authenticate) {
               action: 'create',
               entity: 'expense_head',
               entityId: String(h._id),
-              newValue: { name },
+              newValue: { name, staffPayment: head.staffPayment === true },
             },
             { critical: true },
           ),
       });
-      res.status(201).json({ id: String(head._id), name: head.name, active: head.active });
+      res.status(201).json({
+        id: String(head._id),
+        name: head.name,
+        active: head.active,
+        staffPayment: head.staffPayment === true,
+      });
     }),
   );
   router.patch(
@@ -358,7 +420,11 @@ export function moneyRouter(deps, authenticate) {
     ...adminOnly,
     wrap(async (req, res) => {
       const patch = z
-        .object({ name: text(60).min(2).optional(), active: z.boolean().optional() })
+        .object({
+          name: text(60).min(2).optional(),
+          active: z.boolean().optional(),
+          staffPayment: z.boolean().optional(),
+        })
         .parse(req.body);
       const head = await store().updateHead({
         tenantId: tenant(req),
@@ -379,7 +445,12 @@ export function moneyRouter(deps, authenticate) {
           ),
       });
       notFoundIfNull(head, 'Expense head');
-      res.json({ id: String(head._id), name: head.name, active: head.active });
+      res.json({
+        id: String(head._id),
+        name: head.name,
+        active: head.active,
+        staffPayment: head.staffPayment === true,
+      });
     }),
   );
   router.delete(
@@ -454,10 +525,13 @@ export function moneyRouter(deps, authenticate) {
       const key = idemKey.parse(req.get('Idempotency-Key'));
       const body = voucherBody.parse(req.body);
       noFuture(body.date);
+      const { staff, staffLimitPaise, payeeName } = await resolveStaff(tenant(req), body);
       const { voucher, replay } = await store().createVoucher({
         tenantId: tenant(req),
         fy: getFinancialYear(new Date()),
-        input: body,
+        input: { ...body, payeeName },
+        staff,
+        staffLimitPaise,
         idempotencyKey: key,
         user: req.user,
         audit: audit(req, (v) => ({

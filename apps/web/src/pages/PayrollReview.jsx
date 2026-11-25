@@ -11,7 +11,7 @@ import { SLIP_CSS, allSlipsHtml, salarySlipHtml } from "../lib/salarySlipHtml";
 
 const KIND_LABEL = { off: "Off", full: "Present", lc: "Late (LC)", half: "Half Day", absent: "Absent", leave: "Leave" }; // prettier-ignore
 const KIND_TONE = { off: "neutral", full: "success", lc: "warning", half: "warning", absent: "danger", leave: "danger" }; // prettier-ignore
-const ENTRY_LABEL = { leave: "Approved leave", missed_punch_ok: "Missed punch forgiven", advance: "Advance", extra: "Extra" }; // prettier-ignore
+const ENTRY_LABEL = { leave: "Approved leave", missed_punch_ok: "Missed punch forgiven", advance: "Advance deduction", extra: "Extra" }; // prettier-ignore
 const GROUP_OPTIONS = [{ value: "", label: "All groups" }].concat(
   EMPLOYEE_GROUPS.map((g) => ({ value: g, label: EMPLOYEE_GROUP_LABEL[g] })),
 );
@@ -233,7 +233,8 @@ export function PayrollReview({ month }) {
                               {" "}CL: {s.clAvailable} available, {s.clUsed} used, {s.clRemaining} left.
                               {s.paperLateDays > 0 && ` Signed paper late: ${s.paperLateDays} extra day(s) cut.`}
                               {s.clEncashPaise > 0 && ` Unused CL paid with March: ${money(s.clEncashPaise)}.`}
-                              {s.advancesPaise > 0 && ` Advances: ${money(s.advancesPaise)}.`}
+                              {s.advancesPaise > 0 && ` Advance taken back: ${money(s.advancesPaise)}.`}
+                              {r.advanceOutstandingPaise > 0 && ` Advance outstanding before this month: ${money(r.advanceOutstandingPaise)}; left for later: ${money(Math.max(0, r.advanceOutstandingPaise - s.advancesPaise))}.`}
                               {s.extrasPaise > 0 && ` Extras: ${money(s.extrasPaise)}.`}
                             </p>
                           )}

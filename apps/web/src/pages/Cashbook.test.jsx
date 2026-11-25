@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ToastProvider } from "../components/ui";
 import { Cashbook } from "./Cashbook";
@@ -16,9 +17,9 @@ const rr = (o) => ({ id: o.number, admissionNo: '7', classKey: '5th', section: '
 const block = (o) => ({ openingPaise: 100000, receiptsPaise: 50000, otherPaise: 0, expensePaise: 20000, closingPaise: 130000, ...o }); // prettier-ignore
 const book = (o = {}) => ({
   date: '2026-10-10', cancelledToday: 0,
-  school: { rows: [rr({ number: 'S-1', cashPaise: 150000, duePaise: 50000 })], cashPaise: 150000, onlinePaise: 0, totalPaise: 150000 },
+  school: { rows: [rr({ id: 'r1', studentId: 's1', number: 'S-1', cashPaise: 150000, duePaise: 50000 })], cashPaise: 150000, onlinePaise: 0, totalPaise: 150000 },
   bus: { rows: [rr({ number: 'T-1', onlinePaise: 60000, bankName: 'HDFC' })], cashPaise: 0, onlinePaise: 60000, totalPaise: 60000 },
-  expenses: { rows: [{ id: 'e1', voucherNo: 'EXP/1', head: 'Stationery', payee: 'Shop', amountPaise: 30000, reversal: false, by: 'President', account: 'cash', mode: 'Cash' }], totalPaise: 30000 },
+  expenses: { rows: [{ id: 'e1', voucherId: 'v1', voucherNo: 'EXP/1', head: 'Stationery', payee: 'Shop', amountPaise: 30000, reversal: false, by: 'President', account: 'cash', mode: 'Cash' }], totalPaise: 30000 },
   cash: block({}),
   online: { banks: [{ id: 'h', name: 'HDFC', ...block({ openingPaise: 500000, closingPaise: 560000 }) }], unassignedPaise: 0, closingPaise: 560000 },
   transport: { configured: false },
@@ -33,9 +34,11 @@ function show() {
         new QueryClient({ defaultOptions: { queries: { retry: false } } })
       }
     >
-      <ToastProvider>
-        <Cashbook />
-      </ToastProvider>
+      <MemoryRouter>
+        <ToastProvider>
+          <Cashbook />
+        </ToastProvider>
+      </MemoryRouter>
     </QueryClientProvider>,
   );
 }
@@ -131,5 +134,15 @@ describe("Cashbook screen", () => {
     api.mockRejectedValue(new Error("server down"));
     show();
     expect(await screen.findByText(/server down/)).toBeInTheDocument();
+  });
+});
+
+describe("Cashbook links", () => {
+  it("receipt no., student and voucher no. open their own pages", async () => {
+    route({ "/api/cashbook?": book() });
+    show();
+    expect(await screen.findByRole("link", { name: "S-1" })).toHaveAttribute("href", "/receipts/r1");
+    expect(screen.getAllByRole("link", { name: /./ }).some((a) => a.getAttribute("href") === "/students/s1")).toBe(true);
+    expect(screen.getByRole("link", { name: "EXP/1" })).toHaveAttribute("href", "/expense-vouchers/v1");
   });
 });

@@ -82,6 +82,7 @@ const shapeReceipt = (r, extra = {}) => ({
   number: r.number,
   kind: r.kind,
   fy: r.fy,
+  studentId: r.studentId ? String(r.studentId) : null,
   student: r.student,
   lines: r.lines.map((l) => ({
     head: l.head,

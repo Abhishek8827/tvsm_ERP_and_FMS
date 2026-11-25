@@ -1,4 +1,5 @@
 export * from './Button';
+export * from './EntityLink';
 export * from './Badge';
 export * from './Field';
 export * from './Card';

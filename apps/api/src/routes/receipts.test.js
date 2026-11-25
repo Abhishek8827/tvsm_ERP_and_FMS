@@ -409,6 +409,7 @@ describe('collecting fees', () => {
       const r = await request(app).get('/api/receipts').set(as(who));
       expect(r.status).toBe(200);
       expect(r.body.total).toBe(3);
+      expect(r.body.rows.every((x) => typeof x.studentId === 'string' && x.studentId)).toBe(true);
       expect(r.body.totals).toMatchObject({
         paise: rs(2500),
         count: 3,

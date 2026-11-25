@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { markActive } from "./lastActive";
 
 const ACTIVITY_EVENTS = [
   "mousemove",
@@ -29,7 +30,9 @@ export function useIdleTimeout(enabled, timeoutMs, onIdle) {
     };
     for (const name of ACTIVITY_EVENTS)
       window.addEventListener(name, touch, { passive: true });
+    markActive();
     const timer = window.setInterval(() => {
+      markActive(last.current); // survives a closed page, sleep or a server restart
       if (Date.now() - last.current >= timeoutMs) {
         window.clearInterval(timer);
         callback.current();

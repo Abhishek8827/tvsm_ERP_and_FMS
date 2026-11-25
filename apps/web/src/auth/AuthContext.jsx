@@ -9,6 +9,7 @@ import {
 } from 'react';
 import { api, configureAuth } from '../api/client';
 import { useIdleTimeout } from './useIdleTimeout';
+import { clearActive, isStale, markActive } from './lastActive';
 
 export const IDLE_TIMEOUT_MS = 10 * 60 * 1000; // decision: 10 minutes on shared counter PCs
 
@@ -83,6 +84,15 @@ export function AuthProvider({ service, idleMs = IDLE_TIMEOUT_MS, children }) {
         setStatus('signedOut');
         return;
       }
+      if (announceLogin.current) markActive(); // a fresh sign-in starts a fresh idle clock
+      else if (isStale(idleMs)) {
+        // Still signed in on this browser, but nobody was active for the idle limit (page closed,
+        // PC asleep, server restarted): ask for the password again.
+        clearActive();
+        setNotice(`You were signed out after ${Math.round(idleMs / 60000)} minutes of inactivity.`);
+        await service.signOut();
+        return;
+      }
       try {
         const { user: me } = await api('/api/auth/me', { retryDelays: STARTUP_RETRY });
         setUser(me);
@@ -120,7 +130,7 @@ export function AuthProvider({ service, idleMs = IDLE_TIMEOUT_MS, children }) {
       unsubscribe?.();
       configureAuth(null);
     };
-  }, [service, sessionEvent, attempt]);
+  }, [service, sessionEvent, attempt, idleMs]);
 
   const signIn = useCallback(
     async (email, password) => {
@@ -139,6 +149,7 @@ export function AuthProvider({ service, idleMs = IDLE_TIMEOUT_MS, children }) {
   const signOut = useCallback(
     async (event = 'logout') => {
       await sessionEvent(event); // while the token is still valid
+      clearActive();
       await service.signOut();
     },
     [service, sessionEvent],

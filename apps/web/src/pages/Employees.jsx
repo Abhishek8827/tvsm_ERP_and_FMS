@@ -17,6 +17,7 @@ import {
   Select,
   Table,
 } from "../components/ui";
+import { dateText } from "../lib/dates";
 
 const GROUP_OPTIONS = [{ value: "", label: "All groups" }].concat(
   EMPLOYEE_GROUPS.map((g) => ({ value: g, label: EMPLOYEE_GROUP_LABEL[g] })),
@@ -26,8 +27,7 @@ const STATUS_OPTIONS = [
   { value: "active", label: "Active" },
   { value: "left", label: "Left" },
 ];
-export const dateText = (d) =>
-  d ? new Date(d).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", day: "2-digit", month: "short", year: "numeric" }) : "-"; // prettier-ignore
+export { dateText };
 
 /** Employee list: search, filters and pages on the server. Admin adds and edits; Principal only looks. */
 export function Employees() {

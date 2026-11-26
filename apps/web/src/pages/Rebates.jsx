@@ -32,6 +32,7 @@ import {
   useToast,
 } from "../components/ui";
 import { errorText, parseRupees } from "../lib/rupees";
+import { dateText } from "../lib/dates";
 
 const money = (p) => formatINR(p ?? 0, { hideZeroPaise: true });
 const TYPES = [
@@ -211,9 +212,7 @@ export function Rebates() {
       key: "date",
       header: "Date",
       render: (r) =>
-        new Date(r.createdAt).toLocaleDateString("en-IN", {
-          timeZone: "Asia/Kolkata",
-        }),
+        dateText(r.createdAt),
     },
     {
       key: "status",

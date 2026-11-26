@@ -16,16 +16,11 @@ import {
   Table,
 } from '../components/ui';
 import { EditOldFeesDialog } from './EditOldFeesDialog';
+import { dateText } from '../lib/dates';
 
 const money = (p) => formatINR(p ?? 0, { hideZeroPaise: true });
 const MODE_LABEL = { cash: 'Cash', upi: 'UPI / QR' };
-const date = (iso) =>
-  new Date(iso).toLocaleDateString('en-IN', {
-    timeZone: 'Asia/Kolkata',
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-  });
+const date = (iso) => dateText(iso);
 
 /** The last few financial years, newest first ("2026-27"). */
 function sessionOptions() {

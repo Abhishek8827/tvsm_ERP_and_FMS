@@ -13,18 +13,10 @@ import {
 } from "../components/ui";
 import { errorText } from "../lib/rupees";
 import { PendingCertificates } from "./CertificateApprovals";
+import { dateTimeText } from "../lib/dates";
 
 const money = (p) => formatINR(p ?? 0, { hideZeroPaise: true });
-const when = (d) =>
-  d
-    ? new Date(d).toLocaleString("en-IN", {
-        day: "2-digit",
-        month: "short",
-        hour: "2-digit",
-        minute: "2-digit",
-        timeZone: "Asia/Kolkata",
-      })
-    : "-";
+const when = (d) => dateTimeText(d);
 
 /** Receipt cancellation requests: the Cashier asked, the Admin decides. */
 function Cancellations() {

@@ -14,6 +14,7 @@ import {
   useToast,
 } from "../components/ui";
 import { errorText } from "../lib/rupees";
+import { dateTimeText } from "../lib/dates";
 
 const ROLE_OPTIONS = [
   { value: "cashier", label: "Cashier" },
@@ -71,9 +72,7 @@ export function UsersSettings() {
       header: "Last login",
       render: (u) =>
         u.lastLoginAt
-          ? new Date(u.lastLoginAt).toLocaleString("en-IN", {
-              timeZone: "Asia/Kolkata",
-            })
+          ? dateTimeText(u.lastLoginAt)
           : "Never",
     },
     {

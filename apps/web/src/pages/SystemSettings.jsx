@@ -11,14 +11,10 @@ import { DueDateSettings } from './settings/DueDateSettings';
 import { ExpenseHeadSettings } from './settings/ExpenseHeadSettings';
 import { TcNumberingSettings } from './settings/TcNumberingSettings';
 import { TransportAccountSettings } from './settings/TransportAccountSettings';
+import { dateTimeText } from '../lib/dates';
 
 export const RESTORE_PHRASE = 'RESTORE BACKUP';
-const when = (d) =>
-  new Date(d).toLocaleString('en-IN', {
-    timeZone: 'Asia/Kolkata',
-    dateStyle: 'medium',
-    timeStyle: 'short',
-  });
+const when = (d) => dateTimeText(d);
 
 /**
  * Admin: EVERY setting of the system on one scrolling page, in six numbered sections. Who changed what

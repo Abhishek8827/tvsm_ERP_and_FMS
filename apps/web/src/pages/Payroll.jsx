@@ -16,6 +16,7 @@ import {
   Spinner,
   useToast,
 } from "../components/ui";
+import { dateTimeText } from "../lib/dates";
 
 const TIMING_FIELDS = [
   { key: "reportTime", label: "Reporting time", type: "time" },
@@ -23,8 +24,7 @@ const TIMING_FIELDS = [
   { key: "halfDayLateMinutes", label: "Half Day if later than (min)", type: "number" }, // prettier-ignore
   { key: "leaveTime", label: "Leaving time", type: "time" },
 ];
-const dateTime = (d) =>
-  d ? new Date(d).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "-"; // prettier-ignore
+const dateTime = (d) => dateTimeText(d);
 
 /** One list of dates (holidays, relaxation days...). `extra` is the name/note field of each line. */
 function DateList({ title, hint, extra, extraLabel, rows, onChange, errors, listKey, disabled }) {

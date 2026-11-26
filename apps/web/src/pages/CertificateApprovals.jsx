@@ -4,16 +4,10 @@ import { formatINR } from '@erp/shared';
 import { api } from '../api/client';
 import { Badge, Card, Table } from '../components/ui';
 import { errorText } from '../lib/rupees';
+import { dateText } from '../lib/dates';
 
 const money = (p) => formatINR(p ?? 0, { hideZeroPaise: true });
-const day = (d) =>
-  d
-    ? new Date(d).toLocaleDateString('en-IN', {
-        day: '2-digit',
-        month: 'short',
-        timeZone: 'Asia/Kolkata',
-      })
-    : '-';
+const day = (d) => dateText(d);
 
 /**
  * Admin's inbox: Transfer Certificate and Bonafide requests the Admin has sent. The

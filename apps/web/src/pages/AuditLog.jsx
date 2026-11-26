@@ -16,17 +16,10 @@ import {
 } from '../components/ui';
 import { errorText } from '../lib/rupees';
 import { useDebouncedValue } from '../lib/useDebouncedValue';
+import { dateTimeText } from '../lib/dates';
 
 const label = (s) => String(s ?? '').replace(/_/g, ' ');
-const stamp = (at) =>
-  new Date(at).toLocaleString('en-IN', {
-    timeZone: 'Asia/Kolkata',
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
+const stamp = (at) => dateTimeText(at);
 const show = (k, v) => {
   if (v === null || v === undefined || v === '') return '–';
   if (typeof v === 'number' && /Paise$/.test(k))

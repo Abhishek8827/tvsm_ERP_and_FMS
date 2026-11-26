@@ -12,6 +12,7 @@ import { Link } from "react-router-dom";
 import { api } from "../api/client";
 import { Badge, Table, useToast } from "../components/ui";
 import { errorText } from "../lib/rupees";
+import { dateTimeText } from "../lib/dates";
 
 const IMPORTS = [
   {
@@ -54,15 +55,7 @@ const TYPE = {
   receipt_import: { label: "Receipts", Icon: Receipt },
 };
 
-const when = (d) =>
-  new Date(d).toLocaleString("en-IN", {
-    timeZone: "Asia/Kolkata",
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-  });
+const when = (d) => dateTimeText(d);
 
 /** Records saved: new students (and updated ones) for a student import, charges for old fees. */
 const records = (r) =>

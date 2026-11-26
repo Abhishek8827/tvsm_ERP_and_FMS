@@ -20,6 +20,7 @@ import {
 } from '../components/ui';
 import { errorText, parseRupees, todayInput } from '../lib/rupees';
 import { useDebouncedValue } from '../lib/useDebouncedValue';
+import { dateText } from '../lib/dates';
 
 const money = (p) => formatINR(p ?? 0, { hideZeroPaise: true });
 const CLASS_OPTIONS = CLASSES.map((c) => ({ value: c.key, label: c.label }));
@@ -32,15 +33,7 @@ const STATUS_FILTER = [{ value: '', label: 'All statuses' }, ...STATUS_OPTIONS];
 const STATUS_TONE = { pending: 'warning', admitted: 'success', cancelled: 'danger' };
 const PAY_TONE = { paid: 'success', partial: 'warning', unpaid: 'danger' };
 const PAY_LABEL = { paid: 'Paid', partial: 'Partial', unpaid: 'Unpaid' };
-const fmtDate = (d) =>
-  d
-    ? new Date(`${d}T00:00:00+05:30`).toLocaleDateString('en-IN', {
-        day: '2-digit',
-        month: 'short',
-        year: 'numeric',
-        timeZone: 'Asia/Kolkata',
-      })
-    : '-';
+const fmtDate = (d) => dateText(d);
 
 const EMPTY = {
   name: '',

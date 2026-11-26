@@ -9,7 +9,7 @@ import {
 } from 'react';
 import { api, configureAuth } from '../api/client';
 import { useIdleTimeout } from './useIdleTimeout';
-import { clearActive, isStale, markActive } from './lastActive';
+import { clearActive, clearAlive, isStale, markActive, markAlive, wasClosed } from './lastActive';
 
 export const IDLE_TIMEOUT_MS = 10 * 60 * 1000; // decision: 10 minutes on shared counter PCs
 
@@ -84,8 +84,17 @@ export function AuthProvider({ service, idleMs = IDLE_TIMEOUT_MS, children }) {
         setStatus('signedOut');
         return;
       }
-      if (announceLogin.current) markActive(); // a fresh sign-in starts a fresh idle clock
-      else if (isStale(idleMs)) {
+      if (announceLogin.current) {
+        markActive(); // a fresh sign-in starts a fresh idle clock
+        markAlive();
+      } else if (wasClosed()) {
+        // The browser was closed since this person last used it (no tab has been alive): sign in again.
+        clearActive();
+        clearAlive();
+        setNotice('You were signed out because the browser was closed.');
+        await service.signOut();
+        return;
+      } else if (isStale(idleMs)) {
         // Still signed in on this browser, but nobody was active for the idle limit (page closed,
         // PC asleep, server restarted): ask for the password again.
         clearActive();
@@ -150,6 +159,7 @@ export function AuthProvider({ service, idleMs = IDLE_TIMEOUT_MS, children }) {
     async (event = 'logout') => {
       await sessionEvent(event); // while the token is still valid
       clearActive();
+      clearAlive();
       await service.signOut();
     },
     [service, sessionEvent],

@@ -383,7 +383,28 @@ describe("signed-in shell", () => {
 });
 
 describe("a session left behind on this browser", () => {
-  afterEach(() => localStorage.removeItem("erp.lastActive"));
+  afterEach(() => {
+    localStorage.removeItem("erp.lastActive");
+    localStorage.removeItem("erp.alive");
+  });
+
+  it("asks for the password again when the browser was closed (no tab sent a heartbeat for 2+ minutes)", async () => {
+    mockApi({ me: USERS.cashier });
+    localStorage.setItem("erp.alive", String(Date.now() - 3 * 60 * 1000));
+    const service = fakeService({ signedIn: true });
+    renderApp(service);
+    expect(await screen.findByLabelText("Password")).toBeInTheDocument();
+    expect(screen.getByText(/because the browser was closed/)).toBeInTheDocument();
+  });
+
+  it("a new tab stays signed in while another tab of the browser is alive (tabs share the sign-in)", async () => {
+    mockApi({ me: USERS.cashier });
+    localStorage.setItem("erp.alive", String(Date.now() - 5 * 1000));
+    const service = fakeService({ signedIn: true });
+    renderApp(service);
+    expect(await screen.findByRole("heading", { name: "Dashboard" })).toBeInTheDocument();
+    expect(service.signOut).not.toHaveBeenCalled();
+  });
 
   it("asks for the password again when nobody was active for 10 minutes (page closed or server restarted)", async () => {
     mockApi({ me: USERS.cashier });

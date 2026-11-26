@@ -80,7 +80,7 @@ export function parseDate(cell) {
  * @returns {{ fileError?: string,
  *   rows: { row:number, receiptNo:number, date:string, admissionNo:string|null, formSeq:number|null,
  *           heads:{oldPaise:number,newPaise:number,admissionPaise:number,formPaise:number,otherPaise:number},
- *           mode:'cash'|'online'|'blank', totalPaise:number }[],
+ *           mode:'cash'|'online'|'bank'|'blank', bankText?:string, totalPaise:number }[],
  *   cancelled: { row:number, receiptNo:number }[],
  *   errors: { row:number, message:string }[] }}
  */
@@ -165,7 +165,8 @@ export function parseReceiptSheet(sheet, kind) {
     if (modeText === "") mode = "blank";
     else if (modeText === "CASH") mode = "cash";
     else if (modeText === "ONLINE" || modeText === "UPI") mode = "online";
-    else problems.push(`Mode "${raw.mode}" is not CASH or ONLINE`);
+    else mode = "bank"; // anything else names the bank that received the money (name or id)
+    const bankText = mode === "bank" ? String(raw.mode).trim() : undefined;
     const sch = empty(raw.admissionNo)
       ? ""
       : String(raw.admissionNo).trim().replace(/\.0+$/, "");
@@ -191,6 +192,7 @@ export function parseReceiptSheet(sheet, kind) {
       formSeq: formHit ? Number(formHit[1]) : null,
       heads,
       mode,
+      ...(bankText ? { bankText } : {}),
       totalPaise,
     });
   }
@@ -201,6 +203,12 @@ export function parseReceiptSheet(sheet, kind) {
  * Rows with the same receipt number are ONE receipt paid in more than one mode (e.g. cash + online).
  * They must agree on date and student. Returns the receipts and the rows that could not be joined.
  */
+const paymentOf = (r) => ({
+  mode: r.mode,
+  ...(r.bankText ? { bankText: r.bankText } : {}),
+  amountPaise: r.totalPaise,
+});
+
 export function groupReceipts(rows) {
   const byNo = new Map();
   const errors = [];
@@ -216,7 +224,7 @@ export function groupReceipts(rows) {
         who,
         rows: [r.row],
         heads: { ...r.heads },
-        payments: [{ mode: r.mode, amountPaise: r.totalPaise }],
+        payments: [paymentOf(r)],
         totalPaise: r.totalPaise,
       });
       continue;
@@ -231,9 +239,13 @@ export function groupReceipts(rows) {
     }
     g.rows.push(r.row);
     for (const k of Object.keys(g.heads)) g.heads[k] += r.heads[k];
-    const same = g.payments.find((p) => p.mode === r.mode);
+    const same = g.payments.find(
+      (p) =>
+        p.mode === r.mode &&
+        (p.bankText ?? "").toLowerCase() === (r.bankText ?? "").toLowerCase(),
+    );
     if (same) same.amountPaise += r.totalPaise;
-    else g.payments.push({ mode: r.mode, amountPaise: r.totalPaise });
+    else g.payments.push(paymentOf(r));
     g.totalPaise += r.totalPaise;
   }
   const receipts = [...byNo.values()].filter((g) => {

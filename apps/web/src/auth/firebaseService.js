@@ -1,7 +1,9 @@
 import { initializeApp } from "@firebase/app";
 import {
   connectAuthEmulator,
+  browserSessionPersistence,
   getAuth,
+  initializeAuth,
   onAuthStateChanged,
   signInWithEmailAndPassword,
   signOut as firebaseSignOut,
@@ -27,7 +29,15 @@ export function createFirebaseService(env = import.meta.env) {
     projectId,
     appId: env.VITE_FIREBASE_APP_ID,
   });
-  const auth = getAuth(app);
+  // The sign-in lives only until the browser (or the app window) is closed: a counter PC or a phone
+  // must ask for the password again next time. initializeAuth can only run once per app, so a hot
+  // reload falls back to the auth that already exists.
+  let auth;
+  try {
+    auth = initializeAuth(app, { persistence: browserSessionPersistence });
+  } catch {
+    auth = getAuth(app);
+  }
   if (env.VITE_FIREBASE_AUTH_EMULATOR) {
     connectAuthEmulator(auth, env.VITE_FIREBASE_AUTH_EMULATOR, {
       disableWarnings: true,

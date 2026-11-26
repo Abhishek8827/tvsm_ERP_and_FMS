@@ -24,6 +24,7 @@ import {
   Spinner,
   Table,
   useToast,
+  PageHeader,
 } from "../components/ui";
 import { PaymentDialog } from "./PayVoucherDialog";
 
@@ -839,12 +840,7 @@ export function ExpenseVouchers() {
   ];
   return (
     <div className="flex flex-col gap-4">
-      <div>
-        <h1 className="text-2xl font-semibold text-ink">Expense Vouchers</h1>
-        <p className="text-sm text-ink-muted">
-          Every expense voucher, and requests to reverse a paid voucher.
-        </p>
-      </div>
+      <PageHeader title="Expense Vouchers">Every expense voucher, and requests to reverse a paid voucher.</PageHeader>
       <div role="tablist" className="flex flex-wrap gap-2 border-b border-line">
         {tabs.map(([key, label]) => (
           <button
@@ -868,12 +864,7 @@ export function ExpenseVouchers() {
 export function ExpensePayments() {
   return (
     <div className="flex flex-col gap-4">
-      <div>
-        <h1 className="text-2xl font-semibold text-ink">Payments</h1>
-        <p className="text-sm text-ink-muted">
-          Money paid out against expense vouchers.
-        </p>
-      </div>
+      <PageHeader title="Payments">Money paid out against expense vouchers.</PageHeader>
       <PaymentsTab />
     </div>
   );

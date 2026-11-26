@@ -20,6 +20,7 @@ import {
   StatCard,
   Table,
   useToast,
+  PageHeader,
 } from "../components/ui";
 
 const money = (p) => formatINR(p ?? 0, { hideZeroPaise: true });
@@ -295,9 +296,7 @@ export function PettyCash() {
   const { role } = useAuth();
   return (
     <div className="flex flex-col gap-4">
-      <div>
-        <h1 className="text-2xl font-semibold text-ink">Petty Cash</h1>
-      </div>
+      <PageHeader title="Petty Cash" />
       <RegisterView isAdmin={role === "admin"} />
     </div>
   );

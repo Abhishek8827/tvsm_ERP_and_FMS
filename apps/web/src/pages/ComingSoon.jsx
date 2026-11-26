@@ -7,7 +7,7 @@ export function ComingSoon() {
   const item = NAV_ITEMS.find((n) => n.path === pathname);
   return (
     <div className="max-w-3xl">
-      <h1 className="mb-4 text-2xl font-semibold">{item?.label ?? "Page"}</h1>
+      <h1 className="mb-4 text-2xl font-semibold text-ink">{item?.label ?? "Page"}</h1>
       <EmptyState
         title="Coming soon"
         description={

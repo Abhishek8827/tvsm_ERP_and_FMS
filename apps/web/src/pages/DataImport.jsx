@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { api } from "../api/client";
-import { Badge, Table, useToast } from "../components/ui";
+import { Badge, Table, useToast, PageHeader } from "../components/ui";
 import { errorText } from "../lib/rupees";
 import { dateTimeText } from "../lib/dates";
 
@@ -193,13 +193,8 @@ function RecentImports() {
 export function DataImport() {
   return (
     <div className="flex flex-col gap-4">
-      <div>
-        <h1 className="text-2xl font-semibold text-ink">Data Import</h1>
-        <p className="text-sm text-ink-muted">
-          Import students and historical fee data from Excel to set up or update
-          your school records.
-        </p>
-      </div>
+      <PageHeader title="Data Import">Import students and historical fee data from Excel to set up or update
+          your school records.</PageHeader>
       <div className="grid gap-4 md:grid-cols-2">
         {IMPORTS.map((i) => (
           <ImportCard key={i.title} item={i} />

@@ -10,6 +10,7 @@ import {
   ConfirmDialog,
   Table,
   useToast,
+  PageHeader,
 } from "../components/ui";
 import { errorText } from "../lib/rupees";
 import { PendingCertificates } from "./CertificateApprovals";
@@ -257,9 +258,7 @@ function PendingReversals() {
 export function Approvals() {
   return (
     <div className="flex flex-col gap-4">
-      <div>
-        <h1 className="text-2xl font-semibold text-ink">Approvals</h1>
-      </div>
+      <PageHeader title="Approvals" />
       <Cancellations />
       <PendingVouchers />
       <PendingCertificates />

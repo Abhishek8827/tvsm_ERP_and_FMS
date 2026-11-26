@@ -17,6 +17,7 @@ import {
   Spinner,
   Table,
   useToast,
+  PageHeader,
 } from '../components/ui';
 import { errorText, parseRupees, todayInput } from '../lib/rupees';
 import { useDebouncedValue } from '../lib/useDebouncedValue';
@@ -206,13 +207,8 @@ export function NewAdmissions() {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold text-ink">New Admissions</h1>
-          <p className="text-sm text-ink-muted">
-            Session {settings.data?.session ?? '...'}. Forms stay here until the Admin admits the
-            child; then the child moves to Students.
-          </p>
-        </div>
+        <PageHeader title="New Admissions">Session {settings.data?.session ?? '...'}. Forms stay here until the Admin admits the
+            child; then the child moves to Students.</PageHeader>
         <div className="flex gap-2">
           {canEnter && (
             <Button onClick={() => setDialog({ type: 'form' })}>Add admission form</Button>

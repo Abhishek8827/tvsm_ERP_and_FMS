@@ -372,7 +372,7 @@ export function Payroll() {
   return (
     <div className="flex flex-col gap-4">
       <div>
-        <h1 className="text-xl font-semibold text-ink">Staff & Payroll</h1>
+        <h1 className="text-2xl font-semibold text-ink">Staff & Payroll</h1>
         <p className="text-sm text-ink-muted">
           Set the month's timings and holidays, upload the e-Time Office attendance PDF, then review the pay.
           {!isAdmin && " You can look only."}

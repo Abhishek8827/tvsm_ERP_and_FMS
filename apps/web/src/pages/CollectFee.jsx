@@ -164,7 +164,7 @@ export function CollectFee() {
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-2 lg:h-[calc(100dvh-8rem)]">
-      <h1 className="flex items-center gap-2 text-xl font-bold text-ink">
+      <h1 className="flex items-center gap-2 text-2xl font-semibold text-ink">
         <span className="text-brand">
           <Icon name="stack" size={24} />
         </span>

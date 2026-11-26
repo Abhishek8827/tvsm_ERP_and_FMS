@@ -30,6 +30,7 @@ import {
   StatCard,
   Table,
   useToast,
+  PageHeader,
 } from "../components/ui";
 import { errorText, parseRupees } from "../lib/rupees";
 import { dateText } from "../lib/dates";
@@ -251,9 +252,7 @@ export function Rebates() {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold text-ink">Rebates</h1>
-        </div>
+        <PageHeader title="Rebates" />
         <div className="flex flex-wrap gap-2">
           {isAdmin && (
             <Button onClick={() => setGiving(true)}>Give rebate</Button>

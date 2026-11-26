@@ -13,6 +13,7 @@ import {
   Select,
   Table,
   useToast,
+  PageHeader,
 } from '../components/ui';
 import { errorText } from '../lib/rupees';
 import { useDebouncedValue } from '../lib/useDebouncedValue';
@@ -169,9 +170,7 @@ export function AuditLog() {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold text-ink">Audit Log</h1>
-        </div>
+        <PageHeader title="Audit Log" />
         <Button
           variant="secondary"
           disabled={!data || data.total === 0 || badRange}

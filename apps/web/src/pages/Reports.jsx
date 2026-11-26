@@ -13,6 +13,7 @@ import {
   StatCard,
   Table,
   useToast,
+  PageHeader,
 } from '../components/ui';
 import { printHtml } from '../lib/printHtml';
 import { FeeSummaryTables } from './FeeSummaryTables';
@@ -416,9 +417,7 @@ export function Reports() {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold text-ink">MIS</h1>
-        </div>
+        <PageHeader title="MIS" />
         <div className="flex flex-wrap gap-2">
           {tab !== 'fee-summary' && (
             <>

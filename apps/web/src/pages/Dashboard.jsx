@@ -5,7 +5,7 @@ import { api } from '../api/client';
 import { useAuth } from '../auth/AuthContext';
 import { errorText } from '../lib/rupees';
 import { useState } from 'react';
-import { Badge, Card, ErrorState, Select, Spinner, StatCard } from '../components/ui';
+import { Badge, Card, ErrorState, Select, Spinner, StatCard, PageHeader } from '../components/ui';
 import { BackupReminder } from '../components/BackupReminder';
 import { Icon, IconTile } from '../components/Icons';
 /**
@@ -422,9 +422,7 @@ export function Dashboard() {
   });
   return (
     <div className="flex flex-col gap-4">
-      <div>
-        <h1 className="text-2xl font-semibold">Dashboard</h1>
-      </div>
+      <PageHeader title="Dashboard" />
       {role === 'admin' && <BackupReminder />}
       <div className="grid gap-6">
         <div className="flex min-w-0 flex-col gap-4">

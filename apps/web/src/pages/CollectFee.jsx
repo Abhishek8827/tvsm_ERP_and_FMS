@@ -1069,17 +1069,20 @@ function CollectForm({ student, kind }) {
               )}
             </div>
 
-            <Button
-              variant="solid"
-              className="w-full !min-h-9"
-              loading={collect.isPending}
-              disabled={!canSubmit}
-              onClick={() => collect.mutate()}
-            >
-              {total
-                ? `Collect ${money(total)} & Generate Receipt`
-                : "Collect & Generate Receipt"}
-            </Button>
+            {/* On a phone the Collect button stays at the bottom of the screen while the form scrolls. */}
+            <div className="max-md:sticky max-md:bottom-0 max-md:z-10 max-md:-mx-5 max-md:border-t max-md:border-line max-md:bg-white max-md:px-5 max-md:py-3">
+              <Button
+                variant="solid"
+                className="w-full max-md:!min-h-11 md:!min-h-9"
+                loading={collect.isPending}
+                disabled={!canSubmit}
+                onClick={() => collect.mutate()}
+              >
+                {total
+                  ? `Collect ${money(total)} & Generate Receipt`
+                  : "Collect & Generate Receipt"}
+              </Button>
+            </div>
             {missing && total > 0 && (
               <p className="text-xs text-danger">{missing}</p>
             )}

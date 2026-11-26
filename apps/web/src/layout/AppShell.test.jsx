@@ -470,6 +470,15 @@ describe("Icon sidebar and profile panel", () => {
     fireEvent.keyDown(box, { key: "Enter" });
     expect(screen.queryByRole("option")).toBeNull();
   });
+  it("on a phone the search is a button that opens a full-width box, and picking a menu closes it", () => {
+    at("/");
+    fireEvent.click(screen.getByRole("button", { name: "Open search" }));
+    const box = screen.getByLabelText("Search menus");
+    expect(box.parentElement.className).toMatch(/fixed/);
+    fireEvent.change(box, { target: { value: "bank" } });
+    fireEvent.keyDown(box, { key: "Enter" });
+    expect(box.parentElement.className).not.toMatch(/fixed/);
+  });
   it("the icon-only sidebar separates the groups with a line", () => {
     localStorage.setItem("erp.navCollapsed", "true");
     at("/");

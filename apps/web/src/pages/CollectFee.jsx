@@ -624,7 +624,7 @@ function CollectForm({ student, kind }) {
             onChange={(e) =>
               (extra.onChange ?? ((v) => set({ [key]: v })))(e.target.value)
             }
-            className={`${FIELD} !min-h-7 w-full !px-2 !text-[13px] ${err ? "border-danger" : ""}`}
+            className={`${FIELD} max-md:!min-h-10 md:!min-h-7 w-full !px-2 !text-[13px] ${err ? "border-danger" : ""}`}
           />
           {err && (
             <p role="alert" className="text-[10px] text-danger">
@@ -914,7 +914,7 @@ function CollectForm({ student, kind }) {
                         fieldErrors.lateFeeRemark ? true : undefined
                       }
                       onChange={(e) => set({ lateRemark: e.target.value })}
-                      className={`${FIELD} !min-h-8 w-full !px-2`}
+                      className={`${FIELD} max-md:!min-h-10 md:!min-h-8 w-full !px-2`}
                     />
                     {fieldErrors.lateFeeRemark && (
                       <p role="alert" className="text-[10px] text-danger">
@@ -937,7 +937,7 @@ function CollectForm({ student, kind }) {
                   id="other-note"
                   value={f.otherNote}
                   onChange={(e) => set({ otherNote: e.target.value })}
-                  className={`${FIELD} !min-h-8 w-full !px-2`}
+                  className={`${FIELD} max-md:!min-h-10 md:!min-h-8 w-full !px-2`}
                 />
                 {fieldErrors.otherNote && (
                   <p role="alert" className="text-[10px] text-danger">
@@ -976,7 +976,7 @@ function CollectForm({ student, kind }) {
                   disabled={!f.useCash}
                   value={f.useCash ? shown("cash", f.cashAmt) : ""}
                   onChange={(e) => set({ cashAmt: e.target.value })}
-                  className={`${FIELD} !min-h-7 w-28 !px-2 disabled:bg-app`}
+                  className={`${FIELD} max-md:!min-h-10 md:!min-h-7 w-28 !px-2 disabled:bg-app`}
                 />
               </div>
               <div className="flex flex-wrap items-center gap-2 px-2 py-1 sm:flex-nowrap">
@@ -999,7 +999,7 @@ function CollectForm({ student, kind }) {
                   disabled={!f.useUpi}
                   value={f.upiParts[0].bankId || defaultBank}
                   onChange={(e) => setPart(0, { bankId: e.target.value })}
-                  className={`${FIELD} !min-h-7 w-28 min-w-0 !px-1 disabled:bg-app`}
+                  className={`${FIELD} max-md:!min-h-10 md:!min-h-7 w-28 min-w-0 !px-1 disabled:bg-app`}
                 >
                   {bankOptions.map((o) => (
                     <option key={o.value} value={o.value}>
@@ -1015,7 +1015,7 @@ function CollectForm({ student, kind }) {
                   disabled={!f.useUpi}
                   value={f.useUpi ? shown("u0", f.upiParts[0].amount) : ""}
                   onChange={(e) => setPart(0, { amount: e.target.value })}
-                  className={`${FIELD} !min-h-7 w-24 !px-2 disabled:bg-app`}
+                  className={`${FIELD} max-md:!min-h-10 md:!min-h-7 w-24 !px-2 disabled:bg-app`}
                 />
                 <input
                   id="upi-ref"
@@ -1024,7 +1024,7 @@ function CollectForm({ student, kind }) {
                   disabled={!f.useUpi}
                   value={f.upiParts[0].reference}
                   onChange={(e) => setPart(0, { reference: e.target.value })}
-                  className={`${FIELD} !min-h-7 min-w-0 flex-1 !px-2 disabled:bg-app`}
+                  className={`${FIELD} max-md:!min-h-10 md:!min-h-7 min-w-0 flex-1 !px-2 disabled:bg-app`}
                 />
               </div>
             </div>

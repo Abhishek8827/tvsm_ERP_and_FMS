@@ -592,6 +592,23 @@ describe("finalise, reopen and the Excel sheet", () => {
     expect(runs).toHaveLength(2);
     expect((await reopen({ month: "2026-09", reason: "Not final" })).status).toBe(409);
   });
+  it("a finalise that stopped half-way (snapshot saved, month not locked) is completed by pressing again", async () => {
+    await ready();
+    await fin();
+    attendance[0].finalizedAt = null; // the lock write was lost
+    const r = await fin();
+    expect(r.body.alreadyFinalized).toBe(true);
+    expect(attendance[0].finalizedAt).toBeTruthy();
+    expect(runs.filter((x) => x.status === "final")).toHaveLength(1);
+  });
+  it("a reopen that stopped half-way (snapshot released, month still locked) is completed by pressing again", async () => {
+    await ready();
+    await fin();
+    runs[0].status = "reopened"; // the snapshot was released, the unlock was lost
+    expect(attendance[0].finalizedAt).toBeTruthy();
+    expect((await reopen({ month: "2026-10", reason: "Fix leave" })).status).toBe(200);
+    expect(attendance[0].finalizedAt).toBeNull();
+  });
   it("Excel: only for a finalised month; Admin and Principal can download; no bank details", async () => {
     await ready();
     expect((await xlsx()).status).toBe(409);

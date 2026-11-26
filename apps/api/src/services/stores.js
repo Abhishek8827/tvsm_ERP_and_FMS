@@ -1043,6 +1043,19 @@ export function makeReceiptStore() {
           { "student.name": rx },
           { "student.admissionNo": rx },
         ];
+        // A receipt keeps the name the student had on the day. So also find the students whose
+        // CURRENT name or scholar number matches, and include all their receipts.
+        const now = await Student.find({
+          tenantId,
+          $or: [
+            { nameLower: { $regex: escapeRegex(q.trim().toLowerCase()) } },
+            { admissionNo: rx },
+          ],
+        })
+          .select("_id")
+          .limit(200)
+          .lean();
+        if (now.length) match.$or.push({ studentId: { $in: now.map((x) => x._id) } });
       }
       const cancelled = await cancelledReceiptIds(tenantId);
       const pendingRows = await ReceiptCancellation.find({

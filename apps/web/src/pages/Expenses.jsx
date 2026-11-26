@@ -355,7 +355,7 @@ function VouchersTab({ isAdmin }) {
           {isAdmin && r.status === "pending" && (
             <>
               <Button
-                className="min-h-8 px-3"
+                className="min-h-8 px-3 max-md:min-h-10"
                 onClick={() => {
                   setReason("");
                   setDeciding({ row: r, kind: "approve" });
@@ -365,7 +365,7 @@ function VouchersTab({ isAdmin }) {
               </Button>
               <Button
                 variant="danger"
-                className="min-h-8 px-3"
+                className="min-h-8 px-3 max-md:min-h-10"
                 onClick={() => {
                   setReason("");
                   setDeciding({ row: r, kind: "reject" });
@@ -377,7 +377,7 @@ function VouchersTab({ isAdmin }) {
           )}
           {/* Only the Admin pays, only after approval, only while something is still due. */}
           {isAdmin && r.status === "approved" && r.balanceDuePaise > 0 && (
-            <Button className="min-h-8 px-3" onClick={() => setPaying(r)}>
+            <Button className="min-h-8 px-3 max-md:min-h-10" onClick={() => setPaying(r)}>
               Pay
             </Button>
           )}

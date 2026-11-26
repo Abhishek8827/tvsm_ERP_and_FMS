@@ -2,6 +2,7 @@ import mongoose from "mongoose";
 import { MongoMemoryReplSet } from "mongodb-memory-server";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { Receipt } from "../models/Receipt.js";
+import { Student } from "../models/Student.js";
 import { makeReceiptStore } from "./stores.js";
 
 /**
@@ -226,5 +227,25 @@ describe.skipIf(!haveDb)("receipt store on a real database", () => {
     const again = await store.findById(T, receipt._id);
     expect(again.cancellation.status).toBe("requested");
     expect(again.rejection).toBeNull();
+  });
+
+  it("searching by a student's CURRENT name finds the receipts written under the old name", async () => {
+    const stu = await Student.create({
+      tenantId: T,
+      admissionNo: "9001",
+      name: "Rahul New Name",
+      nameLower: "rahul new name",
+      classKey: "6",
+      fatherName: "F",
+      gender: "male",
+      dob: "2015-01-01",
+    });
+    await issue(stu._id, "school", "k-rename-1", async () =>
+      doc({ student: { admissionNo: "9001", name: "Rahul Old Name" } }),
+    );
+    const byNew = await store.list({ tenantId: T, q: "new name", page: 1, pageSize: 20 });
+    expect(byNew.rows.some((r) => String(r.studentId) === String(stu._id))).toBe(true);
+    const byOld = await store.list({ tenantId: T, q: "old name", page: 1, pageSize: 20 });
+    expect(byOld.rows.some((r) => String(r.studentId) === String(stu._id))).toBe(true);
   });
 });

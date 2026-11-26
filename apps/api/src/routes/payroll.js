@@ -467,8 +467,12 @@ export function payrollRouter(deps, authenticate) {
       const { month } = monthBody.parse(req.body);
       const tenantId = req.user.tenantId;
       const existing = await deps.payrollStore.findFinalRun(tenantId, month);
-      if (existing)
+      if (existing) {
+        // Heal a half-finished finalise (the snapshot was saved but the lock was not): press again and it completes.
+        const locked = await deps.payrollStore.getAttendance(tenantId, month);
+        if (locked && !locked.finalizedAt) await deps.payrollStore.setFinalized(tenantId, month, existing.finalizedAt);
         return res.json({ month, finalized: true, alreadyFinalized: true, finalizedAt: existing.finalizedAt });
+      }
       const att = await deps.payrollStore.getAttendance(tenantId, month);
       if (!att) throw new AppError("NO_ATTENDANCE", 409, "Upload and save the attendance for this month first.");
       const review = await computeReview(tenantId, month, att);
@@ -515,7 +519,15 @@ export function payrollRouter(deps, authenticate) {
       const { month, reason } = reopenBody.parse(req.body);
       const tenantId = req.user.tenantId;
       const run = await deps.payrollStore.findFinalRun(tenantId, month);
-      if (!run) throw new AppError("NOT_FINALIZED", 409, "This month is not finalised.");
+      if (!run) {
+        // Heal a half-finished reopen (the snapshot was released but the lock stayed): press again and it unlocks.
+        const stuck = await deps.payrollStore.getAttendance(tenantId, month);
+        if (stuck?.finalizedAt) {
+          await deps.payrollStore.setFinalized(tenantId, month, null);
+          return res.json({ month, finalized: false });
+        }
+        throw new AppError("NOT_FINALIZED", 409, "This month is not finalised.");
+      }
       await deps.payrollStore.markReopened(tenantId, month, {
         reopenedAt: new Date(),
         reopenedByName: req.user.name,

@@ -22,7 +22,7 @@ export function ToastProvider({ children }) {
       {children}
       <div
         aria-live="polite"
-        className="fixed bottom-4 right-4 z-[60] flex w-80 max-w-[calc(100vw-2rem)] flex-col gap-2"
+        className="fixed bottom-4 right-4 z-[60] max-sm:bottom-auto max-sm:top-20 flex w-80 max-w-[calc(100vw-2rem)] flex-col gap-2"
       >
         {items.map((t) => (
           <div

@@ -15,8 +15,9 @@ export function Table({
     return <EmptyState title={emptyTitle} description={emptyDescription} />;
   return (
     <div className="glass overflow-x-auto rounded-2xl shadow-card">
-      <table className="w-full text-left text-sm">
-        <thead className="bg-slate-50 text-xs uppercase tracking-wide text-ink-muted">
+      {/* On a phone (below md) each row becomes a small card: the column name on the left, the value on the right. Same markup, only the styling changes. */}
+      <table className="w-full text-left text-sm max-md:block">
+        <thead className="bg-slate-50 text-xs uppercase tracking-wide text-ink-muted max-md:sr-only">
           <tr>
             {columns.map((c) => (
               <th
@@ -29,13 +30,17 @@ export function Table({
             ))}
           </tr>
         </thead>
-        <tbody className="divide-y divide-line">
+        <tbody className="divide-y divide-line max-md:block">
           {rows.map((row) => (
-            <tr key={rowKey(row)} className="transition-colors hover:bg-slate-50">
+            <tr
+              key={rowKey(row)}
+              className="transition-colors hover:bg-slate-50 max-md:block max-md:px-4 max-md:py-3"
+            >
               {columns.map((c) => (
                 <td
                   key={c.key}
-                  className={`px-4 py-3 ${c.align === 'right' ? 'text-right tabular-nums' : ''} ${c.className ?? ''}`}
+                  data-label={typeof c.header === 'string' ? c.header : undefined}
+                  className={`px-4 py-3 ${c.align === 'right' ? 'text-right tabular-nums' : ''} ${c.className ?? ''} max-md:flex max-md:items-start max-md:justify-between max-md:gap-4 max-md:px-0 max-md:py-1.5 max-md:text-right max-md:before:shrink-0 max-md:before:text-left max-md:before:text-xs max-md:before:font-medium max-md:before:uppercase max-md:before:tracking-wide max-md:before:text-ink-muted max-md:before:content-[attr(data-label)]`}
                 >
                   {c.render(row)}
                 </td>

@@ -17,6 +17,7 @@ import {
   Table,
   useToast,
 } from "../components/ui";
+import { dateTimeText } from "../lib/dates";
 
 const KINDS = [
   { value: "", label: "School + Transport" },
@@ -34,15 +35,7 @@ const STATUSES = [
   { value: "cancelled", label: "Cancelled" },
 ];
 const money = (p) => formatINR(p ?? 0, { hideZeroPaise: true });
-const dateTime = (iso) =>
-  new Date(iso).toLocaleString("en-IN", {
-    timeZone: "Asia/Kolkata",
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+const dateTime = (iso) => dateTimeText(iso);
 
 /**
  * All receipts (Cashier "Receipts" and Admin "Fees & Receipts"): filters, totals of the receipts

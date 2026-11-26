@@ -17,9 +17,11 @@ import {
   Spinner,
   Table,
   useToast,
+  PageHeader,
 } from '../components/ui';
 import { errorText, parseRupees, todayInput } from '../lib/rupees';
 import { useDebouncedValue } from '../lib/useDebouncedValue';
+import { dateText } from '../lib/dates';
 
 const money = (p) => formatINR(p ?? 0, { hideZeroPaise: true });
 const CLASS_OPTIONS = CLASSES.map((c) => ({ value: c.key, label: c.label }));
@@ -32,15 +34,7 @@ const STATUS_FILTER = [{ value: '', label: 'All statuses' }, ...STATUS_OPTIONS];
 const STATUS_TONE = { pending: 'warning', admitted: 'success', cancelled: 'danger' };
 const PAY_TONE = { paid: 'success', partial: 'warning', unpaid: 'danger' };
 const PAY_LABEL = { paid: 'Paid', partial: 'Partial', unpaid: 'Unpaid' };
-const fmtDate = (d) =>
-  d
-    ? new Date(`${d}T00:00:00+05:30`).toLocaleDateString('en-IN', {
-        day: '2-digit',
-        month: 'short',
-        year: 'numeric',
-        timeZone: 'Asia/Kolkata',
-      })
-    : '-';
+const fmtDate = (d) => dateText(d);
 
 const EMPTY = {
   name: '',
@@ -213,13 +207,8 @@ export function NewAdmissions() {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold text-ink">New Admissions</h1>
-          <p className="text-sm text-ink-muted">
-            Session {settings.data?.session ?? '...'}. Forms stay here until the Admin admits the
-            child; then the child moves to Students.
-          </p>
-        </div>
+        <PageHeader title="New Admissions">Session {settings.data?.session ?? '...'}. Forms stay here until the Admin admits the
+            child; then the child moves to Students.</PageHeader>
         <div className="flex gap-2">
           {canEnter && (
             <Button onClick={() => setDialog({ type: 'form' })}>Add admission form</Button>

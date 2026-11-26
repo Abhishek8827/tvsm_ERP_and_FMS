@@ -205,7 +205,7 @@ export function Promotion() {
   return (
     <div className="flex flex-col gap-4">
       <div>
-        <h1 className="text-xl font-semibold text-ink">Promotion</h1>
+        <h1 className="text-2xl font-semibold text-ink">Promotion</h1>
         <p className="text-sm text-ink-muted">
           Mark what happens to every active student at the end of the year. Promotion can be applied
           only after the old year is closed in Session.

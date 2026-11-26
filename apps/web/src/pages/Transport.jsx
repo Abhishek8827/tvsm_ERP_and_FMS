@@ -19,6 +19,7 @@ import {
   Select,
   Table,
   useToast,
+  PageHeader,
 } from "../components/ui";
 import { errorText } from "../lib/rupees";
 
@@ -156,9 +157,7 @@ export function Transport() {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold text-ink">Transport</h1>
-        </div>
+        <PageHeader title="Transport" />
         {isAdmin && (
           <Button onClick={() => setAdding("")}>Add student to bus</Button>
         )}

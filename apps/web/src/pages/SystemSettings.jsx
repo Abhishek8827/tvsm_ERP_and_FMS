@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 import { api } from '../api/client';
-import { Badge, Button, Card, ErrorState, Input, Spinner, useToast } from '../components/ui';
+import { Badge, Button, Card, ErrorState, Input, Spinner, useToast, PageHeader } from '../components/ui';
 import { errorText } from '../lib/rupees';
 import { istStamp, saveBlob } from '../lib/saveFile';
 import { AccountSettings } from './settings/AccountSettings';
@@ -11,14 +11,10 @@ import { DueDateSettings } from './settings/DueDateSettings';
 import { ExpenseHeadSettings } from './settings/ExpenseHeadSettings';
 import { TcNumberingSettings } from './settings/TcNumberingSettings';
 import { TransportAccountSettings } from './settings/TransportAccountSettings';
+import { dateTimeText } from '../lib/dates';
 
 export const RESTORE_PHRASE = 'RESTORE BACKUP';
-const when = (d) =>
-  new Date(d).toLocaleString('en-IN', {
-    timeZone: 'Asia/Kolkata',
-    dateStyle: 'medium',
-    timeStyle: 'short',
-  });
+const when = (d) => dateTimeText(d);
 
 /**
  * Admin: EVERY setting of the system on one scrolling page, in six numbered sections. Who changed what
@@ -29,12 +25,7 @@ export function SystemSettingsContent() {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold text-ink">System Settings</h1>
-          <p className="text-sm text-ink-muted">
-            Manage your school's financial, academic and system configurations.
-          </p>
-        </div>
+        <PageHeader title="System Settings">Manage your school's financial, academic and system configurations.</PageHeader>
         <ChangePinButton />
       </div>
       <SettingsSection no={1} id="accounts" title="Accounts & Opening Balances">

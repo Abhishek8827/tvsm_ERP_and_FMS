@@ -27,6 +27,8 @@ export function createFirebaseService(env = import.meta.env) {
     projectId,
     appId: env.VITE_FIREBASE_APP_ID,
   });
+  // The sign-in is shared by every tab of this browser. 'Signed out when the browser is closed' is
+  // done by the app itself (see lastActive.js), because per-tab storage would not sync the tabs.
   const auth = getAuth(app);
   if (env.VITE_FIREBASE_AUTH_EMULATOR) {
     connectAuthEmulator(auth, env.VITE_FIREBASE_AUTH_EMULATOR, {

@@ -13,11 +13,13 @@ import {
   StatCard,
   Table,
   useToast,
+  PageHeader,
 } from '../components/ui';
 import { printHtml } from '../lib/printHtml';
 import { FeeSummaryTables } from './FeeSummaryTables';
 import { REPORT_CSS, reportHtml } from '../lib/reportsHtml';
 import { errorText, todayInput } from '../lib/rupees';
+import { dateText, dateTimeText } from '../lib/dates';
 
 const money = (p) => formatINR(p ?? 0, { hideZeroPaise: true });
 const TABS = [
@@ -36,21 +38,8 @@ const fyStartInput = () => {
   const [y, m] = todayInput().split('-').map(Number);
   return `${m >= 4 ? y : y - 1}-04-01`;
 };
-const niceDate = (d) =>
-  new Date(`${d}T00:00:00+05:30`).toLocaleDateString('en-IN', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-    timeZone: 'Asia/Kolkata',
-  });
-const stamp = (at) =>
-  new Date(at).toLocaleString('en-IN', {
-    timeZone: 'Asia/Kolkata',
-    day: '2-digit',
-    month: 'short',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
+const niceDate = (d) => dateText(d);
+const stamp = (at) => dateTimeText(at);
 
 /** Two-column statement block: label + amount (+ earlier period when comparing). */
 function Lines({ title, lines, total, totalLabel, compare }) {
@@ -428,9 +417,7 @@ export function Reports() {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold text-ink">MIS</h1>
-        </div>
+        <PageHeader title="MIS" />
         <div className="flex flex-wrap gap-2">
           {tab !== 'fee-summary' && (
             <>

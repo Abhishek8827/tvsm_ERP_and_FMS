@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { markActive, markAlive } from "./lastActive";
 
 const ACTIVITY_EVENTS = [
   "mousemove",
@@ -29,7 +30,13 @@ export function useIdleTimeout(enabled, timeoutMs, onIdle) {
     };
     for (const name of ACTIVITY_EVENTS)
       window.addEventListener(name, touch, { passive: true });
+    markActive();
+    markAlive();
+    const onHide = () => markAlive();
+    window.addEventListener("pagehide", onHide);
     const timer = window.setInterval(() => {
+      markAlive();
+      markActive(last.current); // survives a closed page, sleep or a server restart
       if (Date.now() - last.current >= timeoutMs) {
         window.clearInterval(timer);
         callback.current();
@@ -38,6 +45,7 @@ export function useIdleTimeout(enabled, timeoutMs, onIdle) {
     return () => {
       for (const name of ACTIVITY_EVENTS)
         window.removeEventListener(name, touch);
+      window.removeEventListener("pagehide", onHide);
       window.clearInterval(timer);
     };
   }, [enabled, timeoutMs]);

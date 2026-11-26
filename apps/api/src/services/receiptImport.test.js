@@ -113,14 +113,15 @@ describe("parseReceiptSheet (school)", () => {
     expect(r.errors[1].message).toMatch(/not a plain number/);
     expect(r.errors[2].message).toMatch(/add up/);
   });
-  it("mode: CASH, ONLINE and blank are understood; anything else is an error", () => {
+  it("mode: CASH, ONLINE and blank are understood; any other text is taken as a bank name or id", () => {
     const r = parse(
       srow({ no: 1, school: 100, total: 100, mode: "online" }),
       srow({ no: 2, school: 100, total: 100, mode: null }),
       srow({ no: 3, school: 100, total: 100, mode: "CHEQUE" }),
     );
-    expect(r.rows.map((x) => x.mode)).toEqual(["online", "blank"]);
-    expect(r.errors[0].message).toMatch(/not CASH or ONLINE/);
+    expect(r.rows.map((x) => x.mode)).toEqual(["online", "blank", "bank"]);
+    expect(r.rows[2].bankText).toBe("CHEQUE");
+    expect(r.errors).toEqual([]);
   });
   it("needs a scholar number or a form number like NEW93", () => {
     const r = parse(

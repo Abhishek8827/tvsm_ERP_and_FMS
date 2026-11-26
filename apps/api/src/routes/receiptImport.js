@@ -103,24 +103,33 @@ export function receiptImportRouter(deps, authenticate) {
         const errors = [...parsed.errors, ...grouped.errors];
         const notices = [];
 
-        // The bank that received ONLINE money.
+        // Banks: ONLINE (or UPI) money goes to the IDFC account; a MODE that is a bank's name or id
+        // goes to that bank.
+        const needsBank = grouped.receipts.some((g) =>
+          g.payments.some((p) => p.mode === "online" || p.mode === "bank"),
+        );
+        const banks = needsBank
+          ? await deps.moneyStore.listBanks(tenantId, { onlyActive: true })
+          : [];
         let bank = null;
-        if (
-          grouped.receipts.some((g) =>
-            g.payments.some((p) => p.mode === "online"),
-          )
-        ) {
-          const banks = (
-            await deps.moneyStore.listBanks(tenantId, { onlyActive: true })
-          ).filter((b) => /idfc/i.test(b.name));
-          if (banks.length === 1) bank = banks[0];
+        if (grouped.receipts.some((g) => g.payments.some((p) => p.mode === "online"))) {
+          const idfc = banks.filter((b) => /idfc/i.test(b.name));
+          if (idfc.length === 1) bank = idfc[0];
           else
             notices.push(
-              banks.length === 0
+              idfc.length === 0
                 ? "No active bank account named IDFC. Add it in Bank & Cash; ONLINE receipts are not imported until then."
                 : "More than one active bank account has IDFC in its name, so ONLINE receipts cannot be matched.",
             );
         }
+        /** A MODE text -> one active bank (exact id, or exact name ignoring case), or null. */
+        const bankByText = (text) => {
+          const t = String(text).trim().toLowerCase();
+          const hit = banks.filter(
+            (b) => String(b._id) === text.trim() || b.name.trim().toLowerCase() === t,
+          );
+          return hit.length === 1 ? hit[0] : null;
+        };
 
         const done = await deps.receiptStore.importedKeys(
           tenantId,
@@ -172,6 +181,15 @@ export function receiptImportRouter(deps, authenticate) {
             continue;
           } else if (g.payments.some((p) => p.mode === "online") && !bank) {
             fail("ONLINE money needs the IDFC bank account");
+            continue;
+          }
+          const unknownBank = g.payments.find(
+            (p) => p.mode === "bank" && !bankByText(p.bankText),
+          );
+          if (unknownBank) {
+            fail(
+              `MODE "${unknownBank.bankText}" is not CASH, ONLINE or the name of an active bank account (see Bank & Cash)`,
+            );
             continue;
           }
           let studentId = g.admissionNo ? ids.get(g.admissionNo) : null;
@@ -276,13 +294,17 @@ export function receiptImportRouter(deps, authenticate) {
                       : g.payments.map((p) =>
                           p.mode === "cash"
                             ? { mode: "cash", amountPaise: p.amountPaise }
-                            : {
-                                mode: "upi",
-                                amountPaise: p.amountPaise,
-                                bankId: String(bank._id),
-                                bankName: bank.name,
-                                reference: "Imported",
-                              },
+                            : (() => {
+                                const b =
+                                  p.mode === "bank" ? bankByText(p.bankText) : bank;
+                                return {
+                                  mode: "upi",
+                                  amountPaise: p.amountPaise,
+                                  bankId: String(b._id),
+                                  bankName: b.name,
+                                  reference: "Imported",
+                                };
+                              })(),
                         );
                     const single = payments?.length === 1 ? payments[0] : null;
                     return {

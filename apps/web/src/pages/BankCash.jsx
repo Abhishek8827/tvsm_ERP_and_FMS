@@ -17,6 +17,7 @@ import {
   Spinner,
   Table,
   useToast,
+  PageHeader,
 } from '../components/ui';
 
 const money = (p) => formatINR(p ?? 0, { hideZeroPaise: true });
@@ -343,12 +344,7 @@ export function BankCash() {
   const { role } = useAuth();
   return (
     <div className="flex flex-col gap-4">
-      <div>
-        <h1 className="text-2xl font-semibold text-ink">Bank & Cash</h1>
-        <p className="text-sm text-ink-muted">
-          School cash and every bank account. Petty cash is a separate fund (see Petty Cash).
-        </p>
-      </div>
+      <PageHeader title="Bank & Cash">School cash and every bank account. Petty cash is a separate fund (see Petty Cash).</PageHeader>
       <StaffView isAdmin={role === 'admin'} />
     </div>
   );

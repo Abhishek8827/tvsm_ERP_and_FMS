@@ -13,6 +13,7 @@ import {
   Select,
   Table,
   useToast,
+  PageHeader,
 } from '../components/ui';
 import { errorText } from '../lib/rupees';
 
@@ -552,10 +553,7 @@ export function FeesDatabase() {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold text-ink">Fees Database</h1>
-          <p className="text-sm text-ink-muted">
-            Manage student fees, dues and payment history.
+        <PageHeader title="Fees Database">Manage student fees, dues and payment history.
             {data &&
               ` Financial year ${data.fy}${
                 filters.upto
@@ -563,9 +561,7 @@ export function FeesDatabase() {
                       .find((m) => m.value === filters.upto)
                       ?.label.replace('Up to ', '')}`
                   : ''
-              }.`}
-          </p>
-        </div>
+              }.`}</PageHeader>
         <div className="flex flex-wrap gap-2">
           <Button
             variant="secondary"

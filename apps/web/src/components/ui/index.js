@@ -3,6 +3,7 @@ export * from './EntityLink';
 export * from './Badge';
 export * from './Field';
 export * from './Card';
+export * from './PageHeader';
 export * from './states';
 export * from './Table';
 export * from './Pagination';

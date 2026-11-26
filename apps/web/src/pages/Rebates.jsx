@@ -30,8 +30,10 @@ import {
   StatCard,
   Table,
   useToast,
+  PageHeader,
 } from "../components/ui";
 import { errorText, parseRupees } from "../lib/rupees";
+import { dateText } from "../lib/dates";
 
 const money = (p) => formatINR(p ?? 0, { hideZeroPaise: true });
 const TYPES = [
@@ -211,9 +213,7 @@ export function Rebates() {
       key: "date",
       header: "Date",
       render: (r) =>
-        new Date(r.createdAt).toLocaleDateString("en-IN", {
-          timeZone: "Asia/Kolkata",
-        }),
+        dateText(r.createdAt),
     },
     {
       key: "status",
@@ -252,9 +252,7 @@ export function Rebates() {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold text-ink">Rebates</h1>
-        </div>
+        <PageHeader title="Rebates" />
         <div className="flex flex-wrap gap-2">
           {isAdmin && (
             <Button onClick={() => setGiving(true)}>Give rebate</Button>

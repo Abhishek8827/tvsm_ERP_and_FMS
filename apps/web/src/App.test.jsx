@@ -382,6 +382,57 @@ describe("signed-in shell", () => {
   });
 });
 
+describe("a session left behind on this browser", () => {
+  afterEach(() => {
+    localStorage.removeItem("erp.lastActive");
+    localStorage.removeItem("erp.alive");
+  });
+
+  it("asks for the password again when the browser was closed (no tab sent a heartbeat for 2+ minutes)", async () => {
+    mockApi({ me: USERS.cashier });
+    localStorage.setItem("erp.alive", String(Date.now() - 3 * 60 * 1000));
+    const service = fakeService({ signedIn: true });
+    renderApp(service);
+    expect(await screen.findByLabelText("Password")).toBeInTheDocument();
+    expect(screen.getByText(/because the browser was closed/)).toBeInTheDocument();
+  });
+
+  it("a new tab stays signed in while another tab of the browser is alive (tabs share the sign-in)", async () => {
+    mockApi({ me: USERS.cashier });
+    localStorage.setItem("erp.alive", String(Date.now() - 5 * 1000));
+    const service = fakeService({ signedIn: true });
+    renderApp(service);
+    expect(await screen.findByRole("heading", { name: "Dashboard" })).toBeInTheDocument();
+    expect(service.signOut).not.toHaveBeenCalled();
+  });
+
+  it("asks for the password again when nobody was active for 10 minutes (page closed or server restarted)", async () => {
+    mockApi({ me: USERS.cashier });
+    localStorage.setItem("erp.lastActive", String(Date.now() - IDLE_TIMEOUT_MS - 1000));
+    const service = fakeService({ signedIn: true });
+    renderApp(service);
+    expect(await screen.findByLabelText("Password")).toBeInTheDocument();
+    expect(service.signOut).toHaveBeenCalled();
+    expect(screen.getByText(/signed out after 10 minutes of inactivity/)).toBeInTheDocument();
+  });
+
+  it("stays signed in when the last activity was recent (a quick reload)", async () => {
+    mockApi({ me: USERS.cashier });
+    localStorage.setItem("erp.lastActive", String(Date.now() - 60 * 1000));
+    const service = fakeService({ signedIn: true });
+    renderApp(service);
+    expect(await screen.findByRole("heading", { name: "Dashboard" })).toBeInTheDocument();
+    expect(service.signOut).not.toHaveBeenCalled();
+  });
+
+  it("a person who has never been marked active is not signed out", async () => {
+    mockApi({ me: USERS.cashier });
+    const service = fakeService({ signedIn: true });
+    renderApp(service);
+    expect(await screen.findByRole("heading", { name: "Dashboard" })).toBeInTheDocument();
+  });
+});
+
 describe("10-minute idle logout", () => {
   beforeEach(() => vi.useFakeTimers({ shouldAdvanceTime: false }));
   afterEach(() => vi.useRealTimers());

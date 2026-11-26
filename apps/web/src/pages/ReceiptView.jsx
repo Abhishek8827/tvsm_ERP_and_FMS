@@ -15,6 +15,7 @@ import {
   Spinner,
   useToast,
 } from "../components/ui";
+import { dateTimeText } from "../lib/dates";
 
 // Rows printed on the receipt, in the order of the school's paper receipt book.
 const ROWS = {
@@ -33,15 +34,7 @@ const ROWS = {
     ["late", "Late Fees", ["late"]],
   ],
 };
-const when = (iso) =>
-  new Date(iso).toLocaleString("en-IN", {
-    timeZone: "Asia/Kolkata",
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+const when = (iso) => dateTimeText(iso);
 
 const PAY_LABEL = { cash: "Cash", upi: "Online (UPI)" };
 const plain = (paise) =>

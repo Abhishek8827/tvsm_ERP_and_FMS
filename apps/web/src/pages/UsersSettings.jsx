@@ -12,8 +12,10 @@ import {
   Select,
   Table,
   useToast,
+  PageHeader,
 } from "../components/ui";
 import { errorText } from "../lib/rupees";
+import { dateTimeText } from "../lib/dates";
 
 const ROLE_OPTIONS = [
   { value: "cashier", label: "Cashier" },
@@ -71,9 +73,7 @@ export function UsersSettings() {
       header: "Last login",
       render: (u) =>
         u.lastLoginAt
-          ? new Date(u.lastLoginAt).toLocaleString("en-IN", {
-              timeZone: "Asia/Kolkata",
-            })
+          ? dateTimeText(u.lastLoginAt)
           : "Never",
     },
     {
@@ -120,11 +120,7 @@ export function UsersSettings() {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold text-ink">
-            Users &amp; Permissions
-          </h1>
-        </div>
+        <PageHeader title="Users & Permissions" />
         <Button onClick={() => setDialog({ type: "create" })}>Add user</Button>
       </div>
       <Table

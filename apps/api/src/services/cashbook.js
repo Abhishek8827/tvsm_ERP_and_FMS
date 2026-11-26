@@ -10,6 +10,13 @@ import { splitsOf } from './receiptSplits.js';
 
 const sum = (rows, f) => rows.reduce((n, r) => n + f(r), 0);
 const EXPENSE_TYPES = ['expense_payment', 'payment_reversal'];
+const BANK_PREFIX = 'bank:';
+// 'bank:<id>' -> '<id>' (only a real prefix is cut); anything else -> null.
+const bankIdOf = (account) =>
+  typeof account === 'string' && account.startsWith(BANK_PREFIX)
+    ? account.slice(BANK_PREFIX.length)
+    : null;
+const norm = (v) => String(v ?? '').trim().toLowerCase();
 
 export function buildCashbook({
   date,
@@ -65,7 +72,7 @@ export function buildCashbook({
   const bus = section('transport');
 
   const accountLabel = (a) =>
-    a === 'cash' ? 'Cash' : (bankName.get(a.replace('bank:', '')) ?? 'Bank');
+    a === 'cash' ? 'Cash' : (bankName.get(bankIdOf(a)) ?? 'Bank');
   const expenseEntries = ledgerDay.filter((e) =>
     EXPENSE_TYPES.includes(e.type),
   );
@@ -119,9 +126,9 @@ export function buildCashbook({
   // Every active bank, plus any bank that has money movements even if it was switched off.
   const bankIds = new Set(banks.map((b) => String(b._id)));
   for (const k of Object.keys(opening))
-    if (k.startsWith('bank:')) bankIds.add(k.slice(5));
+    if (bankIdOf(k)) bankIds.add(bankIdOf(k));
   for (const e of ledgerDay)
-    if (e.account.startsWith('bank:')) bankIds.add(e.account.slice(5));
+    if (bankIdOf(e.account)) bankIds.add(bankIdOf(e.account));
   for (const s of allSplits)
     if (s.mode !== 'cash' && s.bankId) bankIds.add(String(s.bankId));
   const banksOut = [...bankIds].map((id) => {
@@ -151,9 +158,9 @@ export function buildCashbook({
 
   // Transport vendor account (needs the Admin's settings).
   // The transport head is fixed (decision 2026-11-09): only TRANSPORT SERVICES is transport expense.
-  const heads = [transportHeadName.toLowerCase()];
+  const heads = [norm(transportHeadName)];
   const tExpenseRows = expenseRows.filter((r) =>
-    heads.includes(r.head.toLowerCase()),
+    heads.includes(norm(r.head)),
   );
   const configured = !!settings?.transportStartDate;
   const started = configured && date >= settings.transportStartDate;

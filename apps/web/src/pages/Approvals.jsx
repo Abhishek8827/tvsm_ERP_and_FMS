@@ -10,21 +10,14 @@ import {
   ConfirmDialog,
   Table,
   useToast,
+  PageHeader,
 } from "../components/ui";
 import { errorText } from "../lib/rupees";
 import { PendingCertificates } from "./CertificateApprovals";
+import { dateTimeText } from "../lib/dates";
 
 const money = (p) => formatINR(p ?? 0, { hideZeroPaise: true });
-const when = (d) =>
-  d
-    ? new Date(d).toLocaleString("en-IN", {
-        day: "2-digit",
-        month: "short",
-        hour: "2-digit",
-        minute: "2-digit",
-        timeZone: "Asia/Kolkata",
-      })
-    : "-";
+const when = (d) => dateTimeText(d);
 
 /** Receipt cancellation requests: the Cashier asked, the Admin decides. */
 function Cancellations() {
@@ -265,9 +258,7 @@ function PendingReversals() {
 export function Approvals() {
   return (
     <div className="flex flex-col gap-4">
-      <div>
-        <h1 className="text-2xl font-semibold text-ink">Approvals</h1>
-      </div>
+      <PageHeader title="Approvals" />
       <Cancellations />
       <PendingVouchers />
       <PendingCertificates />

@@ -32,13 +32,19 @@ export function Dialog({ open, title, onClose, children, footer }) {
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        className="relative w-full max-w-md rounded-2xl bg-white p-6 shadow-lift ring-1 ring-line"
+        className="relative flex max-h-[calc(100dvh-2rem)] w-full max-w-md flex-col rounded-2xl bg-white p-5 shadow-lift ring-1 ring-line sm:p-6"
       >
-        <h2 id={titleId} className="text-lg font-semibold text-ink">
+        <h2 id={titleId} className="shrink-0 text-lg font-semibold text-ink">
           {title}
         </h2>
-        <div className="mt-3 text-sm text-ink">{children}</div>
-        {footer && <div className="mt-6 flex justify-end gap-2">{footer}</div>}
+        <div className="mt-3 min-h-0 flex-1 overflow-y-auto overscroll-contain text-sm text-ink">
+          {children}
+        </div>
+        {footer && (
+          <div className="mt-5 flex shrink-0 flex-wrap justify-end gap-2">
+            {footer}
+          </div>
+        )}
       </div>
     </div>
   );

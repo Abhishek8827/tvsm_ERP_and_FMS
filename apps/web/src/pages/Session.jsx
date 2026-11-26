@@ -6,19 +6,10 @@ import { useAuth } from '../auth/AuthContext';
 import { YearConfirmDialog } from '../components/YearConfirmDialog';
 import { Badge, Button, Card, ErrorState, Spinner, StatCard, useToast } from '../components/ui';
 import { errorText } from '../lib/rupees';
+import { dateTimeText } from '../lib/dates';
 
 const money = (p) => formatINR(p ?? 0, { hideZeroPaise: true });
-const when = (d) =>
-  d
-    ? new Date(d).toLocaleString('en-IN', {
-        day: '2-digit',
-        month: 'short',
-        year: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-        timeZone: 'Asia/Kolkata',
-      })
-    : '';
+const when = (d) => dateTimeText(d, '');
 
 const STATE = {
   open: { tone: 'success', label: 'Open' },
@@ -185,7 +176,7 @@ export function Session() {
   return (
     <div className="flex flex-col gap-4">
       <div>
-        <h1 className="text-xl font-semibold text-ink">Session</h1>
+        <h1 className="text-2xl font-semibold text-ink">Session</h1>
         <p className="text-sm text-ink-muted">
           Each financial year (April to March) is a session. Closing one locks it and carries unpaid
           fees to the next year.

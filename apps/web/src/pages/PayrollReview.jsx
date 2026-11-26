@@ -8,6 +8,7 @@ import { printHtml } from "../lib/printHtml";
 import { errorText } from "../lib/rupees";
 import { saveBlob } from "../lib/saveFile";
 import { SLIP_CSS, allSlipsHtml, salarySlipHtml } from "../lib/salarySlipHtml";
+import { dateTimeText } from "../lib/dates";
 
 const KIND_LABEL = { off: "Off", full: "Present", lc: "Late (LC)", half: "Half Day", absent: "Absent", leave: "Leave" }; // prettier-ignore
 const KIND_TONE = { off: "neutral", full: "success", lc: "warning", half: "warning", absent: "danger", leave: "danger" }; // prettier-ignore
@@ -124,7 +125,7 @@ export function PayrollReview({ month }) {
           <>
             <Badge tone="success">Finalised</Badge>
             <span className="text-ink-muted">
-              {data.finalizedAt && `on ${new Date(data.finalizedAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}`}
+              {data.finalizedAt && `on ${dateTimeText(data.finalizedAt)}`}
               {data.finalizedByName && ` by ${data.finalizedByName}`}. These numbers are frozen.
             </span>
             <Button variant="secondary" onClick={excel}>Download Excel</Button>

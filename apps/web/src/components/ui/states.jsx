@@ -24,7 +24,7 @@ export function ErrorState({ message, onRetry }) {
   return (
     <div
       role="alert"
-      className="flex flex-col items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-4"
+      className="flex flex-col items-start gap-3 rounded-md border border-red-200 bg-red-50 p-4"
     >
       <p className="text-sm text-red-800">{message}</p>
       {onRetry && (

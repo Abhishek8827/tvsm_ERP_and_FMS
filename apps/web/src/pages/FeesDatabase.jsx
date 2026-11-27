@@ -391,7 +391,7 @@ const KPI_TONE = {
 /** A headline number with a coloured icon tile (the Figma Fees Database cards). */
 function Kpi({ tone, icon, label, value, caption }) {
   return (
-    <div className="glass glass-lift flex items-center gap-2.5 rounded-xl px-3 py-2 shadow-card hover:shadow-lift">
+    <div className="glass glass-lift flex items-center gap-2.5 rounded-md px-3 py-2 shadow-card hover:shadow-lift">
       <span
         aria-hidden="true"
         className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${KPI_TONE[tone]}`}

@@ -68,7 +68,7 @@ export function IconTile({ name, tone = 'blue', size = 22, box = 'h-11 w-11' }) 
   return (
     <span
       aria-hidden="true"
-      className={`flex shrink-0 items-center justify-center rounded-xl ${box} ${TINT[tone]}`}
+      className={`flex shrink-0 items-center justify-center rounded-md ${box} ${TINT[tone]}`}
     >
       <Icon name={name} size={size} />
     </span>

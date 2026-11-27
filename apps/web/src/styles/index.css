@@ -21,12 +21,16 @@
 @layer components {
   /* One panel look for the sidebar, header, profile card: white, hairline, soft shadow, round corners. */
   .panel {
-    @apply rounded-2xl border border-line bg-white shadow-card;
+    @apply rounded-lg border border-line bg-white shadow-card;
   }
   /* White card with a hairline, same family as the sidebar. Shadow comes from shadow-card / shadow-lift. */
   .glass {
     background-color: #fff;
     border: 1px solid rgb(var(--border));
+  }
+  /* The top bar: full width, flat, one hairline under it. */
+  .bar {
+    @apply border-b border-line bg-white shadow-sm;
   }
   .glass-lift {
     transition:
@@ -93,6 +97,7 @@ html.dark {
 }
 html.dark .glass,
 html.dark .panel,
+html.dark .bar,
 html.dark .bg-white {
   background-color: rgb(var(--bg-surface));
 }
@@ -194,4 +199,39 @@ html.dark .profile-rail [class*="rounded-full"][class*="bg-blue"] {
     width: 1.25rem;
     height: 1.25rem;
   }
+}
+
+/* Dark mode hover colours: the light tints are mapped for normal use above; their hover versions
+   were still the bright light-mode colours. */
+html.dark .hover\:bg-blue-50:hover,
+html.dark .hover\:bg-blue-100:hover {
+  background-color: rgb(59 130 246 / 0.22);
+}
+html.dark .hover\:bg-blue-200:hover {
+  background-color: rgb(59 130 246 / 0.32);
+}
+html.dark .hover\:bg-slate-50:hover,
+html.dark .hover\:bg-slate-100:hover,
+html.dark .hover\:bg-slate-200:hover,
+html.dark .hover\:bg-gray-50:hover,
+html.dark .hover\:bg-gray-100:hover {
+  background-color: rgb(255 255 255 / 0.1);
+}
+html.dark .hover\:bg-red-50:hover {
+  background-color: rgb(220 38 38 / 0.22);
+}
+html.dark .hover\:bg-green-50:hover {
+  background-color: rgb(22 163 74 / 0.22);
+}
+html.dark .hover\:bg-amber-50:hover {
+  background-color: rgb(245 158 11 / 0.2);
+}
+html.dark .hover\:bg-white:hover {
+  background-color: rgb(255 255 255 / 0.08);
+}
+html.dark .hover\:text-brand-dark:hover {
+  color: rgb(var(--brand-dark));
+}
+html.dark .hover\:bg-amber-100:hover {
+  background-color: rgb(245 158 11 / 0.28);
 }

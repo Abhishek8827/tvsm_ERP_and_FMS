@@ -32,7 +32,7 @@ export function Dialog({ open, title, onClose, children, footer }) {
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        className="relative flex max-h-[calc(100dvh-2rem)] w-full max-w-md flex-col rounded-2xl bg-white p-5 shadow-lift ring-1 ring-line sm:p-6"
+        className="relative flex max-h-[calc(100dvh-2rem)] w-full max-w-md flex-col rounded-lg bg-white p-5 shadow-lift ring-1 ring-line sm:p-6"
       >
         <h2 id={titleId} className="shrink-0 text-lg font-semibold text-ink">
           {title}

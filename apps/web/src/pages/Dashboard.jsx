@@ -49,7 +49,7 @@ function ClassStrength() {
         (q.data.rows.length === 0 ? (
           <p className="text-sm text-ink-muted">No {status === 'all' ? '' : status} students.</p>
         ) : (
-          <div className="overflow-hidden rounded-xl border border-line">
+          <div className="overflow-hidden rounded-md border border-line">
             <table className="w-full text-left text-sm">
               <thead className="bg-blue-200 text-xs font-semibold uppercase tracking-wide text-blue-800">
                 <tr>
@@ -107,7 +107,7 @@ function WaitingRow({ icon, label, count, caption, to }) {
   return (
     <Wrap
       {...(role === 'admin' ? { to } : {})}
-      className="glass flex items-center gap-3 rounded-xl p-3 transition hover:bg-blue-50/60"
+      className="glass flex items-center gap-3 rounded-md p-3 transition hover:bg-blue-50/60"
     >
       <IconTile name={icon} box="h-10 w-10" size={20} />
       <div className="min-w-0 flex-1">
@@ -217,7 +217,7 @@ function CollectFeesButton() {
       to="/collect-fee"
       className="group flex items-center gap-4 rounded-card bg-linear-to-r from-brand to-brand-dark px-5 py-4 text-white shadow-card transition hover:-translate-y-0.5 hover:shadow-lift focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
     >
-      <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-white/20">
+      <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-md bg-white/20">
         <Icon name="receipt" size={26} />
       </span>
       <span className="min-w-0 flex-1">
@@ -334,7 +334,7 @@ function Overview() {
           className="grid items-stretch gap-4 xl:grid-cols-[minmax(0,1fr)_14rem]"
           data-testid="funds-total"
         >
-          <div className="flex flex-wrap items-center rounded-xl border border-line bg-white p-1">
+          <div className="flex flex-wrap items-center rounded-md border border-line bg-white p-1">
             <FundTile icon="cash" label="Total cash" value={money(cashTotal)} />
             {d.funds.banks.map((b) => (
               <FundTile
@@ -349,7 +349,7 @@ function Overview() {
             )}
             <FundTile icon="bank" label="Total online" value={money(bankTotal)} extra />
           </div>
-          <div className="flex items-center gap-3 rounded-xl bg-brand px-4 py-3 text-white">
+          <div className="flex items-center gap-3 rounded-md bg-brand px-4 py-3 text-white">
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/20">
               <Icon name="layers" size={18} />
             </span>
@@ -359,7 +359,7 @@ function Overview() {
             </div>
           </div>
         </div>
-        <div className="mt-3 flex items-center gap-3 rounded-xl border border-line bg-white px-3 py-2">
+        <div className="mt-3 flex items-center gap-3 rounded-md border border-line bg-white px-3 py-2">
           <IconTile name="coins" tone="purple" box="h-9 w-9" size={18} />
           <p className="flex-1 text-sm font-medium text-ink">Petty cash</p>
           <p className="text-lg font-semibold text-ink">{money(d.funds.pettyPaise)}</p>

@@ -15,7 +15,7 @@ export function BackupReminder() {
   return (
     <div
       role="alert"
-      className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900"
+      className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900"
     >
       <span className="flex items-center gap-2">
         <Icon name="alert" size={18} className="shrink-0 text-amber-600" />

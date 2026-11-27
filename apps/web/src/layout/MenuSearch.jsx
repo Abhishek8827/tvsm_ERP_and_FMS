@@ -17,7 +17,7 @@ export function MenuSearch({ layout }) {
   const [q, setQ] = useState('');
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
-  // Below the desktop width the box is a search button that opens a full-width box over the top bar.
+  // The top bar shows only a search icon; clicking it opens the search box over the bar.
   const [wide, setWide] = useState(false);
   const input = useRef(null);
   useEffect(() => {
@@ -107,7 +107,7 @@ export function MenuSearch({ layout }) {
         type="button"
         aria-label="Open search"
         onClick={() => setWide(true)}
-        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-ink transition-colors hover:bg-slate-100 lg:hidden"
+        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md text-ink transition-colors hover:bg-slate-100"
       >
         <Search size={20} aria-hidden="true" />
       </button>
@@ -115,8 +115,8 @@ export function MenuSearch({ layout }) {
         ref={box}
         className={
           wide
-            ? 'fixed inset-x-3 top-4 z-50 block rounded-xl bg-white shadow-lift'
-            : 'relative hidden w-56 min-w-0 max-w-full lg:block xl:w-64'
+            ? 'fixed left-1/2 top-3 z-50 block w-[min(36rem,calc(100vw-1.5rem))] -translate-x-1/2 rounded-md bg-white shadow-lift'
+            : 'hidden'
         }
         onBlur={(e) => {
           if (!box.current?.contains(e.relatedTarget)) {
@@ -146,13 +146,13 @@ export function MenuSearch({ layout }) {
           }}
           onFocus={() => setOpen(true)}
           onKeyDown={onKey}
-          className="h-10 w-full rounded-xl border border-line bg-slate-50 pl-9 pr-3 text-sm text-ink placeholder:text-ink-muted focus:border-brand focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand/20"
+          className="h-10 w-full rounded-md border border-line bg-slate-50 pl-9 pr-3 text-sm text-ink placeholder:text-ink-muted focus:border-brand focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand/20"
         />
         {show && (
           <ul
             id="global-search-results"
             role="listbox"
-            className="absolute left-0 top-12 z-40 max-h-[70dvh] w-80 max-w-[calc(100vw-1.5rem)] overflow-y-auto rounded-xl border border-line bg-white p-1 shadow-lift"
+            className="absolute left-0 top-12 z-40 max-h-[70dvh] w-80 max-w-[calc(100vw-1.5rem)] overflow-y-auto rounded-md border border-line bg-white p-1 shadow-lift"
           >
             {results.length === 0 && (
               <li className="px-3 py-2 text-sm text-ink-muted">

@@ -202,7 +202,7 @@ export function Session() {
                       type="button"
                       onClick={() => setPicked(s.fy)}
                       aria-current={current?.fy === s.fy ? 'true' : undefined}
-                      className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-sm hover:bg-app ${current?.fy === s.fy ? 'bg-app font-semibold' : ''}`}
+                      className={`flex w-full items-center justify-between rounded-md px-3 py-2 text-left text-sm hover:bg-app ${current?.fy === s.fy ? 'bg-app font-semibold' : ''}`}
                     >
                       <span>{s.fy}</span>
                       <Badge tone={st.tone}>{st.label}</Badge>

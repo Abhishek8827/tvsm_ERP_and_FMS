@@ -1431,7 +1431,7 @@ export function WalkInCollect({ onBack }) {
                   onChange={(e) => setAdmFee(e.target.value)}
                 />
               </div>
-              <p className="rounded-xl bg-blue-200 px-4 py-3 text-2xl font-bold text-brand">
+              <p className="rounded-md bg-blue-200 px-4 py-3 text-2xl font-bold text-brand">
                 Total to collect: {money(total)}
               </p>
             </section>
@@ -1443,7 +1443,7 @@ export function WalkInCollect({ onBack }) {
                 </span>
               </h3>
               <div className="grid grid-cols-1 items-start gap-3 min-[420px]:grid-cols-2">
-                <div className="flex flex-col gap-2 rounded-xl border border-line p-3">
+                <div className="flex flex-col gap-2 rounded-md border border-line p-3">
                   <label className="flex items-center gap-2 text-sm font-semibold">
                     <input
                       type="checkbox"
@@ -1462,7 +1462,7 @@ export function WalkInCollect({ onBack }) {
                     />
                   )}
                 </div>
-                <div className="flex flex-col gap-2 rounded-xl border border-line p-3">
+                <div className="flex flex-col gap-2 rounded-md border border-line p-3">
                   <label className="flex items-center gap-2 text-sm font-semibold">
                     <input
                       type="checkbox"

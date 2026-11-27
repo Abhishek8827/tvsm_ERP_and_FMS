@@ -28,7 +28,7 @@ export function ToastProvider({ children }) {
           <div
             key={t.id}
             role="status"
-            className={`rounded-xl border px-4 py-3 text-sm shadow-card ${toneClass[t.tone]}`}
+            className={`rounded-md border px-4 py-3 text-sm shadow-card ${toneClass[t.tone]}`}
           >
             {t.message}
           </div>

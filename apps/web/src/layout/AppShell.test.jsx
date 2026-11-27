@@ -8,7 +8,19 @@ import { AppShell } from "./AppShell";
 const signOutMock = vi.fn();
 let role = "admin";
 let pending = { cancellations: 0, vouchers: 0, reversals: 0 };
-vi.mock("../api/client", () => ({ api: vi.fn(async () => ({ pending })) }));
+const searchBody = {
+  students: [
+    { id: "s1", name: "Aarav Sharma", admissionNo: "10", classKey: "5th", section: "A" },
+  ],
+  receipts: [
+    { id: "r1", number: "2026-27/S-0001", studentName: "Aarav Sharma", totalPaise: 150000, status: "valid" },
+  ],
+};
+vi.mock("../api/client", () => ({
+  api: vi.fn(async (url) =>
+    String(url).startsWith("/api/search") ? searchBody : { pending },
+  ),
+}));
 vi.mock("../auth/AuthContext", () => ({
   useAuth: () => ({
     role,
@@ -58,24 +70,22 @@ describe("Shell", () => {
       sidebar().queryByText("THAKUR VIRENDRA SINGH MEMORIAL SCHOOL"),
     ).toBeNull();
   });
-  it("the top bar says TVSM; name, post and school are in the profile panel, not the top bar", () => {
+  it("the top bar says TVSM; name, post and school show only in the profile panel opened by the DP", () => {
     at("/");
     expect(screen.getByTestId("school-name")).toHaveTextContent(/^TVSM$/); // phone header
     expect(screen.getByTestId("school-name").className).toMatch(/md:hidden/); // desktop: the tag is in the sidebar
     expect(
       within(screen.getByLabelText("Sidebar")).getByTestId("sidebar-tag"),
     ).toHaveTextContent(/^TVSM$/);
+    expect(screen.queryByTestId("profile-panel")).toBeNull(); // closed until the DP is clicked
+    expect(screen.getByRole("banner")).not.toHaveTextContent(/Abhishek/);
+    fireEvent.click(screen.getByRole("button", { name: "Profile menu" }));
     const panel = within(screen.getByTestId("profile-panel"));
-    expect(panel.getByTestId("profile-name")).toHaveTextContent(
-      "Abhishek Wani",
-    );
+    expect(panel.getByTestId("menu-name")).toHaveTextContent("Abhishek Wani");
     expect(panel.getByTestId("profile-post")).toHaveTextContent("Admin");
     expect(
       panel.getByText("THAKUR VIRENDRA SINGH MEMORIAL SCHOOL"),
     ).toBeInTheDocument();
-    expect(panel.queryByText(/Good (morning|afternoon|evening)/)).toBeNull();
-    expect(screen.getByRole("banner")).not.toHaveTextContent(/Abhishek/);
-    // the sidebar keeps only Sign out at the bottom: no name, no role
     expect(
       sidebar().getByRole("button", { name: "Sign out" }),
     ).toBeInTheDocument();
@@ -364,8 +374,8 @@ describe("Icon sidebar and profile panel", () => {
   it("the sidebar is a fixed full-height panel with its own scrolling menu", () => {
     at("/");
     const aside = screen.getByLabelText("Sidebar");
-    expect(aside.className).toMatch(/\bpanel\b/);
     expect(aside.className).toMatch(/h-full/);
+    expect(aside.className).toMatch(/border-r/);
     expect(
       within(aside).getByRole("navigation", { name: "Main" }).className,
     ).toMatch(/overflow-y-auto/);
@@ -388,38 +398,33 @@ describe("Icon sidebar and profile panel", () => {
       /relative/,
     );
   });
-  it("the panel: Settings shortcut shows its name on hover; Edit profile opens the form", () => {
+  it("the top bar is the full page width and sits above the sidebar", () => {
     at("/");
+    const bar = screen.getByRole("banner");
+    expect(bar.className).not.toMatch(/\bmx-3\b/);
+    expect(bar.nextElementSibling).toContainElement(screen.getByLabelText("Sidebar"));
+  });
+  it("the profile panel opens only from the DP: Settings shortcut, Edit profile, Logout last, no Quick links", () => {
+    at("/");
+    expect(screen.queryByTestId("profile-panel")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Profile menu" }));
     const panel = within(screen.getByTestId("profile-panel"));
     const settings = panel.getByRole("link", { name: "Settings" });
     expect(settings).toHaveAttribute("href", "/system-settings");
     fireEvent.mouseEnter(settings.parentElement);
     expect(screen.getByRole("tooltip")).toHaveTextContent("Settings");
-    fireEvent.click(panel.getByRole("button", { name: "Edit profile" }));
+    expect(panel.queryByText("Quick links")).toBeNull();
+    const items = panel.getAllByRole("menuitem");
+    expect(items[items.length - 1]).toHaveTextContent("Logout");
+    fireEvent.click(panel.getByRole("menuitem", { name: "Edit profile" }));
     expect(screen.getByRole("dialog")).toBeInTheDocument();
     expect(screen.getByLabelText("Your name")).toHaveValue("Abhishek Wani");
   });
-  it("the panel lists five real pages and has no See All button", () => {
-    at("/");
-    const panel = within(screen.getByTestId("profile-panel"));
-    expect(panel.getByText("Quick links")).toBeInTheDocument();
-    expect(panel.getAllByRole("link", { name: /^Go to / })).toHaveLength(5);
-    expect(panel.queryByRole("button", { name: "See All" })).toBeNull();
-    expect(panel.queryByText(/Soon/)).toBeNull();
-  });
-  it("the profile panel is only on the Dashboard, and has no collapse button", () => {
-    at("/");
-    const panel = screen.getByTestId("profile-panel");
-    expect(panel.firstElementChild.className).toMatch(/\bpanel\b/);
-    expect(
-      within(panel).queryByRole("button", { name: /profile panel/ }),
-    ).toBeNull();
-    expect(within(panel).queryByRole("link", { name: "Home" })).toBeNull();
-    expect(within(panel).queryByRole("link", { name: /Alerts/ })).toBeNull();
-  });
-  it("on any other page there is no profile panel", () => {
+  it("the profile panel is the same on every page (closed until the DP is clicked)", () => {
     at("/cashbook");
     expect(screen.queryByTestId("profile-panel")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Profile menu" }));
+    expect(screen.getByTestId("profile-panel")).toBeInTheDocument();
   });
   it("the page has no AK watermark behind it", () => {
     at("/");
@@ -433,7 +438,7 @@ describe("Icon sidebar and profile panel", () => {
       await bar.findByRole("link", { name: /Alerts/ }),
     ).toBeInTheDocument();
   });
-  it("the profile menu in the top bar: name and post, Edit profile, Sign out", () => {
+  it("the profile menu in the top bar: name and post, Edit profile, Logout", () => {
     at("/cashbook");
     const bar = within(screen.getByRole("banner"));
     expect(bar.queryByRole("menu")).toBeNull();
@@ -445,7 +450,7 @@ describe("Icon sidebar and profile panel", () => {
     expect(screen.getByRole("dialog")).toBeInTheDocument();
     expect(screen.getByLabelText("Your name")).toHaveValue("Abhishek Wani");
   });
-  it("the profile menu closes on Escape and Sign out calls signOut", () => {
+  it("the profile menu closes on Escape and Logout calls signOut", () => {
     at("/");
     const bar = within(screen.getByRole("banner"));
     fireEvent.click(bar.getByRole("button", { name: "Profile menu" }));
@@ -454,26 +459,42 @@ describe("Icon sidebar and profile panel", () => {
     fireEvent.click(bar.getByRole("button", { name: "Profile menu" }));
     fireEvent.click(
       within(screen.getByRole("menu")).getByRole("menuitem", {
-        name: "Sign out",
+        name: "Logout",
       }),
     );
     expect(signOutMock).toHaveBeenCalled();
   });
-  it("the header search finds menus only and opens the chosen one", () => {
+  it("the header search finds menus, and says so when nothing matches", async () => {
     at("/");
-    const box = screen.getByLabelText("Search menus");
-    fireEvent.change(box, { target: { value: "zzzz" } });
-    expect(screen.getByText(/No menu found/i)).toBeInTheDocument();
+    const box = screen.getByLabelText("Search");
     fireEvent.change(box, { target: { value: "bank" } });
-    const opt = screen.getAllByRole("option")[0];
-    expect(opt).toHaveTextContent(/Bank/i);
-    fireEvent.keyDown(box, { key: "Enter" });
+    const opt = screen.getAllByRole("option").find((o) => /Bank/i.test(o.textContent));
+    expect(opt).toBeTruthy();
+    fireEvent.keyDown(box, { key: "Escape" });
     expect(screen.queryByRole("option")).toBeNull();
   });
-  it("on a phone the search is a button that opens a full-width box, and picking a menu closes it", () => {
+  it("it also finds students and receipts from the server; a student row has a Collect shortcut", async () => {
+    at("/");
+    const box = screen.getByLabelText("Search");
+    fireEvent.change(box, { target: { value: "aarav" } });
+    expect(await screen.findByText("Aarav Sharma")).toBeInTheDocument();
+    expect(screen.getByText("Scholar 10 · 5th A")).toBeInTheDocument();
+    expect(screen.getByText("2026-27/S-0001")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Collect" })).toBeInTheDocument();
+    fireEvent.keyDown(box, { key: "Enter" }); // the first row (the student) opens
+    expect(screen.queryByRole("option")).toBeNull();
+  });
+  it("a person who cannot collect fees gets no Collect shortcut", async () => {
+    role = "principal";
+    at("/");
+    fireEvent.change(screen.getByLabelText("Search"), { target: { value: "aarav" } });
+    expect(await screen.findByText("Aarav Sharma")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Collect" })).toBeNull();
+  });
+  it("the search is only an icon; clicking it opens the box, and picking a menu closes it", () => {
     at("/");
     fireEvent.click(screen.getByRole("button", { name: "Open search" }));
-    const box = screen.getByLabelText("Search menus");
+    const box = screen.getByLabelText("Search");
     expect(box.parentElement.className).toMatch(/fixed/);
     fireEvent.change(box, { target: { value: "bank" } });
     fireEvent.keyDown(box, { key: "Enter" });

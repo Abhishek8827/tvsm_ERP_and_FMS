@@ -65,6 +65,33 @@ describe("Receipt view", () => {
     role = "cashier";
     printHtml.mockReset();
     printHtml.mockResolvedValue();
+    localStorage.removeItem("erp.autoPrintReceipt");
+  });
+
+  it("with 'Print automatically' on, a new receipt prints its original by itself, once", async () => {
+    localStorage.setItem("erp.autoPrintReceipt", "1");
+    api.mockResolvedValue(receipt);
+    show({ fresh: true });
+    await vi.waitFor(() => expect(printHtml).toHaveBeenCalledTimes(1));
+    // the original is used up: only a DUPLICATE print is offered now
+    expect(await screen.findByRole("button", { name: /duplicate/i })).toBeInTheDocument();
+    expect(printHtml).toHaveBeenCalledTimes(1);
+    localStorage.removeItem("erp.autoPrintReceipt");
+  });
+
+  it("ticking 'Print automatically' is remembered", async () => {
+    api.mockResolvedValue(receipt);
+    show({ fresh: true });
+    await userEvent.click(await screen.findByLabelText("Print automatically after collecting"));
+    expect(localStorage.getItem("erp.autoPrintReceipt")).toBe("1");
+  });
+
+  it("a receipt opened from a list never prints by itself, even with the choice on", async () => {
+    localStorage.setItem("erp.autoPrintReceipt", "1");
+    api.mockResolvedValue(receipt);
+    show({});
+    expect(await screen.findByRole("button", { name: "Print duplicate" })).toBeInTheDocument();
+    expect(printHtml).not.toHaveBeenCalled();
   });
 
   it("a fresh receipt has a Back to Collect Fee button that returns to Collect Fee", async () => {

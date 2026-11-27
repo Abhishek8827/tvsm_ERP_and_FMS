@@ -306,33 +306,19 @@ describe("Expenses register", () => {
   it("Save & pay saves, approves and opens the payment window for that voucher", async () => {
     route({
       ...lists,
-      "/api/expense-heads": {
-        heads: [{ id: "h1", name: "Repairs", active: true }],
-      },
-      "/api/vouchers/v2": voucher({
-        id: "v2",
-        number: "EXP-FY2026-27/0002",
-        status: "approved",
-      }),
-      "/api/vouchers": () => ({
-        ...voucher(),
-        id: "v2",
-        number: "EXP-FY2026-27/0002",
-      }),
+      "/api/expense-heads": { heads: [{ id: "h1", name: "Repairs", active: true }] },
+      "/api/vouchers/v2": voucher({ id: "v2", number: "EXP-FY2026-27/0002", status: "approved" }),
+      "/api/vouchers": () => ({ ...voucher(), id: "v2", number: "EXP-FY2026-27/0002" }),
     });
     show(<ExpenseVouchers />, "/expense-vouchers");
-    await userEvent.click(
-      await screen.findByRole("button", { name: "New voucher" }),
-    );
+    await userEvent.click(await screen.findByRole("button", { name: "New voucher" }));
     const dlg = within(await screen.findByRole("dialog"));
     await userEvent.selectOptions(await dlg.findByLabelText("Head"), "h1");
     await userEvent.type(dlg.getByLabelText("Payee name"), "Sharma Stores");
     await userEvent.type(dlg.getByLabelText("Particulars"), "Chairs");
     await userEvent.type(dlg.getByLabelText("Amount (₹)"), "900");
     await userEvent.click(dlg.getByRole("button", { name: "Save & pay" }));
-    expect(
-      await screen.findByText(/Pay EXP-FY2026-27\/0002/),
-    ).toBeInTheDocument();
+    expect(await screen.findByText(/Pay EXP-FY2026-27\/0002/)).toBeInTheDocument();
   });
 
   it("a staff-payment head asks for the employee and type instead of a payee", async () => {

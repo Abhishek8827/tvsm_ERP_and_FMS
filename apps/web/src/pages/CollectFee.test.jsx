@@ -83,6 +83,30 @@ describe("Collect Fee", () => {
     );
   });
 
+  it("Enter picks the highlighted search result (arrow keys move it)", async () => {
+    api.mockImplementation(async (url) => {
+      if (String(url).startsWith("/api/students?")) {
+        return {
+          rows: [
+            { ...student, id: "s1", name: "Aarav Sharma" },
+            { ...student, id: "s2", name: "Aarav Verma", admissionNo: "11" },
+          ],
+        };
+      }
+      if (url === "/api/students/s2") return { ...student, id: "s2", name: "Aarav Verma" };
+      if (String(url).includes("/dues")) return dues();
+      throw new Error(`unexpected ${url}`);
+    });
+    show();
+    const box = screen.getByLabelText("Search student");
+    await userEvent.type(box, "aarav");
+    await screen.findByRole("button", { name: /Aarav Verma/ });
+    await userEvent.keyboard("{ArrowDown}{Enter}");
+    expect(await screen.findByLabelText(/Tuition fees/)).toBeInTheDocument();
+    expect(screen.getByText(/Aarav Verma/)).toBeInTheDocument();
+    expect(screen.queryByLabelText("Search student")).toBeNull();
+  });
+
   it("opens with the student already chosen when the link has ?student=", async () => {
     api.mockImplementation(async (url) => {
       if (url === "/api/students/s1") return student;

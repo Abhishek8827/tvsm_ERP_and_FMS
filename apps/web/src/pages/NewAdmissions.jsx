@@ -350,7 +350,7 @@ function AdmissionForm({ row, onClose, settings }) {
       {similar && (
         <div
           role="alert"
-          className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900"
+          className="rounded-md border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900"
         >
           <p className="font-medium">A child like this is already in the system:</p>
           <ul className="mt-1 list-disc pl-5">
@@ -454,7 +454,7 @@ function AdmissionForm({ row, onClose, settings }) {
           ))}
         </div>
       </Card>
-      <div className="sticky bottom-0 z-10 -mx-1 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-white px-4 py-3 shadow-card">
+      <div className="sticky bottom-0 z-10 -mx-1 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line bg-white px-4 py-3 shadow-card">
         <p className="text-sm text-ink-muted">{ruleMsg ?? 'Check the details, then save.'}</p>
         <div className="flex gap-2">
           <Button variant="secondary" onClick={onClose} disabled={busy}>

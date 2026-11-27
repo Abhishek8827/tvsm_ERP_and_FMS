@@ -58,7 +58,7 @@ function Balances({ data }) {
           )}
         </div>
         <div className="flex items-center gap-4 rounded-card bg-linear-to-br from-blue-600 to-blue-800 p-5 text-white shadow-glow">
-          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-white/20">
+          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-md bg-white/20">
             <Icon name="layers" size={26} />
           </span>
           <div className="min-w-0">
@@ -76,7 +76,7 @@ function Balances({ data }) {
 
 function BalanceTile({ icon, label, value, caption }) {
   return (
-    <div className="flex items-center gap-3 rounded-xl px-4 py-3">
+    <div className="flex items-center gap-3 rounded-md px-4 py-3">
       <IconTile name={icon} box="h-12 w-12" />
       <div className="min-w-0">
         <p className="truncate text-sm text-ink-muted">{label}</p>

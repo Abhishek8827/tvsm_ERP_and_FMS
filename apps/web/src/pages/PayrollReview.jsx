@@ -110,7 +110,7 @@ export function PayrollReview({ month }) {
   const t = data.totals;
   return (
     <div className="flex flex-col gap-4">
-      <div className="rounded-xl border border-line bg-white p-3 text-sm text-ink-muted">
+      <div className="rounded-md border border-line bg-white p-3 text-sm text-ink-muted">
         This is worked out fresh every time and <strong>nothing is saved</strong>. It uses the
         monthly settings, approved leave, casual leave (CL), advances and extras of this month.
         {data.settingsSource !== "saved" && (
@@ -120,7 +120,7 @@ export function PayrollReview({ month }) {
           </span>
         )}
       </div>
-      <div className="flex flex-wrap items-center gap-3 rounded-xl border border-line bg-white p-3 text-sm">
+      <div className="flex flex-wrap items-center gap-3 rounded-md border border-line bg-white p-3 text-sm">
         {data.finalized ? (
           <>
             <Badge tone="success">Finalised</Badge>
@@ -147,7 +147,7 @@ export function PayrollReview({ month }) {
         )}
       </div>
       {!data.finalized && data.blockers?.length > 0 && (
-        <div role="alert" className="rounded-xl border border-danger/40 p-3 text-sm text-danger">
+        <div role="alert" className="rounded-md border border-danger/40 p-3 text-sm text-danger">
           <p className="font-medium">The month cannot be finalised yet:</p>
           <ul className="list-disc pl-5">
             {data.blockers.map((b, i) => (
@@ -173,7 +173,7 @@ export function PayrollReview({ month }) {
       {rows.length === 0 ? (
         <EmptyState title="Nobody in this group" />
       ) : (
-        <div className="glass overflow-x-auto rounded-2xl shadow-card">
+        <div className="glass overflow-x-auto rounded-lg shadow-card">
           <table className="w-full text-left text-sm">
             <thead className="bg-slate-50 text-xs uppercase tracking-wide text-ink-muted">
               <tr>

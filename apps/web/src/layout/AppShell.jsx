@@ -10,8 +10,9 @@ import { NotificationBell } from "./NotificationBell";
 import { Footer } from "./Footer";
 import { HomeButton } from "./HomeButton";
 import { MenuSearch } from "./MenuSearch";
-import { ProfilePanel } from "./ProfilePanel";
 import { ProfileMenu } from "./ProfileMenu";
+import { useSchool } from "../lib/school";
+import { useSchoolSync } from "../lib/useSchoolSync";
 
 const GROUPS_KEY = "erp.navOpen";
 const COLLAPSED_KEY = "erp.navCollapsed";
@@ -43,7 +44,7 @@ function Hamburger({ className = "", ...props }) {
   return (
     <button
       type="button"
-      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-ink transition-colors hover:bg-slate-100 ${className}`}
+      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-md text-ink transition-colors hover:bg-slate-100 ${className}`}
       {...props}
     >
       <svg
@@ -71,7 +72,9 @@ function Hamburger({ className = "", ...props }) {
  * school name in the middle, Home, the Approvals bell (Admin) and the live IST clock. On phones the sidebar is a drawer.
  */
 export function AppShell() {
-  const { user, role, signOut } = useAuth();
+  const { role, signOut } = useAuth();
+  useSchoolSync();
+  const school = useSchool();
   const [drawer, setDrawer] = useState(false);
   const [openGroups, setOpenGroups] = useState(() => read(GROUPS_KEY, {}));
   const [collapsed, setCollapsed] = useState(() =>
@@ -151,13 +154,13 @@ export function AppShell() {
       >
         <Link
           to="/"
-          aria-label="TVSM School home"
+          aria-label={`${school.shortName} School home`}
           onClick={() => setDrawer(false)}
           className="flex min-w-0 flex-1 items-center"
         >
           <img
-            src="/logo.jpg"
-            alt="TVSM School logo"
+            src={school.logoSrc}
+            alt={`${school.shortName} School logo`}
             className="h-10 w-10 shrink-0 rounded-full bg-white object-contain ring-1 ring-line"
           />
           {!rail && (
@@ -165,7 +168,7 @@ export function AppShell() {
               data-testid="sidebar-tag"
               className="ml-3 text-lg font-bold tracking-[0.18em] text-brand-dark"
             >
-              TVSM
+              {school.shortName}
             </span>
           )}
         </Link>
@@ -240,7 +243,7 @@ export function AppShell() {
           type="button"
           onClick={() => void signOut()}
           aria-label="Sign out"
-          className={`flex min-h-10 w-full items-center rounded-xl text-sm font-medium text-ink transition-colors duration-150 hover:bg-red-50 hover:text-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger focus-visible:ring-offset-2 ${
+          className={`flex min-h-10 w-full items-center rounded-md text-sm font-medium text-ink transition-colors duration-150 hover:bg-red-50 hover:text-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger focus-visible:ring-offset-2 ${
             rail ? "justify-center px-0" : "gap-3 px-3"
           }`}
         >
@@ -266,18 +269,51 @@ export function AppShell() {
   );
 
   return (
-    <div className="flex h-dvh overflow-hidden bg-app">
+    <div className="flex h-dvh flex-col overflow-hidden bg-app">
+      {/* Top bar: the full width of the page. The sidebar and the page sit below it. */}
+      <header className="bar relative z-30 grid h-14 shrink-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 px-3 text-ink md:grid-cols-[minmax(0,1fr)_auto] md:px-4">
+        <div className="flex min-w-0 items-center gap-2">
+          <Hamburger
+            className="md:hidden"
+            aria-label="Open menu"
+            aria-expanded={drawer}
+            aria-controls="mobile-menu"
+            onClick={() => setDrawer(true)}
+          />
+          <MenuSearch layout={layout} />
+        </div>
+        <h1
+          data-testid="school-name"
+          className="text-center text-base font-bold tracking-[0.18em] text-brand-dark md:hidden"
+        >
+          {school.shortName}
+        </h1>
+        <div className="flex min-w-0 items-center justify-end gap-2">
+          <div className="hidden lg:block">
+            <Clock />
+          </div>
+          <div className="hidden md:block">
+            <ThemeToggle />
+          </div>
+          <div className="hidden md:block">
+            <HomeButton className="h-10 w-10" />
+          </div>
+          <NotificationBell compact />
+          <ProfileMenu layout={layout} />
+        </div>
+      </header>
+      <div className="flex min-h-0 flex-1">
       {/* Sidebar: always on screen (md+), its own scroll inside. Icons + names, or icons only. */}
       <div
-        className={`hidden shrink-0 p-3 pr-0 transition-[width] duration-200 md:block ${
-          rail ? "w-[76px]" : "w-[272px]"
+        className={`hidden shrink-0 transition-[width] duration-200 md:block ${
+          rail ? "w-[72px]" : "w-[264px]"
         }`}
       >
         <aside
           aria-label="Sidebar"
           data-testid="sidebar"
           data-collapsed={rail}
-          className="panel flex h-full flex-col gap-3 px-3 pb-3 pt-4"
+          className="flex h-full flex-col gap-3 border-r border-line bg-white px-3 pb-3 pt-4"
         >
           {renderMenu(rail)}
           {renderAccount(rail)}
@@ -303,37 +339,6 @@ export function AppShell() {
       )}
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="panel relative z-30 mx-3 mt-3 grid h-16 shrink-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center md:grid-cols-[minmax(0,1fr)_auto] gap-3 px-3 text-ink md:px-4">
-          <div className="flex min-w-0 items-center gap-2">
-            <Hamburger
-              className="md:hidden"
-              aria-label="Open menu"
-              aria-expanded={drawer}
-              aria-controls="mobile-menu"
-              onClick={() => setDrawer(true)}
-            />
-            <MenuSearch layout={layout} />
-          </div>
-          <h1
-            data-testid="school-name"
-            className="text-center text-base font-bold tracking-[0.18em] text-brand-dark md:hidden"
-          >
-            TVSM
-          </h1>
-          <div className="flex min-w-0 items-center justify-end gap-2">
-            <div className="hidden lg:block">
-              <Clock />
-            </div>
-            <div className="hidden md:block">
-              <ThemeToggle />
-            </div>
-            <div className="hidden md:block">
-              <HomeButton className="h-10 w-10" />
-            </div>
-            <NotificationBell compact />
-            <ProfileMenu />
-          </div>
-        </header>
         <div className="min-h-0 flex-1 overflow-y-auto">
           <div className="flex min-h-full flex-col">
             <main className="min-w-0 flex-1 p-4 md:p-6">
@@ -352,7 +357,7 @@ export function AppShell() {
           </div>
         </div>
       </div>
-      <ProfilePanel user={user} role={role} layout={layout} />
+      </div>
     </div>
   );
 }

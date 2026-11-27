@@ -1,8 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
-import { classLabel, formatINR, rupeesInWords, SCHOOL } from "@erp/shared";
+import { classLabel, formatINR, rupeesInWords } from "@erp/shared";
+import { useSchool } from "../lib/school";
 import { api } from "../api/client";
 import { useAuth } from "../auth/AuthContext";
 import { printHtml } from "../lib/printHtml";
@@ -16,6 +17,8 @@ import {
   useToast,
 } from "../components/ui";
 import { dateTimeText } from "../lib/dates";
+
+const AUTO_PRINT_KEY = "erp.autoPrintReceipt";
 
 // Rows printed on the receipt, in the order of the school's paper receipt book.
 const ROWS = {
@@ -47,6 +50,7 @@ const plain = (paise) =>
  * nothing was paid under it.
  */
 function Copy({ r, copyName, duplicate, cancelled }) {
+  const school = useSchool();
   const rows = ROWS[r.kind];
   const amountOf = (heads) => {
     const lines = r.lines.filter((l) => heads.includes(l.head));
@@ -67,11 +71,11 @@ function Copy({ r, copyName, duplicate, cancelled }) {
         </div>
       )}
       <div className="rh">
-        <img src="/logo.jpg" alt="" />
+        <img src={school.logoSrc} alt="" />
         <div>
-          <div className="rh-name">{SCHOOL.name}</div>
-          <div className="rh-addr">{SCHOOL.addressLine}</div>
-          <div className="rh-addr">Affiliation No. {SCHOOL.affiliationNo}</div>
+          <div className="rh-name">{school.name}</div>
+          <div className="rh-addr">{school.addressLine}</div>
+          <div className="rh-addr">Affiliation No. {school.affiliationNo}</div>
         </div>
       </div>
       <div className="title">
@@ -285,6 +289,15 @@ export function ReceiptView() {
   const [printing, setPrinting] = useState(false);
   const sheetRef = useRef(null);
   const fresh = Boolean(location.state?.fresh);
+  // "Print automatically after collecting": a choice this browser remembers (a conveniences only).
+  const [autoPrint, setAutoPrint] = useState(() => {
+    try {
+      return localStorage.getItem(AUTO_PRINT_KEY) === "1";
+    } catch {
+      return false;
+    }
+  });
+  const autoDone = useRef(false);
 
   const receipt = useQuery({
     queryKey: ["receipt", id],
@@ -304,6 +317,16 @@ export function ReceiptView() {
       setPrinting(false);
     }
   }
+  // The first print of a new receipt can start by itself (the ORIGINAL copy); it runs once only.
+  const ready = receipt.isSuccess && receipt.data.status !== "cancelled";
+  useEffect(() => {
+    if (!fresh || !autoPrint || !ready || printedOnce || autoDone.current) return;
+    autoDone.current = true;
+    setPrintedOnce(true);
+    void printNow();
+    // printNow only reads the receipt and the sheet, both ready here
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fresh, autoPrint, ready, printedOnce]);
   const reprint = useMutation({
     mutationFn: () => api(`/api/receipts/${id}/reprint`, { method: "POST" }),
     onSuccess: () => {
@@ -383,6 +406,23 @@ export function ReceiptView() {
           </h1>
         </div>
         <div className="flex flex-wrap gap-2">
+          {original && (
+            <label className="flex min-h-10 items-center gap-2 text-sm text-ink">
+              <input
+                type="checkbox"
+                checked={autoPrint}
+                onChange={(e) => {
+                  setAutoPrint(e.target.checked);
+                  try {
+                    localStorage.setItem(AUTO_PRINT_KEY, e.target.checked ? "1" : "0");
+                  } catch {
+                    /* not remembered */
+                  }
+                }}
+              />
+              Print automatically after collecting
+            </label>
+          )}
           {original ? (
             <Button
               loading={printing}

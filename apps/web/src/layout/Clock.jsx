@@ -25,7 +25,7 @@ export function Clock() {
   return (
     <time
       dateTime={now.toISOString()}
-      className="inline-flex items-center gap-2 whitespace-nowrap rounded-xl bg-blue-50 px-3 py-1.5 text-xs ring-1 ring-blue-100 lg:text-sm"
+      className="inline-flex items-center gap-2 whitespace-nowrap rounded-md bg-blue-50 px-3 py-1.5 text-xs ring-1 ring-blue-100 lg:text-sm"
     >
       <CalendarDays size={16} className="text-brand" aria-hidden="true" />
       <span className="font-medium text-ink">{dateFmt.format(now)}</span>

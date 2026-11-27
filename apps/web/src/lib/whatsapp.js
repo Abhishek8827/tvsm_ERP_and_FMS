@@ -1,4 +1,5 @@
 import { dMonY, formatINR } from "@erp/shared";
+import { getSchool } from "./school.js";
 
 /**
  * wa.me click-to-chat helpers. Nothing is sent by the server: the person presses a button, WhatsApp
@@ -37,9 +38,9 @@ export function waLink(phoneText, message) {
 }
 
 export function receiptMessage(r, when) {
-  return `TVSM School: fee receipt ${r.number} of ${formatINR(r.totalPaise, { hideZeroPaise: true })} received for ${r.student.name} (Sch. ${r.student.admissionNo}) on ${when}. Thank you.`;
+  return `${getSchool().shortName} School: fee receipt ${r.number} of ${formatINR(r.totalPaise, { hideZeroPaise: true })} received for ${r.student.name} (Sch. ${r.student.admissionNo}) on ${when}. Thank you.`;
 }
 
 export function tcMessage(tc) {
-  return `TVSM School: Transfer Certificate No. ${tc.slNo} for ${tc.snapshot?.name} was issued on ${dMonY(tc.entered?.dateOfIssue)}. Please collect the original from the school office.`;
+  return `${getSchool().shortName} School: Transfer Certificate No. ${tc.slNo} for ${tc.snapshot?.name} was issued on ${dMonY(tc.entered?.dateOfIssue)}. Please collect the original from the school office.`;
 }

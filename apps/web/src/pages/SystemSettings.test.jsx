@@ -13,12 +13,29 @@ import { api } from '../api/client';
 import { saveBlob } from '../lib/saveFile';
 
 let status;
+const SCHOOL_DOC = {
+  name: 'TVSM School',
+  shortName: 'TVSM',
+  addressLine: 'Nepanagar',
+  streetLine: 'Nepanagar MP',
+  societyLine: '',
+  registrationNo: '',
+  affiliationNo: '1234',
+  schoolCode: '',
+  email: '',
+  mobiles: ['9876543210'],
+  principalName: '',
+  hasLogo: false,
+  hasSignature: false,
+  imagesVersion: 0,
+};
 // Every section loads at once on the single page, so every endpoint needs a proper answer.
 const defaults = (url) => {
   if (url === '/api/backup/status') return status;
   if (url === '/api/money/overview')
     return { openingCashPaise: 0, openingPettyPaise: 0, banks: [] };
   if (url === '/api/reports/settings') return { fixedAssetsPaise: 0, capitalPaise: 0, history: [] };
+  if (url === '/api/school') return SCHOOL_DOC;
   if (url === '/api/expense-heads') return { heads: [] };
   if (url === '/api/cashbook/settings')
     return {
@@ -184,10 +201,11 @@ const settingsApi = (extra = {}) =>
   }); // prettier-ignore
 
 describe('System Settings: all settings on one page', () => {
-  it('shows six numbered sections and no View History / Change History buttons', async () => {
+  it('shows seven numbered sections and no View History / Change History buttons', async () => {
     settingsApi();
     wrap(<SystemSettingsContent />);
     for (const n of [
+      'School Profile',
       'Accounts & Opening Balances',
       'Expense Heads',
       'Transport Account',
@@ -475,5 +493,42 @@ describe('System Settings: Fee due date', () => {
         body: { pin: '1234' },
       });
     });
+  });
+});
+
+describe('System Settings: School Profile', () => {
+  it('shows the saved details and sends the edited ones (phones as a list)', async () => {
+    wrap(<SystemSettingsContent />);
+    const name = await screen.findByLabelText('School name');
+    expect(name).toHaveValue('TVSM School');
+    expect(screen.getByLabelText('Phone numbers (comma separated)')).toHaveValue('9876543210');
+    await userEvent.clear(name);
+    await userEvent.type(name, 'Aksoft Public School');
+    await userEvent.clear(screen.getByLabelText('Phone numbers (comma separated)'));
+    await userEvent.type(screen.getByLabelText('Phone numbers (comma separated)'), '9876543210, 9123456789');
+    await userEvent.click(screen.getByRole('button', { name: 'Save school profile' }));
+    await waitFor(() =>
+      expect(api).toHaveBeenCalledWith(
+        '/api/school',
+        expect.objectContaining({
+          method: 'PUT',
+          body: expect.objectContaining({
+            name: 'Aksoft Public School',
+            mobiles: ['9876543210', '9123456789'],
+          }),
+        }),
+      ),
+    );
+  });
+
+  it('refuses a wrong picture type or an over-size picture without calling the server', async () => {
+    wrap(<SystemSettingsContent />);
+    const input = await screen.findByLabelText('School logo file');
+    await userEvent.upload(input, new File(['x'], 'a.gif', { type: 'image/gif' }), { applyAccept: false });
+    expect(await screen.findByText('Choose a PNG or JPG picture.')).toBeInTheDocument();
+    const big = new File([new Uint8Array(600 * 1024)], 'big.png', { type: 'image/png' });
+    await userEvent.upload(input, big);
+    expect(await screen.findByText(/too big/)).toBeInTheDocument();
+    expect(api).not.toHaveBeenCalledWith(expect.stringContaining('/api/school/image'), expect.anything());
   });
 });

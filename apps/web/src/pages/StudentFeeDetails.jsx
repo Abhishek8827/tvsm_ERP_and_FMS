@@ -200,7 +200,7 @@ export function StudentFeeDetails() {
           {canCollect && (
             <Link
               to={`/collect-fee?student=${s.id}`}
-              className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-brand px-4 text-sm font-medium text-white shadow-sm transition hover:bg-brand-dark"
+              className="inline-flex min-h-10 items-center gap-2 rounded-md bg-brand px-4 text-sm font-medium text-white shadow-sm transition hover:bg-brand-dark"
             >
               + Collect Fee
             </Link>

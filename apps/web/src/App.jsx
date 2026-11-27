@@ -220,7 +220,7 @@ function StartScreen({ reconnecting = false }) {
       {reconnecting && (
         <div
           role="status"
-          className="fixed bottom-4 left-4 flex max-w-xs items-center gap-3 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-900 shadow-card"
+          className="fixed bottom-4 left-4 flex max-w-xs items-center gap-3 rounded-md border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-900 shadow-card"
         >
           <span
             aria-hidden

@@ -298,7 +298,7 @@ function AttendanceTab({ month, isAdmin }) {
       {preview && (
         <Card title={`Preview: ${preview.rows.length} employees`}>
           {preview.problems.length > 0 && (
-            <div role="alert" className="mb-3 rounded-xl border border-danger/40 p-3 text-sm text-danger">
+            <div role="alert" className="mb-3 rounded-md border border-danger/40 p-3 text-sm text-danger">
               <p className="font-medium">Fix these before saving:</p>
               <ul className="list-disc pl-5">
                 {preview.problems.map((p, i) => (
@@ -322,7 +322,7 @@ function AttendanceTab({ month, isAdmin }) {
               Active employees not in this file: {preview.notInFile.map((n) => `${n.name} (${n.empCode})`).join(", ")}
             </p>
           )}
-          <div className="glass overflow-x-auto rounded-2xl shadow-card">
+          <div className="glass overflow-x-auto rounded-lg shadow-card">
             <table className="w-full text-left text-sm">
               <thead className="bg-slate-50 text-xs uppercase tracking-wide text-ink-muted">
                 <tr>

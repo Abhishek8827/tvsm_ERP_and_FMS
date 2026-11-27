@@ -12,6 +12,8 @@ import { HomeButton } from "./HomeButton";
 import { MenuSearch } from "./MenuSearch";
 import { ProfilePanel } from "./ProfilePanel";
 import { ProfileMenu } from "./ProfileMenu";
+import { useSchool } from "../lib/school";
+import { useSchoolSync } from "../lib/useSchoolSync";
 
 const GROUPS_KEY = "erp.navOpen";
 const COLLAPSED_KEY = "erp.navCollapsed";
@@ -72,6 +74,8 @@ function Hamburger({ className = "", ...props }) {
  */
 export function AppShell() {
   const { user, role, signOut } = useAuth();
+  useSchoolSync();
+  const school = useSchool();
   const [drawer, setDrawer] = useState(false);
   const [openGroups, setOpenGroups] = useState(() => read(GROUPS_KEY, {}));
   const [collapsed, setCollapsed] = useState(() =>
@@ -151,13 +155,13 @@ export function AppShell() {
       >
         <Link
           to="/"
-          aria-label="TVSM School home"
+          aria-label={`${school.shortName} School home`}
           onClick={() => setDrawer(false)}
           className="flex min-w-0 flex-1 items-center"
         >
           <img
-            src="/logo.jpg"
-            alt="TVSM School logo"
+            src={school.logoSrc}
+            alt={`${school.shortName} School logo`}
             className="h-10 w-10 shrink-0 rounded-full bg-white object-contain ring-1 ring-line"
           />
           {!rail && (
@@ -165,7 +169,7 @@ export function AppShell() {
               data-testid="sidebar-tag"
               className="ml-3 text-lg font-bold tracking-[0.18em] text-brand-dark"
             >
-              TVSM
+              {school.shortName}
             </span>
           )}
         </Link>
@@ -318,7 +322,7 @@ export function AppShell() {
             data-testid="school-name"
             className="text-center text-base font-bold tracking-[0.18em] text-brand-dark md:hidden"
           >
-            TVSM
+            {school.shortName}
           </h1>
           <div className="flex min-w-0 items-center justify-end gap-2">
             <div className="hidden lg:block">

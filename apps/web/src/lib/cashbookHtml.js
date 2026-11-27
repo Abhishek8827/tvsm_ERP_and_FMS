@@ -1,5 +1,6 @@
 import { classLabel, formatINR } from "@erp/shared";
 import { LETTERHEAD_CSS, letterheadHtml } from "./letterhead.js";
+import { getSchool } from "./school.js";
 
 const esc = (s) =>
   String(s ?? "").replace(
@@ -62,7 +63,7 @@ export function cashbookHtml(c) {
 <tr><td>Income: online</td>${cell(money(t.incomeOnlinePaise), true)}</tr>
 <tr><td>Less: expense</td>${cell(money(t.expensePaise), true)}</tr></tbody>
 <tfoot><tr><td>Closing balance</td>${cell(money(t.closingPaise), true)}</tr></tfoot></table>`;
-  return `${letterheadHtml()}<h1>TVSM School - Cashbook</h1>
+  return `${letterheadHtml()}<h1>${esc(getSchool().shortName)} School - Cashbook</h1>
 <div class="sub">Date: ${esc(c.date)}</div>
 ${receipts("1. School fees receipts", c.school)}
 ${receipts("2. Bus fees receipts", c.bus)}

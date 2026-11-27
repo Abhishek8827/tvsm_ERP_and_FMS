@@ -9,6 +9,7 @@ import { SettingsSection } from './settings/SettingsSection';
 import { ChangePinButton, SettingsLockGate } from './settings/SettingsLockGate';
 import { DueDateSettings } from './settings/DueDateSettings';
 import { ExpenseHeadSettings } from './settings/ExpenseHeadSettings';
+import { SchoolProfileSettings } from './settings/SchoolProfileSettings';
 import { TcNumberingSettings } from './settings/TcNumberingSettings';
 import { TransportAccountSettings } from './settings/TransportAccountSettings';
 import { dateTimeText } from '../lib/dates';
@@ -17,7 +18,7 @@ export const RESTORE_PHRASE = 'RESTORE BACKUP';
 const when = (d) => dateTimeText(d);
 
 /**
- * Admin: EVERY setting of the system on one scrolling page, in six numbered sections. Who changed what
+ * Admin: EVERY setting of the system on one scrolling page, in seven numbered sections. Who changed what
  * is kept in the Audit Log, not here.
  */
 /** The page itself (also used by tests); the real route wraps it in the PIN lock. */
@@ -28,22 +29,25 @@ export function SystemSettingsContent() {
         <PageHeader title="System Settings">Manage your school's financial, academic and system configurations.</PageHeader>
         <ChangePinButton />
       </div>
-      <SettingsSection no={1} id="accounts" title="Accounts & Opening Balances">
+      <SettingsSection no={1} id="school" title="School Profile">
+        <SchoolProfileSettings />
+      </SettingsSection>
+      <SettingsSection no={2} id="accounts" title="Accounts & Opening Balances">
         <AccountSettings />
       </SettingsSection>
-      <SettingsSection no={2} id="heads" title="Expense Heads">
+      <SettingsSection no={3} id="heads" title="Expense Heads">
         <ExpenseHeadSettings />
       </SettingsSection>
-      <SettingsSection no={3} id="transport" title="Transport Account">
+      <SettingsSection no={4} id="transport" title="Transport Account">
         <TransportAccountSettings />
       </SettingsSection>
-      <SettingsSection no={4} id="due" title="Fee Due Date">
+      <SettingsSection no={5} id="due" title="Fee Due Date">
         <DueDateSettings />
       </SettingsSection>
-      <SettingsSection no={5} id="tc" title="TC Numbering">
+      <SettingsSection no={6} id="tc" title="TC Numbering">
         <TcNumberingSettings />
       </SettingsSection>
-      <SettingsSection no={6} id="backup" title="Backup & Safety">
+      <SettingsSection no={7} id="backup" title="Backup & Safety">
         <div className="flex flex-col gap-4">
           <div className="grid gap-4 lg:grid-cols-2">
             <BackupCard />

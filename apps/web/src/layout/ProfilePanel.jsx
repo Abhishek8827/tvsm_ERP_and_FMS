@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { SCHOOL } from "@erp/shared";
+import { useSchool } from "../lib/school";
 import { Button, HoverTip } from "../components/ui";
 import { EditProfileDialog } from "./EditProfileDialog";
 import { Avatar } from "./ProfileMenu";
@@ -28,6 +28,7 @@ function Big({ user }) {
  * sidebar and header. Photo, name, post, school, Edit profile, three round shortcuts and Quick links.
  */
 export function ProfilePanel({ user, role, layout }) {
+  const school = useSchool();
   const onDashboard = useLocation().pathname === "/";
   const [editing, setEditing] = useState(false);
   if (!onDashboard) return null;
@@ -65,7 +66,7 @@ export function ProfilePanel({ user, role, layout }) {
           >
             {ROLE_LABEL[role]}
           </p>
-          <p className="mt-0.5 text-xs text-ink-muted">{SCHOOL.name}</p>
+          <p className="mt-0.5 text-xs text-ink-muted">{school.name}</p>
           <Button
             variant="secondary"
             className="mt-3"

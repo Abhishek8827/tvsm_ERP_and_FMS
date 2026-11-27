@@ -24,6 +24,7 @@ import { makeSessionStore } from './services/sessionStore.js';
 import { makeSettingsLockStore } from './services/settingsLock.js';
 import { makeReportsStore } from './services/reportsStore.js';
 import { makeCertificateStore } from './services/certificateStore.js';
+import { makeSchoolStore } from './services/schoolStore.js';
 import { makeMoneyStore } from './services/moneyStore.js';
 import { createLogger } from './utils/logger.js';
 async function main() {
@@ -41,6 +42,7 @@ async function main() {
   const payrollStore = makePayrollStore();
   const receiptStore = makeReceiptStore();
   const certificateStore = makeCertificateStore();
+  const schoolStore = makeSchoolStore();
   const auth = firebaseAuth
     ? {
         verifyToken: createTokenVerifier(firebaseAuth),
@@ -62,6 +64,7 @@ async function main() {
         promotionStore: makePromotionStore(),
         reportsStore: makeReportsStore(),
         certificateStore,
+        schoolStore,
         auditStore: makeAuditStore(),
         admissionStore: makeAdmissionStore(),
         hardReset: {

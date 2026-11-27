@@ -1,4 +1,5 @@
-import { SCHOOL, classLabel, dMonY, dmy } from "@erp/shared";
+import { classLabel, dMonY, dmy } from "@erp/shared";
+import { getSchool } from "./school.js";
 import { LETTERHEAD_CSS, letterheadHtml } from "./letterhead.js";
 
 const esc = (s) =>
@@ -33,7 +34,7 @@ tr { break-inside: avoid; }
 
 function letterhead() {
   // The affiliation number is part of a TC / Bonafide, so it sits just under the letterhead.
-  return `${letterheadHtml()}<div class="note" style="margin:0 0 6px">Affiliation No. ${esc(SCHOOL.affiliationNo)}</div>`;
+  return `${letterheadHtml()}<div class="note" style="margin:0 0 6px">Affiliation No. ${esc(getSchool().affiliationNo)}</div>`;
 }
 
 // DUPLICATE COPY n for a reprint; PENDING APPROVAL for a request that is not approved yet.

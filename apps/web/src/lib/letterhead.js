@@ -1,4 +1,4 @@
-import { SCHOOL } from "@erp/shared";
+import { getSchool } from "./school.js";
 
 const esc = (s) =>
   String(s ?? "").replace(
@@ -33,11 +33,14 @@ export const LETTERHEAD_CSS = `
 .lh.sm .lh-info { font-size: 5.8pt; padding: .6mm 0; }
 `;
 
-const info = () => [
-  `DISE CODE - ${SCHOOL.schoolCode}`,
-  `E-mail ID - ${SCHOOL.email}`,
-  `M.No. - ${SCHOOL.mobiles.join("/ ")}`,
-];
+const info = () => {
+  const s = getSchool();
+  return [
+    s.schoolCode && `DISE CODE - ${s.schoolCode}`,
+    s.email && `E-mail ID - ${s.email}`,
+    s.mobiles?.length && `M.No. - ${s.mobiles.join("/ ")}`,
+  ].filter(Boolean);
+};
 
 /**
  * The letterhead as an HTML string: crest on the left, red school name, society, registration
@@ -45,16 +48,20 @@ const info = () => [
  * `small` is for the half-A4 receipt.
  */
 export function letterheadHtml({ small = false } = {}) {
-  return `<div class="lh${small ? " sm" : ""}"><div class="lh-top"><img src="/logo.jpg" alt=""><div class="lh-t"><span class="lh-name">${esc(SCHOOL.name)}</span><div class="lh-s">( ${esc(SCHOOL.societyLine)} )</div><div class="lh-s">Reg. N0. ${esc(SCHOOL.registrationNo)}</div><div class="lh-s a">${esc(SCHOOL.streetLine)}</div></div></div><div class="lh-rule"></div><div class="lh-info">${info()
+  const s = getSchool();
+  return `<div class="lh${small ? " sm" : ""}"><div class="lh-top"><img src="${esc(s.logoSrc)}" alt=""><div class="lh-t"><span class="lh-name">${esc(s.name)}</span>${s.societyLine ? `<div class="lh-s">( ${esc(s.societyLine)} )</div>` : ""}${s.registrationNo ? `<div class="lh-s">Reg. N0. ${esc(s.registrationNo)}</div>` : ""}<div class="lh-s a">${esc(s.streetLine)}</div></div></div><div class="lh-rule"></div><div class="lh-info">${info()
     .map((t) => `<span>${esc(t)}</span>`)
     .join("")}</div><div class="lh-rule"></div></div>`;
 }
 
 /** Same lines for the React receipt (kept next to the HTML version so they never drift apart). */
-export const letterheadLines = () => ({
-  name: SCHOOL.name,
-  society: `( ${SCHOOL.societyLine} )`,
-  reg: `Reg. N0. ${SCHOOL.registrationNo}`,
-  address: SCHOOL.streetLine,
-  info: info(),
-});
+export const letterheadLines = () => {
+  const s = getSchool();
+  return {
+    name: s.name,
+    society: s.societyLine ? `( ${s.societyLine} )` : "",
+    reg: s.registrationNo ? `Reg. N0. ${s.registrationNo}` : "",
+    address: s.streetLine,
+    info: info(),
+  };
+};

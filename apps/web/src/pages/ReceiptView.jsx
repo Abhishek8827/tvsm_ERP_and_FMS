@@ -2,7 +2,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
-import { classLabel, formatINR, rupeesInWords, SCHOOL } from "@erp/shared";
+import { classLabel, formatINR, rupeesInWords } from "@erp/shared";
+import { useSchool } from "../lib/school";
 import { api } from "../api/client";
 import { useAuth } from "../auth/AuthContext";
 import { printHtml } from "../lib/printHtml";
@@ -49,6 +50,7 @@ const plain = (paise) =>
  * nothing was paid under it.
  */
 function Copy({ r, copyName, duplicate, cancelled }) {
+  const school = useSchool();
   const rows = ROWS[r.kind];
   const amountOf = (heads) => {
     const lines = r.lines.filter((l) => heads.includes(l.head));
@@ -69,11 +71,11 @@ function Copy({ r, copyName, duplicate, cancelled }) {
         </div>
       )}
       <div className="rh">
-        <img src="/logo.jpg" alt="" />
+        <img src={school.logoSrc} alt="" />
         <div>
-          <div className="rh-name">{SCHOOL.name}</div>
-          <div className="rh-addr">{SCHOOL.addressLine}</div>
-          <div className="rh-addr">Affiliation No. {SCHOOL.affiliationNo}</div>
+          <div className="rh-name">{school.name}</div>
+          <div className="rh-addr">{school.addressLine}</div>
+          <div className="rh-addr">Affiliation No. {school.affiliationNo}</div>
         </div>
       </div>
       <div className="title">

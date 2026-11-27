@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { classLabel, formatINR, rupeesInWords, SCHOOL } from "@erp/shared";
@@ -16,6 +16,8 @@ import {
   useToast,
 } from "../components/ui";
 import { dateTimeText } from "../lib/dates";
+
+const AUTO_PRINT_KEY = "erp.autoPrintReceipt";
 
 // Rows printed on the receipt, in the order of the school's paper receipt book.
 const ROWS = {
@@ -285,6 +287,15 @@ export function ReceiptView() {
   const [printing, setPrinting] = useState(false);
   const sheetRef = useRef(null);
   const fresh = Boolean(location.state?.fresh);
+  // "Print automatically after collecting": a choice this browser remembers (a conveniences only).
+  const [autoPrint, setAutoPrint] = useState(() => {
+    try {
+      return localStorage.getItem(AUTO_PRINT_KEY) === "1";
+    } catch {
+      return false;
+    }
+  });
+  const autoDone = useRef(false);
 
   const receipt = useQuery({
     queryKey: ["receipt", id],
@@ -304,6 +315,16 @@ export function ReceiptView() {
       setPrinting(false);
     }
   }
+  // The first print of a new receipt can start by itself (the ORIGINAL copy); it runs once only.
+  const ready = receipt.isSuccess && receipt.data.status !== "cancelled";
+  useEffect(() => {
+    if (!fresh || !autoPrint || !ready || printedOnce || autoDone.current) return;
+    autoDone.current = true;
+    setPrintedOnce(true);
+    void printNow();
+    // printNow only reads the receipt and the sheet, both ready here
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fresh, autoPrint, ready, printedOnce]);
   const reprint = useMutation({
     mutationFn: () => api(`/api/receipts/${id}/reprint`, { method: "POST" }),
     onSuccess: () => {
@@ -383,6 +404,23 @@ export function ReceiptView() {
           </h1>
         </div>
         <div className="flex flex-wrap gap-2">
+          {original && (
+            <label className="flex min-h-10 items-center gap-2 text-sm text-ink">
+              <input
+                type="checkbox"
+                checked={autoPrint}
+                onChange={(e) => {
+                  setAutoPrint(e.target.checked);
+                  try {
+                    localStorage.setItem(AUTO_PRINT_KEY, e.target.checked ? "1" : "0");
+                  } catch {
+                    /* not remembered */
+                  }
+                }}
+              />
+              Print automatically after collecting
+            </label>
+          )}
           {original ? (
             <Button
               loading={printing}

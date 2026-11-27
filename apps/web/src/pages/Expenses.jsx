@@ -48,7 +48,7 @@ export const StatusBadge = ({ status }) => (
 );
 
 /** Admin makes a school expense voucher (Rs 500 or more). Under Rs 500 belongs to Petty Cash. */
-function NewVoucherDialog({ open, onClose }) {
+function NewVoucherDialog({ open, onClose, onSaveAndPay }) {
   const { notify } = useToast();
   const queryClient = useQueryClient();
   const heads = useQuery({
@@ -57,6 +57,7 @@ function NewVoucherDialog({ open, onClose }) {
     enabled: open,
   });
   const key = useRef(newIdempotencyKey());
+  const payNext = useRef(false); // 'Save & pay': open the payment window as soon as it is saved
   const blank = {
     date: todayInput(),
     headId: "",
@@ -118,8 +119,12 @@ function NewVoucherDialog({ open, onClose }) {
       setF(blank);
       setErrors({});
       onClose();
+      if (payNext.current && !approveError && v.status === "approved")
+        onSaveAndPay?.(v);
+      payNext.current = false;
     },
     onError: (e) => {
+      payNext.current = false;
       setErrors(e.fields ?? {});
       if (e.status >= 400 && e.status < 500) key.current = newIdempotencyKey();
       notify(errorText(e), "error");
@@ -148,12 +153,25 @@ function NewVoucherDialog({ open, onClose }) {
             Cancel
           </Button>
           <Button
+            variant="secondary"
             loading={create.isPending}
             disabled={!ready}
             onClick={() => create.mutate()}
           >
             Save voucher
           </Button>
+          {onSaveAndPay && (
+            <Button
+              loading={create.isPending}
+              disabled={!ready}
+              onClick={() => {
+                payNext.current = true;
+                create.mutate();
+              }}
+            >
+              Save &amp; pay
+            </Button>
+          )}
         </>
       }
     >
@@ -468,7 +486,11 @@ function VouchersTab({ isAdmin }) {
         />
       )}
       {isAdmin && (
-        <NewVoucherDialog open={creating} onClose={() => setCreating(false)} />
+        <NewVoucherDialog
+          open={creating}
+          onClose={() => setCreating(false)}
+          onSaveAndPay={setPaying}
+        />
       )}
       {paying && (
         <PaymentDialog voucher={paying} open onClose={() => setPaying(null)} />

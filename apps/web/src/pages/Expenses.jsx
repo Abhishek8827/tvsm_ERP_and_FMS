@@ -233,8 +233,8 @@ function NewVoucherDialog({ open, onClose, onSaveAndPay }) {
               />
             ) : (
               <p className="text-xs text-ink-muted">
-                An advance is taken back from the next payroll. The Admin decides how much at
-                finalise; the rest stays for later.
+                An advance is taken back from the next payroll. The Admin
+                decides how much at finalise; the rest stays for later.
               </p>
             )}
           </>
@@ -344,7 +344,14 @@ function VouchersTab({ isAdmin }) {
       render: (r) => money(r.amountPaise),
     },
     { key: "head", header: "Head", render: (r) => r.headName },
-    { key: "payee", header: "Payee name", render: (r) => r.staff ? `${r.payeeName} · ${r.staff.kind === "advance" ? "Advance" : `Salary ${r.staff.month}`}` : r.payeeName },
+    {
+      key: "payee",
+      header: "Payee name",
+      render: (r) =>
+        r.staff
+          ? `${r.payeeName} · ${r.staff.kind === "advance" ? "Advance" : `Salary ${r.staff.month}`}`
+          : r.payeeName,
+    },
     { key: "part", header: "Particular", render: (r) => r.particulars },
     {
       key: "due",
@@ -395,7 +402,10 @@ function VouchersTab({ isAdmin }) {
           )}
           {/* Only the Admin pays, only after approval, only while something is still due. */}
           {isAdmin && r.status === "approved" && r.balanceDuePaise > 0 && (
-            <Button className="min-h-8 px-3 max-md:min-h-10" onClick={() => setPaying(r)}>
+            <Button
+              className="min-h-8 px-3 max-md:min-h-10"
+              onClick={() => setPaying(r)}
+            >
               Pay
             </Button>
           )}
@@ -560,7 +570,14 @@ function PaymentsTab() {
     },
     { key: "date", header: "Date", render: (r) => r.date },
     { key: "head", header: "Head", render: (r) => r.headName },
-    { key: "payee", header: "Payee name", render: (r) => r.staff ? `${r.payeeName} · ${r.staff.kind === "advance" ? "Advance" : `Salary ${r.staff.month}`}` : r.payeeName },
+    {
+      key: "payee",
+      header: "Payee name",
+      render: (r) =>
+        r.staff
+          ? `${r.payeeName} · ${r.staff.kind === "advance" ? "Advance" : `Salary ${r.staff.month}`}`
+          : r.payeeName,
+    },
     {
       key: "details",
       header: "Particulars / payment details",
@@ -862,7 +879,9 @@ export function ExpenseVouchers() {
   ];
   return (
     <div className="flex flex-col gap-4">
-      <PageHeader title="Expense Vouchers">Every expense voucher, and requests to reverse a paid voucher.</PageHeader>
+      <PageHeader title="Expense Vouchers">
+        Every expense voucher, and requests to reverse a paid voucher.
+      </PageHeader>
       <div role="tablist" className="flex flex-wrap gap-2 border-b border-line">
         {tabs.map(([key, label]) => (
           <button
@@ -886,7 +905,9 @@ export function ExpenseVouchers() {
 export function ExpensePayments() {
   return (
     <div className="flex flex-col gap-4">
-      <PageHeader title="Payments">Money paid out against expense vouchers.</PageHeader>
+      <PageHeader title="Payments">
+        Money paid out against expense vouchers.
+      </PageHeader>
       <PaymentsTab />
     </div>
   );

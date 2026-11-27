@@ -325,7 +325,9 @@ describe("Expenses register", () => {
     route({
       ...lists,
       "/api/expense-heads": {
-        heads: [{ id: "h9", name: "Salaries", active: true, staffPayment: true }],
+        heads: [
+          { id: "h9", name: "Salaries", active: true, staffPayment: true },
+        ],
       },
       "/api/employees?status=active&pageSize=100": {
         rows: [{ id: "e1", name: "Sunita", empCode: "7" }],
@@ -340,7 +342,10 @@ describe("Expenses register", () => {
     await userEvent.selectOptions(await dlg.findByLabelText("Head"), "h9");
     expect(dlg.queryByLabelText("Payee name")).not.toBeInTheDocument();
     await userEvent.selectOptions(await dlg.findByLabelText("Employee"), "e1");
-    await userEvent.selectOptions(dlg.getByLabelText("Payment type"), "advance");
+    await userEvent.selectOptions(
+      dlg.getByLabelText("Payment type"),
+      "advance",
+    );
     expect(dlg.queryByLabelText("Salary month")).not.toBeInTheDocument();
     await userEvent.type(dlg.getByLabelText("Particulars"), "Advance");
     await userEvent.type(dlg.getByLabelText("Amount (₹)"), "5,000");

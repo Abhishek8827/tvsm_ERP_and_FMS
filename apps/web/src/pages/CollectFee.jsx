@@ -135,6 +135,7 @@ export function CollectFee() {
   const [dismissed, setDismissed] = useState(false);
   const [kind, setKind] = useState("school");
   const [walkIn, setWalkIn] = useState(false);
+  const [hit, setHit] = useState(0); // the highlighted search result (arrow keys), Enter picks it
 
   useEffect(() => {
     const t = setTimeout(() => setQ(search.trim()), 300);
@@ -240,7 +241,23 @@ export function CollectFee() {
               label="Search student"
               placeholder="Name, father, mobile or scholar number"
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setHit(0);
+              }}
+              onKeyDown={(e) => {
+                const rows = found.data?.rows ?? [];
+                if (e.key === "ArrowDown") {
+                  e.preventDefault();
+                  setHit((h) => Math.min(h + 1, rows.length - 1));
+                } else if (e.key === "ArrowUp") {
+                  e.preventDefault();
+                  setHit((h) => Math.max(h - 1, 0));
+                } else if (e.key === "Enter" && rows[hit]) {
+                  e.preventDefault();
+                  setPicked(rows[hit]);
+                }
+              }}
               autoFocus
             />
             <div>
@@ -271,12 +288,15 @@ export function CollectFee() {
             )}
             {found.data && found.data.rows.length > 0 && (
               <ul className="divide-y divide-line rounded-card border border-line">
-                {found.data.rows.map((s) => (
+                {found.data.rows.map((s, i) => (
                   <li key={s.id}>
                     <button
                       type="button"
                       onClick={() => setPicked(s)}
-                      className="flex w-full flex-wrap items-center justify-between gap-2 px-4 py-3 text-left hover:bg-app"
+                      aria-current={i === hit ? "true" : undefined}
+                      className={`flex w-full flex-wrap items-center justify-between gap-2 px-4 py-3 text-left hover:bg-app ${
+                        i === hit ? "bg-blue-50" : ""
+                      }`}
                     >
                       <span className="font-medium text-ink">
                         {s.name}{" "}

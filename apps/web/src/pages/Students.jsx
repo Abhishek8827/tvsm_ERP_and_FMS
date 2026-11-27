@@ -212,16 +212,29 @@ export function Students() {
         ),
     },
   );
-  if (isAdmin)
-    columns.push({
-      key: 'edit',
-      header: '',
-      render: (s) => (
-        <Link className="text-brand hover:underline" to={`/students/${s.id}/edit`}>
-          Edit
+  // Row actions: go straight to the fee ledger, to collecting, or (Admin) to editing.
+  const canCollect = role === 'admin' || role === 'cashier';
+  columns.push({
+    key: 'actions',
+    header: '',
+    render: (s) => (
+      <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <Link className="text-brand hover:underline" to={`/fees-database/students/${s.id}`}>
+          Fees
         </Link>
-      ),
-    });
+        {canCollect && s.status === 'active' && (
+          <Link className="text-brand hover:underline" to={`/collect-fee?student=${s.id}`}>
+            Collect
+          </Link>
+        )}
+        {isAdmin && (
+          <Link className="text-brand hover:underline" to={`/students/${s.id}/edit`}>
+            Edit
+          </Link>
+        )}
+      </span>
+    ),
+  });
 
   const sectionOptions = [{ value: '', label: 'All sections' }].concat(
     (data?.sections ?? []).map((s) => ({ value: s, label: s })),

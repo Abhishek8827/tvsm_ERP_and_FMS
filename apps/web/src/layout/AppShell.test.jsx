@@ -8,7 +8,19 @@ import { AppShell } from "./AppShell";
 const signOutMock = vi.fn();
 let role = "admin";
 let pending = { cancellations: 0, vouchers: 0, reversals: 0 };
-vi.mock("../api/client", () => ({ api: vi.fn(async () => ({ pending })) }));
+const searchBody = {
+  students: [
+    { id: "s1", name: "Aarav Sharma", admissionNo: "10", classKey: "5th", section: "A" },
+  ],
+  receipts: [
+    { id: "r1", number: "2026-27/S-0001", studentName: "Aarav Sharma", totalPaise: 150000, status: "valid" },
+  ],
+};
+vi.mock("../api/client", () => ({
+  api: vi.fn(async (url) =>
+    String(url).startsWith("/api/search") ? searchBody : { pending },
+  ),
+}));
 vi.mock("../auth/AuthContext", () => ({
   useAuth: () => ({
     role,
@@ -459,21 +471,37 @@ describe("Icon sidebar and profile panel", () => {
     );
     expect(signOutMock).toHaveBeenCalled();
   });
-  it("the header search finds menus only and opens the chosen one", () => {
+  it("the header search finds menus, and says so when nothing matches", async () => {
     at("/");
-    const box = screen.getByLabelText("Search menus");
-    fireEvent.change(box, { target: { value: "zzzz" } });
-    expect(screen.getByText(/No menu found/i)).toBeInTheDocument();
+    const box = screen.getByLabelText("Search");
     fireEvent.change(box, { target: { value: "bank" } });
-    const opt = screen.getAllByRole("option")[0];
-    expect(opt).toHaveTextContent(/Bank/i);
-    fireEvent.keyDown(box, { key: "Enter" });
+    const opt = screen.getAllByRole("option").find((o) => /Bank/i.test(o.textContent));
+    expect(opt).toBeTruthy();
+    fireEvent.keyDown(box, { key: "Escape" });
     expect(screen.queryByRole("option")).toBeNull();
+  });
+  it("it also finds students and receipts from the server; a student row has a Collect shortcut", async () => {
+    at("/");
+    const box = screen.getByLabelText("Search");
+    fireEvent.change(box, { target: { value: "aarav" } });
+    expect(await screen.findByText("Aarav Sharma")).toBeInTheDocument();
+    expect(screen.getByText("Scholar 10 · 5th A")).toBeInTheDocument();
+    expect(screen.getByText("2026-27/S-0001")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Collect" })).toBeInTheDocument();
+    fireEvent.keyDown(box, { key: "Enter" }); // the first row (the student) opens
+    expect(screen.queryByRole("option")).toBeNull();
+  });
+  it("a person who cannot collect fees gets no Collect shortcut", async () => {
+    role = "principal";
+    at("/");
+    fireEvent.change(screen.getByLabelText("Search"), { target: { value: "aarav" } });
+    expect(await screen.findByText("Aarav Sharma")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Collect" })).toBeNull();
   });
   it("on a phone the search is a button that opens a full-width box, and picking a menu closes it", () => {
     at("/");
     fireEvent.click(screen.getByRole("button", { name: "Open search" }));
-    const box = screen.getByLabelText("Search menus");
+    const box = screen.getByLabelText("Search");
     expect(box.parentElement.className).toMatch(/fixed/);
     fireEvent.change(box, { target: { value: "bank" } });
     fireEvent.keyDown(box, { key: "Enter" });

@@ -34,6 +34,7 @@ import { receiptImportRouter } from "./routes/receiptImport.js";
 import { rebatesRouter } from "./routes/rebates.js";
 import { receiptsRouter } from "./routes/receipts.js";
 import { reportsRouter } from "./routes/reports.js";
+import { searchRouter } from "./routes/search.js";
 import { studentImportRouter } from "./routes/studentImport.js";
 import { employeesRouter } from "./routes/employees.js";
 import { payrollRouter } from "./routes/payroll.js";
@@ -72,6 +73,7 @@ const PROTECTED_PREFIXES = [
   "/api/receipt-cancellations",
   "/api/receipts",
   "/api/reports",
+  "/api/search",
   "/api/students",
   "/api/tc",
   "/api/transfers",
@@ -150,6 +152,7 @@ export function createApp(env, logger, auth) {
       employeesRouter,
       payrollRouter,
       studentsRouter,
+      searchRouter,
       feeStructureRouter,
       transportRouter,
       ledgerRouter,

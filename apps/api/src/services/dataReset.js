@@ -18,6 +18,7 @@ import { CasualLeaveOpening } from "../models/CasualLeaveOpening.js";
 import { PromotionDecision } from "../models/PromotionDecision.js";
 import { PromotionLog } from "../models/PromotionLog.js";
 import { PromotionRun } from "../models/PromotionRun.js";
+import { SchoolProfile } from "../models/SchoolProfile.js";
 import { SessionYear } from "../models/SessionYear.js";
 import { SettingsLock } from "../models/SettingsLock.js";
 import { ExpensePayment } from "../models/ExpensePayment.js";
@@ -59,6 +60,12 @@ export const PLAN = [
     why: "fee chart is setup, not test data",
   },
   { name: "ExpenseHead", model: ExpenseHead, action: "keep", why: "setup" },
+  {
+    name: "SchoolProfile",
+    model: SchoolProfile,
+    action: "keep",
+    why: "the school's name, logo and details are setup, not test data",
+  },
   {
     name: "Employee",
     model: Employee,

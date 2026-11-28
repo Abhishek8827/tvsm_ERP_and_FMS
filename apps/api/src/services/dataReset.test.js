@@ -29,6 +29,7 @@ describe('data cleaner plan', () => {
         'ExpenseHead',
         'FeeStructure',
         'RebateHead',
+        'SchoolProfile',
         'SettingsLock',
         'User',
       ].sort(),

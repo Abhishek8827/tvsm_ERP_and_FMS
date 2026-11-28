@@ -218,6 +218,55 @@ describe("Collect Fee", () => {
     ],
   });
 
+  it("shows Old | School | Transport receivable, paid and due under the student row, and the payment date instead of the due date", async () => {
+    const item = (head, amount, paid, due) => ({ id: head, head, amount, paid, concession: 0, due });
+    api.mockImplementation(async (url) => {
+      if (String(url).startsWith("/api/students?")) return { rows: [student] };
+      if (String(url).includes("kind=transport"))
+        return dues({
+          kind: "transport",
+          instalments: [
+            { period: "2026-06", dueDate: "2026-06-15", due: 30000, isDue: true, isOverdue: false, items: [item("transport", 80000, 50000, 30000)] },
+          ],
+        });
+      if (String(url).includes("/dues"))
+        return dues({
+          paidOn: { "2026-06": "2026-06-12" },
+          instalments: [
+            { period: "2026-06", dueDate: "2026-06-15", due: 100000, isDue: true, isOverdue: false, items: [item("tuition", 150000, 50000, 100000)] },
+            { period: "old", dueDate: "2026-04-01", due: 20000, isDue: true, isOverdue: true, items: [item("old_fees", 70000, 50000, 20000)] },
+          ],
+        });
+      throw new Error(`unexpected ${url}`);
+    });
+    show();
+    await pickStudent();
+    const old = await screen.findByTestId("summary-old");
+    expect(old).toHaveTextContent("Receivable ₹700");
+    expect(old).toHaveTextContent("Paid ₹500");
+    expect(old).toHaveTextContent("Due ₹200");
+    expect(screen.getByTestId("summary-school")).toHaveTextContent("Receivable ₹1,500");
+    expect(screen.getByTestId("summary-school")).toHaveTextContent("Due ₹1,000");
+    expect(screen.getByTestId("summary-transport")).toHaveTextContent("Receivable ₹800");
+    expect(screen.getByTestId("summary-transport")).toHaveTextContent("Paid ₹500");
+    expect(screen.getByRole("columnheader", { name: "Payment date" })).toBeInTheDocument();
+    expect(screen.queryByRole("columnheader", { name: "Due date" })).toBeNull();
+    expect(await screen.findByText("12 Jun 2026")).toBeInTheDocument();
+  });
+
+  it("the transport block is left out for a student who does not use the bus and has no transport fees", async () => {
+    api.mockImplementation(async (url) => {
+      if (String(url).startsWith("/api/students?")) return { rows: [{ ...student, usesTransport: false }] };
+      if (String(url).includes("kind=transport")) return dues({ kind: "transport", instalments: [], student: { usesTransport: false } });
+      if (String(url).includes("/dues")) return dues({ student: { usesTransport: false } });
+      throw new Error(`unexpected ${url}`);
+    });
+    show();
+    await pickStudent();
+    await screen.findByTestId("summary-school");
+    expect(screen.queryByTestId("summary-transport")).toBeNull();
+  });
+
   it("shows the real next receipt number, all six fee boxes, a sticky student header and no joke text", async () => {
     api.mockImplementation(async (url) => {
       if (String(url).startsWith("/api/students?")) return { rows: [student] };

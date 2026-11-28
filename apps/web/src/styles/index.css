@@ -235,3 +235,63 @@ html.dark .hover\:text-brand-dark:hover {
 html.dark .hover\:bg-amber-100:hover {
   background-color: rgb(245 158 11 / 0.28);
 }
+
+/* Dark mode: the remaining light-only spots. */
+html.dark {
+  color-scheme: dark; /* native scrollbars, date pickers and dropdown lists go dark too */
+  --tw-ring-offset-color: rgb(var(--bg-surface));
+}
+html.dark :focus-visible {
+  --tw-ring-offset-color: rgb(var(--bg-app));
+}
+/* Fields sit one step darker than the card they are on, so their edge reads. */
+html.dark input:not([type="checkbox"]):not([type="radio"]),
+html.dark select,
+html.dark textarea {
+  background-color: rgb(var(--bg-app));
+  color: rgb(var(--text));
+}
+html.dark input::placeholder,
+html.dark textarea::placeholder {
+  color: rgb(var(--text-muted));
+}
+html.dark option {
+  background-color: rgb(var(--bg-surface));
+  color: rgb(var(--text));
+}
+/* Shadows are blue-tinted for light mode; on a dark page they just smudge, so use plain black. */
+html.dark .shadow-card,
+html.dark .shadow-lift,
+html.dark .shadow-sm,
+html.dark .panel,
+html.dark .bar {
+  --tw-shadow-color: rgb(0 0 0 / 0.5);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.5), 0 8px 24px -8px rgb(0 0 0 / 0.6);
+}
+html.dark .bar {
+  box-shadow: 0 1px 0 rgb(var(--border));
+}
+html.dark .text-teal-600,
+html.dark .text-purple-600 {
+  color: rgb(var(--brand-dark));
+}
+html.dark .text-blue-800\/80 {
+  color: rgb(var(--text-muted));
+}
+html.dark .ring-teal-100,
+html.dark .ring-purple-100,
+html.dark .ring-white,
+html.dark .ring-white\/70 {
+  --tw-ring-color: rgb(var(--border));
+}
+html.dark .divide-line > :not(:last-child) {
+  border-color: rgb(var(--border));
+}
+/* Table header and striped rows */
+html.dark thead.bg-white,
+html.dark tfoot.bg-app {
+  background-color: rgb(var(--bg-surface));
+}
+html.dark .ring-green-200 {
+  --tw-ring-color: rgb(22 163 74 / 0.45);
+}

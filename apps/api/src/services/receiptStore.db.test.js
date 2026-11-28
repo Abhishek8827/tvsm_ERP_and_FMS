@@ -237,7 +237,7 @@ describe.skipIf(!haveDb)("receipt store on a real database", () => {
       nameLower: "rahul new name",
       classKey: "6",
       fatherName: "F",
-      gender: "male",
+      gender: "MALE",
       dob: "2015-01-01",
     });
     await issue(stu._id, "school", "k-rename-1", async () =>

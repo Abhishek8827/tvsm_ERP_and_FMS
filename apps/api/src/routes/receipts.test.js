@@ -359,6 +359,16 @@ describe('collecting fees', () => {
     expect(charges).toHaveLength(postedBefore); // reading the dues posts nothing
   });
 
+  it('dues tells the day each month was last paid (IST), so the cashier sees the payment date', async () => {
+    const { app } = build();
+    const before = await request(app).get(`/api/students/${S1}/dues?kind=school`).set(as('cashier'));
+    expect(before.body.paidOn).toEqual({});
+    await collect(app, { input: { newPaise: rs(1000) } }, 'cashier', key());
+    const after = await request(app).get(`/api/students/${S1}/dues?kind=school`).set(as('cashier'));
+    expect(after.body.paidOn['2026-06']).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(Object.keys(after.body.paidOn)).toEqual(['2026-06']); // only the month that was paid
+  });
+
   it('dues shows the next receipt number, and it matches the receipt that is then made', async () => {
     const { app } = build();
     const dues = () => request(app).get(`/api/students/${S1}/dues?kind=school`).set(as('cashier'));

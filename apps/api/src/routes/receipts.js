@@ -7,9 +7,9 @@ import {
   MODULES,
   ReceiptRuleError,
   getFinancialYear,
-  istDateString,
   moduleDues,
   planReceipt,
+  istDateString,
   todayIst,
 } from "@erp/shared";
 import { requireRole } from "../middleware/requireRole.js";
@@ -156,6 +156,28 @@ async function loadStudentAndLedger(deps, tenantId, studentId) {
 }
 
 /**
+ * The day (IST, YYYY-MM-DD) money was last received towards each month, for the months of one module:
+ * { "2026-06": "2026-06-12", ... }. Cancelled receipts are already left out of `receipts`.
+ */
+export function paidOnByPeriod({ instalments, receipts }) {
+  // only this module's charges: school and transport share the same month names
+  const periodOf = new Map(
+    instalments.flatMap((i) => i.items.map((it) => [it.id, i.period])),
+  );
+  const out = {};
+  for (const r of receipts) {
+    const day = r.issuedAt ? istDateString(new Date(r.issuedAt)) : null;
+    if (!day) continue;
+    for (const l of r.lines ?? []) {
+      const period = l.chargeId ? periodOf.get(String(l.chargeId)) : null;
+      if (period && l.amountPaise > 0 && (!out[period] || day > out[period]))
+        out[period] = day;
+    }
+  }
+  return out;
+}
+
+/**
  * The months of this session that are not posted yet, for the current-fee head (tuition or
  * transport). Read-only: nothing is posted here. Same prices as postAdvanceMonths uses, so what
  * the cashier sees is what gets posted when it is paid. Empty when nothing can be priced.
@@ -243,6 +265,7 @@ export function receiptsRouter(deps, authenticate) {
         lateFeeCalculatedPaise: dues.totals.lateFee,
         dueNowPaise: dues.totals.dueNow,
         instalments: dues.instalments,
+        paidOn: paidOnByPeriod({ instalments: dues.instalments, receipts }), // last payment day per month
       });
     } catch (err) {
       next(err);

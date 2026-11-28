@@ -23,6 +23,7 @@ import {
   useToast,
 } from "../components/ui";
 import { errorText, parseRupees } from "../lib/rupees";
+import { dateText } from "../lib/dates";
 
 const MONTHS = [
   "Jan",
@@ -318,12 +319,129 @@ export function CollectFee() {
         </Card>
       )}
 
+      {student && <FeeSummaryRow studentId={student.id} />}
+
       {student && (
         <CollectForm
           key={`${student.id}-${kind}`}
           student={student}
           kind={kind}
         />
+      )}
+    </div>
+  );
+}
+
+const OLD_HEADS = ["old_fees", "transport_old"];
+
+/**
+ * Receivable / paid / due of one module's posted AND priced-upcoming months, split into "old"
+ * (old fees heads) and the current fees. Receivable = fee minus concession. All figures come from
+ * the server's dues answer; nothing is worked out from guesses here.
+ */
+export function summariseDues(d) {
+  const zero = () => ({ receivable: 0, paid: 0, due: 0 });
+  const old = zero();
+  const cur = zero();
+  for (const inst of d?.instalments ?? [])
+    for (const it of inst.items ?? []) {
+      const t = OLD_HEADS.includes(it.head) ? old : cur;
+      t.receivable += (it.amount ?? 0) - (it.concession ?? 0);
+      t.paid += it.paid ?? 0;
+      t.due += it.due ?? 0;
+    }
+  for (const u of d?.upcoming ?? []) {
+    cur.receivable += u.amountPaise;
+    cur.due += u.amountPaise;
+  }
+  return { old, cur };
+}
+
+function SummaryCell({ label, t, testId }) {
+  return (
+    <div data-testid={testId} className="flex min-w-0 flex-col gap-0.5 px-3 py-1">
+      <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
+        {label}
+      </p>
+      <p className="flex flex-wrap gap-x-3 text-xs text-ink">
+        <span>
+          Receivable <b className="tabular-nums">{money(t.receivable)}</b>
+        </span>
+        <span>
+          Paid <b className="tabular-nums text-success">{money(t.paid)}</b>
+        </span>
+        <span>
+          Due{" "}
+          <b
+            className={`tabular-nums ${t.due > 0 ? "text-danger" : "text-success"}`}
+          >
+            {money(t.due)}
+          </b>
+        </span>
+      </p>
+    </div>
+  );
+}
+
+/** One row under the student details: Old | School | Transport (only when the student uses the bus). */
+function FeeSummaryRow({ studentId }) {
+  const school = useQuery({
+    queryKey: ["dues", studentId, "school"],
+    queryFn: () => api(`/api/students/${studentId}/dues?kind=school`),
+  });
+  const transport = useQuery({
+    queryKey: ["dues", studentId, "transport"],
+    queryFn: () => api(`/api/students/${studentId}/dues?kind=transport`),
+  });
+  if (school.isPending || transport.isPending)
+    return (
+      <div className="rounded-card border border-line bg-white px-3 py-2 text-xs text-ink-muted">
+        Loading fee summary…
+      </div>
+    );
+  if (school.isError || transport.isError)
+    return (
+      <div
+        role="alert"
+        className="flex items-center justify-between gap-2 rounded-card border border-line bg-white px-3 py-2 text-xs text-danger"
+      >
+        The fee summary could not be loaded.
+        <Button
+          variant="plain"
+          className="!min-h-7 !px-2 text-xs"
+          onClick={() => {
+            void school.refetch();
+            void transport.refetch();
+          }}
+        >
+          Try again
+        </Button>
+      </div>
+    );
+  if (school.data.planPosted === false && transport.data.planPosted === false)
+    return null; // nothing posted: the "Fees not posted yet" card below says so
+  const s = summariseDues(school.data);
+  const t = summariseDues(transport.data);
+  // old fees of school and transport together
+  const old = {
+    receivable: s.old.receivable + t.old.receivable,
+    paid: s.old.paid + t.old.paid,
+    due: s.old.due + t.old.due,
+  };
+  const usesBus =
+    school.data.student?.usesTransport ||
+    t.cur.receivable > 0 ||
+    t.cur.paid > 0;
+  return (
+    <div
+      data-testid="fee-summary"
+      aria-label="Fee summary"
+      className="grid divide-line rounded-card border border-line bg-white py-1 sm:grid-flow-col sm:auto-cols-fr sm:divide-x"
+    >
+      <SummaryCell label="Old fees" t={old} testId="summary-old" />
+      <SummaryCell label="School fees" t={s.cur} testId="summary-school" />
+      {usesBus && (
+        <SummaryCell label="Transport fees" t={t.cur} testId="summary-transport" />
       )}
     </div>
   );
@@ -742,7 +860,7 @@ function CollectForm({ student, kind }) {
                 <thead className="sticky top-0 bg-white text-[11px] uppercase tracking-wide text-ink-muted">
                   <tr className="border-b border-line">
                     <th className="px-2 py-1.5 font-semibold">Month</th>
-                    <th className="px-2 py-1.5 font-semibold">Due date</th>
+                    <th className="px-2 py-1.5 font-semibold">Payment date</th>
                     <th className="px-2 py-1.5 text-right font-semibold">
                       Pending
                     </th>
@@ -767,7 +885,7 @@ function CollectForm({ student, kind }) {
                           {periodLabel(i.period)}
                         </td>
                         <td className="whitespace-nowrap px-2 py-1 text-ink-muted">
-                          {i.dueDate ?? "-"}
+                          {d.paidOn?.[i.period] ? dateText(d.paidOn[i.period]) : "-"}
                         </td>
                         <td className="px-2 py-1 text-right">
                           {i.notPosted ? "-" : money(i.due)}

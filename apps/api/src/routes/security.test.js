@@ -101,8 +101,8 @@ describe('every route needs a login', () => {
     for (const [method, path] of listRoutes(app)) {
       if (PUBLIC.has(`${method} ${path}`)) continue;
       for (const headers of [{}, bearer('forged-token'), { Authorization: 'Basic abc' }]) {
-        // A fresh app every 200 calls so this test never runs into the 300/minute rate limit.
-        if ((sent += 1) % 200 === 0) ({ app } = build());
+        // A fresh app every 20 calls so this test never runs into a rate limit (the Owner routes allow 30/minute).
+        if ((sent += 1) % 20 === 0) ({ app } = build());
         const r = await request(app)[method.toLowerCase()](path).set(headers).send({});
         if (r.status !== 401) open.push(`${method} ${path} -> ${r.status}`);
       }

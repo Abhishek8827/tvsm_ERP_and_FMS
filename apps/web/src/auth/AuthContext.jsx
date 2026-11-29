@@ -8,6 +8,7 @@ import {
   useState,
 } from 'react';
 import { api, configureAuth } from '../api/client';
+import { rememberSchoolId } from './rememberedSchool';
 import { useIdleTimeout } from './useIdleTimeout';
 import { clearActive, clearAlive, isStale, markActive, markAlive, wasClosed } from './lastActive';
 
@@ -58,6 +59,7 @@ export function AuthProvider({ service, idleMs = IDLE_TIMEOUT_MS, children }) {
   const [notice, setNotice] = useState(null);
   const [loadError, setLoadError] = useState(null);
   const announceLogin = useRef(false);
+  const pendingSchoolId = useRef(''); // the School ID typed at this sign-in, checked by the server once
   const [attempt, setAttempt] = useState(0);
   // The server did not answer: we keep the loading screen and try again by ourselves.
   const [reconnecting, setReconnecting] = useState(false);
@@ -103,13 +105,18 @@ export function AuthProvider({ service, idleMs = IDLE_TIMEOUT_MS, children }) {
         return;
       }
       try {
-        const { user: me } = await api('/api/auth/me', { retryDelays: STARTUP_RETRY });
+        const { user: me } = await api('/api/auth/me', {
+          retryDelays: STARTUP_RETRY,
+          schoolId: announceLogin.current ? pendingSchoolId.current : undefined,
+        });
         setUser(me);
         setLoadError(null);
         setReconnecting(false);
         setStatus('signedIn');
         if (announceLogin.current) {
           announceLogin.current = false;
+          if (pendingSchoolId.current) rememberSchoolId(pendingSchoolId.current); // only once the server accepted it
+          pendingSchoolId.current = '';
           setWelcome(true); // a fresh sign-in (not a page reload): show the welcome screen once
           void sessionEvent('login');
         }
@@ -142,9 +149,10 @@ export function AuthProvider({ service, idleMs = IDLE_TIMEOUT_MS, children }) {
   }, [service, sessionEvent, attempt, idleMs]);
 
   const signIn = useCallback(
-    async (email, password) => {
+    async (email, password, schoolId = '') => {
       setNotice(null);
       announceLogin.current = true;
+      pendingSchoolId.current = schoolId.trim().toUpperCase();
       try {
         await service.signIn(email, password);
       } catch (err) {

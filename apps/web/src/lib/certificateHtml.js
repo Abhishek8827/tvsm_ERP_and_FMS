@@ -82,8 +82,8 @@ export function tcFields(tc) {
   ];
 }
 
-const signLines = (labels) =>
-  `<div class="sign">${labels.map((l) => `<div>${esc(l)}</div>`).join("")}</div>`;
+const signLabel = (l) => `<div>${esc(l)}</div>`;
+const signLines = (labels) => `<div class="sign">${labels.map(signLabel).join("")}</div>`;
 
 /**
  * A4 Transfer Certificate. `copyNo` (1, 2 ...) prints a DUPLICATE mark; leave it out for the

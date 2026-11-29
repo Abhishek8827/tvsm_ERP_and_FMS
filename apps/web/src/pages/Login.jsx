@@ -1,6 +1,7 @@
 import { useId, useState } from "react";
 import { useForceLight } from "../layout/theme";
 import { SOFTWARE } from "@erp/shared";
+import { getRememberedSchoolId } from "../auth/rememberedSchool";
 import { useAuth } from "../auth/AuthContext";
 
 const BG =
@@ -42,6 +43,7 @@ function Field({ label, error, trailing, ...input }) {
  */
 export function Login() {
   const { signIn, notice } = useAuth();
+  const [schoolId, setSchoolId] = useState(getRememberedSchoolId);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -53,6 +55,8 @@ export function Login() {
     e.preventDefault();
     if (busy) return;
     const next = {};
+    if (!/^[A-Za-z0-9]{4,20}$/.test(schoolId.trim()))
+      next.schoolId = "Enter your School ID.";
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim()))
       next.email = "Enter a valid email address.";
     if (!password) next.password = "Enter your password.";
@@ -61,7 +65,7 @@ export function Login() {
     if (Object.keys(next).length > 0) return;
     setBusy(true);
     try {
-      await signIn(email.trim(), password);
+      await signIn(email.trim(), password, schoolId.trim());
     } catch (err) {
       setFormError(err.message);
       setBusy(false);
@@ -139,11 +143,29 @@ export function Login() {
 
             <div className="flex flex-col gap-1">
               <Field
+                label="School ID"
+                name="schoolId"
+                autoComplete="organization"
+                autoFocus={!schoolId}
+                autoCapitalize="characters"
+                autoCorrect="off"
+                spellCheck={false}
+                inputMode="text"
+                value={schoolId}
+                error={errors.schoolId}
+                onChange={(e) => {
+                  setSchoolId(e.target.value);
+                  if (errors.schoolId)
+                    setErrors((c) => ({ ...c, schoolId: undefined }));
+                  if (formError) setFormError("");
+                }}
+              />
+              <Field
                 label="Email"
                 type="email"
                 name="email"
                 autoComplete="username"
-                autoFocus
+                autoFocus={!!schoolId}
                 autoCapitalize="none"
                 autoCorrect="off"
                 spellCheck={false}

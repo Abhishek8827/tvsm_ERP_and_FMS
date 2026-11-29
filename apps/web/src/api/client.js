@@ -70,6 +70,7 @@ async function send(path, opts, forceRefresh) {
   if (opts.file) headers['Content-Type'] = 'application/octet-stream';
   else if (opts.body !== undefined) headers['Content-Type'] = 'application/json';
   if (opts.idempotencyKey) headers['Idempotency-Key'] = opts.idempotencyKey;
+  if (opts.schoolId) headers['X-School-Id'] = opts.schoolId; // sign-in only: the server checks it against the account's school
   if (tokenProvider) {
     const token = await getToken(forceRefresh);
     if (token) headers.Authorization = `Bearer ${token}`;

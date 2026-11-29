@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ToastProvider } from "../components/ui";
 import { OwnerSchools } from "./OwnerSchools";
@@ -37,9 +38,11 @@ beforeEach(() => {
 const show = () =>
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <ToastProvider>
-        <OwnerSchools />
-      </ToastProvider>
+      <MemoryRouter>
+        <ToastProvider>
+          <OwnerSchools />
+        </ToastProvider>
+      </MemoryRouter>
     </QueryClientProvider>,
   );
 const posts = () => calls.filter(([, o]) => o?.method);
@@ -107,17 +110,8 @@ describe("Owner: Schools page", () => {
     await waitFor(() => expect(posts()).toHaveLength(1));
     expect(posts()[0][1].body).toEqual({ status: "active" });
   });
-  it("Reset Admin password sends the email and the new password", async () => {
+  it("each school links to its users page", async () => {
     show();
-    await userEvent.click(await screen.findByRole("button", { name: "Reset Admin password" }));
-    const dlg = within(screen.getByRole("dialog"));
-    await userEvent.type(dlg.getByLabelText("Admin's email"), "admin@x.com");
-    await userEvent.type(dlg.getByLabelText("New password"), "N3w-strong-pass");
-    await userEvent.click(dlg.getByRole("button", { name: "Reset password" }));
-    await waitFor(() => expect(posts()).toHaveLength(1));
-    expect(posts()[0]).toEqual([
-      "/api/owner/schools/tvsm/reset-admin",
-      { method: "POST", body: { email: "admin@x.com", password: "N3w-strong-pass" } },
-    ]);
+    expect(await screen.findByRole("link", { name: "Users" })).toHaveAttribute("href", "/owner/schools/tvsm");
   });
 });

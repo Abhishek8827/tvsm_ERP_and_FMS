@@ -14,6 +14,7 @@ import { AppShell } from "./layout/AppShell";
 import { ComingSoon } from "./pages/ComingSoon";
 import { Login } from "./pages/Login";
 import { OwnerShell } from "./layout/OwnerShell";
+import { OwnerSchoolUsers } from "./pages/OwnerSchoolUsers";
 import { OwnerSchools } from "./pages/OwnerSchools";
 
 const Payroll = lazy(() =>
@@ -305,6 +306,7 @@ export function App() {
       <Routes>
         <Route element={<OwnerShell />}>
           <Route path="/owner/schools" element={<OwnerSchools />} />
+          <Route path="/owner/schools/:tenantId" element={<OwnerSchoolUsers />} />
           <Route path="*" element={<Navigate to="/owner/schools" replace />} />
         </Route>
       </Routes>

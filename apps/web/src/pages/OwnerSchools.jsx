@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Building2 } from "lucide-react";
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { api } from "../api/client";
 import {
   Badge,
@@ -24,11 +25,15 @@ const ACTION_TEXT = {
   suspend_school: "School switched off",
   reactivate_school: "School switched on",
   reset_admin: "Admin password reset",
+  create_user: "User added",
+  update_user: "User changed",
+  reset_user_password: "Password reset",
+  delete_user: "User deleted",
 };
 
 /** The Owner's one page: every school, add a school, switch one off or on, reset an Admin's password. */
 export function OwnerSchools() {
-  const [dialog, setDialog] = useState(null); // { type: 'add' | 'off' | 'reset', school? }
+  const [dialog, setDialog] = useState(null); // { type: 'add' | 'off', school? }
   const { notify } = useToast();
   const qc = useQueryClient();
   const q = useQuery({
@@ -95,13 +100,12 @@ export function OwnerSchools() {
       header: "Actions",
       render: (s) => (
         <div className="flex flex-wrap justify-end gap-2">
-          <Button
-            variant="secondary"
-            className="!min-h-8 !px-3 text-xs"
-            onClick={() => setDialog({ type: "reset", school: s })}
+          <Link
+            to={`/owner/schools/${s.tenantId}`}
+            className="inline-flex min-h-8 items-center rounded-md border border-line px-3 text-xs font-medium text-ink hover:bg-surface-muted"
           >
-            Reset Admin password
-          </Button>
+            Users
+          </Link>
           {s.status === "active" ? (
             <Button
               variant="danger"
@@ -181,9 +185,6 @@ export function OwnerSchools() {
       )}
       {dialog?.type === "off" && (
         <SwitchOffDialog school={dialog.school} onClose={() => setDialog(null)} onDone={done} />
-      )}
-      {dialog?.type === "reset" && (
-        <ResetAdminDialog school={dialog.school} onClose={() => setDialog(null)} onDone={done} />
       )}
     </div>
   );
@@ -292,50 +293,6 @@ function SwitchOffDialog({ school, onClose, onDone }) {
         Nobody from this school can sign in until you switch it on again. Its data is kept.
       </p>
       <Input label="Why?" value={reason} maxLength={300} onChange={(e) => setReason(e.target.value)} />
-    </Dialog>
-  );
-}
-
-function ResetAdminDialog({ school, onClose, onDone }) {
-  const { notify } = useToast();
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const save = useMutation({
-    mutationFn: () =>
-      api(`/api/owner/schools/${school.tenantId}/reset-admin`, {
-        method: "POST",
-        body: { email, password },
-      }),
-    onSuccess: () => onDone("Password reset. The Admin is signed out everywhere."),
-    onError: (e) => notify(errorText(e), "error"),
-  });
-  return (
-    <Dialog
-      open
-      title={`Reset Admin password: ${school.name}`}
-      onClose={onClose}
-      footer={
-        <Footer
-          onClose={onClose}
-          pending={save.isPending}
-          ready={EMAIL.test(email) && !pwError(password)}
-          onSave={() => save.mutate()}
-          label="Reset password"
-        />
-      }
-    >
-      <div className="flex flex-col gap-3">
-        <Input label="Admin's email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
-        <Input
-          label="New password"
-          type="password"
-          autoComplete="new-password"
-          value={password}
-          hint="At least 8 characters."
-          error={password ? pwError(password) : undefined}
-          onChange={(e) => setPassword(e.target.value)}
-        />
-      </div>
     </Dialog>
   );
 }

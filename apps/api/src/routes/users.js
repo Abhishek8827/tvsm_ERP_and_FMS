@@ -2,6 +2,7 @@ import { Router } from "express";
 import { z } from "zod";
 import { ROLES } from "@erp/shared";
 import { requireRole } from "../middleware/requireRole.js";
+import { sharedAccountProblem } from "../services/ownerGuard.js";
 import { recordAudit } from "../services/audit.js";
 import { AppError, notFound } from "../utils/errors.js";
 
@@ -56,6 +57,17 @@ export function usersRouter(deps, authenticate) {
         "Sign-in service is not configured.",
       );
     return deps.firebaseAuth;
+  };
+
+  // Never change a sign-in account that is also the Owner's (or another school's).
+  const refuseSharedAccount = async (auth, target, tenantId) => {
+    const fbUser = await auth.getUser(target.firebaseUid);
+    const problem = sharedAccountProblem({
+      claims: fbUser.customClaims,
+      ownerUser: await deps.platformStore?.findOwnerByUid(target.firebaseUid),
+      tenantId,
+    });
+    if (problem) throw new AppError("SHARED_ACCOUNT", 409, problem);
   };
 
   router.get("/users", ...admin, async (req, res, next) => {
@@ -158,6 +170,7 @@ export function usersRouter(deps, authenticate) {
           "At least one active Admin must remain.",
         );
       const auth = fb();
+      await refuseSharedAccount(auth, before, tenantId);
       const updated = await deps.userStore.update(
         tenantId,
         req.params.id,
@@ -219,6 +232,7 @@ export function usersRouter(deps, authenticate) {
           `${target.name} has already worked in the system (receipts, vouchers or records carry the name). Switch the account off instead of deleting it.`,
         );
       const auth = fb();
+      await refuseSharedAccount(auth, target, tenantId);
       await auth.deleteUser(target.firebaseUid).catch((err) => {
         if (err?.code !== "auth/user-not-found") throw err;
       });
@@ -242,6 +256,7 @@ export function usersRouter(deps, authenticate) {
       const target = await deps.userStore.findById(tenantId, req.params.id);
       if (!target) throw notFound("User");
       const auth = fb();
+      await refuseSharedAccount(auth, target, tenantId);
       await auth.updateUser(target.firebaseUid, { password: next1 });
       await auth.revokeRefreshTokens(target.firebaseUid); // old sessions must not survive
       // The audit entry records THAT a reset happened, never the password.

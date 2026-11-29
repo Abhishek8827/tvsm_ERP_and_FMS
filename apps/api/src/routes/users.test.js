@@ -26,11 +26,13 @@ let fbCalls;
 let audit;
 let app;
 let history;
+let claimsOf = {};
 beforeEach(() => {
   db = [mk('admin', 'admin'), mk('principal', 'principal'), mk('cashier', 'cashier')];
   fbCalls = [];
   audit = [];
   history = new Set();
+  claimsOf = {};
   const firebaseAuth = {
     createUser: async (d) => {
       fbCalls.push(['createUser', d.email]);
@@ -40,6 +42,7 @@ beforeEach(() => {
     updateUser: async (uid, d) => fbCalls.push(['updateUser', uid, Object.keys(d).join(',')]),
     revokeRefreshTokens: async (uid) => fbCalls.push(['revoke', uid]),
     deleteUser: async (uid) => fbCalls.push(['deleteUser', uid]),
+    getUser: async (uid) => ({ uid, customClaims: claimsOf[uid] ?? { role: db.find((u) => u.firebaseUid === uid)?.role, tenantId: TENANT } }),
   };
   const userStore = {
     findByFirebaseUid: async (_t, uid) => db.find((u) => u.firebaseUid === uid) ?? null,

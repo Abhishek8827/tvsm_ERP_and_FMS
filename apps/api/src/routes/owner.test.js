@@ -8,7 +8,9 @@ const TENANT = 'tvsm';
 const env = loadEnv({ MONGODB_URI: 'mongodb://unused', NODE_ENV: 'test', DEFAULT_TENANT_ID: TENANT });
 const as = (t) => ({ Authorization: `Bearer ${t}` });
 
+const sharedUid = { v: null };
 function build() {
+  sharedUid.v = null;
   const users = new Map(); // `${tenantId}:${uid}` -> user
   const addUser = (tenantId, uid, role, extra = {}) =>
     users.set(`${tenantId}:${uid}`, {
@@ -23,7 +25,7 @@ function build() {
   const claims = {};
   const owner = { _id: 'o1', firebaseUid: 'owner', email: 'owner@x.com', name: 'Owner', isActive: true };
   const platformStore = {
-    findOwnerByUid: async (uid) => (uid === 'owner' ? owner : null),
+    findOwnerByUid: async (uid) => (uid === 'owner' || uid === sharedUid.v ? owner : null),
     touchOwnerLogin: async () => {},
     schoolStatus: async (t) => schools.get(t)?.status ?? null,
     getSchool: async (t) => schools.get(t) ?? null,
@@ -54,6 +56,7 @@ function build() {
     deleteUser: vi.fn(async (uid) => fbUsers.delete(uid)),
     updateUser: vi.fn(async () => {}),
     revokeRefreshTokens: vi.fn(async () => {}),
+    getUser: vi.fn(async (uid) => ({ uid, customClaims: claims[uid] ?? { role: 'admin', tenantId: TENANT } })),
   };
   const deps = {
     // tokens are "uid" or "uid@tenant"
@@ -78,7 +81,7 @@ function build() {
     platformStore,
     firebaseAuth,
   };
-  return { app: createApp(env, createLogger('silent'), deps), schools, profiles, audits, fbUsers, claims, firebaseAuth, platformStore, deps, addUser };
+  return { app: createApp(env, createLogger('silent'), deps), sharedUid, schools, profiles, audits, fbUsers, claims, firebaseAuth, platformStore, deps, addUser };
 }
 const newSchool = {
   name: 'Sunrise Public School',
@@ -221,5 +224,24 @@ describe('School ID at sign-in', () => {
     const r = await me(app, 'admin', '572078');
     expect(r.status).toBe(403);
     expect(r.body.error.code).toBe('SCHOOL_SUSPENDED');
+  });
+});
+
+describe('one email, one account: the Owner and a school login can never share', () => {
+  it("refuses to reset a school Admin whose sign-in account is also the Owner's, and changes nothing", async () => {
+    const { app, firebaseAuth, sharedUid } = build();
+    sharedUid.v = 'admin'; // the school Admin's Firebase account is the Owner's account too
+    const r = await request(app).post('/api/owner/schools/tvsm/reset-admin').set(as('owner')).send({ email: 'admin@x.com', password: 'N3w-strong-pass' });
+    expect(r.status).toBe(409);
+    expect(r.body.error.code).toBe('SHARED_ACCOUNT');
+    expect(firebaseAuth.updateUser).not.toHaveBeenCalled();
+  });
+  it('refuses an account whose claims say Owner or another school', async () => {
+    const { app, firebaseAuth, claims } = build();
+    claims.admin = { role: 'owner' };
+    expect((await request(app).post('/api/owner/schools/tvsm/reset-admin').set(as('owner')).send({ email: 'admin@x.com', password: 'N3w-strong-pass' })).status).toBe(409);
+    claims.admin = { role: 'admin', tenantId: 'other-school' };
+    expect((await request(app).post('/api/owner/schools/tvsm/reset-admin').set(as('owner')).send({ email: 'admin@x.com', password: 'N3w-strong-pass' })).status).toBe(409);
+    expect(firebaseAuth.updateUser).not.toHaveBeenCalled();
   });
 });

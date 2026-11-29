@@ -9,6 +9,7 @@ const esc = (s) =>
   );
 
 // No signature or seal IMAGE is ever printed: the school signs and stamps the paper by hand.
+// Only the Principal's NAME (School Profile) is printed, under the Principal line.
 export const CERT_CSS = `
 @page { size: A4; margin: 12mm; }
 * { box-sizing: border-box; }
@@ -82,7 +83,10 @@ export function tcFields(tc) {
   ];
 }
 
-const signLabel = (l) => `<div>${esc(l)}</div>`;
+const signLabel = (l) => {
+  const name = l === "Principal" ? getSchool().principalName?.trim() : "";
+  return `<div>${esc(l)}${name ? `<br><b>${esc(name)}</b>` : ""}</div>`;
+};
 const signLines = (labels) => `<div class="sign">${labels.map(signLabel).join("")}</div>`;
 
 /**

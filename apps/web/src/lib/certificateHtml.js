@@ -108,7 +108,7 @@ ${markHtml(copyNo, tc.slNo == null)}
 <table><tbody>${rows}</tbody></table>
 <p class="decl">Certified that the above information is in accordance with the school records.${cleared}</p>
 ${signLines(["Class Teacher", "Checked by", "Principal", "School seal"])}
-<div class="foot">Computer generated from TVSM School ERP · Verify at school office · ${copyNo ? `Duplicate copy ${esc(copyNo)}` : "Original copy"}</div></div>`;
+<div class="foot">Computer generated from ${esc(getSchool().shortName)} School ERP · Verify at school office · ${copyNo ? `Duplicate copy ${esc(copyNo)}` : "Original copy"}</div></div>`;
 }
 
 const relation = (g) =>
@@ -128,5 +128,5 @@ export function bonafideHtml(b, { copyNo } = {}) {
 ${markHtml(copyNo, !b.number)}
 <p class="body">This is to certify that <b>${esc(s.name)}</b>, ${relation(s.gender)} <b>${esc(s.fatherName)}</b>, Admission No. <b>${esc(s.admissionNo)}</b>, born on <b>${esc(dMonY(s.dob))}</b>, is a bonafide student of this school, studying in Class <b>${esc(cls)}</b> during the academic year <b>${esc(b.academicYear)}</b>.<br>This certificate is issued on request for <b>${esc(b.purpose)}</b>.</p>
 <div class="sign" style="margin-top:90px"><div>School seal</div><div>Principal</div></div>
-<div class="foot">Computer generated from TVSM School ERP · Verify at school office${copyNo ? ` · Duplicate copy ${esc(copyNo)}` : ""}</div></div>`;
+<div class="foot">Computer generated from ${esc(getSchool().shortName)} School ERP · Verify at school office${copyNo ? ` · Duplicate copy ${esc(copyNo)}` : ""}</div></div>`;
 }

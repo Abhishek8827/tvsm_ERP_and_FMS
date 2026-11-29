@@ -41,6 +41,8 @@ export function authRouter(deps, authenticate) {
   // Everyone may change their own display name and photo (nothing else: never role or email).
   router.patch('/auth/profile', strict, authenticate, async (req, res, next) => {
     try {
+      if (req.user.role === 'owner')
+        throw new AppError('FORBIDDEN', 403, 'You do not have permission to do this.');
       const body = profileSchema.parse(req.body);
       const patch = {};
       if (body.name !== undefined) patch.name = body.name;
@@ -73,6 +75,11 @@ export function authRouter(deps, authenticate) {
   router.post('/auth/session-event', strict, authenticate, async (req, res, next) => {
     try {
       const { event } = sessionEventSchema.parse(req.body);
+      if (req.user.role === 'owner') {
+        // The Owner is not inside a school: no school audit entry, only the last sign-in time.
+        if (event === 'login') await deps.platformStore?.touchOwnerLogin(req.user.id);
+        return res.status(204).end();
+      }
       await recordAudit(deps, req, {
         action: event,
         entity: 'session',

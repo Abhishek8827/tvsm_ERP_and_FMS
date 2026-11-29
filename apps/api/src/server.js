@@ -25,6 +25,8 @@ import { makeSettingsLockStore } from './services/settingsLock.js';
 import { makeReportsStore } from './services/reportsStore.js';
 import { makeCertificateStore } from './services/certificateStore.js';
 import { makeSchoolStore } from './services/schoolStore.js';
+import { makePlatformStore } from './services/platformStore.js';
+import { SCHOOL } from '@erp/shared';
 import { makeMoneyStore } from './services/moneyStore.js';
 import { createLogger } from './utils/logger.js';
 async function main() {
@@ -43,6 +45,13 @@ async function main() {
   const receiptStore = makeReceiptStore();
   const certificateStore = makeCertificateStore();
   const schoolStore = makeSchoolStore();
+  const platformStore = makePlatformStore();
+  // The school this server was first built for always has a record in the Owner's list.
+  await platformStore.ensureSchool({
+    tenantId: env.DEFAULT_TENANT_ID,
+    schoolId: SCHOOL.affiliationNo,
+    name: SCHOOL.name,
+  });
   const auth = firebaseAuth
     ? {
         verifyToken: createTokenVerifier(firebaseAuth),
@@ -65,6 +74,7 @@ async function main() {
         reportsStore: makeReportsStore(),
         certificateStore,
         schoolStore,
+        platformStore,
         auditStore: makeAuditStore(),
         admissionStore: makeAdmissionStore(),
         hardReset: {
@@ -81,10 +91,10 @@ async function main() {
   const server = app.listen(env.PORT, () => logger.info(`API listening on port ${env.PORT}`));
   // Fees are posted month by month: this posts the current month for everyone, automatically.
   const stopMonthlyJob = auth
-    ? startMonthlyPlanJob({ deps: auth, tenantId: env.DEFAULT_TENANT_ID, logger })
+    ? startMonthlyPlanJob({ deps: auth, tenantIds: () => platformStore.activeTenantIds(), logger })
     : () => {};
   const stopAuditJob = auth
-    ? startAuditRetentionJob({ tenantId: env.DEFAULT_TENANT_ID, logger })
+    ? startAuditRetentionJob({ tenantIds: () => platformStore.activeTenantIds(), logger })
     : () => {};
   const shutdown = (signal) => {
     stopMonthlyJob();

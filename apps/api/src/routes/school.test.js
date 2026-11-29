@@ -12,6 +12,7 @@ const users = Object.fromEntries(
     { _id: r, firebaseUid: r, email: `${r}@x.com`, name: r, role: r, tenantId: TENANT, isActive: true },
   ]),
 );
+users['other-admin'] = { _id: 'oa', firebaseUid: 'other-admin', email: 'oa@o.com', name: 'OA', role: 'admin', tenantId: 'other', isActive: true };
 const as = (t) => ({ Authorization: `Bearer ${t}` });
 
 const png = (w, h, extra = 0) => {
@@ -37,7 +38,7 @@ function build(saved = null) {
     }),
   };
   const deps = {
-    verifyToken: async (t) => ({ uid: t, role: t, tenantId: TENANT }),
+    verifyToken: async (t) => ({ uid: t, role: users[t].role, tenantId: users[t].tenantId }),
     sessionStore: { isClosed: async () => false },
     userStore: { findByFirebaseUid: async (_t, uid) => users[uid], touchLogin: async () => {} },
     auditStore: { append: async (a) => audits.push(a) },
@@ -127,5 +128,20 @@ describe('School profile', () => {
     expect(r.status).toBe(200);
     expect(r.body.hasLogo).toBe(false);
     expect((await request(app).get('/api/school/image/logo').set(as('admin'))).status).toBe(404);
+  });
+});
+
+describe('a school that is not the first starts blank', () => {
+  it("never shows TVSM's name, address, contacts or built-in logo", async () => {
+    const { app } = build();
+    const r = await request(app).get('/api/school').set(as('other-admin'));
+    expect(r.status).toBe(200);
+    expect(r.body).toMatchObject({ name: '', addressLine: '', email: '', mobiles: [], affiliationNo: '', builtInLogo: false });
+  });
+  it('TVSM keeps its built-in details and logo', async () => {
+    const { app } = build();
+    const r = await request(app).get('/api/school').set(as('admin'));
+    expect(r.body.name).toMatch(/THAKUR/i);
+    expect(r.body.builtInLogo).toBe(true);
   });
 });

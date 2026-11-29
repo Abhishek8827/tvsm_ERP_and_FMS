@@ -18,6 +18,9 @@ import { CasualLeaveOpening } from "../models/CasualLeaveOpening.js";
 import { PromotionDecision } from "../models/PromotionDecision.js";
 import { PromotionLog } from "../models/PromotionLog.js";
 import { PromotionRun } from "../models/PromotionRun.js";
+import { PlatformAudit } from "../models/PlatformAudit.js";
+import { PlatformUser } from "../models/PlatformUser.js";
+import { School } from "../models/School.js";
 import { SchoolProfile } from "../models/SchoolProfile.js";
 import { SessionYear } from "../models/SessionYear.js";
 import { SettingsLock } from "../models/SettingsLock.js";
@@ -60,6 +63,27 @@ export const PLAN = [
     why: "fee chart is setup, not test data",
   },
   { name: "ExpenseHead", model: ExpenseHead, action: "keep", why: "setup" },
+  {
+    name: "School",
+    model: School,
+    platform: true, // the Owner's data: never in a school's backup, count or cleanup
+    action: "keep",
+    why: "the Owner's list of schools: platform data, never part of one school's cleanup",
+  },
+  {
+    name: "PlatformUser",
+    model: PlatformUser,
+    platform: true, // the Owner's data: never in a school's backup, count or cleanup
+    action: "keep",
+    why: "the Owner's login: platform data",
+  },
+  {
+    name: "PlatformAudit",
+    model: PlatformAudit,
+    platform: true, // the Owner's data: never in a school's backup, count or cleanup
+    action: "keep",
+    why: "what the Owner did to which school: platform data, insert-only",
+  },
   {
     name: "SchoolProfile",
     model: SchoolProfile,
@@ -231,7 +255,7 @@ const scope = (tenantId, step) => ({ tenantId, ...(step.filter ?? {}) });
 /** How many rows each step would touch. Changes nothing. */
 export async function countPlan(tenantId, plan = PLAN) {
   const rows = [];
-  for (const step of plan) {
+  for (const step of plan.filter((p) => !p.platform)) {
     const n = await step.model.collection.countDocuments(scope(tenantId, step));
     rows.push({
       name: step.name,
@@ -262,7 +286,7 @@ export async function runWipe(
   const before = await countPlan(tenantId, plan);
   const removed = {};
   const reset = [];
-  for (const step of plan) {
+  for (const step of plan.filter((p) => !p.platform)) {
     if (step.action === "wipe") {
       const r = await step.model.collection.deleteMany(scope(tenantId, step));
       removed[step.name] = r.deletedCount;

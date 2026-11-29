@@ -69,13 +69,23 @@ export async function runMonthlyPlan({
 export function startMonthlyPlanJob({
   deps,
   tenantId,
+  tenantIds, // optional: async () => [tenantId, ...]: every active school, asked fresh at each run
   logger,
   everyMs = SIX_HOURS,
 }) {
-  const run = () =>
-    runMonthlyPlan({ deps, tenantId, logger }).catch((err) =>
-      logger.error({ err }, "Monthly fee posting failed; will try again"),
-    );
+  const run = async () => {
+    let ids;
+    try {
+      ids = tenantIds ? await tenantIds() : [tenantId];
+    } catch (err) {
+      return logger.error({ err }, "Could not list the schools; will try again");
+    }
+    // One school failing must never stop the others.
+    for (const id of ids)
+      await runMonthlyPlan({ deps, tenantId: id, logger }).catch((err) =>
+        logger.error({ err, tenantId: id }, "Monthly fee posting failed; will try again"),
+      );
+  };
   void run();
   const timer = setInterval(run, everyMs);
   timer.unref?.(); // never keeps the process alive by itself

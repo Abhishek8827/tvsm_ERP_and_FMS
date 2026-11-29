@@ -29,11 +29,17 @@ describe('data cleaner plan', () => {
         'ExpenseHead',
         'FeeStructure',
         'RebateHead',
+        'PlatformAudit',
+        'PlatformUser',
+        'School',
         'SchoolProfile',
         'SettingsLock',
         'User',
       ].sort(),
     );
+  });
+  it("the Owner's platform data is marked and left out of every school's backup, count and cleanup", () => {
+    expect(PLAN.filter((p) => p.platform).map((p) => p.name).sort()).toEqual(['PlatformAudit', 'PlatformUser', 'School']);
   });
   it('wipes all money, student, certificate, counter and audit data', () => {
     for (const n of [

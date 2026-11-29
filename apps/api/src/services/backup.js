@@ -33,7 +33,7 @@ export async function buildBackup(
 ) {
   const collections = {};
   const counts = {};
-  for (const entry of plan) {
+  for (const entry of plan.filter((p) => !p.platform)) {
     const docs = await entry.model.collection.find({ tenantId }).toArray();
     collections[entry.name] = ejson().serialize(docs, { relaxed: false });
     counts[entry.name] = docs.length;
@@ -80,7 +80,7 @@ export async function restoreBackup(file, tenantId, { plan = PLAN } = {}) {
   const result = {};
   const known = new Set(plan.map((p) => p.name));
   const unknown = Object.keys(file.collections).filter((n) => !known.has(n));
-  for (const entry of plan) {
+  for (const entry of plan.filter((p) => !p.platform)) {
     const raw = file.collections[entry.name];
     if (!Array.isArray(raw)) continue;
     const docs = ejson()

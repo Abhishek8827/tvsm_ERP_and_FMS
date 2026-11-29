@@ -1,6 +1,8 @@
 import { z } from "zod";
 /** One role per account (confirmed). Separate accounts for separate roles. */
 export const ROLES = ["admin", "principal", "cashier"];
+/** The platform Owner: not a school role, so not in ROLES. Has only the Owner panel. */
+export const OWNER_ROLE = "owner";
 export const roleSchema = z.enum(ROLES);
 /**
  * Role-based navigation matches the Figma sidebars:

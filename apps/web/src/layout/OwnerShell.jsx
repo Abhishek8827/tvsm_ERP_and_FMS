@@ -1,0 +1,39 @@
+import { LogOut } from "lucide-react";
+import { Suspense } from "react";
+import { Outlet } from "react-router-dom";
+import { useAuth } from "../auth/AuthContext";
+import { Button, Spinner } from "../components/ui";
+import { ThemeToggle } from "./ThemeToggle";
+
+/**
+ * The platform Owner's frame: a top bar and the page. It makes no school calls (no school profile,
+ * search or notifications), because the Owner is not inside any school.
+ */
+export function OwnerShell() {
+  const { user, signOut } = useAuth();
+  return (
+    <div className="flex min-h-dvh flex-col bg-app">
+      <header className="bar flex h-14 shrink-0 items-center justify-between gap-3 px-4 text-ink">
+        <div className="flex min-w-0 items-baseline gap-2">
+          <span className="text-base font-bold tracking-wide text-brand-dark">Aksoftect ERP</span>
+          <span className="text-xs font-medium uppercase tracking-wide text-ink-muted">Owner</span>
+        </div>
+        <div className="flex items-center gap-2">
+          <span data-testid="owner-name" className="hidden max-w-48 truncate text-sm sm:block">
+            {user?.name}
+          </span>
+          <ThemeToggle />
+          <Button variant="secondary" onClick={() => void signOut()}>
+            <LogOut size={16} aria-hidden="true" />
+            Logout
+          </Button>
+        </div>
+      </header>
+      <main className="mx-auto w-full max-w-6xl flex-1 p-4 md:p-6">
+        <Suspense fallback={<Spinner />}>
+          <Outlet />
+        </Suspense>
+      </main>
+    </div>
+  );
+}

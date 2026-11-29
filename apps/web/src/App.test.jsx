@@ -526,3 +526,23 @@ describe("component library behaviour", () => {
     expect(onPage).toHaveBeenCalledWith(2);
   });
 });
+
+describe("the platform Owner", () => {
+  it("lands on the Schools page, sees no school menu, and no school data is requested", async () => {
+    const calls = mockApi({
+      me: { id: "o", name: "Abhishek", email: "o@x.com", role: "owner", tenantId: null },
+    });
+    renderApp(fakeService({ signedIn: true }));
+    expect(await screen.findByRole("heading", { name: "Schools" })).toBeInTheDocument();
+    expect(screen.getByText("Aksoftect ERP")).toBeInTheDocument();
+    expect(screen.queryByRole("navigation", { name: "Main" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Logout" })).toBeInTheDocument();
+    const urls = calls.map((c) => c.url);
+    expect(urls.some((u) => u.startsWith("/api/school") || u.startsWith("/api/students") || u.startsWith("/api/search"))).toBe(false);
+  });
+  it("typing a school URL as Owner still shows the Schools page", async () => {
+    mockApi({ me: { id: "o", name: "Abhishek", email: "o@x.com", role: "owner", tenantId: null } });
+    renderApp(fakeService({ signedIn: true }), { path: "/collect-fee" });
+    expect(await screen.findByRole("heading", { name: "Schools" })).toBeInTheDocument();
+  });
+});

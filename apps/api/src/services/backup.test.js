@@ -54,15 +54,18 @@ const T = "tvsm";
 const rid = () => new ObjectId();
 
 describe("backup file", () => {
-  it("holds every collection in the data-cleaner plan (so none is forgotten)", async () => {
+  it("holds every SCHOOL collection in the data-cleaner plan (so none is forgotten), and none of the Owner's", async () => {
     const empty = PLAN.map((p) => ({
       ...p,
       model: { collection: fakeCollection() },
     }));
     const file = await buildBackup(T, { plan: empty });
     expect(Object.keys(file.collections).sort()).toEqual(
-      PLAN.map((p) => p.name).sort(),
+      PLAN.filter((p) => !p.platform)
+        .map((p) => p.name)
+        .sort(),
     );
+    expect(file.collections.PlatformUser).toBeUndefined();
     expect(file.format).toBe(BACKUP_FORMAT);
   });
 

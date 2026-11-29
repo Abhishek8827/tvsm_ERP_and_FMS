@@ -13,6 +13,8 @@ import { ErrorState } from "./components/ui";
 import { AppShell } from "./layout/AppShell";
 import { ComingSoon } from "./pages/ComingSoon";
 import { Login } from "./pages/Login";
+import { OwnerShell } from "./layout/OwnerShell";
+import { OwnerSchools } from "./pages/OwnerSchools";
 
 const Payroll = lazy(() =>
   import("./pages/Payroll").then((m) => ({ default: m.Payroll })),
@@ -296,6 +298,18 @@ export function App() {
     );
   }
   if (status === "signedOut") return <Login />;
+
+  // The platform Owner has their own small area: no school screens, no school data calls.
+  if (role === "owner") {
+    return (
+      <Routes>
+        <Route element={<OwnerShell />}>
+          <Route path="/owner/schools" element={<OwnerSchools />} />
+          <Route path="*" element={<Navigate to="/owner/schools" replace />} />
+        </Route>
+      </Routes>
+    );
+  }
 
   const items = navForRole(role).filter((i) => i.path !== "/");
   return (

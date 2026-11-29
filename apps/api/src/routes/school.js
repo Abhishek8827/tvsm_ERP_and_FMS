@@ -30,7 +30,21 @@ const body = z.object({
 });
 const FIELDS = Object.keys(body.shape);
 
-/** What a school with no saved profile shows: the built-in details (so nothing changes until saved). */
+/** A school that is not the first one starts blank: it must never show TVSM's name, address or contacts. */
+const BLANK = {
+  name: "",
+  shortName: "",
+  addressLine: "",
+  streetLine: "",
+  societyLine: "",
+  registrationNo: "",
+  affiliationNo: "",
+  schoolCode: "",
+  email: "",
+  mobiles: [],
+  principalName: "",
+};
+/** What the first school (TVSM) shows with no saved profile: the built-in details (so nothing changes until saved). */
 const defaults = () => ({
   name: SCHOOL.name,
   shortName: "TVSM",
@@ -64,8 +78,10 @@ export function schoolRouter(deps, authenticate) {
       next(err);
     }
   };
-  const shape = (doc) => {
-    const base = defaults();
+  // Only the school this server was first built for (deps.tenantId) has built-in details and logo.
+  const isFirst = (tenantId) => tenantId === deps.tenantId;
+  const shape = (doc, tenantId) => {
+    const base = isFirst(tenantId) ? defaults() : { ...BLANK };
     const out = { ...base };
     for (const k of FIELDS) if (doc?.[k] !== undefined && doc?.[k] !== null) out[k] = doc[k];
     return {
@@ -75,6 +91,7 @@ export function schoolRouter(deps, authenticate) {
       hasSignature: Boolean(doc?.signature),
       imagesVersion: doc?.updatedAt ? new Date(doc.updatedAt).getTime() : 0,
       saved: Boolean(doc),
+      builtInLogo: isFirst(tenantId), // false: with no logo of its own the school shows a letter badge, never TVSM's picture
       updatedAt: doc?.updatedAt ?? null,
       updatedByName: doc?.updatedByName ?? null,
     };
@@ -83,7 +100,7 @@ export function schoolRouter(deps, authenticate) {
   router.get(
     "/school",
     ...anyRole,
-    wrap(async (req, res) => res.json(shape(await deps.schoolStore.get(req.user.tenantId)))),
+    wrap(async (req, res) => res.json(shape(await deps.schoolStore.get(req.user.tenantId), req.user.tenantId))),
   );
 
   router.get(
@@ -104,7 +121,7 @@ export function schoolRouter(deps, authenticate) {
     wrap(async (req, res) => {
       const fields = body.parse(req.body);
       const tenantId = req.user.tenantId;
-      const before = shape(await deps.schoolStore.get(tenantId));
+      const before = shape(await deps.schoolStore.get(tenantId), tenantId);
       const saved = await deps.schoolStore.save({ tenantId, fields, user: req.user });
       const pick = (o) => Object.fromEntries(FIELDS.map((k) => [k, o[k]]));
       await recordAudit(deps, req, {
@@ -113,7 +130,7 @@ export function schoolRouter(deps, authenticate) {
         oldValue: pick(before),
         newValue: pick(fields),
       });
-      res.json(shape(saved));
+      res.json(shape(saved, req.user.tenantId));
     }),
   );
 
@@ -149,7 +166,7 @@ export function schoolRouter(deps, authenticate) {
         entity: "school_profile",
         newValue: { [req.params.kind]: `changed (${info.type}, ${info.width}x${info.height}, ${Math.ceil(buf.length / 1024)} KB)` },
       });
-      res.json(shape(saved));
+      res.json(shape(saved, req.user.tenantId));
     }),
   );
 
@@ -168,7 +185,7 @@ export function schoolRouter(deps, authenticate) {
         entity: "school_profile",
         newValue: { [req.params.kind]: "removed" },
       });
-      res.json(shape(saved));
+      res.json(shape(saved, req.user.tenantId));
     }),
   );
 

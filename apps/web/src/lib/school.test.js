@@ -21,6 +21,13 @@ describe('school identity', () => {
     expect(html).toContain('data:image/png;base64,AAAA');
     expect(getSchool().shortName).toBe('APS');
   });
+  it("a school that is not the first never shows TVSM's logo: a letter badge until it uploads its own", () => {
+    setSchoolProfile({ name: 'Sunrise School', builtInLogo: false });
+    expect(getSchool().logoSrc).toMatch(/^data:image\/svg\+xml/);
+    expect(decodeURIComponent(getSchool().logoSrc)).toContain('>S</text>');
+    setSchoolImage('logo', 'data:image/png;base64,AAAA');
+    expect(getSchool().logoSrc).toBe('data:image/png;base64,AAAA');
+  });
   it('removing a picture goes back to the built-in logo', () => {
     setSchoolImage('logo', 'data:image/png;base64,AAAA');
     setSchoolImage('logo', null);

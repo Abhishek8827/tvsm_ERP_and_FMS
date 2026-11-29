@@ -8,9 +8,14 @@ import { recordAudit } from '../services/audit.js';
  *  3. The role that counts is the DATABASE role. The custom claim in the token must agree with
  *     it, otherwise the token is stale (e.g. role was changed) and the client is told to refresh.
  * A role or tenant sent by the browser (headers, body, query) is never read.
+ *
+ * Many schools: the school is the one in the token's signed claim (set only by the server, never
+ * by the browser), and the person must exist in THAT school with the same role. The Owner is not
+ * in any school: they come from the platform list, have no tenantId, and may only reach
+ * /api/owner and /api/auth. A suspended school's people are refused here, before any route runs.
  */
 export function createAuthenticate(deps) {
-  const { verifyToken, userStore, tenantId, logger } = deps;
+  const { verifyToken, userStore, platformStore, logger } = deps;
 
   return async function authenticate(req, _res, next) {
     try {
@@ -30,7 +35,32 @@ export function createAuthenticate(deps) {
         );
       }
 
-      const user = await userStore.findByFirebaseUid(tenantId, decoded.uid);
+      if (decoded.role === 'owner') {
+        const owner = await platformStore?.findOwnerByUid(decoded.uid);
+        if (!owner || !owner.isActive)
+          throw new AppError(
+            'NO_ACCOUNT',
+            403,
+            'This login is not set up for the school system. Please contact the Admin.',
+          );
+        const path = (req.originalUrl ?? '').split('?')[0];
+        if (!(path.startsWith('/api/owner') || path.startsWith('/api/auth/')))
+          throw new AppError('FORBIDDEN', 403, 'You do not have permission to do this.');
+        req.user = {
+          id: owner._id,
+          uid: decoded.uid,
+          email: owner.email,
+          name: owner.name,
+          photo: null,
+          role: 'owner',
+          tenantId: null,
+        };
+        return next();
+      }
+
+      // The signed claim names the school; a token without one (older sign-ins) means the default school.
+      const tenantId = decoded.tenantId ?? deps.tenantId;
+      const user = tenantId ? await userStore.findByFirebaseUid(tenantId, decoded.uid) : null;
       if (!user) {
         throw new AppError(
           'NO_ACCOUNT',
@@ -53,6 +83,13 @@ export function createAuthenticate(deps) {
           'ACCOUNT_DISABLED',
           403,
           'This account has been deactivated. Please contact the Admin.',
+        );
+      }
+      if ((await platformStore?.schoolStatus(user.tenantId)) === 'suspended') {
+        throw new AppError(
+          'SCHOOL_SUSPENDED',
+          403,
+          'This school\'s access is switched off. Please contact Aksoftect support.',
         );
       }
       if (decoded.role !== user.role || decoded.tenantId !== user.tenantId) {

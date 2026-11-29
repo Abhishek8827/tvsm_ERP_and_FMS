@@ -14,6 +14,7 @@ import { AppError } from "./utils/errors.js";
 import { adminDashboardRouter } from "./routes/adminDashboard.js";
 import { admissionsRouter } from "./routes/admissions.js";
 import { auditLogRouter } from "./routes/auditLog.js";
+import { ownerRouter } from "./routes/owner.js";
 import { backupRouter } from "./routes/backup.js";
 import { settingsLockRouter } from "./routes/settingsLock.js";
 import { promotionRouter } from "./routes/promotion.js";
@@ -45,6 +46,7 @@ import { usersRouter } from "./routes/users.js";
 
 // Every protected area. Used for the 503 answer when sign-in is not configured.
 const PROTECTED_PREFIXES = [
+  "/api/owner",
   "/api/admissions",
   "/api/audit-log",
   "/api/backup",
@@ -149,6 +151,7 @@ export function createApp(env, logger, auth) {
     );
     const routers = [
       authRouter,
+      ownerRouter,
       usersRouter,
       studentImportRouter, // before studentsRouter: /students/import-template must not match /students/:id
       employeesRouter,

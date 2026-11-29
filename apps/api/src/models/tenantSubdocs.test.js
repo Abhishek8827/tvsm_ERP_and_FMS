@@ -15,6 +15,8 @@ describe("tenantId is only on top-level documents", () => {
       if (f.endsWith(".js") && !f.includes(".test.")) await import(`./${f}`);
     const bad = [];
     for (const [name, model] of Object.entries(mongoose.models)) {
+      // Platform-level models (the Owner's list of schools, the Owner's login) are not inside a school.
+      if (model.schema.options.tenantScope === false) continue;
       expect(
         model.schema.path("tenantId"),
         `${name} needs tenantId`,

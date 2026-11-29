@@ -1,3 +1,4 @@
+import { AuditLog } from "../models/AuditLog.js";
 import { PlatformAudit } from "../models/PlatformAudit.js";
 import { PlatformUser } from "../models/PlatformUser.js";
 import { School } from "../models/School.js";
@@ -107,8 +108,25 @@ export function makePlatformStore() {
     adminsOf: (tenantId) =>
       User.find({ tenantId, role: "admin" }).select("email name isActive").lean(),
 
+    /** Last time each person did something in the school (a sign-in is not "doing"): { userId: Date }. */
+    async lastActivityByUser(tenantId) {
+      const rows = await AuditLog.aggregate([
+        {
+          $match: {
+            tenantId,
+            action: { $nin: ["login", "logout", "idle_logout", "login_blocked"] },
+          },
+        },
+        { $group: { _id: "$userId", at: { $max: "$at" } } },
+      ]);
+      return Object.fromEntries(rows.map((r) => [String(r._id), r.at]));
+    },
+
     audit: (entry) => PlatformAudit.create(entry),
-    recentAudit: (limit = 50) =>
-      PlatformAudit.find({}).sort({ at: -1 }).limit(limit).lean(),
+    recentAudit: (limit = 50, tenantId = null) =>
+      PlatformAudit.find(tenantId ? { targetTenantId: tenantId } : {})
+        .sort({ at: -1 })
+        .limit(limit)
+        .lean(),
   };
 }

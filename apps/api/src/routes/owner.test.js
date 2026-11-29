@@ -21,6 +21,7 @@ function build() {
   const schools = new Map([[TENANT, { tenantId: TENANT, schoolId: '572078', name: 'TVSM', status: 'active', studentCount: 3, userCount: 2 }]]);
   const profiles = [];
   const audits = [];
+  const history = new Set();
   const fbUsers = new Map();
   const claims = {};
   const owner = { _id: 'o1', firebaseUid: 'owner', email: 'owner@x.com', name: 'Owner', isActive: true };
@@ -43,7 +44,8 @@ function build() {
       return s;
     },
     audit: async (e) => audits.push(e),
-    recentAudit: async () => audits,
+    recentAudit: async (_n, t) => (t ? audits.filter((a) => a.targetTenantId === t) : audits),
+    lastActivityByUser: async () => ({ cashier: 'T2' }),
   };
   const firebaseAuth = {
     createUser: vi.fn(async ({ email }) => {
@@ -75,13 +77,30 @@ function build() {
         return users.get(`${t}:${d.firebaseUid}`);
       }),
       touchLogin: async () => {},
+      list: async ({ tenantId }) => ({ rows: [...users.values()].filter((u) => u.tenantId === tenantId) }),
+      findById: async (t, id) => [...users.values()].find((u) => u.tenantId === t && String(u._id) === String(id)) ?? null,
+      update: async (t, id, patch) => {
+        const u = [...users.values()].find((x) => x.tenantId === t && String(x._id) === String(id));
+        return Object.assign(u, patch);
+      },
+      countActiveAdmins: async (t) => [...users.values()].filter((u) => u.tenantId === t && u.role === 'admin' && u.isActive).length,
+      hasHistory: async (t, id) => history.has(String(id)),
+      remove: async (t, id) => {
+        for (const [k, u] of users) if (u.tenantId === t && String(u._id) === String(id)) users.delete(k);
+      },
     },
-    auditStore: { append: async () => {} },
+    auditStore: {
+      append: async () => {},
+      list: async () => ({
+        total: 1,
+        rows: [{ at: 'T', action: 'update', entity: 'fee', entityId: 'e1', oldValue: { amount: 500000 }, newValue: { amount: 600000 }, ip: '1.2.3.4' }],
+      }),
+    },
     schoolStore: { get: async () => null },
     platformStore,
     firebaseAuth,
   };
-  return { app: createApp(env, createLogger('silent'), deps), sharedUid, schools, profiles, audits, fbUsers, claims, firebaseAuth, platformStore, deps, addUser };
+  return { app: createApp(env, createLogger('silent'), deps), sharedUid, schools, profiles, audits, fbUsers, claims, firebaseAuth, platformStore, deps, addUser, history, users };
 }
 const newSchool = {
   name: 'Sunrise Public School',
@@ -243,5 +262,95 @@ describe('one email, one account: the Owner and a school login can never share',
     claims.admin = { role: 'admin', tenantId: 'other-school' };
     expect((await request(app).post('/api/owner/schools/tvsm/reset-admin').set(as('owner')).send({ email: 'admin@x.com', password: 'N3w-strong-pass' })).status).toBe(409);
     expect(firebaseAuth.updateUser).not.toHaveBeenCalled();
+  });
+});
+
+describe('Owner panel: one school\'s people', () => {
+  const base = '/api/owner/schools/tvsm/users';
+  it('lists the school users with last activity; school roles are refused', async () => {
+    const { app } = build();
+    const r = await request(app).get(base).set(as('owner'));
+    expect(r.status).toBe(200);
+    expect(r.body.rows.find((u) => u.id === 'cashier').lastActivityAt).toBe('T2');
+    expect(r.body.school.tenantId).toBe('tvsm');
+    expect((await request(app).get(base).set(as('admin'))).status).toBe(403);
+  });
+  it('shows what a user did and when, but never the old/new values or the IP', async () => {
+    const { app } = build();
+    const r = await request(app).get(`${base}/cashier/activity`).set(as('owner'));
+    expect(r.status).toBe(200);
+    expect(r.body.rows).toEqual([{ at: 'T', action: 'update', entity: 'fee', entityId: 'e1' }]);
+    expect(JSON.stringify(r.body)).not.toContain('500000');
+  });
+  it('adds a user with the school claim and audits it without the password', async () => {
+    const { app, claims, audits } = build();
+    const r = await request(app).post(base).set(as('owner')).send({ name: 'New Cashier', email: 'New@x.com', role: 'cashier', password: 'Str0ng-pass-1' });
+    expect(r.status).toBe(201);
+    expect(claims['fb-1']).toEqual({ role: 'cashier', tenantId: 'tvsm' });
+    expect(JSON.stringify(audits)).not.toContain('Str0ng');
+    expect(audits.at(-1)).toMatchObject({ action: 'create_user', targetTenantId: 'tvsm' });
+  });
+  it('rolls back the sign-in account when saving the user fails, and refuses a used email', async () => {
+    const { app, deps, firebaseAuth, fbUsers } = build();
+    deps.userStore.create = async () => { throw new Error('db down'); };
+    const body = { name: 'New One', email: 'n@x.com', role: 'cashier', password: 'Str0ng-pass-1' };
+    expect((await request(app).post(base).set(as('owner')).send(body)).status).toBe(500);
+    expect(firebaseAuth.deleteUser).toHaveBeenCalled();
+    expect(fbUsers.size).toBe(0);
+    fbUsers.set('x', 'n@x.com');
+    expect((await request(app).post(base).set(as('owner')).send(body)).status).toBe(409);
+  });
+  it('edits name/email/role, switches off with token revoke, and keeps the last Admin', async () => {
+    const { app, firebaseAuth } = build();
+    const ok = await request(app).patch(`${base}/cashier`).set(as('owner')).send({ name: 'Renamed Cashier', email: 'c2@x.com', isActive: false });
+    expect(ok.status).toBe(200);
+    expect(ok.body).toMatchObject({ name: 'Renamed Cashier', email: 'c2@x.com', isActive: false });
+    expect(firebaseAuth.updateUser).toHaveBeenCalledWith('cashier', { email: 'c2@x.com' });
+    expect(firebaseAuth.revokeRefreshTokens).toHaveBeenCalledWith('cashier');
+    const last = await request(app).patch(`${base}/admin`).set(as('owner')).send({ isActive: false });
+    expect(last.status).toBe(409);
+    expect(last.body.error.code).toBe('LAST_ADMIN');
+  });
+  it('resets any user password and revokes sessions', async () => {
+    const { app, firebaseAuth } = build();
+    const r = await request(app).post(`${base}/cashier/reset-password`).set(as('owner')).send({ password: 'N3w-strong-pass' });
+    expect(r.status).toBe(204);
+    expect(firebaseAuth.updateUser).toHaveBeenCalledWith('cashier', { password: 'N3w-strong-pass' });
+  });
+  it('deletes only a user with no history, never the last Admin', async () => {
+    const { app, history, users } = build();
+    history.add('cashier');
+    const h = await request(app).delete(`${base}/cashier`).set(as('owner'));
+    expect(h.body.error.code).toBe('HAS_HISTORY');
+    history.clear();
+    expect((await request(app).delete(`${base}/cashier`).set(as('owner'))).status).toBe(204);
+    expect(users.has('tvsm:cashier')).toBe(false);
+    expect((await request(app).delete(`${base}/admin`).set(as('owner'))).body.error.code).toBe('LAST_ADMIN');
+  });
+  it('touches nothing on a sign-in account shared with the Owner', async () => {
+    const { app, firebaseAuth, sharedUid } = build();
+    sharedUid.v = 'cashier';
+    for (const [m, path, body] of [
+      ['patch', `${base}/cashier`, { name: 'Other Name' }],
+      ['post', `${base}/cashier/reset-password`, { password: 'N3w-strong-pass' }],
+      ['delete', `${base}/cashier`, undefined],
+    ]) {
+      const r = await request(app)[m](path).set(as('owner')).send(body);
+      expect(r.status).toBe(409);
+      expect(r.body.error.code).toBe('SHARED_ACCOUNT');
+    }
+    expect(firebaseAuth.updateUser).not.toHaveBeenCalled();
+    expect(firebaseAuth.deleteUser).not.toHaveBeenCalled();
+  });
+  it('shows only this school\'s Owner activity', async () => {
+    const { app } = build();
+    await request(app).post(base).set(as('owner')).send({ name: 'New Cashier', email: 'n@x.com', role: 'cashier', password: 'Str0ng-pass-1' });
+    expect((await request(app).get('/api/owner/audit?tenantId=tvsm').set(as('owner'))).body.rows).toHaveLength(1);
+    expect((await request(app).get('/api/owner/audit?tenantId=other').set(as('owner'))).body.rows).toHaveLength(0);
+  });
+  it('unknown school or user is 404', async () => {
+    const { app } = build();
+    expect((await request(app).get('/api/owner/schools/nope/users').set(as('owner'))).status).toBe(404);
+    expect((await request(app).get(`${base}/ghost/activity`).set(as('owner'))).status).toBe(404);
   });
 });

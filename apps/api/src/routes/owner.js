@@ -1,6 +1,6 @@
 import { Router } from "express";
 import rateLimit from "express-rate-limit";
-import { OWNER_SCHOOL_ID } from "@erp/shared";
+import { OWNER_SCHOOL_ID, ROLES } from "@erp/shared";
 import { z } from "zod";
 import { sharedAccountProblem } from "../services/ownerGuard.js";
 import { requireRole } from "../middleware/requireRole.js";
@@ -28,6 +28,30 @@ const statusBody = z
     message: "Say why the school is being switched off",
     path: ["reason"],
   });
+const userBody = z.object({
+  name: z.string().trim().min(2, "Enter the name").max(80),
+  email: z.string().trim().toLowerCase().email("Enter a valid email"),
+  role: z.enum(ROLES),
+  password,
+});
+const userPatch = z
+  .object({
+    name: z.string().trim().min(2).max(80).optional(),
+    email: z.string().trim().toLowerCase().email("Enter a valid email").optional(),
+    role: z.enum(ROLES).optional(),
+    isActive: z.boolean().optional(),
+  })
+  .refine((b) => Object.keys(b).length > 0, "Nothing to change");
+const passwordBody = z.object({ password });
+const userShape = (u, lastActivity) => ({
+  id: String(u._id),
+  name: u.name,
+  email: u.email,
+  role: u.role,
+  isActive: u.isActive,
+  lastLoginAt: u.lastLoginAt ?? null,
+  lastActivityAt: lastActivity ?? null,
+});
 const resetBody = z.object({
   email: z.string().trim().toLowerCase().email(),
   password,
@@ -84,9 +108,10 @@ export function ownerRouter(deps, authenticate) {
     }
   });
 
-  router.get("/owner/audit", strict, ...owner, async (_req, res, next) => {
+  router.get("/owner/audit", strict, ...owner, async (req, res, next) => {
     try {
-      const rows = await deps.platformStore.recentAudit(50);
+      const tenantId = typeof req.query.tenantId === "string" ? req.query.tenantId : null;
+      const rows = await deps.platformStore.recentAudit(50, tenantId);
       res.json({
         rows: rows.map((r) => ({
           at: r.at,
@@ -205,6 +230,181 @@ export function ownerRouter(deps, authenticate) {
       await auth.updateUser(admin.firebaseUid, { password: body.password });
       await auth.revokeRefreshTokens(admin.firebaseUid);
       await log(req, "reset_admin", school.tenantId, { email: body.email });
+      res.status(204).end();
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  // ---- One school's people. The Owner manages logins and sees WHAT each person did and when,
+  // never the amounts or values inside (no fee, salary or student data).
+  const schoolOf = async (req) => {
+    const school = await deps.platformStore.getSchool(req.params.tenantId);
+    if (!school) throw notFound("School");
+    return school;
+  };
+  const userOf = async (tenantId, id) => {
+    const u = await deps.userStore.findById(tenantId, id);
+    if (!u) throw notFound("User");
+    return u;
+  };
+  const refuseShared = async (auth, user, tenantId) => {
+    const fbUser = await auth.getUser(user.firebaseUid);
+    const problem = sharedAccountProblem({
+      claims: fbUser.customClaims,
+      ownerUser: await deps.platformStore.findOwnerByUid(user.firebaseUid),
+      tenantId,
+    });
+    if (problem) throw new AppError("SHARED_ACCOUNT", 409, problem);
+  };
+
+  router.get("/owner/schools/:tenantId/users", strict, ...owner, async (req, res, next) => {
+    try {
+      const school = await schoolOf(req);
+      const [{ rows }, last] = await Promise.all([
+        deps.userStore.list({ tenantId: school.tenantId, page: 1, pageSize: 100 }),
+        deps.platformStore.lastActivityByUser(school.tenantId),
+      ]);
+      res.json({ school: shape(school), rows: rows.map((u) => userShape(u, last[String(u._id)])) });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.get("/owner/schools/:tenantId/users/:id/activity", strict, ...owner, async (req, res, next) => {
+    try {
+      const school = await schoolOf(req);
+      const user = await userOf(school.tenantId, req.params.id);
+      const { rows } = await deps.auditStore.list({
+        tenantId: school.tenantId,
+        filters: { userId: String(user._id) },
+        page: 1,
+        pageSize: 40,
+      });
+      // what and when only: the old and new values stay inside the school
+      res.json({
+        user: userShape(user),
+        rows: rows.map((r) => ({
+          at: r.at,
+          action: r.action,
+          entity: r.entity,
+          entityId: r.entityId ?? null,
+        })),
+      });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.post("/owner/schools/:tenantId/users", strict, ...owner, async (req, res, next) => {
+    try {
+      const school = await schoolOf(req);
+      const body = userBody.parse(req.body);
+      const auth = fb();
+      let fbUser;
+      try {
+        fbUser = await auth.createUser({ email: body.email, password: body.password, displayName: body.name });
+      } catch (err) {
+        if (err?.code === "auth/email-already-exists")
+          throw new AppError("DUPLICATE", 409, "This email already has a sign-in account.", { email: "Already used" });
+        throw err;
+      }
+      try {
+        await auth.setCustomUserClaims(fbUser.uid, { role: body.role, tenantId: school.tenantId });
+        const created = await deps.userStore.create(school.tenantId, {
+          firebaseUid: fbUser.uid,
+          email: body.email,
+          name: body.name,
+          role: body.role,
+          isActive: true,
+        });
+        await log(req, "create_user", school.tenantId, { email: body.email, role: body.role });
+        res.status(201).json(userShape(created));
+      } catch (err) {
+        await auth.deleteUser(fbUser.uid).catch(() => {});
+        throw err;
+      }
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.patch("/owner/schools/:tenantId/users/:id", strict, ...owner, async (req, res, next) => {
+    try {
+      const school = await schoolOf(req);
+      const body = userPatch.parse(req.body);
+      const before = await userOf(school.tenantId, req.params.id);
+      const auth = fb();
+      await refuseShared(auth, before, school.tenantId);
+      const losesAdmin =
+        before.role === "admin" &&
+        before.isActive &&
+        ((body.role && body.role !== "admin") || body.isActive === false);
+      if (losesAdmin && (await deps.userStore.countActiveAdmins(school.tenantId)) <= 1)
+        throw new AppError("LAST_ADMIN", 409, "The school must keep at least one active Admin. Add another Admin first.");
+      if (body.email && body.email !== before.email) {
+        try {
+          await auth.updateUser(before.firebaseUid, { email: body.email });
+        } catch (err) {
+          if (err?.code === "auth/email-already-exists")
+            throw new AppError("DUPLICATE", 409, "This email already has a sign-in account.", { email: "Already used" });
+          throw err;
+        }
+      }
+      const updated = await deps.userStore.update(school.tenantId, before._id, body);
+      await auth.setCustomUserClaims(before.firebaseUid, { role: updated.role, tenantId: school.tenantId });
+      if (body.isActive !== undefined) await auth.updateUser(before.firebaseUid, { disabled: !updated.isActive });
+      if (body.role || body.email || body.isActive === false) await auth.revokeRefreshTokens(before.firebaseUid);
+      await log(req, "update_user", school.tenantId, {
+        user: before.email,
+        changed: Object.keys(body),
+      });
+      res.json(userShape(updated));
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.post("/owner/schools/:tenantId/users/:id/reset-password", strict, ...owner, async (req, res, next) => {
+    try {
+      const school = await schoolOf(req);
+      const { password: next1 } = passwordBody.parse(req.body);
+      const user = await userOf(school.tenantId, req.params.id);
+      const auth = fb();
+      await refuseShared(auth, user, school.tenantId);
+      await auth.updateUser(user.firebaseUid, { password: next1 });
+      await auth.revokeRefreshTokens(user.firebaseUid);
+      await log(req, "reset_user_password", school.tenantId, { user: user.email });
+      res.status(204).end();
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  // Same rule as inside the school: only an account that never did anything is erased; otherwise switch it off.
+  router.delete("/owner/schools/:tenantId/users/:id", strict, ...owner, async (req, res, next) => {
+    try {
+      const school = await schoolOf(req);
+      const target = await userOf(school.tenantId, req.params.id);
+      const auth = fb();
+      await refuseShared(auth, target, school.tenantId);
+      if (
+        target.role === "admin" &&
+        target.isActive &&
+        (await deps.userStore.countActiveAdmins(school.tenantId)) <= 1
+      )
+        throw new AppError("LAST_ADMIN", 409, "The school must keep at least one active Admin. Add another Admin first.");
+      if (await deps.userStore.hasHistory(school.tenantId, target._id))
+        throw new AppError(
+          "HAS_HISTORY",
+          409,
+          `${target.name} has already worked in the system (records carry the name). Switch the account off instead of deleting it.`,
+        );
+      await auth.deleteUser(target.firebaseUid).catch((err) => {
+        if (err?.code !== "auth/user-not-found") throw err;
+      });
+      await deps.userStore.remove(school.tenantId, target._id);
+      await log(req, "delete_user", school.tenantId, { user: target.email, role: target.role });
       res.status(204).end();
     } catch (err) {
       next(err);

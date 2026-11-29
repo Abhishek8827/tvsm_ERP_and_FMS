@@ -2,6 +2,7 @@ import { Router } from "express";
 import rateLimit from "express-rate-limit";
 import { OWNER_SCHOOL_ID } from "@erp/shared";
 import { z } from "zod";
+import { sharedAccountProblem } from "../services/ownerGuard.js";
 import { requireRole } from "../middleware/requireRole.js";
 import { AppError, notFound } from "../utils/errors.js";
 
@@ -194,6 +195,13 @@ export function ownerRouter(deps, authenticate) {
       if (!school) throw notFound("School");
       const admin = await deps.userStore.findByEmail(school.tenantId, body.email);
       if (!admin || admin.role !== "admin") throw notFound("Admin account");
+      const fbUser = await auth.getUser(admin.firebaseUid);
+      const problem = sharedAccountProblem({
+        claims: fbUser.customClaims,
+        ownerUser: await deps.platformStore.findOwnerByUid(admin.firebaseUid),
+        tenantId: school.tenantId,
+      });
+      if (problem) throw new AppError("SHARED_ACCOUNT", 409, problem);
       await auth.updateUser(admin.firebaseUid, { password: body.password });
       await auth.revokeRefreshTokens(admin.firebaseUid);
       await log(req, "reset_admin", school.tenantId, { email: body.email });

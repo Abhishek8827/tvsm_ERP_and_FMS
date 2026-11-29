@@ -9,6 +9,8 @@ import { initFirebaseAuth } from "../auth/firebase.js";
 import { loadEnv } from "../config/env.js";
 import { connectDb, disconnectDb } from "../db.js";
 import { PlatformUser } from "../models/PlatformUser.js";
+import { User } from "../models/User.js";
+import { ownerEmailProblem } from "../services/ownerGuard.js";
 
 const env = loadEnv();
 if (env.NODE_ENV === "production" && !process.argv.includes("--confirm-production")) {
@@ -37,6 +39,16 @@ await connectDb(env.MONGODB_URI, env.MONGODB_DB_NAME);
 let fbUser;
 try {
   fbUser = await auth.getUserByEmail(email);
+  // The same email must not be a school login too: it would be ONE Firebase account for both.
+  const schoolUser = await User.collection.findOne({
+    $or: [{ firebaseUid: fbUser.uid }, { email }],
+  });
+  const problem = ownerEmailProblem({ claims: fbUser.customClaims, schoolUser });
+  if (problem) {
+    console.error(problem);
+    await disconnectDb();
+    process.exit(1);
+  }
   await auth.updateUser(fbUser.uid, { password, displayName: name, disabled: false });
 } catch (err) {
   if (err?.code !== "auth/user-not-found") throw err;

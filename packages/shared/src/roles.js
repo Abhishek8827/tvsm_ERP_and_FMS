@@ -3,6 +3,8 @@ import { z } from "zod";
 export const ROLES = ["admin", "principal", "cashier"];
 /** The platform Owner: not a school role, so not in ROLES. Has only the Owner panel. */
 export const OWNER_ROLE = "owner";
+/** The School ID the Owner types at sign-in. No school may use it. */
+export const OWNER_SCHOOL_ID = "00001";
 export const roleSchema = z.enum(ROLES);
 /**
  * Role-based navigation matches the Figma sidebars:

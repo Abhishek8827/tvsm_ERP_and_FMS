@@ -184,3 +184,42 @@ describe('Owner panel: switch a school off and on, reset an Admin', () => {
     expect(JSON.stringify(audits)).not.toContain('N3w-strong');
   });
 });
+
+describe('School ID at sign-in', () => {
+  const me = (app, token, id) => {
+    const r = request(app).get('/api/auth/me').set(as(token));
+    return id === undefined ? r : r.set('X-School-Id', id);
+  };
+  it("accepts the school's own School ID (any letter case, spaces trimmed) and refuses another school's or a made-up one", async () => {
+    const { app } = build();
+    expect((await me(app, 'admin', '572078')).status).toBe(200);
+    expect((await me(app, 'admin', ' 572078 ')).status).toBe(200);
+    for (const wrong of ['999999', '00001', 'SPS123']) {
+      const r = await me(app, 'admin', wrong);
+      expect(r.status).toBe(403);
+      expect(r.body.error.code).toBe('WRONG_LOGIN');
+      // the message never says which part was wrong
+      expect(r.body.error.message).toMatch(/School ID, email or password/);
+    }
+  });
+  it("a new school's Admin signs in with that school's ID, not TVSM's", async () => {
+    const { app } = build();
+    await request(app).post('/api/owner/schools').set(as('owner')).send(newSchool);
+    expect((await me(app, 'fb-1@s-sps123', 'SPS123')).status).toBe(200);
+    expect((await me(app, 'fb-1@s-sps123', '572078')).status).toBe(403);
+  });
+  it('the Owner signs in with 00001 only; no school can take 00001', async () => {
+    const { app } = build();
+    expect((await me(app, 'owner', '00001')).status).toBe(200);
+    expect((await me(app, 'owner', '572078')).status).toBe(403);
+    const r = await request(app).post('/api/owner/schools').set(as('owner')).send({ ...newSchool, schoolId: '00001' });
+    expect(r.status).toBe(400);
+  });
+  it('a switched-off school is refused with its own message even with the right School ID', async () => {
+    const { app } = build();
+    await request(app).patch('/api/owner/schools/tvsm/status').set(as('owner')).send({ status: 'suspended', reason: 'Fees not paid' });
+    const r = await me(app, 'admin', '572078');
+    expect(r.status).toBe(403);
+    expect(r.body.error.code).toBe('SCHOOL_SUSPENDED');
+  });
+});

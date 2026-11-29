@@ -72,7 +72,7 @@ function mockApi({ me = USERS.cashier } = {}) {
   vi.stubGlobal(
     "fetch",
     vi.fn(async (url, init = {}) => {
-      calls.push({ url, body: init.body ? JSON.parse(init.body) : undefined });
+      calls.push({ url, body: init.body ? JSON.parse(init.body) : undefined, headers: init.headers });
       if (url === "/api/health")
         return new Response(JSON.stringify({ status: "ok", db: "up" }), {
           status: 200,
@@ -112,6 +112,7 @@ function renderApp(service, { path = "/" } = {}) {
 const mainNav = () =>
   within(screen.getAllByRole("navigation", { name: "Main" })[0]);
 
+beforeEach(() => localStorage.removeItem("erp.schoolId"));
 afterEach(() => vi.unstubAllGlobals());
 
 describe("sign-in", () => {
@@ -155,6 +156,7 @@ describe("sign-in", () => {
     const service = fakeService();
     service.signIn.mockRejectedValue({ code: "auth/invalid-credential" });
     renderApp(service);
+    await userEvent.type(await screen.findByLabelText("School ID"), "572078");
     await userEvent.type(await screen.findByLabelText("Email"), "c@x.com");
     await userEvent.type(screen.getByLabelText("Password"), "wrong-password");
     await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
@@ -168,6 +170,7 @@ describe("sign-in", () => {
     async (role) => {
       const calls = mockApi({ me: USERS[role] });
       renderApp(fakeService());
+      await userEvent.type(await screen.findByLabelText("School ID"), "572078");
       await userEvent.type(await screen.findByLabelText("Email"), "x@x.com");
       await userEvent.type(
         screen.getByLabelText("Password"),
@@ -209,6 +212,7 @@ describe("sign-in", () => {
   it('shows "Welcome, Cashier" on a white screen once after a fresh sign-in, then the app', async () => {
     mockApi();
     renderApp(fakeService());
+    await userEvent.type(await screen.findByLabelText("School ID"), "572078");
     await userEvent.type(await screen.findByLabelText("Email"), "x@x.com");
     await userEvent.type(screen.getByLabelText("Password"), "a-long-password");
     await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
@@ -311,6 +315,7 @@ describe("sign-out and next login", () => {
       screen.getAllByRole("button", { name: "Sign out" })[0],
     );
     await screen.findByRole("heading", { name: "Sign in" });
+    await userEvent.type(screen.getByLabelText("School ID"), "572078");
     await userEvent.type(screen.getByLabelText("Email"), "x@x.com");
     await userEvent.type(screen.getByLabelText("Password"), "a-long-password");
     await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
@@ -524,6 +529,53 @@ describe("component library behaviour", () => {
     expect(screen.getByRole("button", { name: "Previous" })).toBeDisabled();
     await userEvent.click(screen.getByRole("button", { name: "Next" }));
     expect(onPage).toHaveBeenCalledWith(2);
+  });
+});
+
+describe("School ID at sign-in", () => {
+  const signInWith = async (id) => {
+    if (id) await userEvent.type(await screen.findByLabelText("School ID"), id);
+    await userEvent.type(await screen.findByLabelText("Email"), "x@x.com");
+    await userEvent.type(screen.getByLabelText("Password"), "a-long-password");
+    await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
+  };
+  it("asks for the School ID and will not sign in without it", async () => {
+    mockApi();
+    const service = fakeService();
+    renderApp(service);
+    await signInWith("");
+    expect(await screen.findByText("Enter your School ID.")).toBeInTheDocument();
+    expect(service.signIn).not.toHaveBeenCalled();
+  });
+  it("sends the School ID once with the first account check, and remembers it on this device after the server accepts", async () => {
+    const calls = mockApi({ me: USERS.cashier });
+    renderApp(fakeService());
+    await signInWith("572078");
+    await screen.findByText("Welcome, Cashier");
+    const first = calls.find((c) => c.url === "/api/auth/me");
+    expect(first.headers["X-School-Id"]).toBe("572078");
+    expect(localStorage.getItem("erp.schoolId")).toBe("572078");
+  });
+  it("a wrong School ID signs the person out with the server's message and is not remembered", async () => {
+    mockApi({ me: { status: 403, error: { code: "WRONG_LOGIN", message: "The School ID, email or password is not correct. Please check and try again." } } });
+    const service = fakeService();
+    renderApp(service);
+    await signInWith("999999");
+    expect(await screen.findByText(/School ID, email or password is not correct/)).toBeInTheDocument();
+    expect(service.signOut).toHaveBeenCalled();
+    expect(localStorage.getItem("erp.schoolId")).toBeNull();
+  });
+  it("the remembered School ID is filled in next time", async () => {
+    localStorage.setItem("erp.schoolId", "572078");
+    mockApi();
+    renderApp(fakeService());
+    expect(await screen.findByLabelText("School ID")).toHaveValue("572078");
+  });
+  it("a page reload sends no School ID (it was checked at sign-in)", async () => {
+    const calls = mockApi({ me: USERS.cashier });
+    renderApp(fakeService({ signedIn: true }));
+    await screen.findByRole("heading", { name: "Dashboard" });
+    expect(calls.find((c) => c.url === "/api/auth/me").headers["X-School-Id"]).toBeUndefined();
   });
 });
 

@@ -1,5 +1,6 @@
 import { Router } from "express";
 import rateLimit from "express-rate-limit";
+import { OWNER_SCHOOL_ID } from "@erp/shared";
 import { z } from "zod";
 import { requireRole } from "../middleware/requireRole.js";
 import { AppError, notFound } from "../utils/errors.js";
@@ -11,7 +12,8 @@ const createBody = z.object({
     .string()
     .trim()
     .toUpperCase()
-    .regex(/^[A-Z0-9]{4,20}$/, "School ID: 4 to 20 letters or digits (the affiliation number)"),
+    .regex(/^[A-Z0-9]{4,20}$/, "School ID: 4 to 20 letters or digits (the affiliation number)")
+    .refine((v) => v !== OWNER_SCHOOL_ID, "This School ID is reserved for the Owner"),
   adminName: z.string().trim().min(2, "Enter the Admin's name").max(80),
   adminEmail: z.string().trim().toLowerCase().email("Enter a valid email"),
   password,

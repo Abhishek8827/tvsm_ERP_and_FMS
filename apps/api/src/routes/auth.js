@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
 import { z } from 'zod';
+import { OWNER_SCHOOL_ID } from '@erp/shared';
 import { recordAudit } from '../services/audit.js';
 import { AppError } from '../utils/errors.js';
 
@@ -33,7 +34,27 @@ export function authRouter(deps, authenticate) {
     legacyHeaders: false,
   });
 
-  router.get('/auth/me', strict, authenticate, (req, res) => {
+  router.get('/auth/me', strict, authenticate, async (req, res, next) => {
+    try {
+      // At sign-in the browser sends the School ID the person typed. It must be the School ID of the
+      // school this account belongs to (the Owner types the Owner's own ID). It is never used to pick
+      // the school: the school comes from the signed account, so this can only refuse, never switch.
+      const typed = String(req.get('x-school-id') ?? '').trim().toUpperCase();
+      if (typed) {
+        const expected =
+          req.user.role === 'owner'
+            ? OWNER_SCHOOL_ID
+            : (await deps.platformStore?.getSchool(req.user.tenantId))?.schoolId;
+        if (!expected || expected.toUpperCase() !== typed)
+          throw new AppError(
+            'WRONG_LOGIN',
+            403,
+            'The School ID, email or password is not correct. Please check and try again.',
+          );
+      }
+    } catch (err) {
+      return next(err);
+    }
     const { id, email, name, photo, role, tenantId } = req.user;
     res.json({ user: { id: String(id), email, name, photo: photo ?? null, role, tenantId } });
   });

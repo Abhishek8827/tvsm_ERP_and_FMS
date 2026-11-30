@@ -25,6 +25,12 @@ import { SPLIT_STAGES } from "./receiptSplits.js";
  * Thin data-access layer. Routes and middleware depend on these small objects (not on Mongoose
  * directly) so tests can swap in simple fakes and the database code stays in one place.
  */
+// Fields that hold "which user did this" in the school's records.
+const REFERENCE_FIELDS = [
+  "createdBy", "updatedBy", "collectedBy", "cashierId", "issuedBy", "requestedBy", "decidedBy",
+  "authorisedBy", "reversedBy", "uploadedBy", "finalizedBy", "startedBy", "closedBy",
+];
+
 export function makeUserStore() {
   return {
     findByFirebaseUid: (tenantId, firebaseUid) =>
@@ -54,6 +60,19 @@ export function makeUserStore() {
      * record of everything, so it is the one place to look.
      */
     async hasHistory(tenantId, id) {
+      // 1) Any record in the school that carries this person's id (who collected, created, approved,
+      //    issued...). Receipts, vouchers, certificates, payroll and the rest all keep it, so this still
+      //    catches work that was imported or that an old version did not write to the audit trail.
+      const who = String(id);
+      for (const model of Object.values(mongoose.models)) {
+        if (model.modelName === "AuditLog" || model.modelName === "User") continue;
+        if (model.schema.options.tenantScope === false) continue;
+        const fields = REFERENCE_FIELDS.filter((f) => model.schema.path(f));
+        if (fields.length === 0) continue;
+        const hit = await model.exists({ tenantId, $or: fields.map((f) => ({ [f]: who })) });
+        if (hit) return true;
+      }
+      // 2) The audit trail, which records every change a person made.
       const hit = await AuditLog.exists({
         tenantId,
         userId: String(id),

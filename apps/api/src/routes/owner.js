@@ -3,6 +3,7 @@ import rateLimit from "express-rate-limit";
 import { OWNER_SCHOOL_ID, ROLES } from "@erp/shared";
 import { z } from "zod";
 import { sharedAccountProblem } from "../services/ownerGuard.js";
+import { removeUserSafely } from "../services/userRemoval.js";
 import { requireRole } from "../middleware/requireRole.js";
 import { AppError, notFound } from "../utils/errors.js";
 
@@ -145,7 +146,7 @@ export function ownerRouter(deps, authenticate) {
         });
       } catch (err) {
         if (err?.code === "auth/email-already-exists")
-          throw new AppError("DUPLICATE", 409, "This email already has a sign-in account.", {
+          throw new AppError("DUPLICATE", 409, "This email is already used by another login in the system. Every person needs their own email.", {
             adminEmail: "Already used",
           });
         throw err;
@@ -306,7 +307,7 @@ export function ownerRouter(deps, authenticate) {
         fbUser = await auth.createUser({ email: body.email, password: body.password, displayName: body.name });
       } catch (err) {
         if (err?.code === "auth/email-already-exists")
-          throw new AppError("DUPLICATE", 409, "This email already has a sign-in account.", { email: "Already used" });
+          throw new AppError("DUPLICATE", 409, "This email is already used by another login in the system. Every person needs their own email.", { email: "Already used" });
         throw err;
       }
       try {
@@ -347,7 +348,7 @@ export function ownerRouter(deps, authenticate) {
           await auth.updateUser(before.firebaseUid, { email: body.email });
         } catch (err) {
           if (err?.code === "auth/email-already-exists")
-            throw new AppError("DUPLICATE", 409, "This email already has a sign-in account.", { email: "Already used" });
+            throw new AppError("DUPLICATE", 409, "This email is already used by another login in the system. Every person needs their own email.", { email: "Already used" });
           throw err;
         }
       }
@@ -400,10 +401,7 @@ export function ownerRouter(deps, authenticate) {
           409,
           `${target.name} has already worked in the system (records carry the name). Switch the account off instead of deleting it.`,
         );
-      await auth.deleteUser(target.firebaseUid).catch((err) => {
-        if (err?.code !== "auth/user-not-found") throw err;
-      });
-      await deps.userStore.remove(school.tenantId, target._id);
+      await removeUserSafely({ userStore: deps.userStore, auth, tenantId: school.tenantId, target });
       await log(req, "delete_user", school.tenantId, { user: target.email, role: target.role });
       res.status(204).end();
     } catch (err) {

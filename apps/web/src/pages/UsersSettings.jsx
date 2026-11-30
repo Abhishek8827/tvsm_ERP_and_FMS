@@ -359,20 +359,43 @@ function EditDialog({ user, onClose, onDone }) {
 
 function DeleteDialog({ user, onClose, onDone }) {
   const { notify } = useToast();
+  const [hasHistory, setHasHistory] = useState(false);
   const del = useMutation({
     mutationFn: () => api(`/api/users/${user.id}`, { method: "DELETE" }),
     onSuccess: () => onDone(`${user.name} deleted.`),
+    onError: (e) => {
+      // A person who has worked in the system keeps their name on the records: offer to switch off instead.
+      if (e.code === "HAS_HISTORY") return setHasHistory(true);
+      notify(errorText(e), "error");
+      onClose();
+    },
+  });
+  const off = useMutation({
+    mutationFn: () => api(`/api/users/${user.id}`, { method: "PATCH", body: { isActive: false } }),
+    onSuccess: () => onDone(`${user.name} is switched off.`),
     onError: (e) => {
       notify(errorText(e), "error");
       onClose();
     },
   });
+  if (hasHistory)
+    return (
+      <ConfirmDialog
+        open
+        title={`${user.name} cannot be deleted`}
+        description="This person has already worked in the system, and their name stays on those records. Switch the account off instead: they cannot sign in, and everything they did stays intact."
+        confirmLabel="Switch off instead"
+        loading={off.isPending}
+        onConfirm={() => off.mutate()}
+        onCancel={onClose}
+      />
+    );
   return (
     <ConfirmDialog
       open
       tone="danger"
       title={`Delete ${user.name}?`}
-      description="This removes the login for good. It works only for an account that has never done any work in the system; otherwise use Switch off."
+      description="This removes the login for good, so the same email can be used again later. It works only for an account that has never done any work in the system; otherwise you can switch it off instead."
       confirmLabel="Delete user"
       loading={del.isPending}
       onConfirm={() => del.mutate()}

@@ -92,7 +92,7 @@ export function createAuthenticate(deps) {
           'This school\'s access is switched off. Please contact Aksoftect support.',
         );
       }
-      if (decoded.role !== user.role || decoded.tenantId !== user.tenantId) {
+      if (decoded.role !== user.role || tenantId !== user.tenantId) {
         // 401 on purpose: the web client force-refreshes the token once and retries.
         throw new AppError('CLAIMS_STALE', 401, 'Your access was updated. Please sign in again.');
       }

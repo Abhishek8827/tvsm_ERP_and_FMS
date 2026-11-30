@@ -1,6 +1,6 @@
-# TVSM School ERP and Financial Management System
+# Aksoftect ERP: School ERP and Financial Management System
 
-MERN app in plain JavaScript: `apps/api` (Express + Mongoose), `apps/web` (React + Vite + Tailwind), `packages/shared` (money, financial year, roles). Read `DECISIONS.md` for every confirmed business rule.
+Built for schools; TVSM School is customer #1. MERN app in plain JavaScript: `apps/api` (Express + Mongoose), `apps/web` (React + Vite + Tailwind), `packages/shared` (money, financial year, roles). Read `DECISIONS.md` for every confirmed business rule.
 
 ## One-time setup
 
@@ -22,14 +22,20 @@ You need Node 22.9 or newer, pnpm (`npm i -g pnpm`), a MongoDB Atlas cluster and
    - Windows PowerShell: `[Convert]::ToBase64String([IO.File]::ReadAllBytes("C:\path\key.json"))`
    - Mac/Linux: `base64 -w0 key.json`
 
-### 3. Create the login accounts
+### 3. Create the logins
 
-Fill the `SEED_*` values in `apps/api/.env` (choose new strong passwords), then:
+Every person signs in with **School ID + email + password**. The School ID is the school's affiliation number (TVSM: 572078). The platform Owner uses the reserved School ID `00001`.
+One email is one login in the whole system, so every person needs their own email (an Owner email cannot also be a school Admin).
 
 ```bash
-pnpm install                      # run again after every git pull
+pnpm install                          # run again after every git pull
+# Owner (you, the platform owner): fill OWNER_NAME / OWNER_EMAIL / OWNER_PASSWORD in apps/api/.env, then
+pnpm --filter @erp/api owner:seed
+# First school's Admin, Principal and Cashiers: fill the SEED_* values in apps/api/.env, then
 pnpm --filter @erp/api users:seed
 ```
+
+New schools and their people are added later from the Owner panel (Owner login > Schools > Users), with no terminal needed.
 
 ## Run
 
@@ -37,7 +43,7 @@ pnpm --filter @erp/api users:seed
 pnpm dev          # API on http://localhost:4000, web on http://localhost:5173
 ```
 
-Open http://localhost:5173 and sign in. After 10 minutes without activity you are signed out automatically.
+Open http://localhost:5173 and sign in with School ID, email and password. After 10 minutes without activity you are signed out automatically.
 
 ## Checks
 

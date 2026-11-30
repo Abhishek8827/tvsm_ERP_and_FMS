@@ -49,7 +49,7 @@ Any later change is appended with its date. Nothing here was invented by the dev
 ### Data
 
 - Student data and history in Excel; downloadable import templates will be provided.
-- Demo opening balances are for development only; production blocked until real, accountant-reviewed balances exist.
+- No demo data anywhere: the old demo-seed scripts were removed. Opening balances are entered by the Admin on screen, from accountant-reviewed figures.
 
 ## 2026-10-18 - Developer decisions (Step 1)
 

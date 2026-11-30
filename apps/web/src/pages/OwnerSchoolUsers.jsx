@@ -307,13 +307,34 @@ function ResetDialog({ base, user, onClose, onDone }) {
 
 function DeleteDialog({ base, user, onClose, onDone }) {
   const { notify } = useToast();
+  const [hasHistory, setHasHistory] = useState(false);
   const save = useMutation({
     mutationFn: () => api(`${base}/users/${user.id}`, { method: "DELETE" }),
     onSuccess: () => onDone(`${user.name} deleted.`),
     onError: (e) => {
+      if (e.code === "HAS_HISTORY") return setHasHistory(true);
       notify(errorText(e), "error");
     },
   });
+  const off = useMutation({
+    mutationFn: () => api(`${base}/users/${user.id}`, { method: "PATCH", body: { isActive: false } }),
+    onSuccess: () => onDone(`${user.name} is switched off.`),
+    onError: (e) => notify(errorText(e), "error"),
+  });
+  if (hasHistory)
+    return (
+      <Dialog
+        open
+        title={`${user.name} cannot be deleted`}
+        onClose={onClose}
+        footer={<Footer onClose={onClose} pending={off.isPending} ready onSave={() => off.mutate()} label="Switch off instead" />}
+      >
+        <p className="text-ink-muted">
+          This person has already worked in the system and their name stays on those records. Switching the account
+          off stops sign-in and keeps everything they did.
+        </p>
+      </Dialog>
+    );
   return (
     <Dialog
       open
@@ -322,8 +343,8 @@ function DeleteDialog({ base, user, onClose, onDone }) {
       footer={<Footer onClose={onClose} pending={save.isPending} ready onSave={() => save.mutate()} label="Delete" danger />}
     >
       <p className="text-ink-muted">
-        The login is erased and cannot be undone. A person who has already worked in the system cannot be deleted;
-        switch them off instead.
+        The login is erased and the same email can be used again later. A person who has already worked in the
+        system cannot be deleted; you can switch them off instead.
       </p>
     </Dialog>
   );

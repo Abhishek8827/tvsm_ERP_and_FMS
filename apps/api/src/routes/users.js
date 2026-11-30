@@ -3,6 +3,7 @@ import { z } from "zod";
 import { ROLES } from "@erp/shared";
 import { requireRole } from "../middleware/requireRole.js";
 import { sharedAccountProblem } from "../services/ownerGuard.js";
+import { removeUserSafely } from "../services/userRemoval.js";
 import { recordAudit } from "../services/audit.js";
 import { AppError, notFound } from "../utils/errors.js";
 
@@ -110,7 +111,7 @@ export function usersRouter(deps, authenticate) {
           throw new AppError(
             "DUPLICATE",
             409,
-            "This email already has a sign-in account.",
+            "This email is already used by another login in the system. Every person needs their own email.",
             {
               email: "Already used",
             },
@@ -233,10 +234,7 @@ export function usersRouter(deps, authenticate) {
         );
       const auth = fb();
       await refuseSharedAccount(auth, target, tenantId);
-      await auth.deleteUser(target.firebaseUid).catch((err) => {
-        if (err?.code !== "auth/user-not-found") throw err;
-      });
-      await deps.userStore.remove(tenantId, target._id);
+      await removeUserSafely({ userStore: deps.userStore, auth, tenantId, target });
       await recordAudit(deps, req, {
         action: "delete",
         entity: "user",

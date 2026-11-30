@@ -27,7 +27,11 @@ let audit;
 let app;
 let history;
 let claimsOf = {};
+let failRemove = false; // makes the database delete fail, to test a delete that stops half-way
+let fbGone = false; // the Firebase account is already gone
 beforeEach(() => {
+  failRemove = false;
+  fbGone = false;
   db = [mk('admin', 'admin'), mk('principal', 'principal'), mk('cashier', 'cashier')];
   fbCalls = [];
   audit = [];
@@ -41,7 +45,10 @@ beforeEach(() => {
     setCustomUserClaims: async (uid, c) => fbCalls.push(['claims', uid, c.role]),
     updateUser: async (uid, d) => fbCalls.push(['updateUser', uid, Object.keys(d).join(',')]),
     revokeRefreshTokens: async (uid) => fbCalls.push(['revoke', uid]),
-    deleteUser: async (uid) => fbCalls.push(['deleteUser', uid]),
+    deleteUser: async (uid) => {
+      if (fbGone) throw Object.assign(new Error('gone'), { code: 'auth/user-not-found' });
+      fbCalls.push(['deleteUser', uid]);
+    },
     getUser: async (uid) => ({ uid, customClaims: claimsOf[uid] ?? { role: db.find((u) => u.firebaseUid === uid)?.role, tenantId: TENANT } }),
   };
   const userStore = {
@@ -63,6 +70,7 @@ beforeEach(() => {
     list: async () => ({ rows: db, total: db.length }),
     hasHistory: async (_t, id) => history.has(id),
     remove: async (_t, id) => {
+      if (failRemove) throw new Error('db down');
       db = db.filter((u) => u._id !== id);
     },
   };
@@ -191,5 +199,18 @@ describe('Admin users module', () => {
     expect(used.body.error.code).toBe('HAS_HISTORY');
     expect(db.some((u) => u._id === 'cashier')).toBe(true);
     expect(fbCalls.some((c) => c[0] === 'deleteUser')).toBe(false);
+  });
+  it('a delete that stops half-way leaves the person switched off, and Delete can be repeated', async () => {
+    failRemove = true;
+    const first = await request(app).delete('/api/users/cashier').set(as('admin'));
+    expect(first.status).toBe(500);
+    expect(first.body.error.code).toBe('PARTIAL_DELETE');
+    expect(db.find((u) => u._id === 'cashier').isActive).toBe(false); // cannot sign in
+    expect(fbCalls).toContainEqual(['deleteUser', 'cashier']); // the login is already gone
+    failRemove = false;
+    fbGone = true; // Firebase now says "not found": that is fine, finish the job
+    const second = await request(app).delete('/api/users/cashier').set(as('admin'));
+    expect(second.status).toBe(200);
+    expect(db.some((u) => u._id === 'cashier')).toBe(false);
   });
 });

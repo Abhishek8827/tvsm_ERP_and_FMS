@@ -121,7 +121,7 @@ export function adminDashboardRouter(deps, authenticate) {
           feesByKind: totalsByKind(rows),
           noPlanStudents: rows.filter((r) => !r.planPosted).length,
           // Students the automatic monthly posting could not price (grouped by reason), or null.
-          feePlan: lastPlanRun(),
+          feePlan: lastPlanRun(req.user.tenantId),
           classes: CLASS_KEYS.filter((k) => byClass.has(k)).map((k) =>
             byClass.get(k),
           ),

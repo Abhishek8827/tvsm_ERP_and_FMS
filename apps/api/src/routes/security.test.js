@@ -201,6 +201,13 @@ describe('browser protections', () => {
     expect(ok.headers['access-control-allow-origin']).toBe(ORIGIN);
     const evil = await request(app).get('/api/health').set('Origin', 'https://evil.example');
     expect(evil.headers['access-control-allow-origin']).toBeUndefined();
+    // Sign-in sends X-School-Id from another address (Vercel to Railway): the browser asks first.
+    const pre = await request(app)
+      .options('/api/auth/me')
+      .set('Origin', ORIGIN)
+      .set('Access-Control-Request-Method', 'GET')
+      .set('Access-Control-Request-Headers', 'authorization,x-school-id');
+    expect(pre.headers['access-control-allow-headers'].toLowerCase()).toContain('x-school-id');
     expect(evil.status).toBe(403); // a clear refusal, not a 500
   });
 });

@@ -68,5 +68,10 @@ export function loadEnv(source = process.env) {
       "ALLOW_SEED must be false in production (synthetic data is dev/staging only).",
     );
   }
+  if (env.NODE_ENV === "production" && env.FIREBASE_AUTH_EMULATOR_HOST) {
+    throw new Error(
+      "FIREBASE_AUTH_EMULATOR_HOST must not be set in production (it switches off real login checks).",
+    );
+  }
   return env;
 }

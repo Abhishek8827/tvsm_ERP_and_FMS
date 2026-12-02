@@ -22,6 +22,15 @@ describe("loadEnv", () => {
       }),
     ).toThrow(/ALLOW_SEED/);
   });
+  it("blocks the Firebase emulator switch in production", () => {
+    expect(() =>
+      loadEnv({
+        MONGODB_URI: "mongodb://x",
+        NODE_ENV: "production",
+        FIREBASE_AUTH_EMULATOR_HOST: "localhost:9099",
+      }),
+    ).toThrow(/EMULATOR/);
+  });
   it("rejects a bad port", () => {
     expect(() =>
       loadEnv({ MONGODB_URI: "mongodb://x", PORT: "99999" }),

@@ -127,6 +127,8 @@ export function StudentForm() {
         body: toPayload(form, editing),
       });
       await queryClient.invalidateQueries({ queryKey: ["students"] });
+      // The saved copy used to fill this form must be dropped, or the next Edit shows old values.
+      queryClient.removeQueries({ queryKey: ["student", id] });
       notify(editing ? "Student updated." : "Student added.", "success");
       navigate("/students");
     } catch (e2) {

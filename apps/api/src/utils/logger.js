@@ -22,10 +22,3 @@ export function createLogger(level) {
     },
   });
 }
-/** Keep only the last 4 digits when a phone number must appear in a log line. */
-export function maskPhone(phone) {
-  const digits = phone.replace(/\D/g, "");
-  return digits.length <= 4
-    ? "****"
-    : `${"*".repeat(digits.length - 4)}${digits.slice(-4)}`;
-}

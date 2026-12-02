@@ -12,7 +12,6 @@ import { ReportSettings } from "../models/ReportSettings.js";
 import { SPLIT_STAGES, splitsOf } from "./receiptSplits.js";
 
 const EXPENSE_TYPES = ["expense_payment", "payment_reversal"];
-const BEGINNING = "2000-01-01";
 const accountOf = (r) =>
   r.mode === "cash"
     ? "cash"
@@ -331,4 +330,3 @@ export function makeReportsStore() {
     },
   };
 }
-export const REPORT_BEGINNING = BEGINNING;

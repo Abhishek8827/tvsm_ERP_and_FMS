@@ -13,7 +13,8 @@ beforeAll(async () => {
     store = makePayrollStore();
     await PayrollRun.init();
     await PayrollEntry.init(); // build the unique index before testing it
-  } catch {
+  } catch (err) {
+    if (process.env.CI) throw err; // in CI a missing database must FAIL, never skip quietly
     canRun = false;
   }
 }, 120000);

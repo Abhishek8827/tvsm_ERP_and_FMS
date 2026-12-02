@@ -17,6 +17,7 @@ let repl;
 try {
   repl = await MongoMemoryReplSet.create({ replSet: { count: 1 } });
 } catch (err) {
+  if (process.env.CI) throw err; // in CI a missing database must FAIL, never skip quietly
   console.warn('[sessionLock.db.test] no mongod available, DB tests skipped:', err.message);
 }
 const haveDb = repl !== undefined;

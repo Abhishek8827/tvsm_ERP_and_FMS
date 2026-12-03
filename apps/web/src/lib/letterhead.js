@@ -53,15 +53,3 @@ export function letterheadHtml({ small = false } = {}) {
     .map((t) => `<span>${esc(t)}</span>`)
     .join("")}</div><div class="lh-rule"></div></div>`;
 }
-
-/** Same lines for the React receipt (kept next to the HTML version so they never drift apart). */
-export const letterheadLines = () => {
-  const s = getSchool();
-  return {
-    name: s.name,
-    society: s.societyLine ? `( ${s.societyLine} )` : "",
-    reg: s.registrationNo ? `Reg. N0. ${s.registrationNo}` : "",
-    address: s.streetLine,
-    info: info(),
-  };
-};

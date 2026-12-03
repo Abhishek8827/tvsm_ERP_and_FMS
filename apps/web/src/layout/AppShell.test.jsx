@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ToastProvider } from "../components/ui";
+import { loadTvsmProfile } from "../test/tvsmProfile";
 import { AppShell } from "./AppShell";
 
 const signOutMock = vi.fn();
@@ -63,6 +64,7 @@ const sidebar = () => within(screen.getByLabelText("Sidebar"));
 
 describe("Shell", () => {
   beforeEach(() => {
+    loadTvsmProfile();
     role = "admin";
     try {
       localStorage.clear();
@@ -335,6 +337,7 @@ describe("Shell", () => {
 
 describe("Icon sidebar and profile panel", () => {
   beforeEach(() => {
+    loadTvsmProfile();
     role = "admin";
     localStorage.clear();
     localStorage.setItem("erp.navCollapsed", "true");

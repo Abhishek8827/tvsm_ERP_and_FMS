@@ -1,29 +1,27 @@
 import { useSyncExternalStore } from "react";
-import { SCHOOL } from "@erp/shared";
 
 /**
- * The school's identity as every screen and every printout should show it. Starts with the built-in
- * details (so nothing is blank before the profile loads, and a school that never saved one looks as
- * before) and is replaced by the saved School Profile as soon as it arrives. The print builders
+ * The school's identity as every screen and every printout should show it. Starts BLANK (a school's own
+ * details come from the server, so a slow or failed load can never show another school's name) and is replaced by the saved School Profile as soon as it arrives. The print builders
  * (letterhead, certificates, reports) read it with getSchool() at print time; React screens use useSchool().
  */
 const BUILT_IN = {
-  name: SCHOOL.name,
-  shortName: "TVSM",
-  addressLine: SCHOOL.addressLine,
-  streetLine: SCHOOL.streetLine,
-  societyLine: SCHOOL.societyLine,
-  registrationNo: SCHOOL.registrationNo,
-  affiliationNo: SCHOOL.affiliationNo,
-  schoolCode: SCHOOL.schoolCode,
-  email: SCHOOL.email,
-  mobiles: SCHOOL.mobiles,
+  name: "",
+  shortName: "",
+  addressLine: "",
+  streetLine: "",
+  societyLine: "",
+  registrationNo: "",
+  affiliationNo: "",
+  schoolCode: "",
+  email: "",
+  mobiles: [],
   principalName: "",
 };
 const FALLBACK_LOGO = "/logo.jpg";
 
 let profile = BUILT_IN;
-let builtInLogo = true; // false for any school but the first: it never shows TVSM's picture
+let builtInLogo = false; // set from the server: only the first school (TVSM) ever has the built-in picture
 let logo = null; // a data URL, or null = the built-in picture
 let signature = null;
 let snapshot = build();
@@ -76,7 +74,7 @@ export function setSchoolImage(kind, dataUrl) {
 /** Back to the built-in details (sign-out, tests). */
 export function resetSchool() {
   profile = BUILT_IN;
-  builtInLogo = true;
+  builtInLogo = false;
   logo = null;
   signature = null;
   changed();

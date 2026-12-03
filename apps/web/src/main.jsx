@@ -5,6 +5,7 @@ import { BrowserRouter } from "react-router-dom";
 import { App } from "./App";
 import { AuthProvider } from "./auth/AuthContext";
 import { createFirebaseService } from "./auth/firebaseService";
+import { CrashScreen } from "./components/CrashScreen";
 import { ToastProvider } from "./components/ui";
 import { createQueryClient } from "./lib/queryClient";
 import { listenForInstall, registerServiceWorker } from "./pwa/pwa";
@@ -19,15 +20,17 @@ void registerServiceWorker();
 const queryClient = createQueryClient();
 createRoot(document.getElementById("root")).render(
   <StrictMode>
-    <QueryClientProvider client={queryClient}>
-      <BrowserRouter>
-        <AuthProvider service={authService}>
-          <ToastProvider>
-            <App />
-            <UpdatePrompt />
-          </ToastProvider>
-        </AuthProvider>
-      </BrowserRouter>
-    </QueryClientProvider>
+    <CrashScreen>
+      <QueryClientProvider client={queryClient}>
+        <BrowserRouter>
+          <AuthProvider service={authService}>
+            <ToastProvider>
+              <App />
+              <UpdatePrompt />
+            </ToastProvider>
+          </AuthProvider>
+        </BrowserRouter>
+      </QueryClientProvider>
+    </CrashScreen>
   </StrictMode>,
 );

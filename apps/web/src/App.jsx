@@ -211,8 +211,8 @@ function StartScreen({ reconnecting = false }) {
       className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-5 bg-white"
     >
       <img
-        src="/logo.jpg"
-        alt="TVSM logo"
+        src="/ak.jpg"
+        alt="Aksoftect ERP"
         className="h-24 w-24 object-contain"
       />
       <span

@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ToastProvider } from "../components/ui";
+import { loadTvsmProfile } from "../test/tvsmProfile";
 import { ReceiptView } from "./ReceiptView";
 
 vi.mock("../api/client", () => ({ api: vi.fn() }));
@@ -61,6 +62,7 @@ function show(state) {
 
 describe("Receipt view", () => {
   beforeEach(() => {
+    loadTvsmProfile();
     api.mockReset();
     role = "cashier";
     printHtml.mockReset();

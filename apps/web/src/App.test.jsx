@@ -138,7 +138,7 @@ describe("sign-in", () => {
     expect(screen.getByRole("status")).not.toHaveTextContent(
       /MEMORIAL SCHOOL/i,
     );
-    expect(screen.getByAltText("TVSM logo")).toBeInTheDocument();
+    expect(screen.getByAltText("Aksoftect ERP")).toBeInTheDocument();
     expect(screen.queryByText("Checking sign-in")).toBeNull();
   });
 

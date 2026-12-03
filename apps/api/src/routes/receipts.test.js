@@ -1,18 +1,18 @@
-import request from 'supertest';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { buildCharges, receiptNumber } from '@erp/shared';
-import { createApp } from '../app.js';
-import { loadEnv } from '../config/env.js';
-import { createLogger } from '../utils/logger.js';
+import request from "supertest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { buildCharges, receiptNumber } from "@erp/shared";
+import { createApp } from "../app.js";
+import { loadEnv } from "../config/env.js";
+import { createLogger } from "../utils/logger.js";
 
-const TENANT = 'tvsm';
+const TENANT = "tvsm";
 const env = loadEnv({
-  MONGODB_URI: 'mongodb://unused',
-  NODE_ENV: 'test',
+  MONGODB_URI: "mongodb://unused",
+  NODE_ENV: "test",
   DEFAULT_TENANT_ID: TENANT,
 });
 const users = Object.fromEntries(
-  ['admin', 'principal', 'cashier'].map((r) => [
+  ["admin", "principal", "cashier"].map((r) => [
     r,
     {
       _id: r,
@@ -25,8 +25,8 @@ const users = Object.fromEntries(
     },
   ]),
 );
-const S1 = 'a'.repeat(23) + '1';
-const S2 = 'a'.repeat(23) + '2';
+const S1 = "a".repeat(23) + "1";
+const S2 = "a".repeat(23) + "2";
 const rs = (n) => n * 100;
 
 function build({ withOld = false, chart = null, postedUntil = null } = {}) {
@@ -37,22 +37,35 @@ function build({ withOld = false, chart = null, postedUntil = null } = {}) {
   const students = {
     [S1]: {
       _id: S1,
-      name: 'Aarav',
-      admissionNo: '10',
-      classKey: '1',
-      status: 'active',
-      contactNo: '9876543210',
+      name: "Aarav",
+      admissionNo: "10",
+      classKey: "1",
+      status: "active",
+      contactNo: "9876543210",
     },
-    [S2]: { _id: S2, name: 'Left', admissionNo: '11', classKey: '1', status: 'inactive' },
+    [S2]: {
+      _id: S2,
+      name: "Left",
+      admissionNo: "11",
+      classKey: "1",
+      status: "inactive",
+    },
   };
   const charges = [
     ...buildCharges({
-      fy: '2026-27',
+      fy: "2026-27",
       classFee: { tuition: rs(1000), admission: 0, form: 0 },
       transportMonthly: rs(500),
     }),
     ...(withOld
-      ? [{ head: 'old_fees', period: 'opening', dueDate: '2026-04-01', amount: rs(2000) }]
+      ? [
+          {
+            head: "old_fees",
+            period: "opening",
+            dueDate: "2026-04-01",
+            amount: rs(2000),
+          },
+        ]
       : []),
   ]
     .filter((c) => !postedUntil || c.dueDate <= postedUntil)
@@ -60,29 +73,42 @@ function build({ withOld = false, chart = null, postedUntil = null } = {}) {
   const auth = {
     verifyToken: async (t) => ({ uid: t, role: t, tenantId: TENANT }),
     sessionStore: { isClosed: async () => false }, // closed-session guard asks this on every write
-    userStore: { findByFirebaseUid: async (_t, uid) => users[uid], touchLogin: async () => {} },
+    userStore: {
+      findByFirebaseUid: async (_t, uid) => users[uid],
+      touchLogin: async () => {},
+    },
     auditStore: { append: async (e) => audit.push(e) },
     studentStore: { findById: async (_t, id) => students[id] ?? null },
     feeStore: { get: async () => chart },
     chargeStore: { listForStudent: async () => charges },
     // Only the bank lookup is needed here: the bank "b1" is active, anything else is unknown.
     moneyStore: {
-      findActiveBank: async (_t, id) => (id === BANK ? { _id: BANK, name: 'IDFC' } : null),
+      findActiveBank: async (_t, id) =>
+        id === BANK ? { _id: BANK, name: "IDFC" } : null,
     },
     // Same behaviour as the real store: same key = same receipt, numbers per kind, rules re-checked.
     receiptStore: {
       // Same as the real store: read-only preview of the next number, never uses one up.
       nextNumber: async (_t, kind, fy) =>
         receiptNumber(kind, fy, (counters[`${kind}:${fy}`] ?? 0) + 1),
-      issue: async ({ studentId, fy, kind, idempotencyKey, build: make, audit: log }) => {
+      issue: async ({
+        studentId,
+        fy,
+        kind,
+        idempotencyKey,
+        build: make,
+        audit: log,
+      }) => {
         const again = receipts.find((r) => r.idempotencyKey === idempotencyKey);
         if (again) return { receipt: again, replay: true };
-        const doc = await make(receipts.filter((r) => String(r.studentId) === String(studentId)));
+        const doc = await make(
+          receipts.filter((r) => String(r.studentId) === String(studentId)),
+        );
         const k = `${kind}:${fy}`;
         counters[k] = (counters[k] ?? 0) + 1;
         const saved = {
           ...doc,
-          _id: `${'c'.repeat(23)}${receipts.length + 1}`,
+          _id: `${"c".repeat(23)}${receipts.length + 1}`,
           kind,
           fy,
           studentId,
@@ -101,9 +127,12 @@ function build({ withOld = false, chart = null, postedUntil = null } = {}) {
         // Same as the real store: an open / approved request shows as `cancellation`; a refused
         // one shows as `rejection` only while there is no open or approved request.
         const live = cancellations.find(
-          (c) => c.receiptId === id && ['requested', 'cancelled'].includes(c.status),
+          (c) =>
+            c.receiptId === id && ["requested", "cancelled"].includes(c.status),
         );
-        const rejected = cancellations.filter((c) => c.receiptId === id && c.status === 'rejected');
+        const rejected = cancellations.filter(
+          (c) => c.receiptId === id && c.status === "rejected",
+        );
         return {
           ...r,
           cancellation: live ?? null,
@@ -115,14 +144,21 @@ function build({ withOld = false, chart = null, postedUntil = null } = {}) {
           .filter((r) => !kind || r.kind === kind)
           .map((r) => ({
             ...r,
-            status: cancellations.some((c) => c.receiptId === r._id && c.status === 'cancelled')
-              ? 'cancelled'
-              : 'valid',
+            status: cancellations.some(
+              (c) => c.receiptId === r._id && c.status === "cancelled",
+            )
+              ? "cancelled"
+              : "valid",
           }));
         const groups = {};
-        for (const r of rows.filter((x) => x.status === 'valid')) {
+        for (const r of rows.filter((x) => x.status === "valid")) {
           const k = `${r.kind}|${r.mode}`;
-          groups[k] = groups[k] ?? { kind: r.kind, mode: r.mode, paise: 0, count: 0 };
+          groups[k] = groups[k] ?? {
+            kind: r.kind,
+            mode: r.mode,
+            paise: 0,
+            count: 0,
+          };
           groups[k].paise += r.totalPaise;
           groups[k].count += 1;
         }
@@ -132,13 +168,14 @@ function build({ withOld = false, chart = null, postedUntil = null } = {}) {
           groups: Object.values(groups),
         };
       },
-      listAll: async () => receipts.map((r) => ({ ...r, status: 'valid' })),
+      listAll: async () => receipts.map((r) => ({ ...r, status: "valid" })),
       requestCancel: async ({ receipt, reason, user, audit: log }) => {
-        if (cancellations.some((c) => c.receiptId === String(receipt._id))) return null;
+        if (cancellations.some((c) => c.receiptId === String(receipt._id)))
+          return null;
         const c = {
           _id: `q${cancellations.length + 1}`,
           receiptId: String(receipt._id),
-          status: 'requested',
+          status: "requested",
           reason,
           requestedByName: user.name,
         };
@@ -147,23 +184,26 @@ function build({ withOld = false, chart = null, postedUntil = null } = {}) {
         return c;
       },
       cancelDirect: async ({ receipt, reason, user, audit: log }) => {
-        const live = cancellations.find((c) => c.receiptId === String(receipt._id));
-        if (live?.status === 'cancelled') return null;
+        const live = cancellations.find(
+          (c) => c.receiptId === String(receipt._id),
+        );
+        if (live?.status === "cancelled") return null;
         const c = live ?? {
           _id: `q${cancellations.length + 1}`,
           receiptId: String(receipt._id),
           reason,
         };
-        Object.assign(c, { status: 'cancelled', decidedByName: user.name });
+        Object.assign(c, { status: "cancelled", decidedByName: user.name });
         if (log) await log(c);
         if (!live) cancellations.push(c);
         return c;
       },
-      listForStudent: async (_t, id) => receipts.filter((r) => String(r.studentId) === id),
+      listForStudent: async (_t, id) =>
+        receipts.filter((r) => String(r.studentId) === id),
     },
   };
   return {
-    app: createApp(env, createLogger('silent'), auth),
+    app: createApp(env, createLogger("silent"), auth),
     audit,
     receipts,
     cancellations,
@@ -173,90 +213,125 @@ function build({ withOld = false, chart = null, postedUntil = null } = {}) {
 const as = (t) => ({ Authorization: `Bearer ${t}` });
 let n = 0;
 const key = () => `key-${Date.now()}-${(n += 1)}`;
-const BANK = 'b'.repeat(24);
-const collect = (app, body, who = 'cashier', idem = key()) =>
+const BANK = "b".repeat(24);
+const collect = (app, body, who = "cashier", idem = key()) =>
   request(app)
-    .post('/api/receipts')
+    .post("/api/receipts")
     .set(as(who))
-    .set('Idempotency-Key', idem)
-    .send({ studentId: S1, kind: 'school', mode: 'cash', ...body });
+    .set("Idempotency-Key", idem)
+    .send({ studentId: S1, kind: "school", mode: "cash", ...body });
 
-describe('collecting fees', () => {
+describe("collecting fees", () => {
   beforeEach(() => {
     // Only the clock is faked: 10 June 2026, 10:30 IST (June fee due, nothing overdue yet).
-    vi.useFakeTimers({ toFake: ['Date'] });
-    vi.setSystemTime(new Date('2026-06-09T05:00:00Z'));
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-06-09T05:00:00Z"));
   });
   afterEach(() => vi.useRealTimers());
 
-  it('Cashier and Admin can collect; Principal gets 403, no token gets 401', async () => {
+  it("Cashier and Admin can collect; Principal gets 403, no token gets 401", async () => {
     const { app, receipts } = build();
-    expect((await collect(app, { input: { newPaise: rs(1000) } }, 'principal')).status).toBe(403);
-    expect((await request(app).post('/api/receipts').send({})).status).toBe(401);
-    const a = await collect(app, { input: { newPaise: rs(1000) } }, 'admin');
+    expect(
+      (await collect(app, { input: { newPaise: rs(1000) } }, "principal"))
+        .status,
+    ).toBe(403);
+    expect((await request(app).post("/api/receipts").send({})).status).toBe(
+      401,
+    );
+    const a = await collect(app, { input: { newPaise: rs(1000) } }, "admin");
     expect(a.status).toBe(201);
     expect(receipts).toHaveLength(1);
   });
 
-  it('needs an Idempotency-Key header', async () => {
+  it("needs an Idempotency-Key header", async () => {
     const { app } = build();
     const r = await request(app)
-      .post('/api/receipts')
-      .set(as('cashier'))
-      .send({ studentId: S1, kind: 'school', mode: 'cash', input: { newPaise: rs(1000) } });
+      .post("/api/receipts")
+      .set(as("cashier"))
+      .send({
+        studentId: S1,
+        kind: "school",
+        mode: "cash",
+        input: { newPaise: rs(1000) },
+      });
     expect(r.status).toBe(400);
   });
 
-  it('issues a receipt with the S- number, month, audit entry; the same key again is a harmless replay', async () => {
+  it("issues a receipt with the S- number, month, audit entry; the same key again is a harmless replay", async () => {
     const { app, audit, receipts } = build();
     const k = key();
-    const a = await collect(app, { input: { newPaise: rs(1000) } }, 'cashier', k);
+    const a = await collect(
+      app,
+      { input: { newPaise: rs(1000) } },
+      "cashier",
+      k,
+    );
     expect(a.status).toBe(201);
     expect(a.body).toMatchObject({
-      number: '2026-27/S-0001',
+      number: "2026-27/S-0001",
       totalPaise: rs(1000),
-      monthLabel: 'June',
-      kind: 'school',
-      student: { admissionNo: '10', name: 'Aarav' },
+      monthLabel: "June",
+      kind: "school",
+      student: { admissionNo: "10", name: "Aarav" },
     });
-    const again = await collect(app, { input: { newPaise: rs(1000) } }, 'cashier', k);
+    const again = await collect(
+      app,
+      { input: { newPaise: rs(1000) } },
+      "cashier",
+      k,
+    );
     expect(again.status).toBe(200);
-    expect(again.body.number).toBe('2026-27/S-0001');
+    expect(again.body.number).toBe("2026-27/S-0001");
     expect(receipts).toHaveLength(1);
-    expect(audit.filter((e) => e.entity === 'receipt' && e.action === 'create')).toHaveLength(1);
+    expect(
+      audit.filter((e) => e.entity === "receipt" && e.action === "create"),
+    ).toHaveLength(1);
   });
 
-  it('school and transport have separate numbers', async () => {
+  it("school and transport have separate numbers", async () => {
     const { app } = build();
     await collect(app, { input: { newPaise: rs(1000) } });
-    const bus = await collect(app, { kind: 'transport', input: { newPaise: rs(500) } });
-    expect(bus.body.number).toBe('2026-27/T-0001');
+    const bus = await collect(app, {
+      kind: "transport",
+      input: { newPaise: rs(500) },
+    });
+    expect(bus.body.number).toBe("2026-27/T-0001");
     const next = await collect(app, { input: { newPaise: rs(1000) } });
-    expect(next.body.number).toBe('2026-27/S-0002');
+    expect(next.body.number).toBe("2026-27/S-0002");
   });
 
-  it('a bus receipt cannot carry school-only heads', async () => {
+  it("a bus receipt cannot carry school-only heads", async () => {
     const { app } = build();
-    const r = await collect(app, { kind: 'transport', input: { tcPaise: rs(50) } });
+    const r = await collect(app, {
+      kind: "transport",
+      input: { tcPaise: rs(50) },
+    });
     expect(r.status).toBe(422);
-    expect(r.body.error.code).toBe('BAD_HEAD');
+    expect(r.body.error.code).toBe("BAD_HEAD");
   });
 
-  it('UPI / QR needs a reference; cash keeps none', async () => {
+  it("UPI / QR needs a reference; cash keeps none", async () => {
     const { app } = build();
-    const no = await collect(app, { mode: 'upi', input: { newPaise: rs(1000) } });
+    const no = await collect(app, {
+      mode: "upi",
+      input: { newPaise: rs(1000) },
+    });
     expect(no.status).toBe(422);
-    expect(no.body.error.code).toBe('REFERENCE_REQUIRED');
+    expect(no.body.error.code).toBe("REFERENCE_REQUIRED");
     const yes = await collect(app, {
-      mode: 'upi',
-      reference: 'UPI123456',
+      mode: "upi",
+      reference: "UPI123456",
       bankId: BANK,
       input: { newPaise: rs(1000) },
     });
-    expect(yes.body).toMatchObject({ mode: 'upi', reference: 'UPI123456', bankName: 'IDFC' });
+    expect(yes.body).toMatchObject({
+      mode: "upi",
+      reference: "UPI123456",
+      bankName: "IDFC",
+    });
     const cash = await collect(app, {
-      mode: 'cash',
-      reference: 'ignored',
+      mode: "cash",
+      reference: "ignored",
       input: { newPaise: rs(1000) },
     });
     expect(cash.body.reference).toBeNull();
@@ -265,161 +340,219 @@ describe('collecting fees', () => {
   it('the old separate "qr" mode no longer exists: UPI and QR are one mode', async () => {
     const { app } = build();
     const r = await collect(app, {
-      mode: 'qr',
-      reference: 'UPI123456',
+      mode: "qr",
+      reference: "UPI123456",
       bankId: BANK,
       input: { newPaise: rs(1000) },
     });
     expect(r.status).toBe(400);
   });
 
-  it('UPI / QR must name an active bank account; cash has none', async () => {
+  it("UPI / QR must name an active bank account; cash has none", async () => {
     const { app, receipts } = build();
     const none = await collect(app, {
-      mode: 'upi',
-      reference: 'UPI123456',
+      mode: "upi",
+      reference: "UPI123456",
       input: { newPaise: rs(1000) },
     });
     expect(none.status).toBe(422);
-    expect(none.body.error.code).toBe('BANK_REQUIRED');
+    expect(none.body.error.code).toBe("BANK_REQUIRED");
     const wrong = await collect(app, {
-      mode: 'upi',
-      reference: 'UPI123456',
-      bankId: 'c'.repeat(24),
+      mode: "upi",
+      reference: "UPI123456",
+      bankId: "c".repeat(24),
       input: { newPaise: rs(1000) },
     });
-    expect(wrong.body.error.code).toBe('BANK_REQUIRED');
+    expect(wrong.body.error.code).toBe("BANK_REQUIRED");
     expect(receipts).toHaveLength(0);
-    const cash = await collect(app, { mode: 'cash', input: { newPaise: rs(1000) } });
+    const cash = await collect(app, {
+      mode: "cash",
+      input: { newPaise: rs(1000) },
+    });
     expect(cash.status).toBe(201);
     expect(cash.body.bankName).toBeNull();
   });
 
-  it('refuses new fees while old fees are pending, and a refused payment uses up no number', async () => {
+  it("refuses new fees while old fees are pending, and a refused payment uses up no number", async () => {
     const { app, receipts } = build({ withOld: true });
     const bad = await collect(app, { input: { newPaise: rs(1000) } });
     expect(bad.status).toBe(422);
-    expect(bad.body.error.code).toBe('OLD_FEES_PENDING');
+    expect(bad.body.error.code).toBe("OLD_FEES_PENDING");
     expect(receipts).toHaveLength(0);
-    const ok = await collect(app, { input: { oldPaise: rs(2000), newPaise: rs(1000) } });
+    const ok = await collect(app, {
+      input: { oldPaise: rs(2000), newPaise: rs(1000) },
+    });
     expect(ok.status).toBe(201);
-    expect(ok.body.number).toBe('2026-27/S-0001');
+    expect(ok.body.number).toBe("2026-27/S-0001");
   });
 
-  it('late fee: reducing it needs a reason, and the reduction is audited with that reason', async () => {
-    vi.setSystemTime(new Date('2026-06-30T05:00:00Z')); // 15 days after the due date
+  it("late fee: reducing it needs a reason, and the reduction is audited with that reason", async () => {
+    vi.setSystemTime(new Date("2026-06-30T05:00:00Z")); // 15 days after the due date
     const { app, audit } = build();
-    const bad = await collect(app, { input: { newPaise: rs(1000), lateFeePaise: 0 } });
+    const bad = await collect(app, {
+      input: { newPaise: rs(1000), lateFeePaise: 0 },
+    });
     expect(bad.status).toBe(422);
-    expect(bad.body.error.code).toBe('LATE_REMARK_REQUIRED');
+    expect(bad.body.error.code).toBe("LATE_REMARK_REQUIRED");
     const ok = await collect(app, {
-      input: { newPaise: rs(1000), lateFeePaise: rs(40), lateFeeRemark: 'Bank delay' },
+      input: {
+        newPaise: rs(1000),
+        lateFeePaise: rs(40),
+        lateFeeRemark: "Bank delay",
+      },
     });
     expect(ok.status).toBe(201);
     expect(ok.body.totalPaise).toBe(rs(1040));
-    const override = audit.find((e) => e.action === 'override' && e.entity === 'late_fee');
-    expect(override).toMatchObject({ reason: 'Bank delay', newValue: { chargedPaise: rs(40) } });
+    const override = audit.find(
+      (e) => e.action === "override" && e.entity === "late_fee",
+    );
+    expect(override).toMatchObject({
+      reason: "Bank delay",
+      newValue: { chargedPaise: rs(40) },
+    });
   });
 
-  it('refuses an inactive student and unknown input', async () => {
+  it("refuses an inactive student and unknown input", async () => {
     const { app } = build();
-    expect((await collect(app, { studentId: S2, input: { newPaise: rs(1000) } })).status).toBe(409);
+    expect(
+      (await collect(app, { studentId: S2, input: { newPaise: rs(1000) } }))
+        .status,
+    ).toBe(409);
     expect((await collect(app, { input: { newPaise: 1.5 } })).status).toBe(400);
   });
 
-  it('dues: every role can look, amounts come from the server', async () => {
+  it("dues: every role can look, amounts come from the server", async () => {
     const { app } = build();
-    for (const who of ['admin', 'principal', 'cashier']) {
-      const r = await request(app).get(`/api/students/${S1}/dues?kind=school`).set(as(who));
+    for (const who of ["admin", "principal", "cashier"]) {
+      const r = await request(app)
+        .get(`/api/students/${S1}/dues?kind=school`)
+        .set(as(who));
       expect(r.status).toBe(200);
       expect(r.body.remaining.tuition).toBe(rs(10000));
       expect(r.body.dueNowPaise).toBe(0); // June is due only from the 10th
     }
     expect(
-      (await request(app).get(`/api/students/${S1}/dues?kind=oops`).set(as('cashier'))).status,
+      (
+        await request(app)
+          .get(`/api/students/${S1}/dues?kind=oops`)
+          .set(as("cashier"))
+      ).status,
     ).toBe(400);
   });
 
-  it('dues lists the months that are not posted yet, so the whole session can be seen and collected', async () => {
+  it("dues lists the months that are not posted yet, so the whole session can be seen and collected", async () => {
     const chart = {
-      fy: '2026-27',
-      classFees: [{ classKey: '1', monthlyTuitionPaise: rs(1000), admissionPaise: 0 }],
+      fy: "2026-27",
+      classFees: [
+        { classKey: "1", monthlyTuitionPaise: rs(1000), admissionPaise: 0 },
+      ],
       villages: [],
       formFeePaise: 0,
     };
-    const { app, charges } = build({ chart, postedUntil: '2026-08-31' });
+    const { app, charges } = build({ chart, postedUntil: "2026-08-31" });
     const postedBefore = charges.length;
-    const res = await request(app).get(`/api/students/${S1}/dues?kind=school`).set(as('cashier'));
+    const res = await request(app)
+      .get(`/api/students/${S1}/dues?kind=school`)
+      .set(as("cashier"));
     expect(res.status).toBe(200);
     expect(res.body.instalments).toHaveLength(3); // Jun, Jul, Aug are posted
     expect(res.body.upcoming.map((u) => u.period)).toEqual([
       '2026-09', '2026-10', '2026-11', '2026-12', '2027-01', '2027-02', '2027-03',
     ]); // prettier-ignore
-    expect(res.body.upcoming.every((u) => u.amountPaise === rs(1000))).toBe(true);
+    expect(res.body.upcoming.every((u) => u.amountPaise === rs(1000))).toBe(
+      true,
+    );
     expect(charges).toHaveLength(postedBefore); // reading the dues posts nothing
   });
 
-  it('dues tells the day each month was last paid (IST), so the cashier sees the payment date', async () => {
+  it("dues tells the day each month was last paid (IST), so the cashier sees the payment date", async () => {
     const { app } = build();
-    const before = await request(app).get(`/api/students/${S1}/dues?kind=school`).set(as('cashier'));
+    const before = await request(app)
+      .get(`/api/students/${S1}/dues?kind=school`)
+      .set(as("cashier"));
     expect(before.body.paidOn).toEqual({});
-    await collect(app, { input: { newPaise: rs(1000) } }, 'cashier', key());
-    const after = await request(app).get(`/api/students/${S1}/dues?kind=school`).set(as('cashier'));
-    expect(after.body.paidOn['2026-06']).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-    expect(Object.keys(after.body.paidOn)).toEqual(['2026-06']); // only the month that was paid
+    await collect(app, { input: { newPaise: rs(1000) } }, "cashier", key());
+    const after = await request(app)
+      .get(`/api/students/${S1}/dues?kind=school`)
+      .set(as("cashier"));
+    expect(after.body.paidOn["2026-06"]).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(Object.keys(after.body.paidOn)).toEqual(["2026-06"]); // only the month that was paid
   });
 
-  it('dues shows the next receipt number, and it matches the receipt that is then made', async () => {
+  it("dues shows the next receipt number, and it matches the receipt that is then made", async () => {
     const { app } = build();
-    const dues = () => request(app).get(`/api/students/${S1}/dues?kind=school`).set(as('cashier'));
+    const dues = () =>
+      request(app)
+        .get(`/api/students/${S1}/dues?kind=school`)
+        .set(as("cashier"));
     const before = (await dues()).body.nextReceiptNumber;
-    expect(before).toBe('2026-27/S-0001');
+    expect(before).toBe("2026-27/S-0001");
     expect((await dues()).body.nextReceiptNumber).toBe(before); // looking never uses a number up
-    const made = await collect(app, { input: { oldPaise: 0, newPaise: rs(1000) } });
+    const made = await collect(app, {
+      input: { oldPaise: 0, newPaise: rs(1000) },
+    });
     expect(made.body.number).toBe(before);
-    expect((await dues()).body.nextReceiptNumber).toBe('2026-27/S-0002');
+    expect((await dues()).body.nextReceiptNumber).toBe("2026-27/S-0002");
     const bus = await request(app)
       .get(`/api/students/${S1}/dues?kind=transport`)
-      .set(as('cashier'));
-    expect(bus.body.nextReceiptNumber).toBe('2026-27/T-0001');
+      .set(as("cashier"));
+    expect(bus.body.nextReceiptNumber).toBe("2026-27/T-0001");
   });
 
-  it('a receipt can be read by all roles; reprint is audited and marked duplicate (not for Principal)', async () => {
+  it("a receipt can be read by all roles; reprint is audited and marked duplicate (not for Principal)", async () => {
     const { app, audit } = build();
     const made = await collect(app, { input: { newPaise: rs(1000) } });
     const id = made.body.id;
-    expect((await request(app).get(`/api/receipts/${id}`).set(as('principal'))).status).toBe(200);
+    expect(
+      (await request(app).get(`/api/receipts/${id}`).set(as("principal")))
+        .status,
+    ).toBe(200);
     expect(
       (
         await request(app)
-          .get(`/api/receipts/${'b'.repeat(24)}`)
-          .set(as('cashier'))
+          .get(`/api/receipts/${"b".repeat(24)}`)
+          .set(as("cashier"))
       ).status,
     ).toBe(404);
     expect(
-      (await request(app).post(`/api/receipts/${id}/reprint`).set(as('principal'))).status,
+      (
+        await request(app)
+          .post(`/api/receipts/${id}/reprint`)
+          .set(as("principal"))
+      ).status,
     ).toBe(403);
-    const dup = await request(app).post(`/api/receipts/${id}/reprint`).set(as('cashier'));
+    const dup = await request(app)
+      .post(`/api/receipts/${id}/reprint`)
+      .set(as("cashier"));
     expect(dup.status).toBe(200);
-    expect(dup.body).toMatchObject({ duplicate: true, number: '2026-27/S-0001' });
-    expect(audit.some((e) => e.action === 'reprint' && e.entityId === id)).toBe(true);
+    expect(dup.body).toMatchObject({
+      duplicate: true,
+      number: "2026-27/S-0001",
+    });
+    expect(audit.some((e) => e.action === "reprint" && e.entityId === id)).toBe(
+      true,
+    );
   });
 
-  it('the list shows all receipts with totals by type and mode, to every role', async () => {
+  it("the list shows all receipts with totals by type and mode, to every role", async () => {
     const { app } = build();
     await collect(app, { input: { newPaise: rs(1000) } });
     await collect(app, {
-      mode: 'upi',
-      reference: 'UPI123456',
+      mode: "upi",
+      reference: "UPI123456",
       bankId: BANK,
       input: { newPaise: rs(1000) },
     });
-    await collect(app, { kind: 'transport', input: { newPaise: rs(500) } });
-    for (const who of ['admin', 'principal', 'cashier']) {
-      const r = await request(app).get('/api/receipts').set(as(who));
+    await collect(app, { kind: "transport", input: { newPaise: rs(500) } });
+    for (const who of ["admin", "principal", "cashier"]) {
+      const r = await request(app).get("/api/receipts").set(as(who));
       expect(r.status).toBe(200);
       expect(r.body.total).toBe(3);
-      expect(r.body.rows.every((x) => typeof x.studentId === 'string' && x.studentId)).toBe(true);
+      expect(
+        r.body.rows.every(
+          (x) => typeof x.studentId === "string" && x.studentId,
+        ),
+      ).toBe(true);
       expect(r.body.totals).toMatchObject({
         paise: rs(2500),
         count: 3,
@@ -427,82 +560,111 @@ describe('collecting fees', () => {
         byMode: { cash: rs(1500), upi: rs(1000) },
       });
     }
-    expect((await request(app).get('/api/receipts?from=oops').set(as('cashier'))).status).toBe(400);
+    expect(
+      (await request(app).get("/api/receipts?from=oops").set(as("cashier")))
+        .status,
+    ).toBe(400);
   });
 
-  it('Cashier can only ask for a cancellation (reason needed, once); Admin cancels directly; nobody else', async () => {
+  it("Cashier can only ask for a cancellation (reason needed, once); Admin cancels directly; nobody else", async () => {
     const { app, audit } = build();
     const id = (await collect(app, { input: { newPaise: rs(1000) } })).body.id;
     const ask = (who, reason) =>
-      request(app).post(`/api/receipts/${id}/cancel-request`).set(as(who)).send({ reason });
-    expect((await ask('admin', 'wrong amount')).status).toBe(403);
-    expect((await ask('principal', 'wrong amount')).status).toBe(403);
-    expect((await ask('cashier', 'x')).status).toBe(400);
-    expect((await ask('cashier', 'Wrong student')).status).toBe(201);
-    expect((await ask('cashier', 'Wrong student')).status).toBe(409);
-    expect((await request(app).get(`/api/receipts/${id}`).set(as('cashier'))).body.status).toBe(
-      'cancel_requested',
-    );
+      request(app)
+        .post(`/api/receipts/${id}/cancel-request`)
+        .set(as(who))
+        .send({ reason });
+    expect((await ask("admin", "wrong amount")).status).toBe(403);
+    expect((await ask("principal", "wrong amount")).status).toBe(403);
+    expect((await ask("cashier", "x")).status).toBe(400);
+    expect((await ask("cashier", "Wrong student")).status).toBe(201);
+    expect((await ask("cashier", "Wrong student")).status).toBe(409);
+    expect(
+      (await request(app).get(`/api/receipts/${id}`).set(as("cashier"))).body
+        .status,
+    ).toBe("cancel_requested");
     expect(
       (
         await request(app)
           .post(`/api/receipts/${id}/cancel`)
-          .set(as('cashier'))
-          .send({ reason: 'ok ok' })
+          .set(as("cashier"))
+          .send({ reason: "ok ok" })
       ).status,
     ).toBe(403);
     const done = await request(app)
       .post(`/api/receipts/${id}/cancel`)
-      .set(as('admin'))
-      .send({ reason: 'Wrong student' });
+      .set(as("admin"))
+      .send({ reason: "Wrong student" });
     expect(done.status).toBe(200);
-    expect((await request(app).get(`/api/receipts/${id}`).set(as('principal'))).body.status).toBe(
-      'cancelled',
-    );
+    expect(
+      (await request(app).get(`/api/receipts/${id}`).set(as("principal"))).body
+        .status,
+    ).toBe("cancelled");
     expect(
       (
         await request(app)
           .post(`/api/receipts/${id}/cancel`)
-          .set(as('admin'))
-          .send({ reason: 'again' })
+          .set(as("admin"))
+          .send({ reason: "again" })
       ).status,
     ).toBe(409);
     expect(
       audit.some(
-        (e) => e.action === 'cancel' && e.entity === 'receipt' && e.reason === 'Wrong student',
+        (e) =>
+          e.action === "cancel" &&
+          e.entity === "receipt" &&
+          e.reason === "Wrong student",
       ),
     ).toBe(true);
   });
 
-  it('after the Principal rejects a request, the Cashier sees who refused it and why', async () => {
+  it("after the Principal rejects a request, the Cashier sees who refused it and why", async () => {
     const { app, cancellations } = build();
     const id = (await collect(app, { input: { newPaise: rs(1000) } })).body.id;
     cancellations.push({
       _id: 'q9', receiptId: id, status: 'rejected', reason: 'Wrong student',
       decisionNote: 'Student is correct, amount is right', decidedByName: 'Principal', decidedAt: new Date(),
     }); // prettier-ignore
-    const r = await request(app).get(`/api/receipts/${id}`).set(as('cashier'));
-    expect(r.body.status).toBe('valid');
+    const r = await request(app).get(`/api/receipts/${id}`).set(as("cashier"));
+    expect(r.body.status).toBe("valid");
     expect(r.body.rejection).toMatchObject({
-      reason: 'Student is correct, amount is right',
-      requestedReason: 'Wrong student',
-      decidedByName: 'Principal',
+      reason: "Student is correct, amount is right",
+      requestedReason: "Wrong student",
+      decidedByName: "Principal",
     });
     // A new request replaces the old refusal.
-    cancellations.push({ _id: 'q10', receiptId: id, status: 'requested', reason: 'Again' });
-    const again = await request(app).get(`/api/receipts/${id}`).set(as('cashier'));
+    cancellations.push({
+      _id: "q10",
+      receiptId: id,
+      status: "requested",
+      reason: "Again",
+    });
+    const again = await request(app)
+      .get(`/api/receipts/${id}`)
+      .set(as("cashier"));
     expect(again.body.rejection).toBeNull();
-    expect(again.body.status).toBe('cancel_requested');
+    expect(again.body.status).toBe("cancel_requested");
   });
 
-  it('only the Admin can export; it is audited', async () => {
+  it("only the Admin can export; it is audited", async () => {
     const { app, audit } = build();
     await collect(app, { input: { newPaise: rs(1000) } });
-    expect((await request(app).get('/api/receipts/export').set(as('cashier'))).status).toBe(403);
-    expect((await request(app).get('/api/receipts/export').set(as('principal'))).status).toBe(403);
-    const r = await request(app).get('/api/receipts/export').set(as('admin')).buffer(true);
+    expect(
+      (await request(app).get("/api/receipts/export").set(as("cashier")))
+        .status,
+    ).toBe(403);
+    expect(
+      (await request(app).get("/api/receipts/export").set(as("principal")))
+        .status,
+    ).toBe(403);
+    const r = await request(app)
+      .get("/api/receipts/export")
+      .set(as("admin"))
+      .buffer(true);
     expect(r.status).toBe(200);
-    expect(r.headers['content-type']).toMatch(/spreadsheetml/);
-    expect(audit.some((e) => e.action === 'export' && e.entity === 'receipts')).toBe(true);
+    expect(r.headers["content-type"]).toMatch(/spreadsheetml/);
+    expect(
+      audit.some((e) => e.action === "export" && e.entity === "receipts"),
+    ).toBe(true);
   });
 });

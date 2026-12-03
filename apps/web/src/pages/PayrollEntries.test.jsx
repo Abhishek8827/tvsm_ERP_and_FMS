@@ -19,14 +19,20 @@ const base = (o = {}) => ({
   month: "2026-10", locked: false, employees: [{ id: "e2", empCode: "2", name: "Sunita" }], entries: [], ...o,
 }); // prettier-ignore
 function route(url, opts = {}) {
-  if (url.startsWith("/api/payroll/entries") && !opts.method) return Promise.resolve(entriesData);
+  if (url.startsWith("/api/payroll/entries") && !opts.method)
+    return Promise.resolve(entriesData);
   if (url.startsWith("/api/payroll/cl-opening") && !opts.method) return Promise.resolve({ session: "2026-27", openings: [{ employeeId: "e2", openingDays: 2 }] }); // prettier-ignore
   return Promise.resolve({});
 }
-const callsTo = (method) => api.mock.calls.filter((c) => c[1]?.method === method);
+const callsTo = (method) =>
+  api.mock.calls.filter((c) => c[1]?.method === method);
 function show() {
   return render(
-    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+    <QueryClientProvider
+      client={
+        new QueryClient({ defaultOptions: { queries: { retry: false } } })
+      }
+    >
       <ToastProvider>
         <PayrollEntries month="2026-10" />
       </ToastProvider>
@@ -54,7 +60,10 @@ describe("Leave & extras", () => {
   });
   it("adds approved leave with the paper-late tick", async () => {
     show();
-    await userEvent.selectOptions(await screen.findByLabelText("Employee"), "e2");
+    await userEvent.selectOptions(
+      await screen.findByLabelText("Employee"),
+      "e2",
+    );
     await userEvent.type(screen.getByLabelText("Date"), "2026-10-01");
     await userEvent.click(screen.getByLabelText(/Signed paper came late/));
     await userEvent.click(screen.getByRole("button", { name: "Add entry" }));
@@ -63,7 +72,10 @@ describe("Leave & extras", () => {
   });
   it("adds an advance in paise and needs an amount and a note", async () => {
     show();
-    await userEvent.selectOptions(await screen.findByLabelText("Employee"), "e2");
+    await userEvent.selectOptions(
+      await screen.findByLabelText("Employee"),
+      "e2",
+    );
     await userEvent.selectOptions(screen.getByLabelText("Type"), "advance");
     await userEvent.click(screen.getByRole("button", { name: "Add entry" }));
     expect(await screen.findByText("Enter an amount")).toBeInTheDocument();
@@ -82,34 +94,68 @@ describe("Leave & extras", () => {
         : route(u, o),
     );
     show();
-    await userEvent.selectOptions(await screen.findByLabelText("Employee"), "e2");
+    await userEvent.selectOptions(
+      await screen.findByLabelText("Employee"),
+      "e2",
+    );
     await userEvent.type(screen.getByLabelText("Date"), "2026-10-01");
     await userEvent.click(screen.getByRole("button", { name: "Add entry" }));
-    expect(await screen.findByText("This day is already entered for this employee.")).toBeInTheDocument();
+    expect(
+      await screen.findByText("This day is already entered for this employee."),
+    ).toBeInTheDocument();
     expect(screen.getByText("Already entered")).toBeInTheDocument();
   });
   it("lists entries and removes one only after confirming", async () => {
-    entriesData = base({ entries: [entry(), entry({ id: "n2", type: "extra", date: null, amountPaise: 100000, note: "Exam duty" })] });
+    entriesData = base({
+      entries: [
+        entry(),
+        entry({
+          id: "n2",
+          type: "extra",
+          date: null,
+          amountPaise: 100000,
+          note: "Exam duty",
+        }),
+      ],
+    });
     show();
     expect(await screen.findByText("Exam duty")).toBeInTheDocument();
     expect(screen.getByText("₹1,000.00")).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Remove Sunita Extra (add)" }));
+    await userEvent.click(
+      screen.getByRole("button", { name: "Remove Sunita Extra (add)" }),
+    );
     expect(callsTo("DELETE")).toHaveLength(0);
-    await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Remove" }));
+    await userEvent.click(
+      within(screen.getByRole("dialog")).getByRole("button", {
+        name: "Remove",
+      }),
+    );
     await waitFor(() => expect(callsTo("DELETE")).toHaveLength(1));
     expect(callsTo("DELETE")[0][0]).toBe("/api/payroll/entries/n2");
   });
   it("saves an opening CL balance in whole days", async () => {
     show();
-    await userEvent.selectOptions(await screen.findByLabelText("Employee (CL)"), "e2");
+    await userEvent.selectOptions(
+      await screen.findByLabelText("Employee (CL)"),
+      "e2",
+    );
     await userEvent.type(screen.getByLabelText("Opening CL (days)"), "1.5");
-    await userEvent.click(screen.getByRole("button", { name: "Save opening CL" }));
-    expect(await screen.findByText("Enter whole days, like 3")).toBeInTheDocument();
+    await userEvent.click(
+      screen.getByRole("button", { name: "Save opening CL" }),
+    );
+    expect(
+      await screen.findByText("Enter whole days, like 3"),
+    ).toBeInTheDocument();
     await userEvent.clear(screen.getByLabelText("Opening CL (days)"));
     await userEvent.type(screen.getByLabelText("Opening CL (days)"), "3");
-    await userEvent.click(screen.getByRole("button", { name: "Save opening CL" }));
+    await userEvent.click(
+      screen.getByRole("button", { name: "Save opening CL" }),
+    );
     await waitFor(() => expect(callsTo("PUT")).toHaveLength(1));
-    expect(callsTo("PUT")[0]).toEqual(["/api/payroll/cl-opening/e2?session=2026-27", { method: "PUT", body: { days: 3 } }]);
+    expect(callsTo("PUT")[0]).toEqual([
+      "/api/payroll/cl-opening/e2?session=2026-27",
+      { method: "PUT", body: { days: 3 } },
+    ]);
   });
   it("the Principal only looks: no form, no remove, no opening form", async () => {
     mockRole = "principal";
@@ -118,7 +164,9 @@ describe("Leave & extras", () => {
     await screen.findByText("Sunita (2)");
     expect(screen.queryByRole("button", { name: "Add entry" })).toBeNull();
     expect(screen.queryByRole("button", { name: /^Remove/ })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Save opening CL" })).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: "Save opening CL" }),
+    ).toBeNull();
   });
   it("a finalised month hides the form and the remove buttons", async () => {
     entriesData = base({ locked: true, entries: [entry()] });

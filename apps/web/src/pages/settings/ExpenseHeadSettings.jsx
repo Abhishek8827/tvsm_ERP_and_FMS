@@ -1,15 +1,22 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Pencil, Trash2 } from 'lucide-react';
-import { useState } from 'react';
-import { api } from '../../api/client';
-import { Button, Dialog, HoverTip, Input, Table, useToast } from '../../components/ui';
-import { errorText } from '../../lib/rupees';
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Pencil, Trash2 } from "lucide-react";
+import { useState } from "react";
+import { api } from "../../api/client";
+import {
+  Button,
+  Dialog,
+  HoverTip,
+  Input,
+  Table,
+  useToast,
+} from "../../components/ui";
+import { errorText } from "../../lib/rupees";
 
 function HeadDialog({ head, onClose, onSaved }) {
-  const [name, setName] = useState(head?.name ?? '');
+  const [name, setName] = useState(head?.name ?? "");
   const [active, setActive] = useState(head?.active ?? true);
   const [staffPayment, setStaffPayment] = useState(head?.staffPayment ?? false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState("");
   const changed =
     !head ||
     name.trim() !== head.name ||
@@ -19,21 +26,24 @@ function HeadDialog({ head, onClose, onSaved }) {
     mutationFn: () =>
       head
         ? api(`/api/expense-heads/${head.id}`, {
-            method: 'PATCH',
+            method: "PATCH",
             body: {
               ...(name.trim() !== head.name ? { name: name.trim() } : {}),
               active,
               staffPayment,
             },
           })
-        : api('/api/expense-heads', { method: 'POST', body: { name: name.trim(), staffPayment } }),
+        : api("/api/expense-heads", {
+            method: "POST",
+            body: { name: name.trim(), staffPayment },
+          }),
     onSuccess: onSaved,
     onError: (e) => setError(e.fields?.name ?? errorText(e)),
   });
   return (
     <Dialog
       open
-      title={head ? `Edit head: ${head.name}` : 'Add expense head'}
+      title={head ? `Edit head: ${head.name}` : "Add expense head"}
       onClose={onClose}
       footer={
         <>
@@ -45,7 +55,7 @@ function HeadDialog({ head, onClose, onSaved }) {
             disabled={!changed || name.trim().length < 2}
             onClick={() => save.mutate()}
           >
-            {head ? 'Save' : 'Add head'}
+            {head ? "Save" : "Add head"}
           </Button>
         </>
       }
@@ -66,8 +76,8 @@ function HeadDialog({ head, onClose, onSaved }) {
               onChange={(e) => setStaffPayment(e.target.checked)}
             />
             <span>
-              Staff payment head (salary or advance). A voucher on this head asks for the employee and
-              the type.
+              Staff payment head (salary or advance). A voucher on this head
+              asks for the employee and the type.
             </span>
           </label>
         )}
@@ -82,8 +92,8 @@ function HeadDialog({ head, onClose, onSaved }) {
               In use (untick to stop using it for new vouchers)
             </label>
             <p className="text-sm text-ink-muted">
-              A new name is copied onto every old voucher, payment, petty entry and report of this
-              head.
+              A new name is copied onto every old voucher, payment, petty entry
+              and report of this head.
             </p>
           </>
         )}
@@ -95,10 +105,11 @@ function HeadDialog({ head, onClose, onSaved }) {
 function DeleteDialog({ head, onClose, onDone }) {
   const { notify } = useToast();
   const del = useMutation({
-    mutationFn: () => api(`/api/expense-heads/${head.id}`, { method: 'DELETE' }),
+    mutationFn: () =>
+      api(`/api/expense-heads/${head.id}`, { method: "DELETE" }),
     onSuccess: onDone,
     onError: (e) => {
-      notify(errorText(e), 'error');
+      notify(errorText(e), "error");
       onClose();
     },
   });
@@ -125,7 +136,7 @@ function DeleteDialog({ head, onClose, onDone }) {
     >
       <p className="text-sm">
         {head.system
-          ? 'This head is used by the system (the petty cash fund or the transport account), so it cannot be deleted. You can rename it with Edit; the new name shows everywhere.'
+          ? "This head is used by the system (the petty cash fund or the transport account), so it cannot be deleted. You can rename it with Edit; the new name shows everywhere."
           : 'A head can be deleted only if no voucher, payment or petty cash entry has ever used it. Otherwise untick "In use" in Edit instead.'}
       </p>
     </Dialog>
@@ -137,36 +148,43 @@ export function ExpenseHeadSettings() {
   const { notify } = useToast();
   const queryClient = useQueryClient();
   const [dialog, setDialog] = useState(null); // {kind:'add'|'edit'|'delete', head}
-  const query = useQuery({ queryKey: ['expense-heads'], queryFn: () => api('/api/expense-heads') });
+  const query = useQuery({
+    queryKey: ["expense-heads"],
+    queryFn: () => api("/api/expense-heads"),
+  });
   const done = (msg) => async () => {
     setDialog(null);
     // A rename or delete shows up everywhere: vouchers, payments, petty cash, reports.
     await queryClient.invalidateQueries();
-    notify(msg, 'success');
+    notify(msg, "success");
   };
   const columns = [
-    { key: 'no', header: 'S.No.', render: (h) => h._i + 1 },
+    { key: "no", header: "S.No.", render: (h) => h._i + 1 },
     {
-      key: 'name',
-      header: 'Expense Head',
+      key: "name",
+      header: "Expense Head",
       render: (h) => (
         <span>
           {h.active ? h.name : `${h.name} (not in use)`}
-          {h.system && <span className="ml-2 text-xs text-ink-muted">System head</span>}
-          {h.staffPayment && <span className="ml-2 text-xs text-ink-muted">Staff payment</span>}
+          {h.system && (
+            <span className="ml-2 text-xs text-ink-muted">System head</span>
+          )}
+          {h.staffPayment && (
+            <span className="ml-2 text-xs text-ink-muted">Staff payment</span>
+          )}
         </span>
       ),
     },
     {
-      key: 'act',
-      header: 'Actions',
+      key: "act",
+      header: "Actions",
       render: (h) => (
         <span className="flex gap-1.5">
           <HoverTip label="Edit" side="bottom">
             <button
               type="button"
               aria-label={`Edit ${h.name}`}
-              onClick={() => setDialog({ kind: 'edit', head: h })}
+              onClick={() => setDialog({ kind: "edit", head: h })}
               className="flex h-8 w-8 items-center justify-center rounded-lg text-brand transition hover:bg-blue-50 hover:ring-1 hover:ring-blue-200"
             >
               <Pencil size={16} />
@@ -176,7 +194,7 @@ export function ExpenseHeadSettings() {
             <button
               type="button"
               aria-label={`Delete ${h.name}`}
-              onClick={() => setDialog({ kind: 'delete', head: h })}
+              onClick={() => setDialog({ kind: "delete", head: h })}
               className="flex h-8 w-8 items-center justify-center rounded-lg text-red-600 transition hover:bg-red-50 hover:ring-1 hover:ring-red-200"
             >
               <Trash2 size={16} />
@@ -190,7 +208,9 @@ export function ExpenseHeadSettings() {
   return (
     <div className="flex flex-col gap-3">
       <div className="flex justify-end">
-        <Button onClick={() => setDialog({ kind: 'add' })}>Add Expense Head</Button>
+        <Button onClick={() => setDialog({ kind: "add" })}>
+          Add Expense Head
+        </Button>
       </div>
       <Table
         columns={columns}
@@ -202,21 +222,24 @@ export function ExpenseHeadSettings() {
         emptyTitle="No heads yet"
         emptyDescription="Add the first expense head."
       />
-      {dialog?.kind === 'add' && (
-        <HeadDialog onClose={() => setDialog(null)} onSaved={done('Head added.')} />
+      {dialog?.kind === "add" && (
+        <HeadDialog
+          onClose={() => setDialog(null)}
+          onSaved={done("Head added.")}
+        />
       )}
-      {dialog?.kind === 'edit' && (
+      {dialog?.kind === "edit" && (
         <HeadDialog
           head={dialog.head}
           onClose={() => setDialog(null)}
-          onSaved={done('Head saved.')}
+          onSaved={done("Head saved.")}
         />
       )}
-      {dialog?.kind === 'delete' && (
+      {dialog?.kind === "delete" && (
         <DeleteDialog
           head={dialog.head}
           onClose={() => setDialog(null)}
-          onDone={done('Head deleted.')}
+          onDone={done("Head deleted.")}
         />
       )}
     </div>

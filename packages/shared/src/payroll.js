@@ -116,7 +116,12 @@ export const isPayrollSession = (v) => {
  * @param {Record<string, number>} p.leaveByMonth approved leave days entered in the EARLIER months
  * @returns {number} CL available to use in `month` (carry-over + this month's 1)
  */
-export function clAvailable({ month, joinMonth = null, opening = 0, leaveByMonth = {} }) {
+export function clAvailable({
+  month,
+  joinMonth = null,
+  opening = 0,
+  leaveByMonth = {},
+}) {
   const start = sessionStartMonth(sessionOfMonth(month));
   let m = joinMonth && joinMonth > start ? joinMonth : start;
   let balance = opening;

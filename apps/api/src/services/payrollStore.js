@@ -9,7 +9,8 @@ import { PayrollSettings } from "../models/PayrollSettings.js";
 /** Database work for Staff & Payroll (settings and attendance). Every query carries tenantId. */
 export function makePayrollStore() {
   return {
-    getSettings: (tenantId, month) => PayrollSettings.findOne({ tenantId, month }).lean(),
+    getSettings: (tenantId, month) =>
+      PayrollSettings.findOne({ tenantId, month }).lean(),
 
     /** The newest saved settings of an EARLIER month: new months start from it. */
     latestSettingsBefore: (tenantId, month) =>
@@ -24,7 +25,8 @@ export function makePayrollStore() {
         { upsert: true, returnDocument: "after", runValidators: true },
       ).lean(),
 
-    getAttendance: (tenantId, month) => PayrollAttendance.findOne({ tenantId, month }).lean(),
+    getAttendance: (tenantId, month) =>
+      PayrollAttendance.findOne({ tenantId, month }).lean(),
 
     /** Replaces the month's attendance as a whole. */
     saveAttendance: (tenantId, month, data) =>
@@ -35,25 +37,35 @@ export function makePayrollStore() {
       ).lean(),
 
     // ---- approved leave, advances, extras ----
-    listEntries: (tenantId, month) => PayrollEntry.find({ tenantId, month }).sort({ createdAt: 1 }).lean(),
+    listEntries: (tenantId, month) =>
+      PayrollEntry.find({ tenantId, month }).sort({ createdAt: 1 }).lean(),
 
     /** Approved-leave lines of a run of months (for the casual-leave balance carried within a session). */
     listLeaveBetween: (tenantId, fromMonth, toMonth) =>
-      PayrollEntry.find({ tenantId, type: "leave", month: { $gte: fromMonth, $lte: toMonth } })
+      PayrollEntry.find({
+        tenantId,
+        type: "leave",
+        month: { $gte: fromMonth, $lte: toMonth },
+      })
         .select("employeeId month date")
         .lean(),
 
-    addEntry: async (tenantId, data) => (await PayrollEntry.create({ ...data, tenantId })).toObject(),
+    addEntry: async (tenantId, data) =>
+      (await PayrollEntry.create({ ...data, tenantId })).toObject(),
 
     findEntry: (tenantId, id) =>
-      mongoose.isValidObjectId(id) ? PayrollEntry.findOne({ tenantId, _id: id }).lean() : null,
+      mongoose.isValidObjectId(id)
+        ? PayrollEntry.findOne({ tenantId, _id: id }).lean()
+        : null,
 
     /**
      * Advance already taken back, per employee, in FINALISED months (not counting `excludeMonth`).
      * Outstanding advance = advance paid by voucher minus this.
      */
     advanceRecovered: async (tenantId, ids, excludeMonth) => {
-      const runs = await PayrollRun.find({ tenantId, status: "final" }).select("month").lean();
+      const runs = await PayrollRun.find({ tenantId, status: "final" })
+        .select("month")
+        .lean();
       const months = runs.map((r) => r.month).filter((m) => m !== excludeMonth);
       if (!months.length || !ids.length) return new Map();
       const rows = await PayrollEntry.aggregate([
@@ -62,7 +74,9 @@ export function makePayrollStore() {
             tenantId,
             type: "advance",
             month: { $in: months },
-            employeeId: { $in: ids.map((i) => new mongoose.Types.ObjectId(String(i))) },
+            employeeId: {
+              $in: ids.map((i) => new mongoose.Types.ObjectId(String(i))),
+            },
           },
         },
         { $group: { _id: "$employeeId", paise: { $sum: "$amountPaise" } } },
@@ -70,10 +84,12 @@ export function makePayrollStore() {
       return new Map(rows.map((r) => [String(r._id), r.paise]));
     },
 
-    deleteEntry: (tenantId, id) => PayrollEntry.deleteOne({ tenantId, _id: id }),
+    deleteEntry: (tenantId, id) =>
+      PayrollEntry.deleteOne({ tenantId, _id: id }),
 
     // ---- casual leave openings ----
-    listClOpenings: (tenantId, session) => CasualLeaveOpening.find({ tenantId, session }).lean(),
+    listClOpenings: (tenantId, session) =>
+      CasualLeaveOpening.find({ tenantId, session }).lean(),
 
     setClOpening: (tenantId, employeeId, session, data) =>
       CasualLeaveOpening.findOneAndUpdate(
@@ -83,10 +99,12 @@ export function makePayrollStore() {
       ).lean(),
 
     // ---- finalised months ----
-    findFinalRun: (tenantId, month) => PayrollRun.findOne({ tenantId, month, status: "final" }).lean(),
+    findFinalRun: (tenantId, month) =>
+      PayrollRun.findOne({ tenantId, month, status: "final" }).lean(),
 
     /** Saves the snapshot. A second final run for the same month fails with code 11000 (unique index). */
-    createRun: async (tenantId, data) => (await PayrollRun.create({ ...data, tenantId })).toObject(),
+    createRun: async (tenantId, data) =>
+      (await PayrollRun.create({ ...data, tenantId })).toObject(),
 
     markReopened: (tenantId, month, data) =>
       PayrollRun.findOneAndUpdate(
@@ -97,6 +115,9 @@ export function makePayrollStore() {
 
     /** Locks (a Date) or unlocks (null) the month's saved attendance. */
     setFinalized: (tenantId, month, when) =>
-      PayrollAttendance.updateOne({ tenantId, month }, { $set: { finalizedAt: when } }),
+      PayrollAttendance.updateOne(
+        { tenantId, month },
+        { $set: { finalizedAt: when } },
+      ),
   };
 }

@@ -37,7 +37,11 @@ beforeEach(() => {
 });
 const show = () =>
   render(
-    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+    <QueryClientProvider
+      client={
+        new QueryClient({ defaultOptions: { queries: { retry: false } } })
+      }
+    >
       <MemoryRouter>
         <ToastProvider>
           <OwnerSchools />
@@ -62,11 +66,15 @@ describe("Owner: Schools page", () => {
     });
     show();
     expect(await screen.findByText(/Server down/)).toBeInTheDocument();
-    expect(screen.getAllByRole("button", { name: /Try again|Retry/i }).length).toBeGreaterThan(0);
+    expect(
+      screen.getAllByRole("button", { name: /Try again|Retry/i }).length,
+    ).toBeGreaterThan(0);
   });
   it("Add school sends the form and keeps the button off until everything is valid", async () => {
     show();
-    await userEvent.click(await screen.findByRole("button", { name: "Add school" }));
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Add school" }),
+    );
     const dlg = within(screen.getByRole("dialog"));
     expect(dlg.getByRole("button", { name: "Create school" })).toBeDisabled();
     await userEvent.type(dlg.getByLabelText("School name"), "Sunrise School");
@@ -90,7 +98,9 @@ describe("Owner: Schools page", () => {
   });
   it("Switch off needs a reason, then sends it", async () => {
     show();
-    await userEvent.click(await screen.findByRole("button", { name: "Switch off" }));
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Switch off" }),
+    );
     const dlg = within(screen.getByRole("dialog"));
     expect(dlg.getByRole("button", { name: "Switch off" })).toBeDisabled();
     await userEvent.type(dlg.getByLabelText("Why?"), "Fees not paid");
@@ -98,11 +108,16 @@ describe("Owner: Schools page", () => {
     await waitFor(() => expect(posts()).toHaveLength(1));
     expect(posts()[0]).toEqual([
       "/api/owner/schools/tvsm/status",
-      { method: "PATCH", body: { status: "suspended", reason: "Fees not paid" } },
+      {
+        method: "PATCH",
+        body: { status: "suspended", reason: "Fees not paid" },
+      },
     ]);
   });
   it("a switched-off school shows its reason and a Switch on button", async () => {
-    schools = [school({ status: "suspended", suspendedReason: "Fees not paid" })];
+    schools = [
+      school({ status: "suspended", suspendedReason: "Fees not paid" }),
+    ];
     show();
     expect(await screen.findByText("Switched off")).toBeInTheDocument();
     expect(screen.getByText(/Fees not paid/)).toBeInTheDocument();
@@ -112,6 +127,9 @@ describe("Owner: Schools page", () => {
   });
   it("each school links to its users page", async () => {
     show();
-    expect(await screen.findByRole("link", { name: "Users" })).toHaveAttribute("href", "/owner/schools/tvsm");
+    expect(await screen.findByRole("link", { name: "Users" })).toHaveAttribute(
+      "href",
+      "/owner/schools/tvsm",
+    );
   });
 });

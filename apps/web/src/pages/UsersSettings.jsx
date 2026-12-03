@@ -71,10 +71,7 @@ export function UsersSettings() {
     {
       key: "last",
       header: "Last login",
-      render: (u) =>
-        u.lastLoginAt
-          ? dateTimeText(u.lastLoginAt)
-          : "Never",
+      render: (u) => (u.lastLoginAt ? dateTimeText(u.lastLoginAt) : "Never"),
     },
     {
       key: "act",
@@ -371,7 +368,11 @@ function DeleteDialog({ user, onClose, onDone }) {
     },
   });
   const off = useMutation({
-    mutationFn: () => api(`/api/users/${user.id}`, { method: "PATCH", body: { isActive: false } }),
+    mutationFn: () =>
+      api(`/api/users/${user.id}`, {
+        method: "PATCH",
+        body: { isActive: false },
+      }),
     onSuccess: () => onDone(`${user.name} is switched off.`),
     onError: (e) => {
       notify(errorText(e), "error");

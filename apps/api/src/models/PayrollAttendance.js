@@ -40,4 +40,5 @@ const schema = new mongoose.Schema(
 schema.index({ tenantId: 1, month: 1 }, { unique: true });
 
 export const PayrollAttendance =
-  mongoose.models.PayrollAttendance ?? mongoose.model("PayrollAttendance", schema);
+  mongoose.models.PayrollAttendance ??
+  mongoose.model("PayrollAttendance", schema);

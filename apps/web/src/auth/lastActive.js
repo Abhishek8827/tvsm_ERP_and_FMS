@@ -5,7 +5,7 @@
  * localStorage can throw (private window, blocked data); then nothing is remembered and the normal
  * in-page idle timer is all there is.
  */
-const KEY = 'erp.lastActive';
+const KEY = "erp.lastActive";
 
 export const markActive = (at = Date.now()) => {
   try {
@@ -39,7 +39,7 @@ export const isStale = (idleMs, now = Date.now()) => {
  * asks for the password again. While any tab stays open the others see a fresh heartbeat, so all
  * tabs share one sign-in.
  */
-const ALIVE_KEY = 'erp.alive';
+const ALIVE_KEY = "erp.alive";
 // Hidden tabs are throttled by browsers to about one tick a minute, so allow two.
 export const ALIVE_GRACE_MS = 2 * 60 * 1000;
 

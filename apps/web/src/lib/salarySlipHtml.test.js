@@ -23,27 +23,54 @@ describe("salary slip", () => {
     expect(h).toContain("₹30,000.00"); // gross
     expect(h).toContain("₹28,065.00"); // earned
     expect(h).toContain("₹27,354.00"); // net
-    expect(h).toContain("Rupees Twenty Seven Thousand Three Hundred Fifty Four only");
+    expect(h).toContain(
+      "Rupees Twenty Seven Thousand Three Hundred Fifty Four only",
+    );
     expect(h).toContain("Less: ESIC");
     expect(h).toContain("Less: advances");
     expect(h).toContain("Add: extras");
   });
   it("leaves out lines that are zero", () => {
-    const h = salarySlipHtml(row({ summary: { ...row().summary, esiPaise: 0, advancesPaise: 0, extrasPaise: 0 } }), "2026-10");
+    const h = salarySlipHtml(
+      row({
+        summary: {
+          ...row().summary,
+          esiPaise: 0,
+          advancesPaise: 0,
+          extrasPaise: 0,
+        },
+      }),
+      "2026-10",
+    );
     expect(h).not.toContain("Less: ESIC");
     expect(h).not.toContain("Less: advances");
     expect(h).not.toContain("Add: extras");
   });
   it("shows the March casual-leave payout", () => {
-    expect(salarySlipHtml(row({ summary: { ...row().summary, clEncashPaise: 300000 } }), "2027-03")).toContain("Add: unused casual leave paid");
+    expect(
+      salarySlipHtml(
+        row({ summary: { ...row().summary, clEncashPaise: 300000 } }),
+        "2027-03",
+      ),
+    ).toContain("Add: unused casual leave paid");
   });
   it("a missing bank account shows a dash; a negative net has no words", () => {
-    const h = salarySlipHtml(row({ bankLast4: null, summary: { ...row().summary, netPaise: -1000 } }), "2026-10");
+    const h = salarySlipHtml(
+      row({ bankLast4: null, summary: { ...row().summary, netPaise: -1000 } }),
+      "2026-10",
+    );
     expect(h).not.toContain("XXXXXX");
     expect(h).not.toContain("Rupees");
   });
   it("all slips: one section each, and people with no amount are skipped", () => {
-    const h = allSlipsHtml([row(), row({ name: "B" }), row({ name: "C", summary: { ...row().summary, netPaise: null } })], "2026-10");
+    const h = allSlipsHtml(
+      [
+        row(),
+        row({ name: "B" }),
+        row({ name: "C", summary: { ...row().summary, netPaise: null } }),
+      ],
+      "2026-10",
+    );
     expect(h.match(/class="slip"/g)).toHaveLength(2);
   });
 });

@@ -212,8 +212,7 @@ export function Rebates() {
     {
       key: "date",
       header: "Date",
-      render: (r) =>
-        dateText(r.createdAt),
+      render: (r) => dateText(r.createdAt),
     },
     {
       key: "status",

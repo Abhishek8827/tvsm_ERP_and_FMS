@@ -15,11 +15,18 @@ export function OwnerShell() {
     <div className="flex min-h-dvh flex-col bg-app">
       <header className="bar flex h-14 shrink-0 items-center justify-between gap-3 px-4 text-ink">
         <div className="flex min-w-0 items-baseline gap-2">
-          <span className="text-base font-bold tracking-wide text-brand-dark">Aksoftect ERP</span>
-          <span className="text-xs font-medium uppercase tracking-wide text-ink-muted">Owner</span>
+          <span className="text-base font-bold tracking-wide text-brand-dark">
+            Aksoftect ERP
+          </span>
+          <span className="text-xs font-medium uppercase tracking-wide text-ink-muted">
+            Owner
+          </span>
         </div>
         <div className="flex items-center gap-2">
-          <span data-testid="owner-name" className="hidden max-w-48 truncate text-sm sm:block">
+          <span
+            data-testid="owner-name"
+            className="hidden max-w-48 truncate text-sm sm:block"
+          >
             {user?.name}
           </span>
           <ThemeToggle />

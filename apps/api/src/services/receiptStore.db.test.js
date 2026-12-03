@@ -244,9 +244,23 @@ describe.skipIf(!haveDb)("receipt store on a real database", () => {
     await issue(stu._id, "school", "k-rename-1", async () =>
       doc({ student: { admissionNo: "9001", name: "Rahul Old Name" } }),
     );
-    const byNew = await store.list({ tenantId: T, q: "new name", page: 1, pageSize: 20 });
-    expect(byNew.rows.some((r) => String(r.studentId) === String(stu._id))).toBe(true);
-    const byOld = await store.list({ tenantId: T, q: "old name", page: 1, pageSize: 20 });
-    expect(byOld.rows.some((r) => String(r.studentId) === String(stu._id))).toBe(true);
+    const byNew = await store.list({
+      tenantId: T,
+      q: "new name",
+      page: 1,
+      pageSize: 20,
+    });
+    expect(
+      byNew.rows.some((r) => String(r.studentId) === String(stu._id)),
+    ).toBe(true);
+    const byOld = await store.list({
+      tenantId: T,
+      q: "old name",
+      page: 1,
+      pageSize: 20,
+    });
+    expect(
+      byOld.rows.some((r) => String(r.studentId) === String(stu._id)),
+    ).toBe(true);
   });
 });

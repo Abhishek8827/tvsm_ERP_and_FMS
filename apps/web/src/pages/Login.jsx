@@ -30,7 +30,10 @@ function Field({ label, error, trailing, ...input }) {
         />
         {trailing}
       </div>
-      <p id={`${id}-err`} className="mt-0.5 min-h-4 text-xs text-danger sm:min-h-5 sm:text-sm">
+      <p
+        id={`${id}-err`}
+        className="mt-0.5 min-h-4 text-xs text-danger sm:min-h-5 sm:text-sm"
+      >
         {error || ""}
       </p>
     </div>
@@ -88,7 +91,11 @@ export function Login() {
         {/* Company panel: a slim header on phones, a full side panel on desktop */}
         <section className="flex items-center gap-3 border-b border-[#e2e8f0] bg-[#f8fafc] px-5 py-3 lg:flex-col lg:items-start lg:justify-between lg:gap-8 lg:border-b-0 lg:border-r lg:px-9 lg:py-9">
           <div className="flex items-center gap-3 lg:flex-col lg:items-start lg:gap-5">
-            <img src="/ak.jpg" alt="Aksoftect logo" className="h-10 w-10 shrink-0 object-contain mix-blend-multiply lg:h-20 lg:w-20" />
+            <img
+              src="/ak.jpg"
+              alt="Aksoftect logo"
+              className="h-10 w-10 shrink-0 object-contain mix-blend-multiply lg:h-20 lg:w-20"
+            />
             <div>
               <h1 className="text-lg font-extrabold leading-tight tracking-tight text-[#1e3a8a] lg:text-3xl">
                 Aksoftect ERP
@@ -99,15 +106,23 @@ export function Login() {
             </div>
           </div>
           <dl className="ml-auto hidden text-sm text-[#334155] lg:ml-0 lg:block">
-            <dt className="text-xs font-bold uppercase tracking-[0.14em] text-[#64748b]">Developed by</dt>
+            <dt className="text-xs font-bold uppercase tracking-[0.14em] text-[#64748b]">
+              Developed by
+            </dt>
             <dd className="font-semibold text-[#0f172a]">{SOFTWARE.madeBy}</dd>
             <dd>
-              <a className="hover:text-[#2563eb]" href={`tel:${SOFTWARE.phone.replace(/\s/g, "")}`}>
+              <a
+                className="hover:text-[#2563eb]"
+                href={`tel:${SOFTWARE.phone.replace(/\s/g, "")}`}
+              >
                 {SOFTWARE.phone}
               </a>
             </dd>
             <dd>
-              <a className="break-all hover:text-[#2563eb]" href={`mailto:${SOFTWARE.email}`}>
+              <a
+                className="break-all hover:text-[#2563eb]"
+                href={`mailto:${SOFTWARE.email}`}
+              >
                 {SOFTWARE.email}
               </a>
             </dd>
@@ -115,14 +130,25 @@ export function Login() {
         </section>
 
         <div className="px-5 pb-4 pt-5 text-[#0f172a] sm:px-8 sm:pb-6 sm:pt-7 lg:px-10 lg:py-10">
-          <form onSubmit={onSubmit} noValidate className="flex flex-col gap-2 sm:gap-3">
+          <form
+            onSubmit={onSubmit}
+            noValidate
+            className="flex flex-col gap-2 sm:gap-3"
+          >
             <div>
-              <h2 className="text-xl font-extrabold tracking-tight text-[#0f172a] sm:text-2xl">Sign in</h2>
-              <p className="mt-0.5 text-sm text-[#475569]">Enter your School ID, email and password.</p>
+              <h2 className="text-xl font-extrabold tracking-tight text-[#0f172a] sm:text-2xl">
+                Sign in
+              </h2>
+              <p className="mt-0.5 text-sm text-[#475569]">
+                Enter your School ID, email and password.
+              </p>
             </div>
 
             {notice && (
-              <p role="status" className="rounded-md bg-[#eff6ff] px-3 py-2 text-sm text-[#1e3a8a]">
+              <p
+                role="status"
+                className="rounded-md bg-[#eff6ff] px-3 py-2 text-sm text-[#1e3a8a]"
+              >
                 {notice}
               </p>
             )}
@@ -167,7 +193,9 @@ export function Login() {
                   <button
                     type="button"
                     onClick={() => setShowPassword((v) => !v)}
-                    aria-label={showPassword ? "Hide password" : "Show password"}
+                    aria-label={
+                      showPassword ? "Hide password" : "Show password"
+                    }
                     aria-pressed={showPassword}
                     className="absolute inset-y-0 right-1 my-auto h-9 rounded-lg px-3 text-xs font-bold text-[#2563eb] hover:bg-[#2563eb]/10"
                   >
@@ -178,7 +206,10 @@ export function Login() {
             </div>
 
             {formError && (
-              <p role="alert" className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
+              <p
+                role="alert"
+                className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800"
+              >
                 {formError}
               </p>
             )}
@@ -190,7 +221,10 @@ export function Login() {
               className="inline-flex min-h-12 items-center justify-center gap-2 rounded-md bg-[#2563eb] text-base font-bold text-white transition hover:bg-[#1d4ed8] disabled:cursor-not-allowed disabled:opacity-70"
             >
               {busy && (
-                <span aria-hidden className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />
+                <span
+                  aria-hidden
+                  className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white"
+                />
               )}
               {busy ? "Signing in…" : "Sign in"}
             </button>

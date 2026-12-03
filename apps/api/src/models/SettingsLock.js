@@ -1,5 +1,5 @@
-import mongoose from 'mongoose';
-import { registerGlobalPlugins } from '../db.js';
+import mongoose from "mongoose";
+import { registerGlobalPlugins } from "../db.js";
 
 registerGlobalPlugins();
 
@@ -20,4 +20,4 @@ const lockSchema = new mongoose.Schema(
 lockSchema.index({ tenantId: 1 }, { unique: true });
 
 export const SettingsLock =
-  mongoose.models.SettingsLock ?? mongoose.model('SettingsLock', lockSchema);
+  mongoose.models.SettingsLock ?? mongoose.model("SettingsLock", lockSchema);

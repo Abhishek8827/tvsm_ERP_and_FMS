@@ -1,27 +1,42 @@
-import { useMutation, useQuery } from '@tanstack/react-query';
-import { KeyRound, Lock } from 'lucide-react';
-import { useState } from 'react';
-import { api } from '../../api/client';
-import { Button, Dialog, ErrorState, Input, Spinner, useToast } from '../../components/ui';
-import { errorText } from '../../lib/rupees';
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { KeyRound, Lock } from "lucide-react";
+import { useState } from "react";
+import { api } from "../../api/client";
+import {
+  Button,
+  Dialog,
+  ErrorState,
+  Input,
+  Spinner,
+  useToast,
+} from "../../components/ui";
+import { errorText } from "../../lib/rupees";
 
-const onlyDigits = (v) => v.replace(/\D/g, '').slice(0, 4);
+const onlyDigits = (v) => v.replace(/\D/g, "").slice(0, 4);
 
 /** Shown instead of System Settings until the 4-digit PIN is entered (or created, the first time). */
 function PinScreen({ isSet, onOpen }) {
-  const [pin, setPin] = useState('');
-  const [again, setAgain] = useState('');
-  const [error, setError] = useState('');
+  const [pin, setPin] = useState("");
+  const [again, setAgain] = useState("");
+  const [error, setError] = useState("");
   const go = useMutation({
     mutationFn: async () => {
-      if (!isSet) await api('/api/settings-lock/setup', { method: 'POST', body: { pin } });
-      else await api('/api/settings-lock/verify', { method: 'POST', body: { pin } });
+      if (!isSet)
+        await api("/api/settings-lock/setup", {
+          method: "POST",
+          body: { pin },
+        });
+      else
+        await api("/api/settings-lock/verify", {
+          method: "POST",
+          body: { pin },
+        });
     },
     onSuccess: onOpen,
     onError: (e) => {
       setError(e.fields?.pin ?? errorText(e));
-      setPin('');
-      setAgain('');
+      setPin("");
+      setAgain("");
     },
   });
   const ready = pin.length === 4 && (isSet || again === pin);
@@ -46,12 +61,14 @@ function PinScreen({ isSet, onOpen }) {
           <div>
             <h1 className="text-lg font-semibold text-ink">System Settings</h1>
             <p className="text-sm text-ink-muted">
-              {isSet ? 'Enter your 4-digit PIN to open.' : 'Create a 4-digit PIN for this page.'}
+              {isSet
+                ? "Enter your 4-digit PIN to open."
+                : "Create a 4-digit PIN for this page."}
             </p>
           </div>
         </div>
         <Input
-          label={isSet ? 'PIN' : 'New PIN'}
+          label={isSet ? "PIN" : "New PIN"}
           type="password"
           inputMode="numeric"
           autoComplete="off"
@@ -59,7 +76,7 @@ function PinScreen({ isSet, onOpen }) {
           value={pin}
           error={error}
           onChange={(e) => {
-            setError('');
+            setError("");
             setPin(onlyDigits(e.target.value));
           }}
         />
@@ -70,12 +87,16 @@ function PinScreen({ isSet, onOpen }) {
             inputMode="numeric"
             autoComplete="off"
             value={again}
-            error={again.length === 4 && again !== pin ? 'The two PINs do not match' : undefined}
+            error={
+              again.length === 4 && again !== pin
+                ? "The two PINs do not match"
+                : undefined
+            }
             onChange={(e) => setAgain(onlyDigits(e.target.value))}
           />
         )}
         <Button type="submit" loading={go.isPending} disabled={!ready}>
-          {isSet ? 'Open Settings' : 'Create PIN'}
+          {isSet ? "Open Settings" : "Create PIN"}
         </Button>
       </form>
     </div>
@@ -86,18 +107,19 @@ function PinScreen({ isSet, onOpen }) {
 export function ChangePinButton() {
   const { notify } = useToast();
   const [open, setOpen] = useState(false);
-  const [f, setF] = useState({ currentPin: '', newPin: '' });
-  const [error, setError] = useState('');
+  const [f, setF] = useState({ currentPin: "", newPin: "" });
+  const [error, setError] = useState("");
   const close = () => {
     setOpen(false);
-    setF({ currentPin: '', newPin: '' });
-    setError('');
+    setF({ currentPin: "", newPin: "" });
+    setError("");
   };
   const save = useMutation({
-    mutationFn: () => api('/api/settings-lock/change', { method: 'POST', body: f }),
+    mutationFn: () =>
+      api("/api/settings-lock/change", { method: "POST", body: f }),
     onSuccess: () => {
       close();
-      notify('PIN changed.', 'success');
+      notify("PIN changed.", "success");
     },
     onError: (e) => setError(errorText(e)),
   });
@@ -133,7 +155,9 @@ export function ChangePinButton() {
               inputMode="numeric"
               autoComplete="off"
               value={f.currentPin}
-              onChange={(e) => setF({ ...f, currentPin: onlyDigits(e.target.value) })}
+              onChange={(e) =>
+                setF({ ...f, currentPin: onlyDigits(e.target.value) })
+              }
             />
             <Input
               label="New PIN"
@@ -143,7 +167,7 @@ export function ChangePinButton() {
               value={f.newPin}
               error={error}
               onChange={(e) => {
-                setError('');
+                setError("");
                 setF({ ...f, newPin: onlyDigits(e.target.value) });
               }}
             />
@@ -158,14 +182,19 @@ export function ChangePinButton() {
 export function SettingsLockGate({ children }) {
   const [open, setOpen] = useState(false);
   const status = useQuery({
-    queryKey: ['settings-lock'],
-    queryFn: () => api('/api/settings-lock/status'),
+    queryKey: ["settings-lock"],
+    queryFn: () => api("/api/settings-lock/status"),
     staleTime: 0,
     gcTime: 0,
   });
   if (open) return children;
   if (status.isPending) return <Spinner label="Checking" />;
   if (status.isError)
-    return <ErrorState message={errorText(status.error)} onRetry={() => void status.refetch()} />;
+    return (
+      <ErrorState
+        message={errorText(status.error)}
+        onRetry={() => void status.refetch()}
+      />
+    );
   return <PinScreen isSet={status.data.set} onOpen={() => setOpen(true)} />;
 }

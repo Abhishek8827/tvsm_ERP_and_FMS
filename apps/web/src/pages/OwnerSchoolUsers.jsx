@@ -49,12 +49,22 @@ export function OwnerSchoolUsers() {
   const q = useQuery({ queryKey: key, queryFn: () => api(`${base}/users`) });
   const mine = useQuery({
     queryKey: ["owner-audit", tenantId],
-    queryFn: () => api(`/api/owner/audit?tenantId=${encodeURIComponent(tenantId)}`),
+    queryFn: () =>
+      api(`/api/owner/audit?tenantId=${encodeURIComponent(tenantId)}`),
   });
   const toggle = useMutation({
-    mutationFn: (u) => api(`${base}/users/${u.id}`, { method: "PATCH", body: { isActive: !u.isActive } }),
+    mutationFn: (u) =>
+      api(`${base}/users/${u.id}`, {
+        method: "PATCH",
+        body: { isActive: !u.isActive },
+      }),
     onSuccess: (_d, u) => {
-      notify(u.isActive ? "Account switched off. The person is signed out." : "Account switched on.", "success");
+      notify(
+        u.isActive
+          ? "Account switched off. The person is signed out."
+          : "Account switched on.",
+        "success",
+      );
       void qc.invalidateQueries({ queryKey: key });
     },
     onError: (e) => notify(errorText(e), "error"),
@@ -83,7 +93,9 @@ export function OwnerSchoolUsers() {
       key: "status",
       header: "Status",
       render: (u) => (
-        <Badge tone={u.isActive ? "success" : "danger"}>{u.isActive ? "Active" : "Switched off"}</Badge>
+        <Badge tone={u.isActive ? "success" : "danger"}>
+          {u.isActive ? "Active" : "Switched off"}
+        </Badge>
       ),
     },
     {
@@ -94,20 +106,33 @@ export function OwnerSchoolUsers() {
     {
       key: "act",
       header: "Last activity",
-      render: (u) => (u.lastActivityAt ? dateTimeText(u.lastActivityAt) : "None"),
+      render: (u) =>
+        u.lastActivityAt ? dateTimeText(u.lastActivityAt) : "None",
     },
     {
       key: "actions",
       header: "Actions",
       render: (u) => (
         <div className="flex flex-wrap justify-end gap-2">
-          <Button variant="secondary" className={small} onClick={() => setDialog({ type: "activity", user: u })}>
+          <Button
+            variant="secondary"
+            className={small}
+            onClick={() => setDialog({ type: "activity", user: u })}
+          >
             Activity
           </Button>
-          <Button variant="secondary" className={small} onClick={() => setDialog({ type: "edit", user: u })}>
+          <Button
+            variant="secondary"
+            className={small}
+            onClick={() => setDialog({ type: "edit", user: u })}
+          >
             Edit
           </Button>
-          <Button variant="secondary" className={small} onClick={() => setDialog({ type: "reset", user: u })}>
+          <Button
+            variant="secondary"
+            className={small}
+            onClick={() => setDialog({ type: "reset", user: u })}
+          >
             Reset password
           </Button>
           <Button
@@ -118,7 +143,11 @@ export function OwnerSchoolUsers() {
           >
             {u.isActive ? "Switch off" : "Switch on"}
           </Button>
-          <Button variant="danger" className={small} onClick={() => setDialog({ type: "delete", user: u })}>
+          <Button
+            variant="danger"
+            className={small}
+            onClick={() => setDialog({ type: "delete", user: u })}
+          >
             Delete
           </Button>
         </div>
@@ -128,16 +157,22 @@ export function OwnerSchoolUsers() {
 
   return (
     <div className="flex flex-col gap-5">
-      <Link to="/owner/schools" className="flex items-center gap-1 text-sm text-brand">
+      <Link
+        to="/owner/schools"
+        className="flex items-center gap-1 text-sm text-brand"
+      >
         <ArrowLeft size={16} aria-hidden="true" /> All schools
       </Link>
       <PageHeader
         title={q.data ? `${q.data.school.name}: users` : "School users"}
         icon={<Users size={24} className="text-brand" aria-hidden="true" />}
-        actions={<Button onClick={() => setDialog({ type: "add" })}>Add user</Button>}
+        actions={
+          <Button onClick={() => setDialog({ type: "add" })}>Add user</Button>
+        }
       >
         {q.data ? `School ID ${q.data.school.schoolId}. ` : ""}
-        You manage logins and see what each person did and when. Amounts and student details stay private to the school.
+        You manage logins and see what each person did and when. Amounts and
+        student details stay private to the school.
       </PageHeader>
       <Table
         columns={columns}
@@ -150,20 +185,39 @@ export function OwnerSchoolUsers() {
         emptyDescription="Add the first user for this school."
       />
 
-      <section aria-label="Your activity in this school" className="flex flex-col gap-2">
-        <h2 className="text-lg font-semibold text-ink">Your activity in this school</h2>
+      <section
+        aria-label="Your activity in this school"
+        className="flex flex-col gap-2"
+      >
+        <h2 className="text-lg font-semibold text-ink">
+          Your activity in this school
+        </h2>
         {mine.isPending && <Spinner label="Loading activity" />}
-        {mine.isError && <ErrorState message={errorText(mine.error)} onRetry={() => void mine.refetch()} />}
+        {mine.isError && (
+          <ErrorState
+            message={errorText(mine.error)}
+            onRetry={() => void mine.refetch()}
+          />
+        )}
         {mine.data && mine.data.rows.length === 0 && (
-          <p className="text-sm text-ink-muted">You have not done anything in this school yet.</p>
+          <p className="text-sm text-ink-muted">
+            You have not done anything in this school yet.
+          </p>
         )}
         {mine.data && mine.data.rows.length > 0 && (
           <ul className="divide-y divide-line rounded-lg border border-line bg-white text-sm">
             {mine.data.rows.map((r) => (
-              <li key={`${r.at}-${r.action}`} className="flex flex-wrap justify-between gap-2 px-4 py-2">
+              <li
+                key={`${r.at}-${r.action}`}
+                className="flex flex-wrap justify-between gap-2 px-4 py-2"
+              >
                 <span>
                   {OWNER_ACTION_TEXT[r.action] ?? r.action}
-                  {r.detail?.user ? `: ${r.detail.user}` : r.detail?.email ? `: ${r.detail.email}` : ""}
+                  {r.detail?.user
+                    ? `: ${r.detail.user}`
+                    : r.detail?.email
+                      ? `: ${r.detail.email}`
+                      : ""}
                 </span>
                 <span className="text-ink-muted">{dateTimeText(r.at)}</span>
               </li>
@@ -172,18 +226,39 @@ export function OwnerSchoolUsers() {
         )}
       </section>
 
-      {dialog?.type === "add" && <AddDialog base={base} onClose={() => setDialog(null)} onDone={done} />}
+      {dialog?.type === "add" && (
+        <AddDialog base={base} onClose={() => setDialog(null)} onDone={done} />
+      )}
       {dialog?.type === "edit" && (
-        <EditDialog base={base} user={dialog.user} onClose={() => setDialog(null)} onDone={done} />
+        <EditDialog
+          base={base}
+          user={dialog.user}
+          onClose={() => setDialog(null)}
+          onDone={done}
+        />
       )}
       {dialog?.type === "reset" && (
-        <ResetDialog base={base} user={dialog.user} onClose={() => setDialog(null)} onDone={done} />
+        <ResetDialog
+          base={base}
+          user={dialog.user}
+          onClose={() => setDialog(null)}
+          onDone={done}
+        />
       )}
       {dialog?.type === "delete" && (
-        <DeleteDialog base={base} user={dialog.user} onClose={() => setDialog(null)} onDone={done} />
+        <DeleteDialog
+          base={base}
+          user={dialog.user}
+          onClose={() => setDialog(null)}
+          onDone={done}
+        />
       )}
       {dialog?.type === "activity" && (
-        <ActivityDialog base={base} user={dialog.user} onClose={() => setDialog(null)} />
+        <ActivityDialog
+          base={base}
+          user={dialog.user}
+          onClose={() => setDialog(null)}
+        />
       )}
     </div>
   );
@@ -195,7 +270,12 @@ function Footer({ onClose, pending, ready, onSave, label, danger }) {
       <Button variant="secondary" onClick={onClose} disabled={pending}>
         Cancel
       </Button>
-      <Button variant={danger ? "danger" : "primary"} disabled={!ready} loading={pending} onClick={onSave}>
+      <Button
+        variant={danger ? "danger" : "primary"}
+        disabled={!ready}
+        loading={pending}
+        onClick={onSave}
+      >
         {label}
       </Button>
     </>
@@ -204,29 +284,60 @@ function Footer({ onClose, pending, ready, onSave, label, danger }) {
 
 function AddDialog({ base, onClose, onDone }) {
   const { notify } = useToast();
-  const [f, setF] = useState({ name: "", email: "", role: "cashier", password: "" });
+  const [f, setF] = useState({
+    name: "",
+    email: "",
+    role: "cashier",
+    password: "",
+  });
   const [fields, setFields] = useState({});
   const set = (k) => (e) => setF((x) => ({ ...x, [k]: e.target.value }));
   const save = useMutation({
     mutationFn: () => api(`${base}/users`, { method: "POST", body: f }),
-    onSuccess: () => onDone("User added. Tell them the email and the first password."),
+    onSuccess: () =>
+      onDone("User added. Tell them the email and the first password."),
     onError: (e) => {
       setFields(e.fields ?? {});
       notify(errorText(e), "error");
     },
   });
-  const ready = f.name.trim().length >= 2 && EMAIL.test(f.email) && !pwError(f.password);
+  const ready =
+    f.name.trim().length >= 2 && EMAIL.test(f.email) && !pwError(f.password);
   return (
     <Dialog
       open
       title="Add user"
       onClose={onClose}
-      footer={<Footer onClose={onClose} pending={save.isPending} ready={ready} onSave={() => save.mutate()} label="Add user" />}
+      footer={
+        <Footer
+          onClose={onClose}
+          pending={save.isPending}
+          ready={ready}
+          onSave={() => save.mutate()}
+          label="Add user"
+        />
+      }
     >
       <div className="flex flex-col gap-3">
-        <Input label="Name" value={f.name} error={fields.name} onChange={set("name")} />
-        <Input label="Email (used to sign in)" type="email" value={f.email} error={fields.email} onChange={set("email")} />
-        <Select label="Role" options={ROLE_OPTIONS} value={f.role} onChange={set("role")} />
+        <Input
+          label="Name"
+          value={f.name}
+          error={fields.name}
+          onChange={set("name")}
+        />
+        <Input
+          label="Email (used to sign in)"
+          type="email"
+          value={f.email}
+          error={fields.email}
+          onChange={set("email")}
+        />
+        <Select
+          label="Role"
+          options={ROLE_OPTIONS}
+          value={f.role}
+          onChange={set("role")}
+        />
         <Input
           label="First password"
           type="password"
@@ -243,7 +354,11 @@ function AddDialog({ base, onClose, onDone }) {
 
 function EditDialog({ base, user, onClose, onDone }) {
   const { notify } = useToast();
-  const [f, setF] = useState({ name: user.name, email: user.email, role: user.role });
+  const [f, setF] = useState({
+    name: user.name,
+    email: user.email,
+    role: user.role,
+  });
   const [fields, setFields] = useState({});
   const set = (k) => (e) => setF((x) => ({ ...x, [k]: e.target.value }));
   const body = {};
@@ -251,25 +366,58 @@ function EditDialog({ base, user, onClose, onDone }) {
   if (f.email.trim().toLowerCase() !== user.email) body.email = f.email.trim();
   if (f.role !== user.role) body.role = f.role;
   const save = useMutation({
-    mutationFn: () => api(`${base}/users/${user.id}`, { method: "PATCH", body }),
-    onSuccess: () => onDone(body.role || body.email ? "Saved. The person must sign in again." : "Details saved."),
+    mutationFn: () =>
+      api(`${base}/users/${user.id}`, { method: "PATCH", body }),
+    onSuccess: () =>
+      onDone(
+        body.role || body.email
+          ? "Saved. The person must sign in again."
+          : "Details saved.",
+      ),
     onError: (e) => {
       setFields(e.fields ?? {});
       notify(errorText(e), "error");
     },
   });
-  const ready = Object.keys(body).length > 0 && f.name.trim().length >= 2 && EMAIL.test(f.email);
+  const ready =
+    Object.keys(body).length > 0 &&
+    f.name.trim().length >= 2 &&
+    EMAIL.test(f.email);
   return (
     <Dialog
       open
       title={`Edit ${user.name}`}
       onClose={onClose}
-      footer={<Footer onClose={onClose} pending={save.isPending} ready={ready} onSave={() => save.mutate()} label="Save" />}
+      footer={
+        <Footer
+          onClose={onClose}
+          pending={save.isPending}
+          ready={ready}
+          onSave={() => save.mutate()}
+          label="Save"
+        />
+      }
     >
       <div className="flex flex-col gap-3">
-        <Input label="Name" value={f.name} error={fields.name} onChange={set("name")} />
-        <Input label="Email" type="email" value={f.email} error={fields.email} onChange={set("email")} />
-        <Select label="Role" options={ROLE_OPTIONS} value={f.role} onChange={set("role")} />
+        <Input
+          label="Name"
+          value={f.name}
+          error={fields.name}
+          onChange={set("name")}
+        />
+        <Input
+          label="Email"
+          type="email"
+          value={f.email}
+          error={fields.email}
+          onChange={set("email")}
+        />
+        <Select
+          label="Role"
+          options={ROLE_OPTIONS}
+          value={f.role}
+          onChange={set("role")}
+        />
       </div>
     </Dialog>
   );
@@ -279,8 +427,13 @@ function ResetDialog({ base, user, onClose, onDone }) {
   const { notify } = useToast();
   const [password, setPassword] = useState("");
   const save = useMutation({
-    mutationFn: () => api(`${base}/users/${user.id}/reset-password`, { method: "POST", body: { password } }),
-    onSuccess: () => onDone("Password reset. The person is signed out everywhere."),
+    mutationFn: () =>
+      api(`${base}/users/${user.id}/reset-password`, {
+        method: "POST",
+        body: { password },
+      }),
+    onSuccess: () =>
+      onDone("Password reset. The person is signed out everywhere."),
     onError: (e) => notify(errorText(e), "error"),
   });
   return (
@@ -289,7 +442,13 @@ function ResetDialog({ base, user, onClose, onDone }) {
       title={`Reset password: ${user.name}`}
       onClose={onClose}
       footer={
-        <Footer onClose={onClose} pending={save.isPending} ready={!pwError(password)} onSave={() => save.mutate()} label="Reset password" />
+        <Footer
+          onClose={onClose}
+          pending={save.isPending}
+          ready={!pwError(password)}
+          onSave={() => save.mutate()}
+          label="Reset password"
+        />
       }
     >
       <Input
@@ -317,7 +476,11 @@ function DeleteDialog({ base, user, onClose, onDone }) {
     },
   });
   const off = useMutation({
-    mutationFn: () => api(`${base}/users/${user.id}`, { method: "PATCH", body: { isActive: false } }),
+    mutationFn: () =>
+      api(`${base}/users/${user.id}`, {
+        method: "PATCH",
+        body: { isActive: false },
+      }),
     onSuccess: () => onDone(`${user.name} is switched off.`),
     onError: (e) => notify(errorText(e), "error"),
   });
@@ -327,11 +490,20 @@ function DeleteDialog({ base, user, onClose, onDone }) {
         open
         title={`${user.name} cannot be deleted`}
         onClose={onClose}
-        footer={<Footer onClose={onClose} pending={off.isPending} ready onSave={() => off.mutate()} label="Switch off instead" />}
+        footer={
+          <Footer
+            onClose={onClose}
+            pending={off.isPending}
+            ready
+            onSave={() => off.mutate()}
+            label="Switch off instead"
+          />
+        }
       >
         <p className="text-ink-muted">
-          This person has already worked in the system and their name stays on those records. Switching the account
-          off stops sign-in and keeps everything they did.
+          This person has already worked in the system and their name stays on
+          those records. Switching the account off stops sign-in and keeps
+          everything they did.
         </p>
       </Dialog>
     );
@@ -340,11 +512,21 @@ function DeleteDialog({ base, user, onClose, onDone }) {
       open
       title={`Delete ${user.name}?`}
       onClose={onClose}
-      footer={<Footer onClose={onClose} pending={save.isPending} ready onSave={() => save.mutate()} label="Delete" danger />}
+      footer={
+        <Footer
+          onClose={onClose}
+          pending={save.isPending}
+          ready
+          onSave={() => save.mutate()}
+          label="Delete"
+          danger
+        />
+      }
     >
       <p className="text-ink-muted">
-        The login is erased and the same email can be used again later. A person who has already worked in the
-        system cannot be deleted; you can switch them off instead.
+        The login is erased and the same email can be used again later. A person
+        who has already worked in the system cannot be deleted; you can switch
+        them off instead.
       </p>
     </Dialog>
   );
@@ -356,14 +538,29 @@ function ActivityDialog({ base, user, onClose }) {
     queryFn: () => api(`${base}/users/${user.id}/activity`),
   });
   return (
-    <Dialog open title={`Activity: ${user.name}`} onClose={onClose} footer={<Button onClick={onClose}>Close</Button>}>
+    <Dialog
+      open
+      title={`Activity: ${user.name}`}
+      onClose={onClose}
+      footer={<Button onClick={onClose}>Close</Button>}
+    >
       {q.isPending && <Spinner label="Loading activity" />}
-      {q.isError && <ErrorState message={errorText(q.error)} onRetry={() => void q.refetch()} />}
-      {q.data && q.data.rows.length === 0 && <p className="text-sm text-ink-muted">Nothing yet.</p>}
+      {q.isError && (
+        <ErrorState
+          message={errorText(q.error)}
+          onRetry={() => void q.refetch()}
+        />
+      )}
+      {q.data && q.data.rows.length === 0 && (
+        <p className="text-sm text-ink-muted">Nothing yet.</p>
+      )}
       {q.data && q.data.rows.length > 0 && (
         <ul className="divide-y divide-line text-sm">
           {q.data.rows.map((r, i) => (
-            <li key={`${r.at}-${i}`} className="flex flex-wrap justify-between gap-2 py-2">
+            <li
+              key={`${r.at}-${i}`}
+              className="flex flex-wrap justify-between gap-2 py-2"
+            >
               <span>
                 {r.action} · {r.entity}
               </span>

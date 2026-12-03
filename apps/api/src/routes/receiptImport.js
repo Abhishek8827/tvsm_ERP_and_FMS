@@ -112,7 +112,11 @@ export function receiptImportRouter(deps, authenticate) {
           ? await deps.moneyStore.listBanks(tenantId, { onlyActive: true })
           : [];
         let bank = null;
-        if (grouped.receipts.some((g) => g.payments.some((p) => p.mode === "online"))) {
+        if (
+          grouped.receipts.some((g) =>
+            g.payments.some((p) => p.mode === "online"),
+          )
+        ) {
           const idfc = banks.filter((b) => /idfc/i.test(b.name));
           if (idfc.length === 1) bank = idfc[0];
           else
@@ -126,7 +130,9 @@ export function receiptImportRouter(deps, authenticate) {
         const bankByText = (text) => {
           const t = String(text).trim().toLowerCase();
           const hit = banks.filter(
-            (b) => String(b._id) === text.trim() || b.name.trim().toLowerCase() === t,
+            (b) =>
+              String(b._id) === text.trim() ||
+              b.name.trim().toLowerCase() === t,
           );
           return hit.length === 1 ? hit[0] : null;
         };
@@ -296,7 +302,9 @@ export function receiptImportRouter(deps, authenticate) {
                             ? { mode: "cash", amountPaise: p.amountPaise }
                             : (() => {
                                 const b =
-                                  p.mode === "bank" ? bankByText(p.bankText) : bank;
+                                  p.mode === "bank"
+                                    ? bankByText(p.bankText)
+                                    : bank;
                                 return {
                                   mode: "upi",
                                   amountPaise: p.amountPaise,

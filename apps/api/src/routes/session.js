@@ -1,25 +1,25 @@
-import { Router } from 'express';
-import { z } from 'zod';
-import { getFinancialYear, todayIst } from '@erp/shared';
-import { requireRole } from '../middleware/requireRole.js';
-import { recordAudit } from '../services/audit.js';
-import { assertPin } from '../services/pinCheck.js';
-import { buildCashbook } from '../services/cashbook.js';
-import { buildFeeRows } from '../services/feesDatabase.js';
+import { Router } from "express";
+import { z } from "zod";
+import { getFinancialYear, todayIst } from "@erp/shared";
+import { requireRole } from "../middleware/requireRole.js";
+import { recordAudit } from "../services/audit.js";
+import { assertPin } from "../services/pinCheck.js";
+import { buildCashbook } from "../services/cashbook.js";
+import { buildFeeRows } from "../services/feesDatabase.js";
 import {
   buildCarry,
   closeChecks,
   dayAfterFy,
   fyEndDate,
   nextFy,
-} from '../services/sessionClose.js';
-import { AppError } from '../utils/errors.js';
+} from "../services/sessionClose.js";
+import { AppError } from "../utils/errors.js";
 
-const fyParam = z.string().regex(/^\d{4}-\d{2}$/, 'Bad year');
+const fyParam = z.string().regex(/^\d{4}-\d{2}$/, "Bad year");
 const closeBody = z.object({
   fy: fyParam,
   confirmText: z.string().trim(), // the Admin types the year, e.g. 2026-27
-  pin: z.string().regex(/^\d{4}$/, 'The PIN is 4 digits'),
+  pin: z.string().regex(/^\d{4}$/, "The PIN is 4 digits"),
 });
 const HOUR = 3_600_000;
 
@@ -35,8 +35,8 @@ const HOUR = 3_600_000;
  */
 export function sessionRouter(deps, authenticate) {
   const router = Router();
-  const admin = [authenticate, requireRole('admin')];
-  const view = [authenticate, requireRole('admin', 'principal')];
+  const admin = [authenticate, requireRole("admin")];
+  const view = [authenticate, requireRole("admin", "principal")];
   const wrap = (fn) => async (req, res, next) => {
     try {
       await fn(req, res);
@@ -48,11 +48,13 @@ export function sessionRouter(deps, authenticate) {
   async function lastBackupAgeHours(tenantId) {
     const { rows } = await deps.auditStore.list({
       tenantId,
-      filters: { entity: 'backup', action: 'create' },
+      filters: { entity: "backup", action: "create" },
       page: 1,
       pageSize: 1,
     });
-    return rows[0]?.at ? (Date.now() - new Date(rows[0].at).getTime()) / HOUR : null;
+    return rows[0]?.at
+      ? (Date.now() - new Date(rows[0].at).getTime()) / HOUR
+      : null;
   }
 
   /** Cash / bank / petty / transport balances at the end of the year (= the next 1 April opening). */
@@ -67,22 +69,32 @@ export function sessionRouter(deps, authenticate) {
     return {
       cashPaise: cb.cash.openingPaise,
       pettyPaise: raw.opening?.petty ?? 0,
-      banks: cb.online.banks.map((b) => ({ bankId: b.id, name: b.name, paise: b.openingPaise })),
+      banks: cb.online.banks.map((b) => ({
+        bankId: b.id,
+        name: b.name,
+        paise: b.openingPaise,
+      })),
       transportPaise: cb.transport.openingPaise,
     };
   }
 
   async function review(tenantId, fy) {
     const toFy = nextFy(fy);
-    const [openFys, pending, ageHours, nextStructure, rows] = await Promise.all([
-      deps.sessionStore.openFys(tenantId),
-      deps.sessionStore.pendingCounts(tenantId),
-      lastBackupAgeHours(tenantId),
-      deps.feeStore.get(tenantId, toFy),
-      buildFeeRows({ deps, tenantId, fy, filters: {}, asOf: fyEndDate(fy) }),
-    ]);
+    const [openFys, pending, ageHours, nextStructure, rows] = await Promise.all(
+      [
+        deps.sessionStore.openFys(tenantId),
+        deps.sessionStore.pendingCounts(tenantId),
+        lastBackupAgeHours(tenantId),
+        deps.feeStore.get(tenantId, toFy),
+        buildFeeRows({ deps, tenantId, fy, filters: {}, asOf: fyEndDate(fy) }),
+      ],
+    );
     const carry = buildCarry({ rows, toFy });
-    const conflicts = await deps.chargeStore.carryConflicts(tenantId, toFy, carry.items);
+    const conflicts = await deps.chargeStore.carryConflicts(
+      tenantId,
+      toFy,
+      carry.items,
+    );
     const checks = closeChecks({
       fy,
       today: todayIst(),
@@ -97,14 +109,14 @@ export function sessionRouter(deps, authenticate) {
   }
 
   router.get(
-    '/session',
+    "/session",
     ...view,
     wrap(async (req, res) => {
       const tenantId = req.user.tenantId;
       const nowFy = getFinancialYear(new Date());
       await deps.sessionStore.ensure(tenantId, nowFy);
       const sessions = await deps.sessionStore.list(tenantId);
-      const open = sessions.filter((s) => s.status === 'open').map((s) => s.fy);
+      const open = sessions.filter((s) => s.status === "open").map((s) => s.fy);
       const current = [...open].sort()[0] ?? nowFy; // the oldest open year is the one to close next
       res.json({
         calendarFy: nowFy,
@@ -130,14 +142,14 @@ export function sessionRouter(deps, authenticate) {
   );
 
   router.get(
-    '/session/preview',
+    "/session/preview",
     ...view,
     wrap(async (req, res) => {
       const fy = fyParam.parse(req.query.fy);
       const tenantId = req.user.tenantId;
       const s = await deps.sessionStore.ensure(tenantId, fy);
-      if (s.status === 'closed')
-        throw new AppError('SESSION_CLOSED', 409, `${fy} is already closed.`);
+      if (s.status === "closed")
+        throw new AppError("SESSION_CLOSED", 409, `${fy} is already closed.`);
       const { toFy, checks, carry } = await review(tenantId, fy);
       res.json({
         fy,
@@ -151,47 +163,64 @@ export function sessionRouter(deps, authenticate) {
   );
 
   router.post(
-    '/session/close',
+    "/session/close",
     ...admin,
     wrap(async (req, res) => {
       const body = closeBody.parse(req.body);
       const tenantId = req.user.tenantId;
       if (body.confirmText !== body.fy)
-        throw new AppError('CONFIRM_MISMATCH', 422, `Type ${body.fy} exactly to confirm.`, {
-          confirmText: `Type ${body.fy}`,
-        });
+        throw new AppError(
+          "CONFIRM_MISMATCH",
+          422,
+          `Type ${body.fy} exactly to confirm.`,
+          {
+            confirmText: `Type ${body.fy}`,
+          },
+        );
       // The Settings PIN is the second lock on this one-way action.
       await assertPin(deps, tenantId, body.pin);
 
       const session = await deps.sessionStore.ensure(tenantId, body.fy);
-      if (session.status === 'closed')
-        throw new AppError('SESSION_CLOSED', 409, `${body.fy} is already closed.`);
+      if (session.status === "closed")
+        throw new AppError(
+          "SESSION_CLOSED",
+          409,
+          `${body.fy} is already closed.`,
+        );
       const { toFy, checks, carry } = await review(tenantId, body.fy);
       const failed = checks.filter((c) => !c.ok);
       if (failed.length)
         throw new AppError(
-          'CLOSE_NOT_READY',
+          "CLOSE_NOT_READY",
           409,
-          `Not ready to close: ${failed.map((c) => c.label).join('; ')}.`,
+          `Not ready to close: ${failed.map((c) => c.label).join("; ")}.`,
           {
             checks: failed.map((c) => c.key),
           },
         );
 
-      const begun = await deps.sessionStore.beginClose({ tenantId, fy: body.fy, user: req.user });
-      if (begun.state === 'closed')
-        throw new AppError('SESSION_CLOSED', 409, `${body.fy} is already closed.`);
-      if (begun.state === 'busy')
+      const begun = await deps.sessionStore.beginClose({
+        tenantId,
+        fy: body.fy,
+        user: req.user,
+      });
+      if (begun.state === "closed")
         throw new AppError(
-          'CLOSE_IN_PROGRESS',
+          "SESSION_CLOSED",
+          409,
+          `${body.fy} is already closed.`,
+        );
+      if (begun.state === "busy")
+        throw new AppError(
+          "CLOSE_IN_PROGRESS",
           409,
           `${body.fy} is being closed right now. Wait a minute and check the Session page.`,
         );
       const { closeId } = begun;
       const progress = (stage, extra = {}) =>
         recordAudit(deps, req, {
-          action: 'update',
-          entity: 'session_close',
+          action: "update",
+          entity: "session_close",
           entityId: body.fy,
           newValue: { fy: body.fy, toFy, closeId, stage, ...extra },
           reason: `Session ${body.fy} close ${stage}`,
@@ -199,17 +228,25 @@ export function sessionRouter(deps, authenticate) {
       let closed;
       let written;
       try {
-        await progress('started', { resumed: begun.resumed, items: carry.items.length });
+        await progress("started", {
+          resumed: begun.resumed,
+          items: carry.items.length,
+        });
         // 1) the next year gets its Old Fees (add-only; each is linked to this close, and the
         //    database refuses a second carry of the same student/head from the same year)
         await deps.sessionStore.ensure(tenantId, toFy);
-        written = await deps.chargeStore.postCarry(tenantId, toFy, carry.items, {
-          fromFy: body.fy,
-          closeId,
-        });
+        written = await deps.chargeStore.postCarry(
+          tenantId,
+          toFy,
+          carry.items,
+          {
+            fromFy: body.fy,
+            closeId,
+          },
+        );
         if (written !== carry.items.length)
           throw new AppError(
-            'CARRY_MISMATCH',
+            "CARRY_MISMATCH",
             409,
             `Expected ${carry.items.length} carried fees but found ${written}. Nothing was marked closed.`,
           );
@@ -217,10 +254,10 @@ export function sessionRouter(deps, authenticate) {
           tenantId,
           fy: body.fy,
           closeId,
-          stage: 'carried',
+          stage: "carried",
           carried: written,
         });
-        await progress('carried', { carried: written });
+        await progress("carried", { carried: written });
         // 2) the snapshot, then the lock. Only one request can win this step.
         const balances = await balanceSnapshot(tenantId, body.fy);
         closed = await deps.sessionStore.markClosed({
@@ -237,26 +274,37 @@ export function sessionRouter(deps, authenticate) {
             balances,
           },
         });
-        if (!closed) throw new AppError('SESSION_CLOSED', 409, `${body.fy} is already closed.`);
+        if (!closed)
+          throw new AppError(
+            "SESSION_CLOSED",
+            409,
+            `${body.fy} is already closed.`,
+          );
       } catch (err) {
         // The year stays frozen and the same close can be run again (it resumes this closeId).
         await deps.sessionStore
-          .setStage({ tenantId, fy: body.fy, closeId, stage: 'failed', error: err?.message })
+          .setStage({
+            tenantId,
+            fy: body.fy,
+            closeId,
+            stage: "failed",
+            error: err?.message,
+          })
           .catch(() => {});
-        await progress('failed', { error: String(err?.message ?? err).slice(0, 200) }).catch(
-          () => {},
-        );
+        await progress("failed", {
+          error: String(err?.message ?? err).slice(0, 200),
+        }).catch(() => {});
         throw err;
       }
       await recordAudit(deps, req, {
-        action: 'update',
-        entity: 'session_close',
+        action: "update",
+        entity: "session_close",
         entityId: body.fy,
         newValue: {
           fy: body.fy,
           toFy,
           closeId,
-          stage: 'closed',
+          stage: "closed",
           newCharges: written,
           ...closed.summary,
         },
@@ -265,7 +313,7 @@ export function sessionRouter(deps, authenticate) {
       res.json({
         fy: body.fy,
         toFy,
-        status: 'closed',
+        status: "closed",
         newCharges: written,
         summary: closed.summary,
       });

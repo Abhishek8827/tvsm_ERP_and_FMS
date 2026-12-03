@@ -120,11 +120,18 @@ describe("casual leave (CL) balance", () => {
     expect(clAvailable({ month: "2026-10" })).toBe(7); // Apr..Oct, none used
   });
   it("earlier leave uses CL and what is left carries on", () => {
-    expect(clAvailable({ month: "2026-10", leaveByMonth: { "2026-04": 1, "2026-05": 1, "2026-06": 2 } })).toBe(4); // Apr, May, Jun each use their 1 CL (Jun's 2nd day is unpaid), then Jul..Oct add 4
+    expect(
+      clAvailable({
+        month: "2026-10",
+        leaveByMonth: { "2026-04": 1, "2026-05": 1, "2026-06": 2 },
+      }),
+    ).toBe(4); // Apr, May, Jun each use their 1 CL (Jun's 2nd day is unpaid), then Jul..Oct add 4
   });
   it("leave can never take the balance below zero", () => {
     // April: 1 available, 3 leaves -> uses 1. May: +1 = 1 available.
-    expect(clAvailable({ month: "2026-05", leaveByMonth: { "2026-04": 3 } })).toBe(1);
+    expect(
+      clAvailable({ month: "2026-05", leaveByMonth: { "2026-04": 3 } }),
+    ).toBe(1);
   });
   it("the Admin's opening balance is added at the start", () => {
     expect(clAvailable({ month: "2026-04", opening: 5 })).toBe(6);

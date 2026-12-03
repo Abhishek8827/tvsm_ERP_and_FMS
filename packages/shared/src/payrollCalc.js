@@ -69,7 +69,8 @@ export function classifyDays({
       if (src.status === "LV") {
         row.kind = DAY_KIND.LEAVE;
         row.halfUnits = 2;
-        row.note = "Leave in e-Time: unpaid until the Admin records it as approved leave";
+        row.note =
+          "Leave in e-Time: unpaid until the Admin records it as approved leave";
       } else {
         row.kind = DAY_KIND.ABSENT;
         row.halfUnits = 2;
@@ -90,9 +91,12 @@ export function classifyDays({
       let half = false;
       if (late > timing.halfDayLateMinutes) {
         half = true;
-        notes.push(`IN ${src.in} is more than ${timing.halfDayLateMinutes} min late: Half Day`);
+        notes.push(
+          `IN ${src.in} is more than ${timing.halfDayLateMinutes} min late: Half Day`,
+        );
       } else if (late > timing.lcGraceMinutes) {
-        if (relax.has(date)) notes.push("Late, but LC not counted (relaxation day)");
+        if (relax.has(date))
+          notes.push("Late, but LC not counted (relaxation day)");
         else {
           lcCount += 1;
           row.kind = DAY_KIND.LC;
@@ -122,12 +126,19 @@ export function classifyDays({
  */
 export function sandwichDays(rows) {
   const hit = [];
-  const gone = (r) => r && (r.kind === DAY_KIND.ABSENT || (r.kind === DAY_KIND.LEAVE && !r.approved));
+  const gone = (r) =>
+    r &&
+    (r.kind === DAY_KIND.ABSENT || (r.kind === DAY_KIND.LEAVE && !r.approved));
   for (let i = 0; i < rows.length; i += 1) {
-    if (rows[i].kind !== DAY_KIND.OFF || (i > 0 && rows[i - 1].kind === DAY_KIND.OFF)) continue;
+    if (
+      rows[i].kind !== DAY_KIND.OFF ||
+      (i > 0 && rows[i - 1].kind === DAY_KIND.OFF)
+    )
+      continue;
     let j = i;
     while (j + 1 < rows.length && rows[j + 1].kind === DAY_KIND.OFF) j += 1;
-    if (gone(rows[i - 1]) && gone(rows[j + 1])) for (let k = i; k <= j; k += 1) hit.push(k);
+    if (gone(rows[i - 1]) && gone(rows[j + 1]))
+      for (let k = i; k <= j; k += 1) hit.push(k);
     i = j;
   }
   return hit;
@@ -135,10 +146,13 @@ export function sandwichDays(rows) {
 
 /** Whole rupees from paise*fraction, rounded to the nearest rupee (halves go up). Exact integers. */
 const roundedRupees = (grossPaise, numerator, denominator) =>
-  Math.floor((2 * grossPaise * numerator + 100 * denominator) / (200 * denominator));
+  Math.floor(
+    (2 * grossPaise * numerator + 100 * denominator) / (200 * denominator),
+  );
 
 /** ESIC: 0.75% of the earned gross, rounded UP to the next rupee. */
-export const esiRupees = (earnedRupees) => Math.floor((earnedRupees * 75 + 9999) / 10000);
+export const esiRupees = (earnedRupees) =>
+  Math.floor((earnedRupees * 75 + 9999) / 10000);
 
 /**
  * One employee's month. `grossPaise` null = no salary line has started yet (no money is worked out).
@@ -160,7 +174,8 @@ export function calculateMonth({
   for (const k of sand) {
     days[k].halfUnits = 2;
     days[k].sandwich = true;
-    days[k].note = `${days[k].note}: deducted (absent before and after, sandwich rule)`;
+    days[k].note =
+      `${days[k].note}: deducted (absent before and after, sandwich rule)`;
   }
   // Approved leave uses casual leave first, in date order; the rest is unpaid.
   let clLeft = clAvailable;
@@ -194,7 +209,8 @@ export function calculateMonth({
     fullDays: count(DAY_KIND.FULL) + count(DAY_KIND.LC),
     halfDays: count(DAY_KIND.HALF),
     absentDays: count(DAY_KIND.ABSENT),
-    leaveDays: days.filter((r) => r.kind === DAY_KIND.LEAVE && !r.approved).length,
+    leaveDays: days.filter((r) => r.kind === DAY_KIND.LEAVE && !r.approved)
+      .length,
     approvedLeaveDays: days.filter((r) => r.approved).length,
     clAvailable,
     clUsed,
@@ -217,13 +233,17 @@ export function calculateMonth({
     const earned = roundedRupees(grossPaise, 2 * D - deductionUnits, 2 * D);
     const esi = esicApplies ? esiRupees(earned) : 0;
     // Unused CL in March: paid at March gross / 31 per day.
-    const encash = encashDays > 0 ? roundedRupees(grossPaise, encashDays, 31) : 0;
+    const encash =
+      encashDays > 0 ? roundedRupees(grossPaise, encashDays, 31) : 0;
     summary.earnedPaise = earned * 100;
     summary.esiPaise = esi * 100;
     summary.clEncashPaise = encash * 100;
-    summary.netPaise = (earned - esi + encash) * 100 - advancesPaise + extrasPaise;
+    summary.netPaise =
+      (earned - esi + encash) * 100 - advancesPaise + extrasPaise;
     if (summary.netPaise < 0)
-      warnings.push("The advances are more than the pay, so the net is below zero.");
+      warnings.push(
+        "The advances are more than the pay, so the net is below zero.",
+      );
   }
   return { days, summary, warnings };
 }

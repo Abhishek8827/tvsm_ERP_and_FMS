@@ -15,7 +15,10 @@ try {
   repl = await MongoMemoryReplSet.create({ replSet: { count: 1 } });
 } catch (err) {
   if (process.env.CI) throw err; // in CI a missing database must FAIL, never skip quietly
-  console.warn("[userHistory.db.test] no mongod available, DB tests skipped:", err.message);
+  console.warn(
+    "[userHistory.db.test] no mongod available, DB tests skipped:",
+    err.message,
+  );
 }
 const store = makeUserStore();
 
@@ -29,17 +32,35 @@ describe.skipIf(!repl)("userStore.hasHistory", () => {
   });
 
   it("is false for a person who only signed in", async () => {
-    await AuditLog.collection.insertOne({ tenantId: "t1", userId: "newbie", action: "login", entity: "session", at: new Date() });
+    await AuditLog.collection.insertOne({
+      tenantId: "t1",
+      userId: "newbie",
+      action: "login",
+      entity: "session",
+      at: new Date(),
+    });
     expect(await store.hasHistory("t1", "newbie")).toBe(false);
   });
   it("is true when a record carries the person's id, even with no audit entry", async () => {
-    await PettyEntry.collection.insertOne({ tenantId: "t1", createdBy: "clerk" });
+    await PettyEntry.collection.insertOne({
+      tenantId: "t1",
+      createdBy: "clerk",
+    });
     expect(await store.hasHistory("t1", "clerk")).toBe(true);
-    await Receipt.collection.insertOne({ tenantId: "t1", cashierId: "cashier1" });
+    await Receipt.collection.insertOne({
+      tenantId: "t1",
+      cashierId: "cashier1",
+    });
     expect(await store.hasHistory("t1", "cashier1")).toBe(true);
   });
   it("is true when the audit trail shows real work", async () => {
-    await AuditLog.collection.insertOne({ tenantId: "t1", userId: "worker", action: "create", entity: "student", at: new Date() });
+    await AuditLog.collection.insertOne({
+      tenantId: "t1",
+      userId: "worker",
+      action: "create",
+      entity: "student",
+      at: new Date(),
+    });
     expect(await store.hasHistory("t1", "worker")).toBe(true);
   });
   it("never looks across schools", async () => {

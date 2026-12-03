@@ -1,6 +1,6 @@
-import { MoreVertical } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
+import { MoreVertical } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 
 /**
  * A three-dot button that opens a small menu of actions. The menu is drawn on the page itself
@@ -12,17 +12,21 @@ export function MenuButton({ label, items, disabled = false }) {
   const close = () => setPos(null);
   useEffect(() => {
     if (!pos) return undefined;
-    const onKey = (e) => e.key === 'Escape' && close();
+    const onKey = (e) => e.key === "Escape" && close();
     const onDown = (e) => {
-      if (!e.target.closest?.('[data-menu-button]') && !button.current?.contains(e.target)) close();
+      if (
+        !e.target.closest?.("[data-menu-button]") &&
+        !button.current?.contains(e.target)
+      )
+        close();
     };
-    window.addEventListener('keydown', onKey);
-    window.addEventListener('mousedown', onDown);
-    window.addEventListener('scroll', close, true);
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("mousedown", onDown);
+    window.addEventListener("scroll", close, true);
     return () => {
-      window.removeEventListener('keydown', onKey);
-      window.removeEventListener('mousedown', onDown);
-      window.removeEventListener('scroll', close, true);
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("mousedown", onDown);
+      window.removeEventListener("scroll", close, true);
     };
   }, [pos]);
   const open = () => {

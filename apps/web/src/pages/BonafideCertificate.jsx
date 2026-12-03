@@ -1,4 +1,4 @@
-import { CertificatePage } from './certificates/CertificatePage';
+import { CertificatePage } from "./certificates/CertificatePage";
 
 /** Bonafide Certificates: requests, approvals and issued certificates. */
 export function BonafideCertificate() {

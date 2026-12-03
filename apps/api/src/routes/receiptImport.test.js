@@ -196,7 +196,10 @@ describe("Import old receipts", () => {
 
   it("a MODE that is a bank's name (any case) or id goes to that bank; an unknown one is refused with the reason", async () => {
     const app = build();
-    banks.push({ _id: "b2", name: "SBI Main" }, { _id: "b3", name: "SBI Main" });
+    banks.push(
+      { _id: "b2", name: "SBI Main" },
+      { _id: "b3", name: "SBI Main" },
+    );
     banks.push({ _id: "b4", name: "HDFC" });
     const buf = await school([
       srow(1, "2026-04-02", 793, 1000, "hdfc"),
@@ -207,7 +210,9 @@ describe("Import old receipts", () => {
     const r = await send(app, buf, "school", "true");
     expect(r.body.created).toBe(2);
     expect(saved.map((x) => x.bankId)).toEqual(["b4", "b4"]);
-    expect(r.body.errors.map((e) => e.message).join(" ")).toMatch(/Canara.*not CASH, ONLINE/);
+    expect(r.body.errors.map((e) => e.message).join(" ")).toMatch(
+      /Canara.*not CASH, ONLINE/,
+    );
     expect(r.body.errors).toHaveLength(2);
   });
 

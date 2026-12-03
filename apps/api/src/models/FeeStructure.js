@@ -1,7 +1,7 @@
-import mongoose from 'mongoose';
-import { registerGlobalPlugins } from '../db.js';
-import { CLASS_KEYS } from '@erp/shared';
-import { sessionLockPlugin } from '../services/sessionLock.js';
+import mongoose from "mongoose";
+import { registerGlobalPlugins } from "../db.js";
+import { CLASS_KEYS } from "@erp/shared";
+import { sessionLockPlugin } from "../services/sessionLock.js";
 
 // The tenantId plugin must be registered BEFORE a model is compiled.
 registerGlobalPlugins();
@@ -46,9 +46,10 @@ feeStructureSchema.index({ tenantId: 1, fy: 1 }, { unique: true });
 
 // Closed sessions are read-only: the hook refuses any write to a record of a closed year.
 feeStructureSchema.plugin(sessionLockPlugin, {
-  fyOf: (o) => (typeof o.fy === 'string' ? o.fy : undefined),
-  fields: ['tenantId', 'fy'],
+  fyOf: (o) => (typeof o.fy === "string" ? o.fy : undefined),
+  fields: ["tenantId", "fy"],
 });
 
 export const FeeStructure =
-  mongoose.models.FeeStructure ?? mongoose.model('FeeStructure', feeStructureSchema);
+  mongoose.models.FeeStructure ??
+  mongoose.model("FeeStructure", feeStructureSchema);

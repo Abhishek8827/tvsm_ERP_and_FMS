@@ -209,7 +209,7 @@ describe("last month posting and the unpriced warning", () => {
       tenantId: "t",
       logger: { info: () => {}, error: () => {} },
     });
-    const run = lastPlanRun();
+    const run = lastPlanRun("t");
     expect(run.problems).toHaveLength(1);
     expect(run.problems[0]).toMatchObject({
       count: 2,

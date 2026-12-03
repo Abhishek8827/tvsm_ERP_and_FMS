@@ -22,9 +22,17 @@ const body = z.object({
   registrationNo: text(60),
   affiliationNo: text(40),
   schoolCode: text(40),
-  email: z.union([z.literal(""), z.string().trim().email("Not a valid e-mail").max(120)]),
+  email: z.union([
+    z.literal(""),
+    z.string().trim().email("Not a valid e-mail").max(120),
+  ]),
   mobiles: z
-    .array(z.string().trim().regex(/^[0-9+\- ]{6,15}$/, "Mobile numbers have digits only"))
+    .array(
+      z
+        .string()
+        .trim()
+        .regex(/^[0-9+\- ]{6,15}$/, "Mobile numbers have digits only"),
+    )
     .max(4),
   principalName: text(80),
 });
@@ -83,7 +91,8 @@ export function schoolRouter(deps, authenticate) {
   const shape = (doc, tenantId) => {
     const base = isFirst(tenantId) ? defaults() : { ...BLANK };
     const out = { ...base };
-    for (const k of FIELDS) if (doc?.[k] !== undefined && doc?.[k] !== null) out[k] = doc[k];
+    for (const k of FIELDS)
+      if (doc?.[k] !== undefined && doc?.[k] !== null) out[k] = doc[k];
     return {
       ...out,
       // The pictures are fetched separately (they are big); this says whether they exist and when they last changed.
@@ -100,17 +109,23 @@ export function schoolRouter(deps, authenticate) {
   router.get(
     "/school",
     ...anyRole,
-    wrap(async (req, res) => res.json(shape(await deps.schoolStore.get(req.user.tenantId), req.user.tenantId))),
+    wrap(async (req, res) =>
+      res.json(
+        shape(await deps.schoolStore.get(req.user.tenantId), req.user.tenantId),
+      ),
+    ),
   );
 
   router.get(
     "/school/image/:kind",
     ...anyRole,
     wrap(async (req, res) => {
-      if (!LIMITS[req.params.kind]) throw new AppError("NOT_FOUND", 404, "Unknown picture.");
+      if (!LIMITS[req.params.kind])
+        throw new AppError("NOT_FOUND", 404, "Unknown picture.");
       const doc = await deps.schoolStore.get(req.user.tenantId);
       const dataUrl = doc?.[req.params.kind];
-      if (!dataUrl) throw new AppError("NOT_FOUND", 404, "No picture has been added.");
+      if (!dataUrl)
+        throw new AppError("NOT_FOUND", 404, "No picture has been added.");
       res.json({ dataUrl });
     }),
   );
@@ -122,7 +137,11 @@ export function schoolRouter(deps, authenticate) {
       const fields = body.parse(req.body);
       const tenantId = req.user.tenantId;
       const before = shape(await deps.schoolStore.get(tenantId), tenantId);
-      const saved = await deps.schoolStore.save({ tenantId, fields, user: req.user });
+      const saved = await deps.schoolStore.save({
+        tenantId,
+        fields,
+        user: req.user,
+      });
       const pick = (o) => Object.fromEntries(FIELDS.map((k) => [k, o[k]]));
       await recordAudit(deps, req, {
         action: "update",
@@ -143,7 +162,11 @@ export function schoolRouter(deps, authenticate) {
       if (!rule) throw new AppError("NOT_FOUND", 404, "Unknown picture.");
       const buf = req.body;
       if (!Buffer.isBuffer(buf) || buf.length === 0)
-        throw new AppError("NO_FILE", 400, `Please choose a ${rule.label} picture.`);
+        throw new AppError(
+          "NO_FILE",
+          400,
+          `Please choose a ${rule.label} picture.`,
+        );
       if (buf.length > rule.maxBytes)
         throw new AppError(
           "IMAGE_TOO_BIG",
@@ -151,8 +174,13 @@ export function schoolRouter(deps, authenticate) {
           `The ${rule.label} is ${Math.ceil(buf.length / 1024)} KB. It must be ${Math.round(rule.maxBytes / 1024)} KB or less.`,
         );
       const info = imageInfo(buf);
-      if (!info) throw new AppError("IMAGE_TYPE", 422, "Use a PNG or JPG picture.");
-      if (rule.square && Math.abs(info.width - info.height) / Math.max(info.width, info.height) > 0.03)
+      if (!info)
+        throw new AppError("IMAGE_TYPE", 422, "Use a PNG or JPG picture.");
+      if (
+        rule.square &&
+        Math.abs(info.width - info.height) / Math.max(info.width, info.height) >
+          0.03
+      )
         throw new AppError(
           "IMAGE_NOT_SQUARE",
           422,
@@ -160,11 +188,19 @@ export function schoolRouter(deps, authenticate) {
         );
       const dataUrl = `data:${MIME[info.type]};base64,${buf.toString("base64")}`;
       const tenantId = req.user.tenantId;
-      const saved = await deps.schoolStore.setImage({ tenantId, kind: req.params.kind, dataUrl, user: req.user });
+      const saved = await deps.schoolStore.setImage({
+        tenantId,
+        kind: req.params.kind,
+        dataUrl,
+        user: req.user,
+      });
       await recordAudit(deps, req, {
         action: "update",
         entity: "school_profile",
-        newValue: { [req.params.kind]: `changed (${info.type}, ${info.width}x${info.height}, ${Math.ceil(buf.length / 1024)} KB)` },
+        newValue: {
+          [req.params.kind]:
+            `changed (${info.type}, ${info.width}x${info.height}, ${Math.ceil(buf.length / 1024)} KB)`,
+        },
       });
       res.json(shape(saved, req.user.tenantId));
     }),
@@ -174,7 +210,8 @@ export function schoolRouter(deps, authenticate) {
     "/school/image/:kind",
     ...admin,
     wrap(async (req, res) => {
-      if (!LIMITS[req.params.kind]) throw new AppError("NOT_FOUND", 404, "Unknown picture.");
+      if (!LIMITS[req.params.kind])
+        throw new AppError("NOT_FOUND", 404, "Unknown picture.");
       const saved = await deps.schoolStore.clearImage({
         tenantId: req.user.tenantId,
         kind: req.params.kind,

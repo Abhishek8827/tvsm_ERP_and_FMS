@@ -19,7 +19,10 @@ export function imageInfo(buf) {
         i += 1; // fill byte
         continue;
       }
-      const isSof = marker >= 0xc0 && marker <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(marker);
+      const isSof =
+        marker >= 0xc0 &&
+        marker <= 0xcf &&
+        ![0xc4, 0xc8, 0xcc].includes(marker);
       if (isSof) {
         const height = buf.readUInt16BE(i + 5);
         const width = buf.readUInt16BE(i + 7);

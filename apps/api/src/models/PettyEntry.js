@@ -1,6 +1,6 @@
-import mongoose from 'mongoose';
-import { registerGlobalPlugins } from '../db.js';
-import { sessionLockPlugin } from '../services/sessionLock.js';
+import mongoose from "mongoose";
+import { registerGlobalPlugins } from "../db.js";
+import { sessionLockPlugin } from "../services/sessionLock.js";
 
 registerGlobalPlugins();
 
@@ -18,7 +18,12 @@ const pettySchema = new mongoose.Schema(
     payeeName: { type: String, required: true, trim: true },
     particulars: { type: String, required: true, trim: true },
     amountPaise: { type: Number, required: true, min: 1 },
-    status: { type: String, enum: ['active', 'reversed'], default: 'active', required: true },
+    status: {
+      type: String,
+      enum: ["active", "reversed"],
+      default: "active",
+      required: true,
+    },
     reversalReason: { type: String },
     reversedBy: { type: String },
     reversedByName: { type: String },
@@ -37,9 +42,10 @@ pettySchema.index({ tenantId: 1, idempotencyKey: 1 }, { unique: true });
 
 // Closed sessions are read-only: the hook refuses any write to a record of a closed year.
 pettySchema.plugin(sessionLockPlugin, {
-  fyOf: (o) => (typeof o.fy === 'string' ? o.fy : undefined),
-  fields: ['tenantId', 'fy'],
-  labelOnly: ['headName'],
+  fyOf: (o) => (typeof o.fy === "string" ? o.fy : undefined),
+  fields: ["tenantId", "fy"],
+  labelOnly: ["headName"],
 });
 
-export const PettyEntry = mongoose.models.PettyEntry ?? mongoose.model('PettyEntry', pettySchema);
+export const PettyEntry =
+  mongoose.models.PettyEntry ?? mongoose.model("PettyEntry", pettySchema);

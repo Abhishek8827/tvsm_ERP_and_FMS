@@ -303,60 +303,60 @@ export function AppShell() {
         </div>
       </header>
       <div className="flex min-h-0 flex-1">
-      {/* Sidebar: always on screen (md+), its own scroll inside. Icons + names, or icons only. */}
-      <div
-        className={`hidden shrink-0 transition-[width] duration-200 md:block ${
-          rail ? "w-[72px]" : "w-[264px]"
-        }`}
-      >
-        <aside
-          aria-label="Sidebar"
-          data-testid="sidebar"
-          data-collapsed={rail}
-          className="flex h-full flex-col gap-3 border-r border-line bg-white px-3 pb-3 pt-4"
+        {/* Sidebar: always on screen (md+), its own scroll inside. Icons + names, or icons only. */}
+        <div
+          className={`hidden shrink-0 transition-[width] duration-200 md:block ${
+            rail ? "w-[72px]" : "w-[264px]"
+          }`}
         >
-          {renderMenu(rail)}
-          {renderAccount(rail)}
-        </aside>
-      </div>
-
-      {drawer && (
-        <div className="fixed inset-0 z-40">
-          <button
-            type="button"
-            aria-label="Close menu"
-            className="absolute inset-0 bg-black/40"
-            onClick={() => setDrawer(false)}
-          />
-          <div
-            id="mobile-menu"
-            className="relative flex h-full w-72 max-w-[85%] flex-col gap-3 bg-white px-3 pb-4 pt-4"
+          <aside
+            aria-label="Sidebar"
+            data-testid="sidebar"
+            data-collapsed={rail}
+            className="flex h-full flex-col gap-3 border-r border-line bg-white px-3 pb-3 pt-4"
           >
-            {renderMenu(false)}
-            {renderAccount(false)}
-          </div>
+            {renderMenu(rail)}
+            {renderAccount(rail)}
+          </aside>
         </div>
-      )}
 
-      <div className="flex min-w-0 flex-1 flex-col">
-        <div className="min-h-0 flex-1 overflow-y-auto">
-          <div className="flex min-h-full flex-col">
-            <main className="min-w-0 flex-1 p-4 md:p-6">
-              <Breadcrumbs />
-              <Suspense
-                fallback={
-                  <div className="flex min-h-[16rem] items-center justify-center p-6">
-                    <Spinner label="Just a moment" />
-                  </div>
-                }
-              >
-                <Outlet />
-              </Suspense>
-            </main>
-            <Footer />
+        {drawer && (
+          <div className="fixed inset-0 z-40">
+            <button
+              type="button"
+              aria-label="Close menu"
+              className="absolute inset-0 bg-black/40"
+              onClick={() => setDrawer(false)}
+            />
+            <div
+              id="mobile-menu"
+              className="relative flex h-full w-72 max-w-[85%] flex-col gap-3 bg-white px-3 pb-4 pt-4"
+            >
+              {renderMenu(false)}
+              {renderAccount(false)}
+            </div>
+          </div>
+        )}
+
+        <div className="flex min-w-0 flex-1 flex-col">
+          <div className="min-h-0 flex-1 overflow-y-auto">
+            <div className="flex min-h-full flex-col">
+              <main className="min-w-0 flex-1 p-4 md:p-6">
+                <Breadcrumbs />
+                <Suspense
+                  fallback={
+                    <div className="flex min-h-[16rem] items-center justify-center p-6">
+                      <Spinner label="Just a moment" />
+                    </div>
+                  }
+                >
+                  <Outlet />
+                </Suspense>
+              </main>
+              <Footer />
+            </div>
           </div>
         </div>
-      </div>
       </div>
     </div>
   );

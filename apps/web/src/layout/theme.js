@@ -1,25 +1,27 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from "react";
 
-const KEY = 'erp.theme';
+const KEY = "erp.theme";
 
 /** 'light' | 'dark'. A saved choice wins; otherwise the computer's own setting. */
 export function readTheme() {
   try {
     const saved = localStorage.getItem(KEY);
-    if (saved === 'light' || saved === 'dark') return saved;
+    if (saved === "light" || saved === "dark") return saved;
   } catch {
     /* storage can be blocked: fall through */
   }
   try {
-    return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    return window.matchMedia?.("(prefers-color-scheme: dark)").matches
+      ? "dark"
+      : "light";
   } catch {
-    return 'light';
+    return "light";
   }
 }
 
 export function applyTheme(theme) {
   const root = document.documentElement;
-  root.classList.toggle('dark', theme === 'dark');
+  root.classList.toggle("dark", theme === "dark");
   root.style.colorScheme = theme; // native controls (date pickers, scrollbars) follow
 }
 
@@ -29,7 +31,7 @@ export function useTheme() {
   useEffect(() => applyTheme(theme), [theme]);
   const toggle = useCallback(() => {
     setTheme((t) => {
-      const next = t === 'dark' ? 'light' : 'dark';
+      const next = t === "dark" ? "light" : "dark";
       try {
         localStorage.setItem(KEY, next);
       } catch {
@@ -44,7 +46,7 @@ export function useTheme() {
 /** The sign-in page is always light; the saved theme comes back after sign-in. */
 export function useForceLight() {
   useEffect(() => {
-    applyTheme('light');
+    applyTheme("light");
     return () => applyTheme(readTheme());
   }, []);
 }

@@ -14,7 +14,7 @@ export function nextFy(fy) {
   const m = /^(\d{4})-(\d{2})$/.exec(fy);
   if (!m) throw new Error(`Invalid financial year: ${fy}`);
   const start = Number(m[1]) + 1;
-  return `${start}-${String((start + 1) % 100).padStart(2, '0')}`;
+  return `${start}-${String((start + 1) % 100).padStart(2, "0")}`;
 }
 
 export const fyStartYear = (fy) => Number(fy.slice(0, 4));
@@ -44,8 +44,8 @@ export function buildCarry({ rows, toFy }) {
     if (school > 0) {
       items.push({
         studentId: r.id,
-        head: 'old_fees',
-        period: 'opening',
+        head: "old_fees",
+        period: "opening",
         dueDate,
         amountPaise: school,
       });
@@ -54,8 +54,8 @@ export function buildCarry({ rows, toFy }) {
     if (bus > 0) {
       items.push({
         studentId: r.id,
-        head: 'transport_old',
-        period: 'opening',
+        head: "transport_old",
+        period: "opening",
         dueDate,
         amountPaise: bus,
       });
@@ -63,7 +63,7 @@ export function buildCarry({ rows, toFy }) {
     }
     if (school > 0 || bus > 0) {
       carried.add(r.id);
-      const s = r.status ?? 'unknown';
+      const s = r.status ?? "unknown";
       byStatus[s] = (byStatus[s] ?? 0) + 1;
     }
   }
@@ -98,53 +98,55 @@ export function closeChecks({
   const oldestOpen = [...openFys].sort()[0];
   return [
     {
-      key: 'oldest',
-      label: 'This is the oldest open session',
+      key: "oldest",
+      label: "This is the oldest open session",
       ok: oldestOpen === fy,
-      detail: oldestOpen === fy ? '' : `Close ${oldestOpen} first.`,
+      detail: oldestOpen === fy ? "" : `Close ${oldestOpen} first.`,
     },
     {
-      key: 'date',
+      key: "date",
       label: `The year has ended (on or after 31 March ${fyStartYear(fy) + 1})`,
       ok: today >= end,
-      detail: today >= end ? '' : `Closing opens on ${end}.`,
+      detail: today >= end ? "" : `Closing opens on ${end}.`,
     },
     {
-      key: 'backup',
-      label: 'A backup was taken in the last 24 hours',
+      key: "backup",
+      label: "A backup was taken in the last 24 hours",
       ok: backupAgeHours !== null && backupAgeHours <= 24,
       detail:
         backupAgeHours === null
-          ? 'No backup has been taken yet. Take one in System Settings.'
+          ? "No backup has been taken yet. Take one in System Settings."
           : backupAgeHours > 24
-            ? 'The last backup is older than 24 hours. Take a fresh one.'
-            : '',
+            ? "The last backup is older than 24 hours. Take a fresh one."
+            : "",
     },
     {
-      key: 'cancellations',
-      label: 'No receipt cancellation is waiting for a decision',
+      key: "cancellations",
+      label: "No receipt cancellation is waiting for a decision",
       ok: pendingCancellations === 0,
-      detail: pendingCancellations ? `${pendingCancellations} waiting.` : '',
+      detail: pendingCancellations ? `${pendingCancellations} waiting.` : "",
     },
     {
-      key: 'vouchers',
-      label: 'No expense voucher is waiting for approval',
+      key: "vouchers",
+      label: "No expense voucher is waiting for approval",
       ok: pendingVouchers === 0,
-      detail: pendingVouchers ? `${pendingVouchers} waiting.` : '',
+      detail: pendingVouchers ? `${pendingVouchers} waiting.` : "",
     },
     {
-      key: 'structure',
+      key: "structure",
       label: `The fee structure for ${nextFy(fy)} is ready`,
       ok: hasNextStructure,
-      detail: hasNextStructure ? '' : `Set up the ${nextFy(fy)} fee structure first.`,
+      detail: hasNextStructure
+        ? ""
+        : `Set up the ${nextFy(fy)} fee structure first.`,
     },
     {
-      key: 'conflicts',
+      key: "conflicts",
       label: `No Old Fee for ${nextFy(fy)} was entered by hand for a student who carries forward`,
       ok: carryConflicts === 0,
       detail: carryConflicts
         ? `${carryConflicts} student(s) already have an Old Fee in ${nextFy(fy)}. Ask for help before closing.`
-        : '',
+        : "",
     },
   ];
 }

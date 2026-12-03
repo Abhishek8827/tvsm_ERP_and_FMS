@@ -252,7 +252,10 @@ export function ExpenseVoucher() {
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <Link to="/expense-vouchers" className="text-sm text-brand hover:underline">
+          <Link
+            to="/expense-vouchers"
+            className="text-sm text-brand hover:underline"
+          >
             ← All expenses
           </Link>
           <h1 className="text-2xl font-semibold text-ink">{v.number}</h1>

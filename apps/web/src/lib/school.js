@@ -31,7 +31,9 @@ const listeners = new Set();
 
 /** A plain letter badge for a school that has not uploaded a logo yet. */
 function letterBadge(name) {
-  const letter = (String(name ?? "").trim()[0] ?? "S").toUpperCase().replace(/[<>&"']/g, "S");
+  const letter = (String(name ?? "").trim()[0] ?? "S")
+    .toUpperCase()
+    .replace(/[<>&"']/g, "S");
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#2563eb"/><text x="50" y="50" dy=".35em" text-anchor="middle" font-family="Arial,sans-serif" font-size="56" font-weight="700" fill="#fff">${letter}</text></svg>`;
   return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
 }
@@ -53,12 +55,14 @@ export const subscribeSchool = (fn) => {
   listeners.add(fn);
   return () => listeners.delete(fn);
 };
-export const useSchool = () => useSyncExternalStore(subscribeSchool, getSchool, getSchool);
+export const useSchool = () =>
+  useSyncExternalStore(subscribeSchool, getSchool, getSchool);
 
 /** Called with the text fields from GET /api/school. */
 export function setSchoolProfile(p) {
   const next = { ...BUILT_IN };
-  for (const k of Object.keys(BUILT_IN)) if (p?.[k] !== undefined && p?.[k] !== null) next[k] = p[k];
+  for (const k of Object.keys(BUILT_IN))
+    if (p?.[k] !== undefined && p?.[k] !== null) next[k] = p[k];
   profile = next;
   builtInLogo = p?.builtInLogo !== false;
   changed();

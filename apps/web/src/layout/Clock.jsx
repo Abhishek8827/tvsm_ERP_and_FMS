@@ -1,18 +1,18 @@
-import { CalendarDays, Clock3 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { CalendarDays, Clock3 } from "lucide-react";
+import { useEffect, useState } from "react";
 
-const dateFmt = new Intl.DateTimeFormat('en-IN', {
-  weekday: 'short',
-  day: '2-digit',
-  month: 'short',
-  year: 'numeric',
-  timeZone: 'Asia/Kolkata',
+const dateFmt = new Intl.DateTimeFormat("en-IN", {
+  weekday: "short",
+  day: "2-digit",
+  month: "short",
+  year: "numeric",
+  timeZone: "Asia/Kolkata",
 });
-const timeFmt = new Intl.DateTimeFormat('en-IN', {
-  hour: '2-digit',
-  minute: '2-digit',
+const timeFmt = new Intl.DateTimeFormat("en-IN", {
+  hour: "2-digit",
+  minute: "2-digit",
   hour12: true,
-  timeZone: 'Asia/Kolkata',
+  timeZone: "Asia/Kolkata",
 });
 
 /** Live date and time in IST (the school's time), in a soft blue pill: "Tue, 03 Nov 2026 | 05:12 PM". */

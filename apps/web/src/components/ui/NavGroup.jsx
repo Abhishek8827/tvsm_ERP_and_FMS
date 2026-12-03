@@ -1,10 +1,18 @@
-import { NavItem } from './NavItem';
+import { NavItem } from "./NavItem";
 
 /**
  * A sidebar category (light sidebar). Open: a small grey heading that opens and closes, with its
  * links below. Collapsed (icon-only sidebar): no heading, just the icons with a thin divider.
  */
-export function NavGroup({ id, label, items, open, onToggle, onNavigate, collapsed = false }) {
+export function NavGroup({
+  id,
+  label,
+  items,
+  open,
+  onToggle,
+  onNavigate,
+  collapsed = false,
+}) {
   if (collapsed)
     return (
       <div
@@ -41,7 +49,7 @@ export function NavGroup({ id, label, items, open, onToggle, onNavigate, collaps
           viewBox="0 0 24 24"
           fill="none"
           aria-hidden="true"
-          className={`transition-transform ${open ? 'rotate-180' : ''}`}
+          className={`transition-transform ${open ? "rotate-180" : ""}`}
         >
           <path
             d="m6 9 6 6 6-6"

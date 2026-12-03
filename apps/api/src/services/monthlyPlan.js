@@ -80,12 +80,18 @@ export function startMonthlyPlanJob({
     try {
       ids = tenantIds ? await tenantIds() : [tenantId];
     } catch (err) {
-      return logger.error({ err }, "Could not list the schools; will try again");
+      return logger.error(
+        { err },
+        "Could not list the schools; will try again",
+      );
     }
     // One school failing must never stop the others.
     for (const id of ids)
       await runMonthlyPlan({ deps, tenantId: id, logger }).catch((err) =>
-        logger.error({ err, tenantId: id }, "Monthly fee posting failed; will try again"),
+        logger.error(
+          { err, tenantId: id },
+          "Monthly fee posting failed; will try again",
+        ),
       );
   };
   void run();

@@ -306,7 +306,10 @@ export function App() {
       <Routes>
         <Route element={<OwnerShell />}>
           <Route path="/owner/schools" element={<OwnerSchools />} />
-          <Route path="/owner/schools/:tenantId" element={<OwnerSchoolUsers />} />
+          <Route
+            path="/owner/schools/:tenantId"
+            element={<OwnerSchoolUsers />}
+          />
           <Route path="*" element={<Navigate to="/owner/schools" replace />} />
         </Route>
       </Routes>

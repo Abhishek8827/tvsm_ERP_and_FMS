@@ -87,7 +87,8 @@ const signLabel = (l) => {
   const name = l === "Principal" ? getSchool().principalName?.trim() : "";
   return `<div>${esc(l)}${name ? `<br><b>${esc(name)}</b>` : ""}</div>`;
 };
-const signLines = (labels) => `<div class="sign">${labels.map(signLabel).join("")}</div>`;
+const signLines = (labels) =>
+  `<div class="sign">${labels.map(signLabel).join("")}</div>`;
 
 /**
  * A4 Transfer Certificate. `copyNo` (1, 2 ...) prints a DUPLICATE mark; leave it out for the

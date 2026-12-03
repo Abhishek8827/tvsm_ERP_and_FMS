@@ -1,13 +1,14 @@
-import { randomUUID } from 'node:crypto';
-import mongoose from 'mongoose';
-import { Counter } from '../models/Counter.js';
-import { PromotionDecision } from '../models/PromotionDecision.js';
-import { PromotionLog } from '../models/PromotionLog.js';
-import { PromotionRun } from '../models/PromotionRun.js';
-import { Student } from '../models/Student.js';
+import { randomUUID } from "node:crypto";
+import mongoose from "mongoose";
+import { Counter } from "../models/Counter.js";
+import { PromotionDecision } from "../models/PromotionDecision.js";
+import { PromotionLog } from "../models/PromotionLog.js";
+import { PromotionRun } from "../models/PromotionRun.js";
+import { Student } from "../models/Student.js";
 
 const isDuplicateKey = (e) => e?.code === 11000;
-const isRetryable = (e) => e?.hasErrorLabel?.('TransientTransactionError') === true;
+const isRetryable = (e) =>
+  e?.hasErrorLabel?.("TransientTransactionError") === true;
 
 async function inTxn(fn) {
   let last;
@@ -36,12 +37,17 @@ const updateFor = (a, fromFy) => ({
     status: a.status,
     inactiveReason: a.inactiveReason ?? null,
     isNewAdmission: a.isNewAdmission,
-    ...(a.status === 'inactive' ? { leftAt: new Date(), leftFy: fromFy } : {}),
+    ...(a.status === "inactive" ? { leftAt: new Date(), leftFy: fromFy } : {}),
     ...(a.section ? { section: a.section } : {}),
     ...(a.stream ? { stream: a.stream } : {}),
   },
   ...(!a.section || !a.stream
-    ? { $unset: { ...(!a.section ? { section: 1 } : {}), ...(!a.stream ? { stream: 1 } : {}) } }
+    ? {
+        $unset: {
+          ...(!a.section ? { section: 1 } : {}),
+          ...(!a.stream ? { stream: 1 } : {}),
+        },
+      }
     : {}),
 });
 
@@ -50,13 +56,17 @@ export function makePromotionStore() {
   return {
     /** Every ACTIVE student (a TC student is already inactive and not part of this). */
     activeStudents(tenantId) {
-      return Student.find({ tenantId, status: 'active' })
-        .select('admissionNo name classKey section stream status inactiveReason isNewAdmission')
+      return Student.find({ tenantId, status: "active" })
+        .select(
+          "admissionNo name classKey section stream status inactiveReason isNewAdmission",
+        )
         .sort({ classKey: 1, section: 1, nameLower: 1 })
         .lean();
     },
     async loggedStudentIds(tenantId, fromFy) {
-      const rows = await PromotionLog.find({ tenantId, fromFy }).select('studentId').lean();
+      const rows = await PromotionLog.find({ tenantId, fromFy })
+        .select("studentId")
+        .lean();
       return rows.map((r) => r.studentId);
     },
     decisions(tenantId, fromFy) {
@@ -85,7 +95,11 @@ export function makePromotionStore() {
       return res.upsertedCount + res.matchedCount;
     },
     async clearDecisions({ tenantId, fromFy, studentIds }) {
-      await PromotionDecision.deleteMany({ tenantId, fromFy, studentId: { $in: studentIds } });
+      await PromotionDecision.deleteMany({
+        tenantId,
+        fromFy,
+        studentId: { $in: studentIds },
+      });
     },
     getRun(tenantId, fromFy) {
       return PromotionRun.findOne({ tenantId, fromFy }).lean();
@@ -98,7 +112,7 @@ export function makePromotionStore() {
       const now = new Date();
       const stale = new Date(now.getTime() - 10 * 60_000);
       const cur = await PromotionRun.findOne({ tenantId, fromFy }).lean();
-      if (cur?.status === 'applied') return { state: 'applied' };
+      if (cur?.status === "applied") return { state: "applied" };
       if (!cur) {
         try {
           const runId = randomUUID();
@@ -107,15 +121,15 @@ export function makePromotionStore() {
             fromFy,
             toFy,
             runId,
-            status: 'applying',
+            status: "applying",
             startedBy: user.id,
             startedByName: user.name,
             startedAt: now,
             updatedAt: now,
           });
-          return { state: 'started', runId, resumed: false };
+          return { state: "started", runId, resumed: false };
         } catch (err) {
-          if (isDuplicateKey(err)) return { state: 'busy' };
+          if (isDuplicateKey(err)) return { state: "busy" };
           throw err;
         }
       }
@@ -123,13 +137,15 @@ export function makePromotionStore() {
         {
           tenantId,
           fromFy,
-          status: { $ne: 'applied' },
-          $or: [{ status: 'failed' }, { updatedAt: { $lt: stale } }],
+          status: { $ne: "applied" },
+          $or: [{ status: "failed" }, { updatedAt: { $lt: stale } }],
         },
-        { $set: { status: 'applying', updatedAt: now, error: null } },
+        { $set: { status: "applying", updatedAt: now, error: null } },
         { new: true },
       ).lean();
-      return won ? { state: 'started', runId: cur.runId, resumed: true } : { state: 'busy' };
+      return won
+        ? { state: "started", runId: cur.runId, resumed: true }
+        : { state: "busy" };
     },
     touchRun({ tenantId, fromFy, runId }) {
       return PromotionRun.updateOne(
@@ -140,14 +156,26 @@ export function makePromotionStore() {
     failRun({ tenantId, fromFy, runId, error }) {
       return PromotionRun.updateOne(
         { tenantId, fromFy, runId },
-        { $set: { status: 'failed', updatedAt: new Date(), error: String(error).slice(0, 300) } },
+        {
+          $set: {
+            status: "failed",
+            updatedAt: new Date(),
+            error: String(error).slice(0, 300),
+          },
+        },
       );
     },
     finishRun({ tenantId, fromFy, runId, counts, fees }) {
       return PromotionRun.updateOne(
-        { tenantId, fromFy, runId, status: 'applying' },
+        { tenantId, fromFy, runId, status: "applying" },
         {
-          $set: { status: 'applied', finishedAt: new Date(), updatedAt: new Date(), counts, fees },
+          $set: {
+            status: "applied",
+            finishedAt: new Date(),
+            updatedAt: new Date(),
+            counts,
+            fees,
+          },
         },
       );
     },
@@ -165,10 +193,14 @@ export function makePromotionStore() {
           { $inc: { seq: 1 } },
           { upsert: true, session },
         );
-        const logged = await PromotionLog.findOne({ tenantId, fromFy, studentId: student._id })
+        const logged = await PromotionLog.findOne({
+          tenantId,
+          fromFy,
+          studentId: student._id,
+        })
           .session(session)
           .lean();
-        if (logged) return 'already';
+        if (logged) return "already";
         await PromotionLog.create(
           [
             {
@@ -189,17 +221,22 @@ export function makePromotionStore() {
           { session },
         );
         const res = await Student.updateOne(
-          { tenantId, _id: student._id, classKey: before.classKey, status: 'active' },
+          {
+            tenantId,
+            _id: student._id,
+            classKey: before.classKey,
+            status: "active",
+          },
           updateFor(after, fromFy),
           { session },
         );
         if (res.matchedCount !== 1) {
           // The student changed class or left while the Admin was deciding: stop, do not guess.
           const err = new Error(`${student.name} (SCH. ${student.admissionNo}) changed since the list was made. Reload and try again.`); // prettier-ignore
-          err.code = 'STUDENT_CHANGED';
+          err.code = "STUDENT_CHANGED";
           throw err;
         }
-        return 'moved';
+        return "moved";
       });
     },
     /** Students that carry on into the next year (promoted or kept), full records for fee posting. */
@@ -207,16 +244,19 @@ export function makePromotionStore() {
       const logs = await PromotionLog.find({
         tenantId,
         fromFy,
-        outcome: { $in: ['promote', 'keep'] },
+        outcome: { $in: ["promote", "keep"] },
       })
-        .select('studentId')
+        .select("studentId")
         .lean();
-      return Student.find({ tenantId, _id: { $in: logs.map((l) => l.studentId) } }).lean();
+      return Student.find({
+        tenantId,
+        _id: { $in: logs.map((l) => l.studentId) },
+      }).lean();
     },
     async countsByOutcome(tenantId, fromFy) {
       const rows = await PromotionLog.aggregate([
         { $match: { tenantId, fromFy } },
-        { $group: { _id: '$outcome', n: { $sum: 1 } } },
+        { $group: { _id: "$outcome", n: { $sum: 1 } } },
       ]);
       const out = { promote: 0, keep: 0, passed_out: 0, left_without_tc: 0 };
       for (const r of rows) out[r._id] = r.n;

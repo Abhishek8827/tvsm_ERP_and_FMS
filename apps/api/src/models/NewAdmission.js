@@ -1,3 +1,4 @@
+import { encryptedFields } from "../utils/encryptedFields.js";
 import mongoose from "mongoose";
 import { ADMISSION_STATUSES, CLASS_KEYS, STREAMS } from "@erp/shared";
 import { registerGlobalPlugins } from "../db.js";
@@ -83,6 +84,8 @@ admissionSchema.index({ tenantId: 1, formNo: 1 }, { unique: true });
 admissionSchema.index({ tenantId: 1, idempotencyKey: 1 }, { unique: true });
 admissionSchema.index({ tenantId: 1, session: 1, status: 1, createdAt: -1 });
 admissionSchema.index({ tenantId: 1, nameLower: 1 });
+
+admissionSchema.plugin(encryptedFields, { fields: ["aadhaar"] });
 
 export const NewAdmission =
   mongoose.models.NewAdmission ??

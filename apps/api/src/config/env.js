@@ -33,6 +33,11 @@ const schema = z.object({
   FIREBASE_PROJECT_ID: z.string().optional(),
   FIREBASE_ADMIN_SA_JSON_B64: z.string().optional(),
   FIREBASE_AUTH_EMULATOR_HOST: z.string().optional(),
+  // Encrypts Aadhaar, PAN and bank numbers in the database (32 random bytes, base64). Required in
+  // production. Make one with: pnpm --filter @erp/api key:generate. Env only, never in git or chat.
+  FIELD_ENCRYPTION_KEY: z.string().optional(),
+  // After replacing the key, keep the old one here so existing data still opens.
+  FIELD_ENCRYPTION_KEY_PREVIOUS: z.string().optional(),
   // HARD RESET (Admin screen that erases all data). OFF unless HARD_RESET_ENABLED=yes. When it is
   // on, ALL of the following must be set, so it can never run half-guarded. Secrets: env only.
   HARD_RESET_ENABLED: z.enum(["yes", "no"]).default("no"),
@@ -66,6 +71,11 @@ export function loadEnv(source = process.env) {
   if (env.NODE_ENV === "production" && env.ALLOW_SEED) {
     throw new Error(
       "ALLOW_SEED must be false in production (synthetic data is dev/staging only).",
+    );
+  }
+  if (env.NODE_ENV === "production" && !env.FIELD_ENCRYPTION_KEY) {
+    throw new Error(
+      "FIELD_ENCRYPTION_KEY is required in production (Aadhaar and bank numbers must be encrypted).",
     );
   }
   if (env.NODE_ENV === "production" && env.FIREBASE_AUTH_EMULATOR_HOST) {

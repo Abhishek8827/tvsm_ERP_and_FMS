@@ -13,6 +13,7 @@ const ORIGIN = "https://erp.example.org";
 const env = loadEnv({
   MONGODB_URI: "mongodb://unused",
   NODE_ENV: "production",
+  FIELD_ENCRYPTION_KEY: "Zm9vYmFyZm9vYmFyZm9vYmFyZm9vYmFyZm9vYmFyMTI=",
   DEFAULT_TENANT_ID: TENANT,
   CORS_ORIGIN: ORIGIN,
 });

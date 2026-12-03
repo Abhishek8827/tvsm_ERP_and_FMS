@@ -1,3 +1,4 @@
+import { encryptedFields } from "../utils/encryptedFields.js";
 import mongoose from "mongoose";
 import { registerGlobalPlugins } from "../db.js";
 import { CLASS_KEYS, STREAMS } from "@erp/shared";
@@ -78,6 +79,10 @@ studentSchema.index(
     collation: { locale: "en", numericOrdering: true },
   },
 );
+
+studentSchema.plugin(encryptedFields, {
+  fields: ["aadhaar", "bankAccount"],
+});
 
 export const Student =
   mongoose.models.Student ?? mongoose.model("Student", studentSchema);

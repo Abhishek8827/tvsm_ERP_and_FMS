@@ -1,6 +1,7 @@
 import { makePayrollStore } from "./services/payrollStore.js";
 import { makeEmployeeStore } from "./services/employeeStore.js";
 import { createApp } from "./app.js";
+import { configureFieldCrypto } from "./utils/fieldCrypto.js";
 import { loadEnv } from "./config/env.js";
 import { initFirebaseAuth } from "./auth/firebase.js";
 import { createTokenVerifier } from "./auth/tokenVerifier.js";
@@ -35,6 +36,7 @@ import { createLogger } from "./utils/logger.js";
 async function main() {
   const env = loadEnv(); // throws with a readable list if config is bad
   const logger = createLogger(env.LOG_LEVEL);
+  configureFieldCrypto(env); // Aadhaar, PAN and bank numbers are encrypted from here on
   await connectDb(env.MONGODB_URI, env.MONGODB_DB_NAME);
   await ensureModels();
   logger.info("MongoDB connected");

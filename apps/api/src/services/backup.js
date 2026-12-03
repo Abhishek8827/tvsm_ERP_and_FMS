@@ -10,7 +10,9 @@ import { PLAN } from "./dataReset.js";
  *    skipped, never overwritten. Running the same restore twice changes nothing the second time.
  * The list of collections is the same PLAN the data cleaner uses, which a test forces to contain
  * every model, so a collection added later cannot be forgotten by the backup.
- * The file is not encrypted or password-protected (owner's decision); keep it somewhere safe.
+ * The file itself is not password-protected (owner's decision); keep it somewhere safe. Aadhaar, PAN
+ * and bank numbers are already encrypted inside it (they are copied exactly as stored), and can be
+ * read again only with the same FIELD_ENCRYPTION_KEY.
  */
 export const BACKUP_FORMAT = "tvsm-erp-backup";
 export const BACKUP_VERSION = 1;

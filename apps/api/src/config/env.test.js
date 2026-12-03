@@ -18,6 +18,7 @@ describe("loadEnv", () => {
       loadEnv({
         MONGODB_URI: "mongodb://x",
         NODE_ENV: "production",
+        FIELD_ENCRYPTION_KEY: "Zm9vYmFyZm9vYmFyZm9vYmFyZm9vYmFyZm9vYmFyMTI=",
         ALLOW_SEED: "true",
       }),
     ).toThrow(/ALLOW_SEED/);
@@ -27,6 +28,7 @@ describe("loadEnv", () => {
       loadEnv({
         MONGODB_URI: "mongodb://x",
         NODE_ENV: "production",
+        FIELD_ENCRYPTION_KEY: "Zm9vYmFyZm9vYmFyZm9vYmFyZm9vYmFyZm9vYmFyMTI=",
         FIREBASE_AUTH_EMULATOR_HOST: "localhost:9099",
       }),
     ).toThrow(/EMULATOR/);

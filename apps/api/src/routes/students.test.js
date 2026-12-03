@@ -203,6 +203,26 @@ describe("students API", () => {
       .send({ status: "active" });
     expect(back.body.inactiveReason).toBeNull();
   });
+  it("an edit that leaves out RTE and status keeps them; null erases a field", async () => {
+    const { app } = build();
+    await request(app)
+      .post("/api/students")
+      .set(as("admin"))
+      .send({ ...valid, isRTE: true, contactNo: "9876543210" });
+    const res = await request(app)
+      .patch("/api/students/s1")
+      .set(as("admin"))
+      .send({ name: "New Name" });
+    expect(res.status).toBe(200);
+    expect(res.body.isRTE).toBe(true);
+    expect(res.body.status).toBe("active");
+    const cleared = await request(app)
+      .patch("/api/students/s1")
+      .set(as("admin"))
+      .send({ contactNo: null });
+    expect(cleared.status).toBe(200);
+    expect(cleared.body.contactNo ?? null).toBeNull();
+  });
   it("leaving stamps the date and session; going back to active clears them; a second edit keeps the date", async () => {
     const { app } = build();
     await request(app).post("/api/students").set(as("admin")).send(valid);

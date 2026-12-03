@@ -103,4 +103,33 @@ describe("StudentForm", () => {
     show("/students/s1/edit", client);
     expect(await screen.findByDisplayValue("Asha Rani")).toBeInTheDocument();
   });
+
+  it("erasing a box on Edit sends null so the server really clears it", async () => {
+    api.mockImplementation(async (path, opts) => {
+      if (path === "/api/students/s1" && opts?.method === "PATCH") return {};
+      if (path === "/api/students/s1")
+        return {
+          id: "s1",
+          admissionNo: "7",
+          name: "Asha",
+          classKey: "1",
+          status: "active",
+          contactNo: "9876543210",
+        };
+      throw new Error("no fee chart");
+    });
+    show("/students/s1/edit");
+    const box = await screen.findByDisplayValue("9876543210");
+    await userEvent.clear(box);
+    await userEvent.click(screen.getByRole("button", { name: /save/i }));
+    await vi.waitFor(() =>
+      expect(api).toHaveBeenCalledWith(
+        "/api/students/s1",
+        expect.objectContaining({
+          method: "PATCH",
+          body: expect.objectContaining({ contactNo: null }),
+        }),
+      ),
+    );
+  });
 });

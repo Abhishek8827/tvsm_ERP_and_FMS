@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { z } from "zod";
+import { STUDENT_CLEARABLE, clearableShape, onlySent } from "../utils/patch.js";
 import {
   CLASS_KEYS,
   STREAMS,
@@ -86,6 +87,11 @@ const studentFields = z.object({
     .enum(["left_with_tc", "left_without_tc", "passed_out"])
     .nullish(),
 });
+
+// Editing: only the fields sent are changed, and the listed ones may be sent as null to erase them.
+const studentPatch = studentFields
+  .partial()
+  .extend(clearableShape(studentFields.shape, STUDENT_CLEARABLE));
 
 // Cross-field rules shared by create and update.
 function checkRules(d) {
@@ -301,7 +307,8 @@ export function studentsRouter(deps, authenticate) {
 
   router.patch("/students/:id", ...write, async (req, res, next) => {
     try {
-      const data = studentFields.partial().parse(req.body);
+      const parsed = studentPatch.parse(req.body);
+      const data = onlySent(parsed, req.body);
       const before = await deps.studentStore.findById(
         req.user.tenantId,
         req.params.id,

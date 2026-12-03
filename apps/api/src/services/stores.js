@@ -1,3 +1,4 @@
+import { STUDENT_CLEARABLE, splitClears } from "../utils/patch.js";
 import mongoose from "mongoose";
 import {
   CLASS_KEYS,
@@ -486,12 +487,14 @@ export function makeStudentStore() {
     update: (tenantId, id, data) =>
       Student.findOneAndUpdate(
         { tenantId, _id: id },
-        {
-          $set: {
-            ...data,
-            ...(data.name ? { nameLower: data.name.toLowerCase() } : {}),
-          },
-        },
+        (() => {
+          const { set, unset } = splitClears(data, STUDENT_CLEARABLE);
+          if (data.name) set.nameLower = data.name.toLowerCase();
+          return {
+            ...(Object.keys(set).length ? { $set: set } : {}),
+            ...(Object.keys(unset).length ? { $unset: unset } : {}),
+          };
+        })(),
         { new: true, runValidators: true },
       ).lean(),
   };

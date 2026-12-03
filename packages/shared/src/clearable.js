@@ -1,0 +1,33 @@
+// Optional fields an Admin may erase when editing (the form sends null for an emptied box).
+export const STUDENT_CLEARABLE = [
+  "fatherName",
+  "motherName",
+  "section",
+  "gender",
+  "dateOfBirth",
+  "contactNo",
+  "address",
+  "category",
+  "nationality",
+  "firstAdmissionDate",
+  "firstAdmissionClass",
+  "pen",
+  "aparId",
+  "caste",
+  "samagraId",
+  "aadhaar",
+  "bankAccount",
+  "ifsc",
+  "formNo",
+];
+export const EMPLOYEE_CLEARABLE = [
+  "fatherName",
+  "gender",
+  "dateOfBirth",
+  "phone",
+  "address",
+  "aadhaar",
+  "pan",
+  "bankAccount",
+  "ifsc",
+];

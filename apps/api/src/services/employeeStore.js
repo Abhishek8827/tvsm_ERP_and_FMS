@@ -1,3 +1,4 @@
+import { EMPLOYEE_CLEARABLE, splitClears } from "../utils/patch.js";
 import mongoose from "mongoose";
 import { Employee } from "../models/Employee.js";
 import { EmployeeSalary } from "../models/EmployeeSalary.js";
@@ -106,11 +107,14 @@ export function makeEmployeeStore() {
     },
 
     async update(tenantId, id, data) {
-      const set = { ...data };
+      const { set, unset } = splitClears(data, EMPLOYEE_CLEARABLE);
       if (data.name) set.nameLower = data.name.toLowerCase();
       return Employee.findOneAndUpdate(
         { tenantId, _id: id },
-        { $set: set },
+        {
+          ...(Object.keys(set).length ? { $set: set } : {}),
+          ...(Object.keys(unset).length ? { $unset: unset } : {}),
+        },
         { returnDocument: "after" },
       ).lean();
     },

@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import {
+  EMPLOYEE_CLEARABLE,
   EMPLOYEE_DOCUMENTS,
   EMPLOYEE_GROUPS,
   EMPLOYEE_GROUP_LABEL,
@@ -130,6 +131,10 @@ export function EmployeeForm() {
     const { gross, fromMonth, ...rest } = form;
     const body = {};
     for (const [k, v] of Object.entries(rest)) {
+      if (editing && v === "" && EMPLOYEE_CLEARABLE.includes(k)) {
+        body[k] = null; // an emptied box really erases the saved value
+        continue;
+      }
       if (v === "" || v === null || k === "id" || k === "status" || k === "leftAt" || k === "leftReason" || k === "salary") continue; // prettier-ignore
       body[k] = typeof v === "string" ? v.trim() : v;
     }

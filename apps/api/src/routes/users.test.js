@@ -157,6 +157,34 @@ describe("Admin users module", () => {
     expect(dup.status).toBe(409);
   });
 
+  it("password length depends on the role: Cashier 6, Admin and Principal 8", async () => {
+    const make = (role, password, email) =>
+      request(app)
+        .post("/api/users")
+        .set(as("admin"))
+        .send({ ...good, role, password, email });
+    expect((await make("cashier", "abcde", "c1@x.com")).status).toBe(400);
+    expect((await make("cashier", "abcdef", "c2@x.com")).status).toBe(201);
+    const short = await make("admin", "abcdefg", "a1@x.com");
+    expect(short.status).toBe(400);
+    expect(short.body.error.fields.password).toMatch(/8/);
+    expect((await make("principal", "abcdefg", "p1@x.com")).status).toBe(400);
+    expect((await make("principal", "abcdefgh", "p2@x.com")).status).toBe(201);
+  });
+
+  it("reset uses the target person's role for the length", async () => {
+    const res = await request(app)
+      .post("/api/users/cashier/reset-password")
+      .set(as("admin"))
+      .send({ password: "abcdef" });
+    expect(res.status).toBe(200);
+    const bad = await request(app)
+      .post("/api/users/cashier/reset-password")
+      .set(as("admin"))
+      .send({ password: "abcde" });
+    expect(bad.status).toBe(400);
+  });
+
   it("reset password updates Firebase, ends old sessions, never echoes or audits it", async () => {
     const res = await request(app)
       .post("/api/users/cashier/reset-password")

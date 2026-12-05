@@ -33,7 +33,7 @@ describe("messages", () => {
         },
         "3 Nov 2026",
       ),
-    ).toContain("R-1"));
+    ).toContain("fee receipt 0001"));
   it("tc", () =>
     expect(
       tcMessage({

@@ -31,7 +31,8 @@ const employeeSchema = new mongoose.Schema(
     group: { type: String, enum: EMPLOYEE_GROUPS, required: true },
     esicApplies: { type: Boolean, default: false },
     aadhaar: { type: String, trim: true }, // full number; Principal only gets it masked
-    pan: { type: String, trim: true, uppercase: true },
+    // No uppercase setter here: it would change the encrypted text. The route already uppercases PAN.
+    pan: { type: String, trim: true },
     bankAccount: { type: String, trim: true }, // Admin only
     ifsc: { type: String, trim: true, uppercase: true }, // Admin only
     // Checklist of papers received (keys from EMPLOYEE_DOCUMENTS). No files are stored.

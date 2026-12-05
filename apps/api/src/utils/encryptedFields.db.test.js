@@ -58,7 +58,10 @@ describe.skipIf(!haveDb)("encrypted fields on a real database", () => {
     expect(isEncrypted(stored.aadhaar)).toBe(true);
     expect(JSON.stringify(stored)).not.toContain("123412341234");
     expect(decryptValue(stored.bankAccount)).toBe("5555");
-    const lean = await Student.findOne({ _id: made._id }).lean();
+    const lean = await Student.findOne({
+      tenantId: "t1",
+      _id: made._id,
+    }).lean();
     expect(lean.aadhaar).toBe("123412341234");
   });
   it("insertMany (the Excel import path) encrypts too", async () => {
@@ -68,9 +71,9 @@ describe.skipIf(!haveDb)("encrypted fields on a real database", () => {
     expect(isEncrypted((await raw(Student, { _id: a._id })).aadhaar)).toBe(
       true,
     );
-    expect((await Student.findOne({ _id: a._id }).lean()).aadhaar).toBe(
-      "999988887777",
-    );
+    expect(
+      (await Student.findOne({ tenantId: "t1", _id: a._id }).lean()).aadhaar,
+    ).toBe("999988887777");
   });
   it("update: new value is encrypted; erasing removes it", async () => {
     const made = await Student.create({
@@ -109,7 +112,7 @@ describe.skipIf(!haveDb)("encrypted fields on a real database", () => {
     const stored = await raw(Employee, { _id: e._id });
     for (const f of ["aadhaar", "pan", "bankAccount"])
       expect(isEncrypted(stored[f])).toBe(true);
-    const back = await Employee.findOne({ _id: e._id }).lean();
+    const back = await Employee.findOne({ tenantId: "t1", _id: e._id }).lean();
     expect([back.aadhaar, back.pan, back.bankAccount]).toEqual([
       "123412341234",
       "ABCDE1234F",

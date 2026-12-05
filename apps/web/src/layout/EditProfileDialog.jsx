@@ -1,23 +1,23 @@
-import { useMutation } from '@tanstack/react-query';
-import { useRef, useState } from 'react';
-import { api } from '../api/client';
-import { useAuth } from '../auth/AuthContext';
-import { Button, Dialog, Input, useToast } from '../components/ui';
-import { errorText } from '../lib/rupees';
+import { useMutation } from "@tanstack/react-query";
+import { useRef, useState } from "react";
+import { api } from "../api/client";
+import { useAuth } from "../auth/AuthContext";
+import { Button, Dialog, Input, useToast } from "../components/ui";
+import { errorText } from "../lib/rupees";
 
 const SIZE = 256; // the photo is shrunk to a 256 x 256 square (about 15 KB) before it is sent
 
 /** Reads a chosen image file, crops it to the centre square and returns a small JPEG data URL. */
 async function shrink(file) {
   if (!/^image\/(jpeg|png|webp)$/.test(file.type))
-    throw new Error('Choose a JPG, PNG or WebP photo.');
+    throw new Error("Choose a JPG, PNG or WebP photo.");
   const bitmap = await createImageBitmap(file);
   const side = Math.min(bitmap.width, bitmap.height);
-  const canvas = document.createElement('canvas');
+  const canvas = document.createElement("canvas");
   canvas.width = SIZE;
   canvas.height = SIZE;
   canvas
-    .getContext('2d')
+    .getContext("2d")
     .drawImage(
       bitmap,
       (bitmap.width - side) / 2,
@@ -29,7 +29,7 @@ async function shrink(file) {
       SIZE,
       SIZE,
     );
-  return canvas.toDataURL('image/jpeg', 0.82);
+  return canvas.toDataURL("image/jpeg", 0.82);
 }
 
 /** Edit your own name and photo. Role and email are changed only by the Admin (Users & Permissions). */
@@ -37,14 +37,14 @@ export function EditProfileDialog({ onClose }) {
   const { user, setProfile } = useAuth();
   const { notify } = useToast();
   const input = useRef(null);
-  const [name, setName] = useState(user.name ?? '');
+  const [name, setName] = useState(user.name ?? "");
   const [photo, setPhoto] = useState(user.photo ?? null);
-  const [error, setError] = useState('');
+  const [error, setError] = useState("");
   const changed = name.trim() !== user.name || photo !== (user.photo ?? null);
   const save = useMutation({
     mutationFn: () =>
-      api('/api/auth/profile', {
-        method: 'PATCH',
+      api("/api/auth/profile", {
+        method: "PATCH",
         body: {
           ...(name.trim() !== user.name ? { name: name.trim() } : {}),
           ...(photo !== (user.photo ?? null) ? { photo } : {}),
@@ -52,7 +52,7 @@ export function EditProfileDialog({ onClose }) {
       }),
     onSuccess: ({ user: me }) => {
       setProfile((u) => ({ ...u, ...me }));
-      notify('Profile saved.', 'success');
+      notify("Profile saved.", "success");
       onClose();
     },
     onError: (e) => setError(e.fields?.name ?? errorText(e)),
@@ -62,11 +62,11 @@ export function EditProfileDialog({ onClose }) {
     if (!file) return;
     try {
       setPhoto(await shrink(file));
-      setError('');
+      setError("");
     } catch (err) {
-      setError(err.message || 'This photo could not be read.');
+      setError(err.message || "This photo could not be read.");
     }
-    e.target.value = '';
+    e.target.value = "";
   };
   return (
     <Dialog
@@ -101,7 +101,7 @@ export function EditProfileDialog({ onClose }) {
               aria-hidden="true"
               className="flex h-20 w-20 items-center justify-center rounded-full bg-blue-50 text-3xl font-semibold text-brand-dark"
             >
-              {(name.trim().charAt(0) || '?').toUpperCase()}
+              {(name.trim().charAt(0) || "?").toUpperCase()}
             </span>
           )}
           <div className="flex flex-col gap-2">

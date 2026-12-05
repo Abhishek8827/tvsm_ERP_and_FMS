@@ -27,11 +27,23 @@ const TIMING_FIELDS = [
 const dateTime = (d) => dateTimeText(d);
 
 /** One list of dates (holidays, relaxation days...). `extra` is the name/note field of each line. */
-function DateList({ title, hint, extra, extraLabel, rows, onChange, errors, listKey, disabled }) {
+function DateList({
+  title,
+  hint,
+  extra,
+  extraLabel,
+  rows,
+  onChange,
+  errors,
+  listKey,
+  disabled,
+}) {
   return (
     <Card title={title}>
       <p className="mb-3 text-xs text-ink-muted">{hint}</p>
-      {rows.length === 0 && <p className="mb-3 text-sm text-ink-muted">None added.</p>}
+      {rows.length === 0 && (
+        <p className="mb-3 text-sm text-ink-muted">None added.</p>
+      )}
       <div className="flex flex-col gap-3">
         {rows.map((r, i) => (
           <div key={i} className="flex flex-wrap items-end gap-3">
@@ -51,7 +63,10 @@ function DateList({ title, hint, extra, extraLabel, rows, onChange, errors, list
               error={errors[`${listKey}.${i}.${extra}`]}
             />
             {!disabled && (
-              <Button variant="secondary" onClick={() => onChange(rows.filter((_, j) => j !== i))}>
+              <Button
+                variant="secondary"
+                onClick={() => onChange(rows.filter((_, j) => j !== i))}
+              >
                 Remove
               </Button>
             )}
@@ -120,11 +135,14 @@ function SettingsTab({ month, isAdmin }) {
   });
 
   if (query.isLoading) return <Spinner />;
-  if (query.isError) return <ErrorState message={query.error.message} onRetry={query.refetch} />;
+  if (query.isError)
+    return <ErrorState message={query.error.message} onRetry={query.refetch} />;
   const sourceNote = {
     saved: "Saved for this month.",
-    previous: "Not saved for this month yet. Timings are copied from the last saved month; holidays are empty. Check and save.",
-    default: "Not saved for this month yet. Showing the standard timings. Check and save.",
+    previous:
+      "Not saved for this month yet. Timings are copied from the last saved month; holidays are empty. Check and save.",
+    default:
+      "Not saved for this month yet. Showing the standard timings. Check and save.",
   }[data.source];
   const setTiming = (g, k, v) => edit({ timings: { ...view.timings, [g]: { ...view.timings[g], [k]: v } } }); // prettier-ignore
 
@@ -132,13 +150,16 @@ function SettingsTab({ month, isAdmin }) {
     <div className="flex flex-col gap-4">
       <p className="text-sm text-ink-muted">
         {sourceNote}
-        {data.updatedAt && ` Last saved ${dateTime(data.updatedAt)}${data.updatedByName ? ` by ${data.updatedByName}` : ""}.`}
+        {data.updatedAt &&
+          ` Last saved ${dateTime(data.updatedAt)}${data.updatedByName ? ` by ${data.updatedByName}` : ""}.`}
       </p>
       <Card title="Timings by group">
         <div className="flex flex-col gap-5">
           {EMPLOYEE_GROUPS.map((g) => (
             <div key={g}>
-              <h3 className="mb-2 text-sm font-semibold text-ink">{EMPLOYEE_GROUP_LABEL[g]}</h3>
+              <h3 className="mb-2 text-sm font-semibold text-ink">
+                {EMPLOYEE_GROUP_LABEL[g]}
+              </h3>
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 {TIMING_FIELDS.map((f) => (
                   <Input
@@ -187,7 +208,9 @@ function SettingsTab({ month, isAdmin }) {
         rows={view.missedPunchRelaxationDays}
         errors={errors}
         disabled={!isAdmin}
-        onChange={(missedPunchRelaxationDays) => edit({ missedPunchRelaxationDays })}
+        onChange={(missedPunchRelaxationDays) =>
+          edit({ missedPunchRelaxationDays })
+        }
       />
       {formError && (
         <p role="alert" className="text-sm text-danger">
@@ -220,7 +243,11 @@ function AttendanceTab({ month, isAdmin }) {
     `/api/payroll/attendance?month=${month}&commit=${commit}&fileName=${encodeURIComponent(file?.name ?? "")}`;
   const check = useMutation({
     meta: { sync: false }, // a preview only reads; it must not refresh the app
-    mutationFn: (f) => api(`/api/payroll/attendance?month=${month}&commit=false`, { method: "POST", file: f }),
+    mutationFn: (f) =>
+      api(`/api/payroll/attendance?month=${month}&commit=false`, {
+        method: "POST",
+        file: f,
+      }),
     onSuccess: (r) => {
       setPreview(r);
       setError("");
@@ -233,7 +260,10 @@ function AttendanceTab({ month, isAdmin }) {
   const commit = useMutation({
     mutationFn: () => api(url(true), { method: "POST", file }),
     onSuccess: (r) => {
-      notify(r.unchanged ? "Same file, nothing changed." : "Attendance saved.", "success");
+      notify(
+        r.unchanged ? "Same file, nothing changed." : "Attendance saved.",
+        "success",
+      );
       setPreview(null);
       setFile(null);
       if (input.current) input.current.value = "";
@@ -262,8 +292,14 @@ function AttendanceTab({ month, isAdmin }) {
         ) : (
           <div className="flex flex-col gap-1 text-sm">
             <p>
-              <strong>{s.employees.length}</strong> employees from <strong>{s.fileName || "uploaded file"}</strong>
-              {s.finalized && <> <Badge tone="success">Finalised</Badge></>}
+              <strong>{s.employees.length}</strong> employees from{" "}
+              <strong>{s.fileName || "uploaded file"}</strong>
+              {s.finalized && (
+                <>
+                  {" "}
+                  <Badge tone="success">Finalised</Badge>
+                </>
+              )}
             </p>
             <p className="text-ink-muted">
               Uploaded {dateTime(s.uploadedAt)}
@@ -276,7 +312,8 @@ function AttendanceTab({ month, isAdmin }) {
       {isAdmin && (
         <Card title="Upload e-Time Office PDF">
           <p className="mb-3 text-xs text-ink-muted">
-            Choose the monthly PDF. It is checked first and nothing is saved until you press Save.
+            Choose the monthly PDF. It is checked first and nothing is saved
+            until you press Save.
           </p>
           <input
             ref={input}
@@ -298,7 +335,10 @@ function AttendanceTab({ month, isAdmin }) {
       {preview && (
         <Card title={`Preview: ${preview.rows.length} employees`}>
           {preview.problems.length > 0 && (
-            <div role="alert" className="mb-3 rounded-md border border-danger/40 p-3 text-sm text-danger">
+            <div
+              role="alert"
+              className="mb-3 rounded-md border border-danger/40 p-3 text-sm text-danger"
+            >
               <p className="font-medium">Fix these before saving:</p>
               <ul className="list-disc pl-5">
                 {preview.problems.map((p, i) => (
@@ -314,20 +354,35 @@ function AttendanceTab({ month, isAdmin }) {
           )}
           {preview.alreadySaved && !preview.locked && (
             <p className="mb-3 text-sm text-ink-muted">
-              {preview.sameFile ? "This is the same file that is already saved." : "Attendance is already saved for this month. Saving will replace it."}
+              {preview.sameFile
+                ? "This is the same file that is already saved."
+                : "Attendance is already saved for this month. Saving will replace it."}
             </p>
           )}
           {preview.notInFile.length > 0 && (
             <p className="mb-3 text-sm text-ink-muted">
-              Active employees not in this file: {preview.notInFile.map((n) => `${n.name} (${n.empCode})`).join(", ")}
+              Active employees not in this file:{" "}
+              {preview.notInFile
+                .map((n) => `${n.name} (${n.empCode})`)
+                .join(", ")}
             </p>
           )}
           <div className="glass overflow-x-auto rounded-lg shadow-card">
             <table className="w-full text-left text-sm">
               <thead className="bg-slate-50 text-xs uppercase tracking-wide text-ink-muted">
                 <tr>
-                  {["Code", "Name in PDF", "Matched to", "Group", "Present", "Days with punches", "Notes"].map((h) => (
-                    <th key={h} scope="col" className="px-3 py-2 font-medium">{h}</th>
+                  {[
+                    "Code",
+                    "Name in PDF",
+                    "Matched to",
+                    "Group",
+                    "Present",
+                    "Days with punches",
+                    "Notes",
+                  ].map((h) => (
+                    <th key={h} scope="col" className="px-3 py-2 font-medium">
+                      {h}
+                    </th>
                   ))}
                 </tr>
               </thead>
@@ -337,12 +392,24 @@ function AttendanceTab({ month, isAdmin }) {
                     <td className="px-3 py-2">{r.empCode}</td>
                     <td className="px-3 py-2">{r.name}</td>
                     <td className="px-3 py-2">
-                      {r.match ? r.match.name : <Badge tone="danger">{r.matchProblem === "AMBIGUOUS" ? "Duplicate code" : "Not found"}</Badge>}
+                      {r.match ? (
+                        r.match.name
+                      ) : (
+                        <Badge tone="danger">
+                          {r.matchProblem === "AMBIGUOUS"
+                            ? "Duplicate code"
+                            : "Not found"}
+                        </Badge>
+                      )}
                     </td>
-                    <td className="px-3 py-2">{r.match ? EMPLOYEE_GROUP_LABEL[r.match.group] : "-"}</td>
+                    <td className="px-3 py-2">
+                      {r.match ? EMPLOYEE_GROUP_LABEL[r.match.group] : "-"}
+                    </td>
                     <td className="px-3 py-2">{r.header?.present ?? "-"}</td>
                     <td className="px-3 py-2">{r.punchedDays}</td>
-                    <td className="px-3 py-2 text-xs text-ink-muted">{r.warnings.join(" ")}</td>
+                    <td className="px-3 py-2 text-xs text-ink-muted">
+                      {r.warnings.join(" ")}
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -354,7 +421,9 @@ function AttendanceTab({ month, isAdmin }) {
               disabled={!preview.canCommit || preview.locked}
               onClick={() => commit.mutate()}
             >
-              {preview.alreadySaved ? "Replace saved attendance" : "Save attendance"}
+              {preview.alreadySaved
+                ? "Replace saved attendance"
+                : "Save attendance"}
             </Button>
           </div>
         </Card>
@@ -374,22 +443,43 @@ export function Payroll() {
       <div>
         <h1 className="text-2xl font-semibold text-ink">Staff & Payroll</h1>
         <p className="text-sm text-ink-muted">
-          Set the month's timings and holidays, upload the e-Time Office attendance PDF, then review the pay.
+          Set the month's timings and holidays, upload the e-Time Office
+          attendance PDF, then review the pay.
           {!isAdmin && " You can look only."}
         </p>
       </div>
       <div className="flex flex-wrap items-end gap-3">
-        <Input label="Month" type="month" value={month} onChange={(e) => e.target.value && setMonth(e.target.value)} />
+        <Input
+          label="Month"
+          type="month"
+          value={month}
+          onChange={(e) => e.target.value && setMonth(e.target.value)}
+        />
         <div role="tablist" className="flex gap-2">
-          {[["settings", "Monthly settings"], ["attendance", "Attendance"], ["entries", "Leave & extras"], ["review", "Review"]].map(([k, l]) => (
-            <Button key={k} role="tab" aria-selected={tab === k} variant={tab === k ? "primary" : "secondary"} onClick={() => setTab(k)}>
+          {[
+            ["settings", "Monthly settings"],
+            ["attendance", "Attendance"],
+            ["entries", "Leave & extras"],
+            ["review", "Review"],
+          ].map(([k, l]) => (
+            <Button
+              key={k}
+              role="tab"
+              aria-selected={tab === k}
+              variant={tab === k ? "primary" : "secondary"}
+              onClick={() => setTab(k)}
+            >
               {l}
             </Button>
           ))}
         </div>
       </div>
-      {tab === "settings" && <SettingsTab key={month} month={month} isAdmin={isAdmin} />}
-      {tab === "attendance" && <AttendanceTab key={month} month={month} isAdmin={isAdmin} />}
+      {tab === "settings" && (
+        <SettingsTab key={month} month={month} isAdmin={isAdmin} />
+      )}
+      {tab === "attendance" && (
+        <AttendanceTab key={month} month={month} isAdmin={isAdmin} />
+      )}
       {tab === "entries" && <PayrollEntries key={month} month={month} />}
       {tab === "review" && <PayrollReview key={month} month={month} />}
     </div>

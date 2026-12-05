@@ -9,10 +9,11 @@ import { StudentForm } from "./StudentForm";
 vi.mock("../api/client", () => ({ api: vi.fn() }));
 import { api } from "../api/client";
 
-function show(path) {
+function show(path, client) {
   return render(
     <QueryClientProvider
       client={
+        client ??
         new QueryClient({ defaultOptions: { queries: { retry: false } } })
       }
     >
@@ -65,5 +66,70 @@ describe("StudentForm", () => {
     expect(await screen.findByDisplayValue("123412349876")).toBeInTheDocument();
     expect(screen.getByDisplayValue("55556666")).toBeInTheDocument();
     expect(screen.getByDisplayValue("SBIN0001")).toBeInTheDocument();
+  });
+
+  it("opening Edit again after a save shows the new values, not the old copy", async () => {
+    let saved = {
+      id: "s1",
+      admissionNo: "7",
+      name: "Asha",
+      classKey: "1",
+      status: "active",
+    };
+    api.mockImplementation(async (path, opts) => {
+      if (path === "/api/students/s1" && opts?.method === "PATCH") {
+        saved = { ...saved, ...opts.body };
+        return saved;
+      }
+      if (path === "/api/students/s1") return { ...saved };
+      throw new Error("no fee chart");
+    });
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    const first = show("/students/s1/edit", client);
+    const name = await screen.findByDisplayValue("Asha");
+    await userEvent.clear(name);
+    await userEvent.type(name, "Asha Rani");
+    await userEvent.click(screen.getByRole("button", { name: /save/i }));
+    await vi.waitFor(() =>
+      expect(api).toHaveBeenCalledWith(
+        "/api/students/s1",
+        expect.objectContaining({ method: "PATCH" }),
+      ),
+    );
+    await vi.waitFor(() => expect(saved.name).toBe("Asha Rani"));
+    first.unmount();
+    show("/students/s1/edit", client);
+    expect(await screen.findByDisplayValue("Asha Rani")).toBeInTheDocument();
+  });
+
+  it("erasing a box on Edit sends null so the server really clears it", async () => {
+    api.mockImplementation(async (path, opts) => {
+      if (path === "/api/students/s1" && opts?.method === "PATCH") return {};
+      if (path === "/api/students/s1")
+        return {
+          id: "s1",
+          admissionNo: "7",
+          name: "Asha",
+          classKey: "1",
+          status: "active",
+          contactNo: "9876543210",
+        };
+      throw new Error("no fee chart");
+    });
+    show("/students/s1/edit");
+    const box = await screen.findByDisplayValue("9876543210");
+    await userEvent.clear(box);
+    await userEvent.click(screen.getByRole("button", { name: /save/i }));
+    await vi.waitFor(() =>
+      expect(api).toHaveBeenCalledWith(
+        "/api/students/s1",
+        expect.objectContaining({
+          method: "PATCH",
+          body: expect.objectContaining({ contactNo: null }),
+        }),
+      ),
+    );
   });
 });

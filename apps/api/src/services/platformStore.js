@@ -22,7 +22,10 @@ export function makePlatformStore() {
   return {
     findOwnerByUid: (uid) => PlatformUser.findOne({ firebaseUid: uid }).lean(),
     touchOwnerLogin: (id) =>
-      PlatformUser.updateOne({ _id: id }, { $set: { lastLoginAt: new Date() } }),
+      PlatformUser.updateOne(
+        { _id: id },
+        { $set: { lastLoginAt: new Date() } },
+      ),
     createOwner: (doc) => PlatformUser.create(doc),
 
     /** "active" | "suspended" | null (no record: a school from before the Owner panel). */
@@ -37,7 +40,9 @@ export function makePlatformStore() {
     getSchool: (tenantId) => School.findOne({ tenantId }).lean(),
     findBySchoolId: (schoolId) => School.findOne({ schoolId }).lean(),
     async activeTenantIds() {
-      const rows = await School.find({ status: "active" }).select("tenantId").lean();
+      const rows = await School.find({ status: "active" })
+        .select("tenantId")
+        .lean();
       return rows.map((r) => r.tenantId);
     },
 
@@ -79,7 +84,12 @@ export function makePlatformStore() {
     },
 
     async createSchool({ tenantId, schoolId, name, createdByName }) {
-      const doc = await School.create({ tenantId, schoolId, name, createdByName });
+      const doc = await School.create({
+        tenantId,
+        schoolId,
+        name,
+        createdByName,
+      });
       forget(tenantId);
       return doc.toObject();
     },
@@ -99,14 +109,21 @@ export function makePlatformStore() {
           : { status: next };
       const doc = await School.findOneAndUpdate(
         { tenantId },
-        { $set: set, ...(next === "active" ? { $unset: { suspendedReason: 1, suspendedAt: 1 } } : {}) },
+        {
+          $set: set,
+          ...(next === "active"
+            ? { $unset: { suspendedReason: 1, suspendedAt: 1 } }
+            : {}),
+        },
         { new: true },
       ).lean();
       forget(tenantId);
       return doc;
     },
     adminsOf: (tenantId) =>
-      User.find({ tenantId, role: "admin" }).select("email name isActive").lean(),
+      User.find({ tenantId, role: "admin" })
+        .select("email name isActive")
+        .lean(),
 
     /** Last time each person did something in the school (a sign-in is not "doing"): { userId: Date }. */
     async lastActivityByUser(tenantId) {
@@ -114,7 +131,9 @@ export function makePlatformStore() {
         {
           $match: {
             tenantId,
-            action: { $nin: ["login", "logout", "idle_logout", "login_blocked"] },
+            action: {
+              $nin: ["login", "logout", "idle_logout", "login_blocked"],
+            },
           },
         },
         { $group: { _id: "$userId", at: { $max: "$at" } } },

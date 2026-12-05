@@ -320,7 +320,8 @@ export function ReceiptView() {
   // The first print of a new receipt can start by itself (the ORIGINAL copy); it runs once only.
   const ready = receipt.isSuccess && receipt.data.status !== "cancelled";
   useEffect(() => {
-    if (!fresh || !autoPrint || !ready || printedOnce || autoDone.current) return;
+    if (!fresh || !autoPrint || !ready || printedOnce || autoDone.current)
+      return;
     autoDone.current = true;
     setPrintedOnce(true);
     void printNow();
@@ -414,7 +415,10 @@ export function ReceiptView() {
                 onChange={(e) => {
                   setAutoPrint(e.target.checked);
                   try {
-                    localStorage.setItem(AUTO_PRINT_KEY, e.target.checked ? "1" : "0");
+                    localStorage.setItem(
+                      AUTO_PRINT_KEY,
+                      e.target.checked ? "1" : "0",
+                    );
                   } catch {
                     /* not remembered */
                   }

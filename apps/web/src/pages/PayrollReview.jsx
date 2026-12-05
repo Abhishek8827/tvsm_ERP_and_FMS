@@ -3,7 +3,17 @@ import { Fragment, useState } from "react";
 import { EMPLOYEE_GROUPS, EMPLOYEE_GROUP_LABEL, formatINR } from "@erp/shared";
 import { api } from "../api/client";
 import { useAuth } from "../auth/AuthContext";
-import { Badge, Button, Card, ConfirmDialog, EmptyState, ErrorState, Select, Spinner, useToast } from "../components/ui";
+import {
+  Badge,
+  Button,
+  Card,
+  ConfirmDialog,
+  EmptyState,
+  ErrorState,
+  Select,
+  Spinner,
+  useToast,
+} from "../components/ui";
 import { printHtml } from "../lib/printHtml";
 import { errorText } from "../lib/rupees";
 import { saveBlob } from "../lib/saveFile";
@@ -27,14 +37,18 @@ function DayTable({ rows }) {
         <thead className="text-ink-muted">
           <tr>
             {["Date", "IN", "OUT", "e-Time", "Result", "Why"].map((h) => (
-              <th key={h} scope="col" className="px-2 py-1 font-medium">{h}</th>
+              <th key={h} scope="col" className="px-2 py-1 font-medium">
+                {h}
+              </th>
             ))}
           </tr>
         </thead>
         <tbody>
           {rows.map((d) => (
             <tr key={d.day} className="border-t border-line">
-              <td className="px-2 py-1">{d.date.slice(8)}/{d.date.slice(5, 7)}</td>
+              <td className="px-2 py-1">
+                {d.date.slice(8)}/{d.date.slice(5, 7)}
+              </td>
               <td className="px-2 py-1">{d.in ?? "-"}</td>
               <td className="px-2 py-1">{d.out ?? "-"}</td>
               <td className="px-2 py-1">{d.eTime || "-"}</td>
@@ -77,27 +91,38 @@ export function PayrollReview({ month }) {
     setAsking(null);
   };
   const finalize = useMutation({
-    mutationFn: () => api("/api/payroll/finalize", { method: "POST", body: { month } }),
+    mutationFn: () =>
+      api("/api/payroll/finalize", { method: "POST", body: { month } }),
     onSuccess: () => done("Month finalised."),
     onError: fail,
   });
   const reopen = useMutation({
-    mutationFn: () => api("/api/payroll/reopen", { method: "POST", body: { month, reason: reason.trim() } }),
+    mutationFn: () =>
+      api("/api/payroll/reopen", {
+        method: "POST",
+        body: { month, reason: reason.trim() },
+      }),
     onSuccess: () => done("Month reopened."),
     onError: fail,
   });
   async function excel() {
     try {
-      saveBlob(await api(`/api/payroll/export?month=${month}`, { blob: true }), `payroll-${month}.xlsx`);
+      saveBlob(
+        await api(`/api/payroll/export?month=${month}`, { blob: true }),
+        `payroll-${month}.xlsx`,
+      );
     } catch (e) {
       notify(errorText(e), "error");
     }
   }
   const slips = (html) =>
-    printHtml({ html, css: SLIP_CSS, title: `Salary slips ${month}` }).catch((e) => notify(errorText(e), "error"));
+    printHtml({ html, css: SLIP_CSS, title: `Salary slips ${month}` }).catch(
+      (e) => notify(errorText(e), "error"),
+    );
 
   if (query.isLoading) return <Spinner label="Working out the month" />;
-  if (query.isError) return <ErrorState message={query.error.message} onRetry={query.refetch} />;
+  if (query.isError)
+    return <ErrorState message={query.error.message} onRetry={query.refetch} />;
   const data = query.data;
   if (!data.hasAttendance)
     return (
@@ -111,12 +136,14 @@ export function PayrollReview({ month }) {
   return (
     <div className="flex flex-col gap-4">
       <div className="rounded-md border border-line bg-white p-3 text-sm text-ink-muted">
-        This is worked out fresh every time and <strong>nothing is saved</strong>. It uses the
-        monthly settings, approved leave, casual leave (CL), advances and extras of this month.
+        This is worked out fresh every time and{" "}
+        <strong>nothing is saved</strong>. It uses the monthly settings,
+        approved leave, casual leave (CL), advances and extras of this month.
         {data.settingsSource !== "saved" && (
           <span role="alert" className="mt-1 block text-warning">
-            Monthly settings are not saved for this month, so no holidays are applied. Save the
-            settings first or holidays will be counted as absences.
+            Monthly settings are not saved for this month, so no holidays are
+            applied. Save the settings first or holidays will be counted as
+            absences.
           </span>
         )}
       </div>
@@ -126,28 +153,48 @@ export function PayrollReview({ month }) {
             <Badge tone="success">Finalised</Badge>
             <span className="text-ink-muted">
               {data.finalizedAt && `on ${dateTimeText(data.finalizedAt)}`}
-              {data.finalizedByName && ` by ${data.finalizedByName}`}. These numbers are frozen.
+              {data.finalizedByName && ` by ${data.finalizedByName}`}. These
+              numbers are frozen.
             </span>
-            <Button variant="secondary" onClick={excel}>Download Excel</Button>
+            <Button variant="secondary" onClick={excel}>
+              Download Excel
+            </Button>
             {isAdmin && (
               <>
-                <Button variant="secondary" onClick={() => slips(allSlipsHtml(data.rows, month))}>Print all salary slips</Button>
-                <Button variant="secondary" onClick={() => setAsking("reopen")}>Reopen month</Button>
+                <Button
+                  variant="secondary"
+                  onClick={() => slips(allSlipsHtml(data.rows, month))}
+                >
+                  Print all salary slips
+                </Button>
+                <Button variant="secondary" onClick={() => setAsking("reopen")}>
+                  Reopen month
+                </Button>
               </>
             )}
           </>
         ) : (
           <>
             <Badge tone="warning">Not finalised</Badge>
-            <span className="text-ink-muted">Excel and salary slips are available after the month is finalised.</span>
+            <span className="text-ink-muted">
+              Excel and salary slips are available after the month is finalised.
+            </span>
             {isAdmin && (
-              <Button disabled={data.blockers?.length > 0} onClick={() => setAsking("finalize")}>Finalise month</Button>
+              <Button
+                disabled={data.blockers?.length > 0}
+                onClick={() => setAsking("finalize")}
+              >
+                Finalise month
+              </Button>
             )}
           </>
         )}
       </div>
       {!data.finalized && data.blockers?.length > 0 && (
-        <div role="alert" className="rounded-md border border-danger/40 p-3 text-sm text-danger">
+        <div
+          role="alert"
+          className="rounded-md border border-danger/40 p-3 text-sm text-danger"
+        >
           <p className="font-medium">The month cannot be finalised yet:</p>
           <ul className="list-disc pl-5">
             {data.blockers.map((b, i) => (
@@ -157,18 +204,32 @@ export function PayrollReview({ month }) {
         </div>
       )}
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Card title="Employees"><p className="text-xl font-semibold">{t.employees}</p></Card>
-        <Card title="Gross"><p className="text-xl font-semibold">{money(t.grossPaise)}</p></Card>
-        <Card title="ESIC"><p className="text-xl font-semibold">{money(t.esiPaise)}</p></Card>
-        <Card title="Net payable"><p className="text-xl font-semibold">{money(t.netPaise)}</p></Card>
+        <Card title="Employees">
+          <p className="text-xl font-semibold">{t.employees}</p>
+        </Card>
+        <Card title="Gross">
+          <p className="text-xl font-semibold">{money(t.grossPaise)}</p>
+        </Card>
+        <Card title="ESIC">
+          <p className="text-xl font-semibold">{money(t.esiPaise)}</p>
+        </Card>
+        <Card title="Net payable">
+          <p className="text-xl font-semibold">{money(t.netPaise)}</p>
+        </Card>
       </div>
       {t.withoutSalary > 0 && (
         <p role="alert" className="text-sm text-danger">
-          {t.withoutSalary} employee(s) have no salary line for this month, so their amount is blank.
+          {t.withoutSalary} employee(s) have no salary line for this month, so
+          their amount is blank.
         </p>
       )}
       <div className="max-w-xs">
-        <Select label="Group" value={group} options={GROUP_OPTIONS} onChange={(e) => setGroup(e.target.value)} />
+        <Select
+          label="Group"
+          value={group}
+          options={GROUP_OPTIONS}
+          onChange={(e) => setGroup(e.target.value)}
+        />
       </div>
       {rows.length === 0 ? (
         <EmptyState title="Nobody in this group" />
@@ -177,8 +238,25 @@ export function PayrollReview({ month }) {
           <table className="w-full text-left text-sm">
             <thead className="bg-slate-50 text-xs uppercase tracking-wide text-ink-muted">
               <tr>
-                {["Code", "Name", "Group", "Present", "Half", "Absent", "LC", "Cut (days)", "Gross", "Earned", "ESIC", "Adjust", "Net", ""].map((h) => (
-                  <th key={h} scope="col" className={th}>{h}</th>
+                {[
+                  "Code",
+                  "Name",
+                  "Group",
+                  "Present",
+                  "Half",
+                  "Absent",
+                  "LC",
+                  "Cut (days)",
+                  "Gross",
+                  "Earned",
+                  "ESIC",
+                  "Adjust",
+                  "Net",
+                  "",
+                ].map((h) => (
+                  <th key={h} scope="col" className={th}>
+                    {h}
+                  </th>
                 ))}
               </tr>
             </thead>
@@ -199,24 +277,46 @@ export function PayrollReview({ month }) {
                         >
                           {r.name}
                         </button>
-                        {r.warnings.length > 0 && <> <Badge tone="warning">{r.warnings.length} note{r.warnings.length > 1 ? "s" : ""}</Badge></>}
+                        {r.warnings.length > 0 && (
+                          <>
+                            {" "}
+                            <Badge tone="warning">
+                              {r.warnings.length} note
+                              {r.warnings.length > 1 ? "s" : ""}
+                            </Badge>
+                          </>
+                        )}
                       </td>
-                      <td className="px-3 py-2">{EMPLOYEE_GROUP_LABEL[r.group] ?? r.group}</td>
+                      <td className="px-3 py-2">
+                        {EMPLOYEE_GROUP_LABEL[r.group] ?? r.group}
+                      </td>
                       {s ? (
                         <>
                           <td className="px-3 py-2">{s.fullDays}</td>
                           <td className="px-3 py-2">{s.halfDays}</td>
-                          <td className="px-3 py-2">{s.absentDays + s.leaveDays}</td>
+                          <td className="px-3 py-2">
+                            {s.absentDays + s.leaveDays}
+                          </td>
                           <td className="px-3 py-2">{s.lcCount}</td>
                           <td className="px-3 py-2">{days(s.deductionDays)}</td>
                           <td className="px-3 py-2">{money(s.grossPaise)}</td>
                           <td className="px-3 py-2">{money(s.earnedPaise)}</td>
                           <td className="px-3 py-2">{money(s.esiPaise)}</td>
-                          <td className="px-3 py-2">{money(s.extrasPaise + (s.clEncashPaise ?? 0) - s.advancesPaise)}</td>
-                          <td className="px-3 py-2 font-medium">{money(s.netPaise)}</td>
+                          <td className="px-3 py-2">
+                            {money(
+                              s.extrasPaise +
+                                (s.clEncashPaise ?? 0) -
+                                s.advancesPaise,
+                            )}
+                          </td>
+                          <td className="px-3 py-2 font-medium">
+                            {money(s.netPaise)}
+                          </td>
                         </>
                       ) : (
-                        <td colSpan={10} className="px-3 py-2 text-danger">{r.problem}</td>
+                        <td colSpan={10} className="px-3 py-2 text-danger">
+                          {r.problem}
+                        </td>
                       )}
                       <td className="px-3 py-2" />
                     </tr>
@@ -225,31 +325,53 @@ export function PayrollReview({ month }) {
                         <td colSpan={14} className="px-3 py-3">
                           {r.warnings.length > 0 && (
                             <ul className="mb-3 list-disc pl-5 text-xs text-warning">
-                              {r.warnings.map((w, i) => <li key={i}>{w}</li>)}
+                              {r.warnings.map((w, i) => (
+                                <li key={i}>{w}</li>
+                              ))}
                             </ul>
                           )}
                           {s && (
                             <p className="mb-2 text-xs text-ink-muted">
-                              Late-coming cut {days(s.lcDeductionDays)} day(s). Sandwich days {s.sandwichDays}. Total cut {days(s.deductionDays)} of {s.daysInMonth} days.
-                              {" "}CL: {s.clAvailable} available, {s.clUsed} used, {s.clRemaining} left.
-                              {s.paperLateDays > 0 && ` Signed paper late: ${s.paperLateDays} extra day(s) cut.`}
-                              {s.clEncashPaise > 0 && ` Unused CL paid with March: ${money(s.clEncashPaise)}.`}
-                              {s.advancesPaise > 0 && ` Advance taken back: ${money(s.advancesPaise)}.`}
-                              {r.advanceOutstandingPaise > 0 && ` Advance outstanding before this month: ${money(r.advanceOutstandingPaise)}; left for later: ${money(Math.max(0, r.advanceOutstandingPaise - s.advancesPaise))}.`}
-                              {s.extrasPaise > 0 && ` Extras: ${money(s.extrasPaise)}.`}
+                              Late-coming cut {days(s.lcDeductionDays)} day(s).
+                              Sandwich days {s.sandwichDays}. Total cut{" "}
+                              {days(s.deductionDays)} of {s.daysInMonth} days.{" "}
+                              CL: {s.clAvailable} available, {s.clUsed} used,{" "}
+                              {s.clRemaining} left.
+                              {s.paperLateDays > 0 &&
+                                ` Signed paper late: ${s.paperLateDays} extra day(s) cut.`}
+                              {s.clEncashPaise > 0 &&
+                                ` Unused CL paid with March: ${money(s.clEncashPaise)}.`}
+                              {s.advancesPaise > 0 &&
+                                ` Advance taken back: ${money(s.advancesPaise)}.`}
+                              {r.advanceOutstandingPaise > 0 &&
+                                ` Advance outstanding before this month: ${money(r.advanceOutstandingPaise)}; left for later: ${money(Math.max(0, r.advanceOutstandingPaise - s.advancesPaise))}.`}
+                              {s.extrasPaise > 0 &&
+                                ` Extras: ${money(s.extrasPaise)}.`}
                             </p>
                           )}
                           {r.entries?.length > 0 && (
                             <ul className="mb-3 list-disc pl-5 text-xs text-ink-muted">
                               {r.entries.map((x) => (
                                 <li key={x.id}>
-                                  {ENTRY_LABEL[x.type]}{x.date ? ` ${x.date.slice(8)}/${x.date.slice(5, 7)}` : ""}{x.amountPaise ? ` ${money(x.amountPaise)}` : ""}{x.note ? `: ${x.note}` : ""}{x.paperLate ? " (paper late)" : ""}
+                                  {ENTRY_LABEL[x.type]}
+                                  {x.date
+                                    ? ` ${x.date.slice(8)}/${x.date.slice(5, 7)}`
+                                    : ""}
+                                  {x.amountPaise
+                                    ? ` ${money(x.amountPaise)}`
+                                    : ""}
+                                  {x.note ? `: ${x.note}` : ""}
+                                  {x.paperLate ? " (paper late)" : ""}
                                 </li>
                               ))}
                             </ul>
                           )}
                           {data.finalized && isAdmin && s && (
-                            <Button variant="secondary" className="mb-3" onClick={() => slips(salarySlipHtml(r, month))}>
+                            <Button
+                              variant="secondary"
+                              className="mb-3"
+                              onClick={() => slips(salarySlipHtml(r, month))}
+                            >
                               Print salary slip
                             </Button>
                           )}

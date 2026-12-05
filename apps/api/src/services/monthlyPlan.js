@@ -5,8 +5,10 @@ const SIX_HOURS = 6 * 60 * 60 * 1000;
 
 // What the last run could NOT price (e.g. a class with no fee in the chart). Kept in memory so
 // the Dashboard can warn instead of silently leaving those students without fees.
-let lastRun = null;
-export function lastPlanRun() {
+// One entry per school: schools must never see each other's students.
+const lastRuns = new Map();
+export function lastPlanRun(tenantId) {
+  const lastRun = lastRuns.get(tenantId);
   if (!lastRun) return null;
   const groups = new Map();
   for (const x of lastRun.skipped) {
@@ -43,11 +45,11 @@ export async function runMonthlyPlan({
     students,
     fy: getFinancialYear(now),
   });
-  lastRun = {
+  lastRuns.set(tenantId, {
     at: now.toISOString(),
     students: result.students,
     skipped: result.skipped,
-  };
+  });
   logger.info(
     {
       fy: result.fy,
@@ -78,12 +80,18 @@ export function startMonthlyPlanJob({
     try {
       ids = tenantIds ? await tenantIds() : [tenantId];
     } catch (err) {
-      return logger.error({ err }, "Could not list the schools; will try again");
+      return logger.error(
+        { err },
+        "Could not list the schools; will try again",
+      );
     }
     // One school failing must never stop the others.
     for (const id of ids)
       await runMonthlyPlan({ deps, tenantId: id, logger }).catch((err) =>
-        logger.error({ err, tenantId: id }, "Monthly fee posting failed; will try again"),
+        logger.error(
+          { err, tenantId: id },
+          "Monthly fee posting failed; will try again",
+        ),
       );
   };
   void run();

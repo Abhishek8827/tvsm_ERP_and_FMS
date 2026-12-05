@@ -1,13 +1,21 @@
-import { useQuery } from '@tanstack/react-query';
-import { Link } from 'react-router-dom';
-import { classLabel, formatINR } from '@erp/shared';
-import { api } from '../api/client';
-import { useAuth } from '../auth/AuthContext';
-import { errorText } from '../lib/rupees';
-import { useState } from 'react';
-import { Badge, Card, ErrorState, Select, Spinner, StatCard, PageHeader } from '../components/ui';
-import { BackupReminder } from '../components/BackupReminder';
-import { Icon, IconTile } from '../components/Icons';
+import { useQuery } from "@tanstack/react-query";
+import { Link } from "react-router-dom";
+import { classLabel, formatINR } from "@erp/shared";
+import { api } from "../api/client";
+import { useAuth } from "../auth/AuthContext";
+import { errorText } from "../lib/rupees";
+import { useState } from "react";
+import {
+  Badge,
+  Card,
+  ErrorState,
+  Select,
+  Spinner,
+  StatCard,
+  PageHeader,
+} from "../components/ui";
+import { BackupReminder } from "../components/BackupReminder";
+import { Icon, IconTile } from "../components/Icons";
 /**
  * Step 1 dashboard intentionally shows NO business numbers: there is no data yet, and rule 1
  * forbids placeholders. The only live information is the API/database health from /api/health.
@@ -16,16 +24,16 @@ import { Icon, IconTile } from '../components/Icons';
 const money = (p) => formatINR(p ?? 0, { hideZeroPaise: true });
 
 const STRENGTH_STATUS = [
-  { value: 'active', label: 'Active' },
-  { value: 'inactive', label: 'Inactive' },
-  { value: 'all', label: 'All' },
+  { value: "active", label: "Active" },
+  { value: "inactive", label: "Inactive" },
+  { value: "all", label: "All" },
 ];
 
 /** Mini table: how many students are in each class, for active / inactive / all students. */
 function ClassStrength() {
-  const [status, setStatus] = useState('active');
+  const [status, setStatus] = useState("active");
   const q = useQuery({
-    queryKey: ['dashboard', 'class-strength', status],
+    queryKey: ["dashboard", "class-strength", status],
     queryFn: () => api(`/api/dashboard/class-strength?status=${status}`),
     retry: false,
   });
@@ -44,10 +52,17 @@ function ClassStrength() {
       }
     >
       {q.isPending && <Spinner label="Loading class strength" />}
-      {q.isError && <ErrorState message={errorText(q.error)} onRetry={() => void q.refetch()} />}
+      {q.isError && (
+        <ErrorState
+          message={errorText(q.error)}
+          onRetry={() => void q.refetch()}
+        />
+      )}
       {q.data &&
         (q.data.rows.length === 0 ? (
-          <p className="text-sm text-ink-muted">No {status === 'all' ? '' : status} students.</p>
+          <p className="text-sm text-ink-muted">
+            No {status === "all" ? "" : status} students.
+          </p>
         ) : (
           <div className="overflow-hidden rounded-md border border-line">
             <table className="w-full text-left text-sm">
@@ -103,10 +118,10 @@ function ClassStrength() {
 /** One "waiting" row: big count, caption and a link to where the decision is made. */
 function WaitingRow({ icon, label, count, caption, to }) {
   const { role } = useAuth();
-  const Wrap = role === 'admin' ? Link : 'div'; // the Principal only looks: no Approvals page for them
+  const Wrap = role === "admin" ? Link : "div"; // the Principal only looks: no Approvals page for them
   return (
     <Wrap
-      {...(role === 'admin' ? { to } : {})}
+      {...(role === "admin" ? { to } : {})}
       className="glass flex items-center gap-3 rounded-md p-3 transition hover:bg-blue-50/60"
     >
       <IconTile name={icon} box="h-10 w-10" size={20} />
@@ -115,14 +130,16 @@ function WaitingRow({ icon, label, count, caption, to }) {
         <p className="text-xs text-ink-muted">{caption}</p>
       </div>
       <p className="text-2xl font-semibold text-ink">{count}</p>
-      {role === 'admin' && <Icon name="chevron" size={18} className="text-slate-400" />}
+      {role === "admin" && (
+        <Icon name="chevron" size={18} className="text-slate-400" />
+      )}
     </Wrap>
   );
 }
 
 /** One kind of fee (School or Bus): a vertical label on the left, then four figures that add up. */
 function FeeRow({ label, tone, t }) {
-  const bar = tone === 'teal' ? 'bg-teal-600' : 'bg-brand';
+  const bar = tone === "teal" ? "bg-teal-600" : "bg-brand";
   return (
     <div
       className="flex overflow-hidden rounded-card shadow-card"
@@ -137,7 +154,10 @@ function FeeRow({ label, tone, t }) {
         </span>
       </div>
       <div className="grid flex-1 gap-3 bg-white/70 p-3 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard label={`${label}: billed (till today)`} value={money(t.billedPaise)} />
+        <StatCard
+          label={`${label}: billed (till today)`}
+          value={money(t.billedPaise)}
+        />
         <StatCard
           label={`${label}: collected`}
           value={money(t.paidPaise)}
@@ -148,7 +168,10 @@ function FeeRow({ label, tone, t }) {
           value={money(t.dueNowPaise)}
           caption={`Overdue ${money(t.overduePaise)}`}
         />
-        <StatCard label={`${label}: not yet due`} value={money(t.notYetDuePaise)} />
+        <StatCard
+          label={`${label}: not yet due`}
+          value={money(t.notYetDuePaise)}
+        />
       </div>
     </div>
   );
@@ -157,7 +180,10 @@ function FeeRow({ label, tone, t }) {
 /** Cash | Online | Total for one kind of fee, each as its own small box. */
 function CashOnlineTotal({ label, t, testId }) {
   return (
-    <div className="rounded-card bg-white/70 p-3 shadow-card" data-testid={testId}>
+    <div
+      className="rounded-card bg-white/70 p-3 shadow-card"
+      data-testid={testId}
+    >
       <p className="mb-2 text-sm font-semibold text-ink">{label}</p>
       <div className="grid grid-cols-3 gap-2">
         <StatCard label="Cash" value={money(t.cashPaise)} />
@@ -175,32 +201,58 @@ function CashOnlineTotal({ label, t, testId }) {
  */
 function CollectionCard() {
   const q = useQuery({
-    queryKey: ['dashboard', 'collection'],
-    queryFn: () => api('/api/dashboard/collection'),
+    queryKey: ["dashboard", "collection"],
+    queryFn: () => api("/api/dashboard/collection"),
     refetchInterval: 10_000,
     retry: false,
   });
   return (
     <Card title="Fee Collection" subtitle="TODAY, LIVE">
       {q.isPending && <Spinner label="Loading today's collection" />}
-      {q.isError && <ErrorState message={errorText(q.error)} onRetry={() => void q.refetch()} />}
+      {q.isError && (
+        <ErrorState
+          message={errorText(q.error)}
+          onRetry={() => void q.refetch()}
+        />
+      )}
       {q.data && (
         <div className="flex flex-col gap-3" data-testid="collection-card">
           <div className="grid gap-3 md:grid-cols-2">
-            <CashOnlineTotal label="School Fees" t={q.data.school} testId="coll-school" />
-            <CashOnlineTotal label="Bus Fees" t={q.data.bus} testId="coll-bus" />
+            <CashOnlineTotal
+              label="School Fees"
+              t={q.data.school}
+              testId="coll-school"
+            />
+            <CashOnlineTotal
+              label="Bus Fees"
+              t={q.data.bus}
+              testId="coll-bus"
+            />
           </div>
-          <div className="rounded-card bg-white/70 p-3 shadow-card" data-testid="coll-overall">
+          <div
+            className="rounded-card bg-white/70 p-3 shadow-card"
+            data-testid="coll-overall"
+          >
             <div className="grid gap-2 sm:grid-cols-3">
-              <StatCard label="Overall Cash" value={money(q.data.overall.cashPaise)} />
-              <StatCard label="Overall Online" value={money(q.data.overall.onlinePaise)} />
-              <StatCard label="Grand Total" value={money(q.data.overall.totalPaise)} />
+              <StatCard
+                label="Overall Cash"
+                value={money(q.data.overall.cashPaise)}
+              />
+              <StatCard
+                label="Overall Online"
+                value={money(q.data.overall.onlinePaise)}
+              />
+              <StatCard
+                label="Grand Total"
+                value={money(q.data.overall.totalPaise)}
+              />
             </div>
           </div>
           <p className="text-sm text-ink-muted">
-            Collected today: <b className="text-ink">{money(q.data.overall.totalPaise)}</b> ·{' '}
+            Collected today:{" "}
+            <b className="text-ink">{money(q.data.overall.totalPaise)}</b> ·{" "}
             <b className="text-ink">{q.data.overall.receipts}</b> receipt
-            {q.data.overall.receipts === 1 ? '' : 's'} generated
+            {q.data.overall.receipts === 1 ? "" : "s"} generated
           </p>
         </div>
       )}
@@ -222,7 +274,9 @@ function CollectFeesButton() {
       </span>
       <span className="min-w-0 flex-1">
         <span className="block text-xl font-bold">Collect Fees</span>
-        <span className="block text-sm text-white/80">Find a student and take a payment</span>
+        <span className="block text-sm text-white/80">
+          Find a student and take a payment
+        </span>
       </span>
       <span className="transition group-hover:translate-x-1">
         <Icon name="chevron" size={26} />
@@ -235,7 +289,13 @@ function CollectFeesButton() {
  * The "Fees" card: School and Bus rows. The Admin, Principal and Cashier all see this same card.
  * The fee-plan problems and the Fees Database link are for the Admin / Principal only.
  */
-function FeesCard({ fy, feesByKind, noPlanStudents, feePlan, showAdminLinks = false }) {
+function FeesCard({
+  fy,
+  feesByKind,
+  noPlanStudents,
+  feePlan,
+  showAdminLinks = false,
+}) {
   return (
     <Card title={`Fees ${fy}`}>
       <div className="flex flex-col gap-3">
@@ -243,15 +303,16 @@ function FeesCard({ fy, feesByKind, noPlanStudents, feePlan, showAdminLinks = fa
         <FeeRow label="Bus" tone="teal" t={feesByKind.bus} />
       </div>
       <p className="mt-2 text-xs text-ink-muted">
-        Billed and collected count only the months whose due date has passed. Billed - collected -
-        rebate = due till today. "Not yet due" is already posted but its due date is still to come.
+        Billed and collected count only the months whose due date has passed.
+        Billed - collected - rebate = due till today. "Not yet due" is already
+        posted but its due date is still to come.
       </p>
       {noPlanStudents > 0 && (
         <p className="mt-3 text-sm text-warning">
           {noPlanStudents} students have no fees posted yet.
           {showAdminLinks && (
             <>
-              {' '}
+              {" "}
               <Link className="underline" to="/fees-database">
                 Open Fees Database
               </Link>
@@ -263,12 +324,14 @@ function FeesCard({ fy, feesByKind, noPlanStudents, feePlan, showAdminLinks = fa
       {showAdminLinks && feePlan?.problems?.length > 0 && (
         <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm">
           <p className="font-medium text-warning">
-            Fees were NOT posted for some students (fix the fee chart or the student record):
+            Fees were NOT posted for some students (fix the fee chart or the
+            student record):
           </p>
           <ul className="mt-1 list-disc pl-5 text-ink-muted">
             {feePlan.problems.map((p) => (
               <li key={p.reason}>
-                {p.count} student{p.count > 1 ? 's' : ''}: {p.reason} (e.g. {p.examples.join(', ')})
+                {p.count} student{p.count > 1 ? "s" : ""}: {p.reason} (e.g.{" "}
+                {p.examples.join(", ")})
               </li>
             ))}
           </ul>
@@ -281,14 +344,19 @@ function FeesCard({ fy, feesByKind, noPlanStudents, feePlan, showAdminLinks = fa
 /** Cashier: the same Fees card, fed by the funds-free /dashboard/fee-totals route. */
 function FeeTotalsCard() {
   const q = useQuery({
-    queryKey: ['dashboard', 'fee-totals'],
-    queryFn: () => api('/api/dashboard/fee-totals'),
+    queryKey: ["dashboard", "fee-totals"],
+    queryFn: () => api("/api/dashboard/fee-totals"),
     refetchInterval: 60_000,
     retry: false,
   });
   if (q.isPending) return <Spinner label="Loading fee totals" />;
   if (q.isError)
-    return <ErrorState message={errorText(q.error)} onRetry={() => void q.refetch()} />;
+    return (
+      <ErrorState
+        message={errorText(q.error)}
+        onRetry={() => void q.refetch()}
+      />
+    );
   return (
     <FeesCard
       fy={q.data.fy}
@@ -302,7 +370,7 @@ function FeeTotalsCard() {
 function FundTile({ icon, label, value, extra }) {
   return (
     <div
-      className={`flex min-w-40 flex-1 items-center gap-3 px-3 py-2 ${extra ? 'border-l border-line' : ''}`}
+      className={`flex min-w-40 flex-1 items-center gap-3 px-3 py-2 ${extra ? "border-l border-line" : ""}`}
     >
       <IconTile name={icon} box="h-9 w-9" size={18} />
       <div className="min-w-0">
@@ -316,14 +384,19 @@ function FundTile({ icon, label, value, extra }) {
 /** Admin and Principal: funds, fees, class-wise students and what is waiting, all from real records. */
 function Overview() {
   const q = useQuery({
-    queryKey: ['dashboard', 'overview'],
-    queryFn: () => api('/api/dashboard/overview'),
+    queryKey: ["dashboard", "overview"],
+    queryFn: () => api("/api/dashboard/overview"),
     refetchInterval: 60_000,
     retry: false,
   });
   if (q.isPending) return <Spinner label="Loading the overview" />;
   if (q.isError)
-    return <ErrorState message={errorText(q.error)} onRetry={() => void q.refetch()} />;
+    return (
+      <ErrorState
+        message={errorText(q.error)}
+        onRetry={() => void q.refetch()}
+      />
+    );
   const d = q.data;
   const bankTotal = d.funds.banks.reduce((n, b) => n + b.balancePaise, 0);
   const cashTotal = d.funds.cashPaise ?? 0; // school cash only: petty cash is a separate fund
@@ -345,9 +418,16 @@ function Overview() {
               />
             ))}
             {d.funds.banks.length === 0 && (
-              <p className="px-4 text-sm text-ink-muted">No bank account added yet.</p>
+              <p className="px-4 text-sm text-ink-muted">
+                No bank account added yet.
+              </p>
             )}
-            <FundTile icon="bank" label="Total online" value={money(bankTotal)} extra />
+            <FundTile
+              icon="bank"
+              label="Total online"
+              value={money(bankTotal)}
+              extra
+            />
           </div>
           <div className="flex items-center gap-3 rounded-md bg-brand px-4 py-3 text-white">
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/20">
@@ -355,14 +435,18 @@ function Overview() {
             </span>
             <div className="min-w-0">
               <p className="text-xs font-medium text-white/90">Total funds</p>
-              <p className="text-xl font-semibold leading-tight">{money(cashTotal + bankTotal)}</p>
+              <p className="text-xl font-semibold leading-tight">
+                {money(cashTotal + bankTotal)}
+              </p>
             </div>
           </div>
         </div>
         <div className="mt-3 flex items-center gap-3 rounded-md border border-line bg-white px-3 py-2">
           <IconTile name="coins" tone="purple" box="h-9 w-9" size={18} />
           <p className="flex-1 text-sm font-medium text-ink">Petty cash</p>
-          <p className="text-lg font-semibold text-ink">{money(d.funds.pettyPaise)}</p>
+          <p className="text-lg font-semibold text-ink">
+            {money(d.funds.pettyPaise)}
+          </p>
         </div>
       </Card>
       <CollectionCard />
@@ -415,18 +499,18 @@ function Overview() {
 export function Dashboard() {
   const { role } = useAuth();
   const health = useQuery({
-    queryKey: ['health'],
-    queryFn: () => api('/api/health'),
+    queryKey: ["health"],
+    queryFn: () => api("/api/health"),
     refetchInterval: 30_000,
     retry: false,
   });
   return (
     <div className="flex flex-col gap-4">
       <PageHeader title="Dashboard" />
-      {role === 'admin' && <BackupReminder />}
+      {role === "admin" && <BackupReminder />}
       <div className="grid gap-6">
         <div className="flex min-w-0 flex-col gap-4">
-          {role === 'cashier' && (
+          {role === "cashier" && (
             <>
               <CollectFeesButton />
               <CollectionCard />
@@ -436,9 +520,11 @@ export function Dashboard() {
               </div>
             </>
           )}
-          {(role === 'admin' || role === 'principal') && <Overview />}
+          {(role === "admin" || role === "principal") && <Overview />}
           <Card title="System status">
-            {health.isPending && <Spinner label="Checking that everything is ready" />}
+            {health.isPending && (
+              <Spinner label="Checking that everything is ready" />
+            )}
             {health.isError && (
               <ErrorState
                 message="We couldn't check the system status. Please try again in a moment."
@@ -447,8 +533,12 @@ export function Dashboard() {
             )}
             {health.data && (
               <div className="flex items-center gap-3">
-                <Badge tone={health.data.status === 'ok' ? 'success' : 'warning'}>
-                  {health.data.status === 'ok' ? 'Everything is working' : 'Some features may be unavailable'}
+                <Badge
+                  tone={health.data.status === "ok" ? "success" : "warning"}
+                >
+                  {health.data.status === "ok"
+                    ? "Everything is working"
+                    : "Some features may be unavailable"}
                 </Badge>
               </div>
             )}

@@ -83,16 +83,25 @@ describe("Users & Settings: edit and delete", () => {
     const user = userEvent.setup();
     show();
     api.mockImplementation(async (url, opts) => {
-      if (opts?.method === "DELETE") throw Object.assign(new Error("has entries"), { code: "HAS_HISTORY", status: 409 });
+      if (opts?.method === "DELETE")
+        throw Object.assign(new Error("has entries"), {
+          code: "HAS_HISTORY",
+          status: 409,
+        });
       if (opts?.method) return { ok: true };
       return { rows, total: 2 };
     });
     await screen.findByText("Ravi Cashier");
     await user.click(screen.getByRole("button", { name: "Delete" }));
     await user.click(screen.getByRole("button", { name: "Delete user" }));
-    await user.click(await screen.findByRole("button", { name: "Switch off instead" }));
+    await user.click(
+      await screen.findByRole("button", { name: "Switch off instead" }),
+    );
     await waitFor(() =>
-      expect(api).toHaveBeenCalledWith("/api/users/u2", { method: "PATCH", body: { isActive: false } }),
+      expect(api).toHaveBeenCalledWith("/api/users/u2", {
+        method: "PATCH",
+        body: { isActive: false },
+      }),
     );
   });
 });

@@ -1,7 +1,7 @@
-import { useState } from 'react';
-import { Button, Dialog, Input } from './ui';
+import { useState } from "react";
+import { Button, Dialog, Input } from "./ui";
 
-const onlyDigits = (v) => v.replace(/\D/g, '').slice(0, 4);
+const onlyDigits = (v) => v.replace(/\D/g, "").slice(0, 4);
 
 /**
  * Last step before an action that cannot be undone (closing a session, applying a promotion):
@@ -14,9 +14,18 @@ export function YearConfirmDialog(props) {
   return <Inner {...props} />;
 }
 
-function Inner({ title, year, children, confirmLabel, busy, error, onConfirm, onClose }) {
-  const [typed, setTyped] = useState('');
-  const [pin, setPin] = useState('');
+function Inner({
+  title,
+  year,
+  children,
+  confirmLabel,
+  busy,
+  error,
+  onConfirm,
+  onClose,
+}) {
+  const [typed, setTyped] = useState("");
+  const [pin, setPin] = useState("");
   const ready = typed.trim() === year && pin.length === 4;
   return (
     <Dialog

@@ -78,8 +78,7 @@ describe("Cashbook screen", () => {
   });
   it("a different date asks the server for that date", async () => {
     route({
-      "/api/cashbook?": (u) =>
-        book({ date: String(u).split("=")[1] }),
+      "/api/cashbook?": (u) => book({ date: String(u).split("=")[1] }),
     });
     show();
     await screen.findByText("1. School fees receipts");
@@ -141,8 +140,18 @@ describe("Cashbook links", () => {
   it("receipt no., student and voucher no. open their own pages", async () => {
     route({ "/api/cashbook?": book() });
     show();
-    expect(await screen.findByRole("link", { name: "S-1" })).toHaveAttribute("href", "/receipts/r1");
-    expect(screen.getAllByRole("link", { name: /./ }).some((a) => a.getAttribute("href") === "/students/s1")).toBe(true);
-    expect(screen.getByRole("link", { name: "EXP/1" })).toHaveAttribute("href", "/expense-vouchers/v1");
+    expect(await screen.findByRole("link", { name: "S-1" })).toHaveAttribute(
+      "href",
+      "/receipts/r1",
+    );
+    expect(
+      screen
+        .getAllByRole("link", { name: /./ })
+        .some((a) => a.getAttribute("href") === "/students/s1"),
+    ).toBe(true);
+    expect(screen.getByRole("link", { name: "EXP/1" })).toHaveAttribute(
+      "href",
+      "/expense-vouchers/v1",
+    );
   });
 });

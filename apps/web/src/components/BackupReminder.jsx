@@ -1,13 +1,13 @@
-import { useQuery } from '@tanstack/react-query';
-import { Icon } from './Icons';
-import { Link } from 'react-router-dom';
-import { api } from '../api/client';
+import { useQuery } from "@tanstack/react-query";
+import { Icon } from "./Icons";
+import { Link } from "react-router-dom";
+import { api } from "../api/client";
 
 /** Admin only: a yellow line when no backup was taken for 7 days (or ever). Nothing when fine. */
 export function BackupReminder() {
   const q = useQuery({
-    queryKey: ['backup', 'status'],
-    queryFn: () => api('/api/backup/status'),
+    queryKey: ["backup", "status"],
+    queryFn: () => api("/api/backup/status"),
     retry: false,
   });
   if (!q.data?.reminder) return null;
@@ -21,8 +21,8 @@ export function BackupReminder() {
         <Icon name="alert" size={18} className="shrink-0 text-amber-600" />
         <span>
           {daysSince === null
-            ? 'No backup has been taken yet.'
-            : `The last backup was ${daysSince} days ago.`}{' '}
+            ? "No backup has been taken yet."
+            : `The last backup was ${daysSince} days ago.`}{" "}
           Take one now so the school's records are safe.
         </span>
       </span>

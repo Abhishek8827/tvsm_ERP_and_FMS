@@ -234,7 +234,12 @@ export function usersRouter(deps, authenticate) {
         );
       const auth = fb();
       await refuseSharedAccount(auth, target, tenantId);
-      await removeUserSafely({ userStore: deps.userStore, auth, tenantId, target });
+      await removeUserSafely({
+        userStore: deps.userStore,
+        auth,
+        tenantId,
+        target,
+      });
       await recordAudit(deps, req, {
         action: "delete",
         entity: "user",

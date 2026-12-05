@@ -67,16 +67,28 @@ describe("Students list", () => {
   });
 
   it("each row has quick links: Fees for everyone, Collect for cashier/admin, Edit for the Admin only", async () => {
-    for (const [role, collect, edit] of [["admin", true, true], ["cashier", true, false], ["principal", false, false]]) {
+    for (const [role, collect, edit] of [
+      ["admin", true, true],
+      ["cashier", true, false],
+      ["principal", false, false],
+    ]) {
       mockRole = role;
       const { unmount } = show();
       await screen.findByText("Asha");
-      const hrefOf = (name) => screen.getAllByRole("link", { name }).map((a) => a.getAttribute("href"));
+      const hrefOf = (name) =>
+        screen
+          .getAllByRole("link", { name })
+          .map((a) => a.getAttribute("href"));
       expect(hrefOf("Fees")).toContain("/fees-database/students/1");
-      if (collect) expect(hrefOf("Collect")).toContain("/collect-fee?student=1");
-      else expect(screen.queryAllByRole("link", { name: "Collect" })).toHaveLength(0);
+      if (collect)
+        expect(hrefOf("Collect")).toContain("/collect-fee?student=1");
+      else
+        expect(screen.queryAllByRole("link", { name: "Collect" })).toHaveLength(
+          0,
+        );
       if (edit) expect(hrefOf("Edit")).toContain("/students/1/edit");
-      else expect(screen.queryAllByRole("link", { name: "Edit" })).toHaveLength(0);
+      else
+        expect(screen.queryAllByRole("link", { name: "Edit" })).toHaveLength(0);
       unmount();
     }
   });

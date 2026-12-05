@@ -1,5 +1,5 @@
-import mongoose from 'mongoose';
-import { registerGlobalPlugins } from '../db.js';
+import mongoose from "mongoose";
+import { registerGlobalPlugins } from "../db.js";
 
 registerGlobalPlugins();
 
@@ -32,7 +32,7 @@ const summarySchema = new mongoose.Schema(
 const closingSchema = new mongoose.Schema(
   {
     closeId: String,
-    stage: { type: String, enum: ['started', 'carried', 'failed'] },
+    stage: { type: String, enum: ["started", "carried", "failed"] },
     startedAt: Date,
     updatedAt: Date,
     startedBy: String,
@@ -46,7 +46,12 @@ const closingSchema = new mongoose.Schema(
 const sessionSchema = new mongoose.Schema(
   {
     fy: { type: String, required: true, match: /^\d{4}-\d{2}$/ },
-    status: { type: String, enum: ['open', 'closed'], required: true, default: 'open' },
+    status: {
+      type: String,
+      enum: ["open", "closed"],
+      required: true,
+      default: "open",
+    },
     closedAt: Date,
     closedBy: String,
     closedByName: String,
@@ -58,4 +63,4 @@ const sessionSchema = new mongoose.Schema(
 sessionSchema.index({ tenantId: 1, fy: 1 }, { unique: true });
 
 export const SessionYear =
-  mongoose.models.SessionYear ?? mongoose.model('SessionYear', sessionSchema);
+  mongoose.models.SessionYear ?? mongoose.model("SessionYear", sessionSchema);

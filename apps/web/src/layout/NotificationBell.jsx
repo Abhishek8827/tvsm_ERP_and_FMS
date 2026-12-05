@@ -1,31 +1,31 @@
-import { useQuery } from '@tanstack/react-query';
-import { Link } from 'react-router-dom';
-import { api } from '../api/client';
-import { useAuth } from '../auth/AuthContext';
+import { useQuery } from "@tanstack/react-query";
+import { Link } from "react-router-dom";
+import { api } from "../api/client";
+import { useAuth } from "../auth/AuthContext";
 
 /**
  * Bell in the top bar (Admin only: the Admin is the only one who decides things). It opens the
  * Approvals page; the red dot shows when anything is waiting there. It reads the same overview
  * the Dashboard uses, so it adds no extra request on the Dashboard.
  */
-export function NotificationBell({ compact = false, className = '' }) {
+export function NotificationBell({ compact = false, className = "" }) {
   const { role } = useAuth();
   const q = useQuery({
-    queryKey: ['dashboard', 'overview'],
-    queryFn: () => api('/api/dashboard/overview'),
-    enabled: role === 'admin',
+    queryKey: ["dashboard", "overview"],
+    queryFn: () => api("/api/dashboard/overview"),
+    enabled: role === "admin",
     refetchInterval: 60_000,
     retry: false,
   });
   // Same query as the Approvals page, so both show one answer.
   const certs = useQuery({
-    queryKey: ['cert-requests', 'pending-approvals'],
-    queryFn: () => api('/api/certificate-requests?status=pending&pageSize=50'),
-    enabled: role === 'admin',
+    queryKey: ["cert-requests", "pending-approvals"],
+    queryFn: () => api("/api/certificate-requests?status=pending&pageSize=50"),
+    enabled: role === "admin",
     refetchInterval: 60_000,
     retry: false,
   });
-  if (role !== 'admin') return null;
+  if (role !== "admin") return null;
   const p = q.data?.pending;
   const certCount = certs.data?.total ?? certs.data?.rows?.length ?? 0;
   const approvals =
@@ -34,19 +34,19 @@ export function NotificationBell({ compact = false, className = '' }) {
   const unlinked = p?.unlinkedPayers ?? 0; // new students who paid but are not admitted yet
   const waiting = approvals + unlinked;
   const note = [
-    approvals ? `${approvals} waiting for a decision` : '',
+    approvals ? `${approvals} waiting for a decision` : "",
     unlinked
-      ? `${unlinked} new student${unlinked === 1 ? '' : 's'} paid but not linked yet`
-      : '',
+      ? `${unlinked} new student${unlinked === 1 ? "" : "s"} paid but not linked yet`
+      : "",
   ]
     .filter(Boolean)
-    .join(' · ');
+    .join(" · ");
   return (
     <Link
-      to={approvals || !unlinked ? '/approvals' : '/new-admissions'}
-      aria-label={waiting ? `Alerts: ${note}` : 'Alerts: nothing waiting'}
-      title={waiting ? note : 'Nothing is waiting for a decision'}
-      className={`relative flex shrink-0 items-center justify-center rounded-md text-ink transition-colors duration-150 hover:bg-blue-100 hover:text-brand-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 ${compact ? 'h-10 w-10' : 'h-9 w-9'} ${className}`}
+      to={approvals || !unlinked ? "/approvals" : "/new-admissions"}
+      aria-label={waiting ? `Alerts: ${note}` : "Alerts: nothing waiting"}
+      title={waiting ? note : "Nothing is waiting for a decision"}
+      className={`relative flex shrink-0 items-center justify-center rounded-md text-ink transition-colors duration-150 hover:bg-blue-100 hover:text-brand-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 ${compact ? "h-10 w-10" : "h-9 w-9"} ${className}`}
     >
       <svg
         width="20"

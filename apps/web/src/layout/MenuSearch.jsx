@@ -1,10 +1,10 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { Search } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { classLabel, formatINR } from '@erp/shared';
-import { api } from '../api/client';
-import { useDebouncedValue } from '../lib/useDebouncedValue';
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { Search } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { classLabel, formatINR } from "@erp/shared";
+import { api } from "../api/client";
+import { useDebouncedValue } from "../lib/useDebouncedValue";
 
 /**
  * The search box in the top bar. One box finds students (name, father, scholar no., mobile),
@@ -14,7 +14,7 @@ import { useDebouncedValue } from '../lib/useDebouncedValue';
  */
 export function MenuSearch({ layout }) {
   const navigate = useNavigate();
-  const [q, setQ] = useState('');
+  const [q, setQ] = useState("");
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
   // The top bar shows only a search icon; clicking it opens the search box over the bar.
@@ -27,32 +27,32 @@ export function MenuSearch({ layout }) {
   const all = useMemo(
     () =>
       layout.flatMap((e) =>
-        e.type === 'link'
+        e.type === "link"
           ? [{ ...e.item, group: null }]
           : e.items.map((i) => ({ ...i, group: e.label })),
       ),
     [layout],
   );
   const term = q.trim().toLowerCase();
-  const canCollect = all.some((i) => i.path === '/collect-fee');
+  const canCollect = all.some((i) => i.path === "/collect-fee");
   const menus = term
     ? all
         .filter((i) =>
-          `${i.label} ${i.group ?? ''}`.toLowerCase().includes(term),
+          `${i.label} ${i.group ?? ""}`.toLowerCase().includes(term),
         )
         .slice(0, 4)
         .map((i) => ({
           key: `m-${i.key}`,
-          kind: 'Menu',
-          title: i.label + (i.soon ? ' (Soon)' : ''),
-          hint: i.group ?? '',
+          kind: "Menu",
+          title: i.label + (i.soon ? " (Soon)" : ""),
+          hint: i.group ?? "",
           path: i.path,
         }))
     : [];
   // Records: asked from the server after a short pause, only from 2 letters.
   const recordTerm = useDebouncedValue(term, 300);
   const found = useQuery({
-    queryKey: ['global-search', recordTerm],
+    queryKey: ["global-search", recordTerm],
     queryFn: () => api(`/api/search?q=${encodeURIComponent(recordTerm)}`),
     enabled: recordTerm.length >= 2 && term.length >= 2,
     placeholderData: keepPreviousData,
@@ -62,42 +62,42 @@ export function MenuSearch({ layout }) {
   const records = term.length >= 2 ? found.data : null;
   const students = (records?.students ?? []).map((s) => ({
     key: `s-${s.id}`,
-    kind: 'Student',
+    kind: "Student",
     title: s.name,
-    hint: `Scholar ${s.admissionNo} · ${classLabel(s.classKey)}${s.section ? ` ${s.section}` : ''}`,
+    hint: `Scholar ${s.admissionNo} · ${classLabel(s.classKey)}${s.section ? ` ${s.section}` : ""}`,
     path: `/students/${s.id}`,
     collectPath: canCollect ? `/collect-fee?student=${s.id}` : null,
   }));
   const receipts = (records?.receipts ?? []).map((r) => ({
     key: `r-${r.id}`,
-    kind: 'Receipt',
+    kind: "Receipt",
     title: r.number,
-    hint: `${r.studentName} · ${formatINR(r.totalPaise)}${r.status === 'cancelled' ? ' · cancelled' : ''}`,
+    hint: `${r.studentName} · ${formatINR(r.totalPaise)}${r.status === "cancelled" ? " · cancelled" : ""}`,
     path: `/receipts/${r.id}`,
   }));
   const results = [...students, ...receipts, ...menus];
   const go = (item, path = item.path) => {
-    setQ('');
+    setQ("");
     setOpen(false);
     setWide(false);
     navigate(path);
   };
   const onKey = (e) => {
-    if (e.key === 'ArrowDown') {
+    if (e.key === "ArrowDown") {
       e.preventDefault();
       setActive((a) => Math.min(a + 1, results.length - 1));
-    } else if (e.key === 'ArrowUp') {
+    } else if (e.key === "ArrowUp") {
       e.preventDefault();
       setActive((a) => Math.max(a - 1, 0));
-    } else if (e.key === 'Enter' && results[active]) {
+    } else if (e.key === "Enter" && results[active]) {
       e.preventDefault();
       // Ctrl/Cmd+Enter on a student goes straight to collecting their fee.
       const r = results[active];
       go(r, (e.ctrlKey || e.metaKey) && r.collectPath ? r.collectPath : r.path);
-    } else if (e.key === 'Escape') {
+    } else if (e.key === "Escape") {
       setOpen(false);
       setWide(false);
-      setQ('');
+      setQ("");
     }
   };
   const show = open && term.length > 0;
@@ -115,8 +115,8 @@ export function MenuSearch({ layout }) {
         ref={box}
         className={
           wide
-            ? 'fixed left-1/2 top-3 z-50 block w-[min(36rem,calc(100vw-1.5rem))] -translate-x-1/2 rounded-md bg-white shadow-lift'
-            : 'hidden'
+            ? "fixed left-1/2 top-3 z-50 block w-[min(36rem,calc(100vw-1.5rem))] -translate-x-1/2 rounded-md bg-white shadow-lift"
+            : "hidden"
         }
         onBlur={(e) => {
           if (!box.current?.contains(e.relatedTarget)) {
@@ -156,14 +156,14 @@ export function MenuSearch({ layout }) {
           >
             {results.length === 0 && (
               <li className="px-3 py-2 text-sm text-ink-muted">
-                {found.isFetching ? 'Searching…' : 'Nothing found.'}
+                {found.isFetching ? "Searching…" : "Nothing found."}
               </li>
             )}
             {results.map((i, idx) => (
               <li key={i.key} role="option" aria-selected={idx === active}>
                 <div
                   className={`flex items-center gap-1 rounded-lg transition ${
-                    idx === active ? 'bg-blue-100' : 'hover:bg-blue-100'
+                    idx === active ? "bg-blue-100" : "hover:bg-blue-100"
                   }`}
                 >
                   <button

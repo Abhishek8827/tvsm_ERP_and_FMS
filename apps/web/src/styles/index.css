@@ -194,8 +194,8 @@ html.dark .profile-rail [class*="rounded-full"][class*="bg-blue"] {
 
 /* Touch screens: checkboxes and radio buttons are big enough to tap. */
 @media (max-width: 767px) {
-  input[type='checkbox'],
-  input[type='radio'] {
+  input[type="checkbox"],
+  input[type="radio"] {
     width: 1.25rem;
     height: 1.25rem;
   }
@@ -266,7 +266,9 @@ html.dark .shadow-sm,
 html.dark .panel,
 html.dark .bar {
   --tw-shadow-color: rgb(0 0 0 / 0.5);
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.5), 0 8px 24px -8px rgb(0 0 0 / 0.6);
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.5),
+    0 8px 24px -8px rgb(0 0 0 / 0.6);
 }
 html.dark .bar {
   box-shadow: 0 1px 0 rgb(var(--border));

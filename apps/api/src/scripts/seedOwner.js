@@ -13,7 +13,10 @@ import { User } from "../models/User.js";
 import { ownerEmailProblem } from "../services/ownerGuard.js";
 
 const env = loadEnv();
-if (env.NODE_ENV === "production" && !process.argv.includes("--confirm-production")) {
+if (
+  env.NODE_ENV === "production" &&
+  !process.argv.includes("--confirm-production")
+) {
   console.error("Refusing to run in production without --confirm-production.");
   process.exit(1);
 }
@@ -43,13 +46,20 @@ try {
   const schoolUser = await User.collection.findOne({
     $or: [{ firebaseUid: fbUser.uid }, { email }],
   });
-  const problem = ownerEmailProblem({ claims: fbUser.customClaims, schoolUser });
+  const problem = ownerEmailProblem({
+    claims: fbUser.customClaims,
+    schoolUser,
+  });
   if (problem) {
     console.error(problem);
     await disconnectDb();
     process.exit(1);
   }
-  await auth.updateUser(fbUser.uid, { password, displayName: name, disabled: false });
+  await auth.updateUser(fbUser.uid, {
+    password,
+    displayName: name,
+    disabled: false,
+  });
 } catch (err) {
   if (err?.code !== "auth/user-not-found") throw err;
   fbUser = await auth.createUser({ email, password, displayName: name });

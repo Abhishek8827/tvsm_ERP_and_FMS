@@ -1,3 +1,4 @@
+import { encryptedFields } from "../utils/encryptedFields.js";
 import mongoose from "mongoose";
 import { registerGlobalPlugins } from "../db.js";
 import {
@@ -45,6 +46,10 @@ const employeeSchema = new mongoose.Schema(
 employeeSchema.index({ tenantId: 1, empCode: 1 }, { unique: true });
 employeeSchema.index({ tenantId: 1, nameLower: 1 });
 employeeSchema.index({ tenantId: 1, status: 1, group: 1 });
+
+employeeSchema.plugin(encryptedFields, {
+  fields: ["aadhaar", "pan", "bankAccount"],
+});
 
 export const Employee =
   mongoose.models.Employee ?? mongoose.model("Employee", employeeSchema);

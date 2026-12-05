@@ -1,4 +1,4 @@
-import { EmptyState, ErrorState, Spinner } from './states';
+import { EmptyState, ErrorState, Spinner } from "./states";
 export function Table({
   columns,
   rows,
@@ -6,7 +6,7 @@ export function Table({
   loading,
   error,
   onRetry,
-  emptyTitle = 'Nothing here yet',
+  emptyTitle = "Nothing here yet",
   emptyDescription,
 }) {
   if (loading) return <Spinner />;
@@ -23,7 +23,7 @@ export function Table({
               <th
                 key={c.key}
                 scope="col"
-                className={`px-4 py-3 font-medium ${c.align === 'right' ? 'text-right' : ''}`}
+                className={`px-4 py-3 font-medium ${c.align === "right" ? "text-right" : ""}`}
               >
                 {c.header}
               </th>
@@ -39,8 +39,10 @@ export function Table({
               {columns.map((c) => (
                 <td
                   key={c.key}
-                  data-label={typeof c.header === 'string' ? c.header : undefined}
-                  className={`px-4 py-3 ${c.align === 'right' ? 'text-right tabular-nums' : ''} ${c.className ?? ''} max-md:flex max-md:items-start max-md:justify-between max-md:gap-4 max-md:px-0 max-md:py-1.5 max-md:text-right max-md:before:shrink-0 max-md:before:text-left max-md:before:text-xs max-md:before:font-medium max-md:before:uppercase max-md:before:tracking-wide max-md:before:text-ink-muted max-md:before:content-[attr(data-label)]`}
+                  data-label={
+                    typeof c.header === "string" ? c.header : undefined
+                  }
+                  className={`px-4 py-3 ${c.align === "right" ? "text-right tabular-nums" : ""} ${c.className ?? ""} max-md:flex max-md:items-start max-md:justify-between max-md:gap-4 max-md:px-0 max-md:py-1.5 max-md:text-right max-md:before:shrink-0 max-md:before:text-left max-md:before:text-xs max-md:before:font-medium max-md:before:uppercase max-md:before:tracking-wide max-md:before:text-ink-muted max-md:before:content-[attr(data-label)]`}
                 >
                   {c.render(row)}
                 </td>

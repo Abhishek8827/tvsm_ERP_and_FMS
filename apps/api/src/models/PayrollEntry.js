@@ -30,7 +30,10 @@ schema.index({ tenantId: 1, month: 1, employeeId: 1 });
 // The same day cannot be entered twice as leave, or twice as a forgiven punch.
 schema.index(
   { tenantId: 1, employeeId: 1, type: 1, date: 1 },
-  { unique: true, partialFilterExpression: { type: { $in: ["leave", "missed_punch_ok"] } } },
+  {
+    unique: true,
+    partialFilterExpression: { type: { $in: ["leave", "missed_punch_ok"] } },
+  },
 );
 
 export const PayrollEntry =

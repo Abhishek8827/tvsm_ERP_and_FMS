@@ -1,13 +1,13 @@
-import request from 'supertest';
-import { beforeEach, describe, expect, it } from 'vitest';
-import { createApp } from '../app.js';
-import { loadEnv } from '../config/env.js';
-import { createLogger } from '../utils/logger.js';
+import request from "supertest";
+import { beforeEach, describe, expect, it } from "vitest";
+import { createApp } from "../app.js";
+import { loadEnv } from "../config/env.js";
+import { createLogger } from "../utils/logger.js";
 
-const TENANT = 'tvsm';
+const TENANT = "tvsm";
 const env = loadEnv({
-  MONGODB_URI: 'mongodb://unused',
-  NODE_ENV: 'test',
+  MONGODB_URI: "mongodb://unused",
+  NODE_ENV: "test",
   DEFAULT_TENANT_ID: TENANT,
 });
 const mk = (id, role, extra = {}) => ({
@@ -32,27 +32,41 @@ let fbGone = false; // the Firebase account is already gone
 beforeEach(() => {
   failRemove = false;
   fbGone = false;
-  db = [mk('admin', 'admin'), mk('principal', 'principal'), mk('cashier', 'cashier')];
+  db = [
+    mk("admin", "admin"),
+    mk("principal", "principal"),
+    mk("cashier", "cashier"),
+  ];
   fbCalls = [];
   audit = [];
   history = new Set();
   claimsOf = {};
   const firebaseAuth = {
     createUser: async (d) => {
-      fbCalls.push(['createUser', d.email]);
+      fbCalls.push(["createUser", d.email]);
       return { uid: `fb-${d.email}` };
     },
-    setCustomUserClaims: async (uid, c) => fbCalls.push(['claims', uid, c.role]),
-    updateUser: async (uid, d) => fbCalls.push(['updateUser', uid, Object.keys(d).join(',')]),
-    revokeRefreshTokens: async (uid) => fbCalls.push(['revoke', uid]),
+    setCustomUserClaims: async (uid, c) =>
+      fbCalls.push(["claims", uid, c.role]),
+    updateUser: async (uid, d) =>
+      fbCalls.push(["updateUser", uid, Object.keys(d).join(",")]),
+    revokeRefreshTokens: async (uid) => fbCalls.push(["revoke", uid]),
     deleteUser: async (uid) => {
-      if (fbGone) throw Object.assign(new Error('gone'), { code: 'auth/user-not-found' });
-      fbCalls.push(['deleteUser', uid]);
+      if (fbGone)
+        throw Object.assign(new Error("gone"), { code: "auth/user-not-found" });
+      fbCalls.push(["deleteUser", uid]);
     },
-    getUser: async (uid) => ({ uid, customClaims: claimsOf[uid] ?? { role: db.find((u) => u.firebaseUid === uid)?.role, tenantId: TENANT } }),
+    getUser: async (uid) => ({
+      uid,
+      customClaims: claimsOf[uid] ?? {
+        role: db.find((u) => u.firebaseUid === uid)?.role,
+        tenantId: TENANT,
+      },
+    }),
   };
   const userStore = {
-    findByFirebaseUid: async (_t, uid) => db.find((u) => u.firebaseUid === uid) ?? null,
+    findByFirebaseUid: async (_t, uid) =>
+      db.find((u) => u.firebaseUid === uid) ?? null,
     touchLogin: async () => {},
     findById: async (_t, id) => db.find((u) => u._id === id) ?? null,
     findByEmail: async (_t, e) => db.find((u) => u.email === e) ?? null,
@@ -66,15 +80,16 @@ beforeEach(() => {
         db.find((u) => u._id === id),
         d,
       ),
-    countActiveAdmins: async () => db.filter((u) => u.role === 'admin' && u.isActive).length,
+    countActiveAdmins: async () =>
+      db.filter((u) => u.role === "admin" && u.isActive).length,
     list: async () => ({ rows: db, total: db.length }),
     hasHistory: async (_t, id) => history.has(id),
     remove: async (_t, id) => {
-      if (failRemove) throw new Error('db down');
+      if (failRemove) throw new Error("db down");
       db = db.filter((u) => u._id !== id);
     },
   };
-  app = createApp(env, createLogger('silent'), {
+  app = createApp(env, createLogger("silent"), {
     verifyToken: async (t) => ({ uid: t, role: t, tenantId: TENANT }),
     sessionStore: { isClosed: async () => false }, // closed-session guard asks this on every write
     userStore,
@@ -83,134 +98,161 @@ beforeEach(() => {
   });
 });
 const as = (t) => ({ Authorization: `Bearer ${t}` });
-const good = { name: 'New Cashier', email: 'new@x.com', role: 'cashier', password: 'longenough1' };
+const good = {
+  name: "New Cashier",
+  email: "new@x.com",
+  role: "cashier",
+  password: "longenough1",
+};
 
-describe('Admin users module', () => {
-  it('only the Admin may use it (403 for principal and cashier on every route)', async () => {
-    for (const who of ['principal', 'cashier']) {
-      expect((await request(app).get('/api/users').set(as(who))).status).toBe(403);
-      expect((await request(app).post('/api/users').set(as(who)).send(good)).status).toBe(403);
-      expect((await request(app).patch('/api/users/cashier').set(as(who)).send({})).status).toBe(
+describe("Admin users module", () => {
+  it("only the Admin may use it (403 for principal and cashier on every route)", async () => {
+    for (const who of ["principal", "cashier"]) {
+      expect((await request(app).get("/api/users").set(as(who))).status).toBe(
         403,
       );
       expect(
+        (await request(app).post("/api/users").set(as(who)).send(good)).status,
+      ).toBe(403);
+      expect(
+        (await request(app).patch("/api/users/cashier").set(as(who)).send({}))
+          .status,
+      ).toBe(403);
+      expect(
         (
           await request(app)
-            .post('/api/users/cashier/reset-password')
+            .post("/api/users/cashier/reset-password")
             .set(as(who))
-            .send({ password: 'longenough1' })
+            .send({ password: "longenough1" })
         ).status,
       ).toBe(403);
     }
   });
 
-  it('creates a Firebase account with claims AND a database user, and audits without the password', async () => {
-    const res = await request(app).post('/api/users').set(as('admin')).send(good);
+  it("creates a Firebase account with claims AND a database user, and audits without the password", async () => {
+    const res = await request(app)
+      .post("/api/users")
+      .set(as("admin"))
+      .send(good);
     expect(res.status).toBe(201);
-    expect(res.body).not.toHaveProperty('password');
-    expect(fbCalls).toContainEqual(['createUser', 'new@x.com']);
-    expect(fbCalls).toContainEqual(['claims', 'fb-new@x.com', 'cashier']);
-    expect(db.some((u) => u.email === 'new@x.com' && u.role === 'cashier')).toBe(true);
-    expect(JSON.stringify(audit)).not.toContain('longenough1');
+    expect(res.body).not.toHaveProperty("password");
+    expect(fbCalls).toContainEqual(["createUser", "new@x.com"]);
+    expect(fbCalls).toContainEqual(["claims", "fb-new@x.com", "cashier"]);
+    expect(
+      db.some((u) => u.email === "new@x.com" && u.role === "cashier"),
+    ).toBe(true);
+    expect(JSON.stringify(audit)).not.toContain("longenough1");
   });
 
-  it('rejects a short password and a duplicate email', async () => {
+  it("rejects a short password and a duplicate email", async () => {
     const short = await request(app)
-      .post('/api/users')
-      .set(as('admin'))
-      .send({ ...good, password: 'short' });
+      .post("/api/users")
+      .set(as("admin"))
+      .send({ ...good, password: "short" });
     expect(short.status).toBe(400);
     const dup = await request(app)
-      .post('/api/users')
-      .set(as('admin'))
-      .send({ ...good, email: 'cashier@x.com' });
+      .post("/api/users")
+      .set(as("admin"))
+      .send({ ...good, email: "cashier@x.com" });
     expect(dup.status).toBe(409);
   });
 
-  it('reset password updates Firebase, ends old sessions, never echoes or audits it', async () => {
+  it("reset password updates Firebase, ends old sessions, never echoes or audits it", async () => {
     const res = await request(app)
-      .post('/api/users/cashier/reset-password')
-      .set(as('admin'))
-      .send({ password: 'brandnewpass1' });
+      .post("/api/users/cashier/reset-password")
+      .set(as("admin"))
+      .send({ password: "brandnewpass1" });
     expect(res.status).toBe(200);
-    expect(JSON.stringify(res.body)).not.toContain('brandnewpass1');
-    expect(fbCalls).toContainEqual(['updateUser', 'cashier', 'password']);
-    expect(fbCalls).toContainEqual(['revoke', 'cashier']);
-    expect(JSON.stringify(audit)).not.toContain('brandnewpass1');
-    expect(audit.some((a) => a.entity === 'user_password')).toBe(true);
+    expect(JSON.stringify(res.body)).not.toContain("brandnewpass1");
+    expect(fbCalls).toContainEqual(["updateUser", "cashier", "password"]);
+    expect(fbCalls).toContainEqual(["revoke", "cashier"]);
+    expect(JSON.stringify(audit)).not.toContain("brandnewpass1");
+    expect(audit.some((a) => a.entity === "user_password")).toBe(true);
   });
 
-  it('change role and deactivate update claims, disable sign-in and revoke sessions', async () => {
+  it("change role and deactivate update claims, disable sign-in and revoke sessions", async () => {
     const role = await request(app)
-      .patch('/api/users/cashier')
-      .set(as('admin'))
-      .send({ role: 'principal' });
-    expect(role.body.role).toBe('principal');
-    expect(fbCalls).toContainEqual(['claims', 'cashier', 'principal']);
-    expect(fbCalls).toContainEqual(['revoke', 'cashier']);
+      .patch("/api/users/cashier")
+      .set(as("admin"))
+      .send({ role: "principal" });
+    expect(role.body.role).toBe("principal");
+    expect(fbCalls).toContainEqual(["claims", "cashier", "principal"]);
+    expect(fbCalls).toContainEqual(["revoke", "cashier"]);
     const off = await request(app)
-      .patch('/api/users/cashier')
-      .set(as('admin'))
+      .patch("/api/users/cashier")
+      .set(as("admin"))
       .send({ isActive: false });
     expect(off.body.isActive).toBe(false);
-    expect(fbCalls).toContainEqual(['updateUser', 'cashier', 'disabled']);
+    expect(fbCalls).toContainEqual(["updateUser", "cashier", "disabled"]);
   });
 
-  it('an Admin cannot lock themselves out, and the last Admin cannot be removed', async () => {
+  it("an Admin cannot lock themselves out, and the last Admin cannot be removed", async () => {
     const self = await request(app)
-      .patch('/api/users/admin')
-      .set(as('admin'))
+      .patch("/api/users/admin")
+      .set(as("admin"))
       .send({ isActive: false });
     expect(self.status).toBe(409);
-    expect(self.body.error.code).toBe('SELF_LOCKOUT');
-    db.push(mk('admin2', 'admin'));
+    expect(self.body.error.code).toBe("SELF_LOCKOUT");
+    db.push(mk("admin2", "admin"));
     // another admin demotes the only OTHER admin -> allowed while 2 exist
     const ok = await request(app)
-      .patch('/api/users/admin2')
-      .set(as('admin'))
-      .send({ role: 'cashier' });
+      .patch("/api/users/admin2")
+      .set(as("admin"))
+      .send({ role: "cashier" });
     expect(ok.status).toBe(200);
     // now only one admin is left; a second admin session demoting them must be refused
-    db.push(mk('admin3', 'admin', { isActive: false }));
+    db.push(mk("admin3", "admin", { isActive: false }));
     const last = await request(app)
-      .patch('/api/users/admin')
-      .set(as('admin'))
-      .send({ role: 'cashier' });
+      .patch("/api/users/admin")
+      .set(as("admin"))
+      .send({ role: "cashier" });
     expect(last.status).toBe(409);
   });
 
-  it('delete: only the Admin; a clean account goes from Firebase and the database, and is audited', async () => {
-    for (const who of ['principal', 'cashier'])
-      expect((await request(app).delete('/api/users/cashier').set(as(who))).status).toBe(403);
-    const ok = await request(app).delete('/api/users/cashier').set(as('admin'));
+  it("delete: only the Admin; a clean account goes from Firebase and the database, and is audited", async () => {
+    for (const who of ["principal", "cashier"])
+      expect(
+        (await request(app).delete("/api/users/cashier").set(as(who))).status,
+      ).toBe(403);
+    const ok = await request(app).delete("/api/users/cashier").set(as("admin"));
     expect(ok.status).toBe(200);
-    expect(db.some((u) => u._id === 'cashier')).toBe(false);
-    expect(fbCalls).toContainEqual(['deleteUser', 'cashier']);
-    expect(audit.some((a) => a.action === 'delete' && a.entity === 'user')).toBe(true);
-    expect((await request(app).delete('/api/users/cashier').set(as('admin'))).status).toBe(404);
+    expect(db.some((u) => u._id === "cashier")).toBe(false);
+    expect(fbCalls).toContainEqual(["deleteUser", "cashier"]);
+    expect(
+      audit.some((a) => a.action === "delete" && a.entity === "user"),
+    ).toBe(true);
+    expect(
+      (await request(app).delete("/api/users/cashier").set(as("admin"))).status,
+    ).toBe(404);
   });
-  it('delete is refused for yourself and for anyone who already worked in the system', async () => {
-    const self = await request(app).delete('/api/users/admin').set(as('admin'));
+  it("delete is refused for yourself and for anyone who already worked in the system", async () => {
+    const self = await request(app).delete("/api/users/admin").set(as("admin"));
     expect(self.status).toBe(409);
-    expect(self.body.error.code).toBe('SELF_DELETE');
-    history.add('cashier');
-    const used = await request(app).delete('/api/users/cashier').set(as('admin'));
+    expect(self.body.error.code).toBe("SELF_DELETE");
+    history.add("cashier");
+    const used = await request(app)
+      .delete("/api/users/cashier")
+      .set(as("admin"));
     expect(used.status).toBe(409);
-    expect(used.body.error.code).toBe('HAS_HISTORY');
-    expect(db.some((u) => u._id === 'cashier')).toBe(true);
-    expect(fbCalls.some((c) => c[0] === 'deleteUser')).toBe(false);
+    expect(used.body.error.code).toBe("HAS_HISTORY");
+    expect(db.some((u) => u._id === "cashier")).toBe(true);
+    expect(fbCalls.some((c) => c[0] === "deleteUser")).toBe(false);
   });
-  it('a delete that stops half-way leaves the person switched off, and Delete can be repeated', async () => {
+  it("a delete that stops half-way leaves the person switched off, and Delete can be repeated", async () => {
     failRemove = true;
-    const first = await request(app).delete('/api/users/cashier').set(as('admin'));
+    const first = await request(app)
+      .delete("/api/users/cashier")
+      .set(as("admin"));
     expect(first.status).toBe(500);
-    expect(first.body.error.code).toBe('PARTIAL_DELETE');
-    expect(db.find((u) => u._id === 'cashier').isActive).toBe(false); // cannot sign in
-    expect(fbCalls).toContainEqual(['deleteUser', 'cashier']); // the login is already gone
+    expect(first.body.error.code).toBe("PARTIAL_DELETE");
+    expect(db.find((u) => u._id === "cashier").isActive).toBe(false); // cannot sign in
+    expect(fbCalls).toContainEqual(["deleteUser", "cashier"]); // the login is already gone
     failRemove = false;
     fbGone = true; // Firebase now says "not found": that is fine, finish the job
-    const second = await request(app).delete('/api/users/cashier').set(as('admin'));
+    const second = await request(app)
+      .delete("/api/users/cashier")
+      .set(as("admin"));
     expect(second.status).toBe(200);
-    expect(db.some((u) => u._id === 'cashier')).toBe(false);
+    expect(db.some((u) => u._id === "cashier")).toBe(false);
   });
 });

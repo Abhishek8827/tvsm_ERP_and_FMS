@@ -81,9 +81,9 @@ export function ImportReceipts() {
           {kind === "school" ? "S" : "T"}-number) and its money is taken from
           the student&apos;s oldest unpaid months. ONLINE money goes to the IDFC
           bank account; to use another bank, write that bank&apos;s name (as in
-          Bank &amp; Cash) in MODE. A receipt dated before 1 April with MODE left empty only
-          credits the student; it is not counted as cash or bank money again.
-          Cancelled (CN) receipts are listed, not imported.
+          Bank &amp; Cash) in MODE. A receipt dated before 1 April with MODE
+          left empty only credits the student; it is not counted as cash or bank
+          money again. Cancelled (CN) receipts are listed, not imported.
         </p>
       </Card>
 

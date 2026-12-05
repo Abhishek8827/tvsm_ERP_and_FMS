@@ -1,3 +1,4 @@
+import { STUDENT_CLEARABLE, splitClears } from "../utils/patch.js";
 import mongoose from "mongoose";
 import {
   CLASS_KEYS,
@@ -27,8 +28,19 @@ import { SPLIT_STAGES } from "./receiptSplits.js";
  */
 // Fields that hold "which user did this" in the school's records.
 const REFERENCE_FIELDS = [
-  "createdBy", "updatedBy", "collectedBy", "cashierId", "issuedBy", "requestedBy", "decidedBy",
-  "authorisedBy", "reversedBy", "uploadedBy", "finalizedBy", "startedBy", "closedBy",
+  "createdBy",
+  "updatedBy",
+  "collectedBy",
+  "cashierId",
+  "issuedBy",
+  "requestedBy",
+  "decidedBy",
+  "authorisedBy",
+  "reversedBy",
+  "uploadedBy",
+  "finalizedBy",
+  "startedBy",
+  "closedBy",
 ];
 
 export function makeUserStore() {
@@ -65,11 +77,15 @@ export function makeUserStore() {
       //    catches work that was imported or that an old version did not write to the audit trail.
       const who = String(id);
       for (const model of Object.values(mongoose.models)) {
-        if (model.modelName === "AuditLog" || model.modelName === "User") continue;
+        if (model.modelName === "AuditLog" || model.modelName === "User")
+          continue;
         if (model.schema.options.tenantScope === false) continue;
         const fields = REFERENCE_FIELDS.filter((f) => model.schema.path(f));
         if (fields.length === 0) continue;
-        const hit = await model.exists({ tenantId, $or: fields.map((f) => ({ [f]: who })) });
+        const hit = await model.exists({
+          tenantId,
+          $or: fields.map((f) => ({ [f]: who })),
+        });
         if (hit) return true;
       }
       // 2) The audit trail, which records every change a person made.
@@ -471,12 +487,14 @@ export function makeStudentStore() {
     update: (tenantId, id, data) =>
       Student.findOneAndUpdate(
         { tenantId, _id: id },
-        {
-          $set: {
-            ...data,
-            ...(data.name ? { nameLower: data.name.toLowerCase() } : {}),
-          },
-        },
+        (() => {
+          const { set, unset } = splitClears(data, STUDENT_CLEARABLE);
+          if (data.name) set.nameLower = data.name.toLowerCase();
+          return {
+            ...(Object.keys(set).length ? { $set: set } : {}),
+            ...(Object.keys(unset).length ? { $unset: unset } : {}),
+          };
+        })(),
         { new: true, runValidators: true },
       ).lean(),
   };
@@ -1074,7 +1092,8 @@ export function makeReceiptStore() {
           .select("_id")
           .limit(200)
           .lean();
-        if (now.length) match.$or.push({ studentId: { $in: now.map((x) => x._id) } });
+        if (now.length)
+          match.$or.push({ studentId: { $in: now.map((x) => x._id) } });
       }
       const cancelled = await cancelledReceiptIds(tenantId);
       const pendingRows = await ReceiptCancellation.find({

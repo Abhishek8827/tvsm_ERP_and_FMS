@@ -5,18 +5,21 @@
  *  (per bank), 6 transport vendor account.
  * Identity that always holds for an account:  closing = opening + receipts + other - expenses.
  */
-import { TRANSPORT_HEAD_NAME } from '@erp/shared';
-import { splitsOf } from './receiptSplits.js';
+import { TRANSPORT_HEAD_NAME } from "@erp/shared";
+import { splitsOf } from "./receiptSplits.js";
 
 const sum = (rows, f) => rows.reduce((n, r) => n + f(r), 0);
-const EXPENSE_TYPES = ['expense_payment', 'payment_reversal'];
-const BANK_PREFIX = 'bank:';
+const EXPENSE_TYPES = ["expense_payment", "payment_reversal"];
+const BANK_PREFIX = "bank:";
 // 'bank:<id>' -> '<id>' (only a real prefix is cut); anything else -> null.
 const bankIdOf = (account) =>
-  typeof account === 'string' && account.startsWith(BANK_PREFIX)
+  typeof account === "string" && account.startsWith(BANK_PREFIX)
     ? account.slice(BANK_PREFIX.length)
     : null;
-const norm = (v) => String(v ?? '').trim().toLowerCase();
+const norm = (v) =>
+  String(v ?? "")
+    .trim()
+    .toLowerCase();
 
 export function buildCashbook({
   date,
@@ -37,26 +40,26 @@ export function buildCashbook({
     id: String(r._id),
     number: r.number,
     studentId: r.studentId ? String(r.studentId) : null,
-    admissionNo: r.student?.admissionNo ?? '',
-    classKey: r.student?.classKey ?? '',
-    section: r.student?.section ?? '',
-    name: r.student?.name ?? '',
+    admissionNo: r.student?.admissionNo ?? "",
+    classKey: r.student?.classKey ?? "",
+    section: r.student?.section ?? "",
+    name: r.student?.name ?? "",
     cashPaise: sum(
-      splitsOf(r).filter((s) => s.mode === 'cash'),
+      splitsOf(r).filter((s) => s.mode === "cash"),
       (s) => s.amountPaise,
     ),
     onlinePaise: sum(
-      splitsOf(r).filter((s) => s.mode !== 'cash'),
+      splitsOf(r).filter((s) => s.mode !== "cash"),
       (s) => s.amountPaise,
     ),
     mode: r.mode,
     // bank names of every online payment (a split receipt can have more than one)
     bankName:
       splitsOf(r)
-        .filter((s) => s.mode !== 'cash')
+        .filter((s) => s.mode !== "cash")
         .map((s) => s.bankName ?? bankName.get(String(s.bankId)) ?? null)
         .filter(Boolean)
-        .join(', ') || null,
+        .join(", ") || null,
     duePaise: r.dueAfterPaise ?? 0,
   });
   const section = (kind) => {
@@ -68,27 +71,27 @@ export function buildCashbook({
       totalPaise: sum(rows, (r) => r.cashPaise + r.onlinePaise),
     };
   };
-  const school = section('school');
-  const bus = section('transport');
+  const school = section("school");
+  const bus = section("transport");
 
   const accountLabel = (a) =>
-    a === 'cash' ? 'Cash' : (bankName.get(bankIdOf(a)) ?? 'Bank');
+    a === "cash" ? "Cash" : (bankName.get(bankIdOf(a)) ?? "Bank");
   const expenseEntries = ledgerDay.filter((e) =>
     EXPENSE_TYPES.includes(e.type),
   );
   const expenseRows = expenseEntries.map((e) => {
     const p = pay.get(String(e.refId));
-    const reversal = e.type === 'payment_reversal';
+    const reversal = e.type === "payment_reversal";
     return {
       id: String(e._id),
       voucherId: p?.voucherId ? String(p.voucherId) : null,
-      voucherNo: p?.voucherNumber ?? e.note ?? '',
-      head: p?.headName ?? '',
-      payee: p?.payeeName ?? '',
+      voucherNo: p?.voucherNumber ?? e.note ?? "",
+      head: p?.headName ?? "",
+      payee: p?.payeeName ?? "",
       // Positive = money spent; a reversal is shown as a negative expense (money came back).
       amountPaise: -e.amountPaise,
       reversal,
-      by: p?.authorisedBy ?? '',
+      by: p?.authorisedBy ?? "",
       account: e.account,
       mode: accountLabel(e.account),
     };
@@ -118,10 +121,10 @@ export function buildCashbook({
   };
   const allSplits = receipts.flatMap((r) => splitsOf(r));
   const cashReceipts = sum(
-    allSplits.filter((s) => s.mode === 'cash'),
+    allSplits.filter((s) => s.mode === "cash"),
     (s) => s.amountPaise,
   );
-  const cash = block('cash', cashReceipts);
+  const cash = block("cash", cashReceipts);
 
   // Every active bank, plus any bank that has money movements even if it was switched off.
   const bankIds = new Set(banks.map((b) => String(b._id)));
@@ -130,15 +133,15 @@ export function buildCashbook({
   for (const e of ledgerDay)
     if (bankIdOf(e.account)) bankIds.add(bankIdOf(e.account));
   for (const s of allSplits)
-    if (s.mode !== 'cash' && s.bankId) bankIds.add(String(s.bankId));
+    if (s.mode !== "cash" && s.bankId) bankIds.add(String(s.bankId));
   const banksOut = [...bankIds].map((id) => {
     const rec = sum(
-      allSplits.filter((s) => s.mode !== 'cash' && String(s.bankId) === id),
+      allSplits.filter((s) => s.mode !== "cash" && String(s.bankId) === id),
       (s) => s.amountPaise,
     );
     return {
       id,
-      name: bankName.get(id) ?? 'Bank',
+      name: bankName.get(id) ?? "Bank",
       ...block(`bank:${id}`, rec),
     };
   });
@@ -146,7 +149,7 @@ export function buildCashbook({
     banks: banksOut,
     // UPI / QR receipts with no bank chosen (old receipts) are not in any bank's balance.
     unassignedPaise: sum(
-      allSplits.filter((s) => s.mode !== 'cash' && !s.bankId),
+      allSplits.filter((s) => s.mode !== "cash" && !s.bankId),
       (s) => s.amountPaise,
     ),
     openingPaise: sum(banksOut, (b) => b.openingPaise),
@@ -159,9 +162,7 @@ export function buildCashbook({
   // Transport vendor account (needs the Admin's settings).
   // The transport head is fixed (decision 2026-11-09): only TRANSPORT SERVICES is transport expense.
   const heads = [norm(transportHeadName)];
-  const tExpenseRows = expenseRows.filter((r) =>
-    heads.includes(norm(r.head)),
-  );
+  const tExpenseRows = expenseRows.filter((r) => heads.includes(norm(r.head)));
   const configured = !!settings?.transportStartDate;
   const started = configured && date >= settings.transportStartDate;
   const tIncomeCash = bus.cashPaise;

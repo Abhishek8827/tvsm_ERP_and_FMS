@@ -22,4 +22,5 @@ const schema = new mongoose.Schema(
   { timestamps: true, tenantScope: false },
 );
 
-export const School = mongoose.models.School ?? mongoose.model("School", schema);
+export const School =
+  mongoose.models.School ?? mongoose.model("School", schema);

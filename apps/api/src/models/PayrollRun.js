@@ -32,4 +32,5 @@ schema.index(
   { unique: true, partialFilterExpression: { status: "final" } },
 );
 
-export const PayrollRun = mongoose.models.PayrollRun ?? mongoose.model("PayrollRun", schema);
+export const PayrollRun =
+  mongoose.models.PayrollRun ?? mongoose.model("PayrollRun", schema);

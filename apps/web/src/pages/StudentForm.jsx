@@ -1,7 +1,12 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { CLASSES, STREAMS, STREAM_CLASSES } from "@erp/shared";
+import {
+  CLASSES,
+  STREAMS,
+  STREAM_CLASSES,
+  STUDENT_CLEARABLE,
+} from "@erp/shared";
 import { api } from "../api/client";
 import {
   Button,
@@ -49,7 +54,11 @@ const blank = (label) => [{ value: "", label }];
 function toPayload(form, editing) {
   const out = {};
   for (const [k, v] of Object.entries(form)) {
-    if (v === "" || v === null) continue;
+    if (v === "" || v === null) {
+      // Editing: an emptied box must really erase the saved value, so it is sent as null.
+      if (editing && STUDENT_CLEARABLE.includes(k)) out[k] = null;
+      continue;
+    }
     out[k] = v;
   }
   // Editing: fields cleared by the Admin must be sent as empty so they are really cleared.
@@ -127,6 +136,8 @@ export function StudentForm() {
         body: toPayload(form, editing),
       });
       await queryClient.invalidateQueries({ queryKey: ["students"] });
+      // The saved copy used to fill this form must be dropped, or the next Edit shows old values.
+      queryClient.removeQueries({ queryKey: ["student", id] });
       notify(editing ? "Student updated." : "Student added.", "success");
       navigate("/students");
     } catch (e2) {

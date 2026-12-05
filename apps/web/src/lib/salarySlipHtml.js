@@ -1,10 +1,19 @@
-import { EMPLOYEE_GROUP_LABEL, MONTH_NAMES, formatINR, rupeesInWords } from "@erp/shared";
+import {
+  EMPLOYEE_GROUP_LABEL,
+  MONTH_NAMES,
+  formatINR,
+  rupeesInWords,
+} from "@erp/shared";
 import { LETTERHEAD_CSS, letterheadHtml } from "./letterhead.js";
 
 const esc = (s) =>
-  String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  String(s ?? "").replace(
+    /[&<>"]/g,
+    (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c],
+  );
 const days = (n) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
-const monthTitle = (month) => `${MONTH_NAMES[Number(month.slice(5)) - 1]} ${month.slice(0, 4)}`;
+const monthTitle = (month) =>
+  `${MONTH_NAMES[Number(month.slice(5)) - 1]} ${month.slice(0, 4)}`;
 
 export const SLIP_CSS = `${LETTERHEAD_CSS}
 @page { size: A4; margin: 12mm; }
@@ -27,7 +36,9 @@ tfoot td { font-weight: 700; background: #f3f3f3; }
 export function salarySlipHtml(row, month) {
   const s = row.summary;
   const line = (label, paise, sign = "") =>
-    paise ? `<tr><td>${esc(label)}</td><td class="r">${sign}${esc(formatINR(paise))}</td></tr>` : "";
+    paise
+      ? `<tr><td>${esc(label)}</td><td class="r">${sign}${esc(formatINR(paise))}</td></tr>`
+      : "";
   const absent = s.absentDays + s.leaveDays;
   const words = s.netPaise >= 0 ? rupeesInWords(s.netPaise) : "";
   return `<section class="slip">${letterheadHtml()}

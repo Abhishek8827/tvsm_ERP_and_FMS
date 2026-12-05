@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ToastProvider } from "../components/ui";
+import { loadTvsmProfile } from "../test/tvsmProfile";
 import { ReceiptView } from "./ReceiptView";
 
 vi.mock("../api/client", () => ({ api: vi.fn() }));
@@ -61,6 +62,7 @@ function show(state) {
 
 describe("Receipt view", () => {
   beforeEach(() => {
+    loadTvsmProfile();
     api.mockReset();
     role = "cashier";
     printHtml.mockReset();
@@ -74,7 +76,9 @@ describe("Receipt view", () => {
     show({ fresh: true });
     await vi.waitFor(() => expect(printHtml).toHaveBeenCalledTimes(1));
     // the original is used up: only a DUPLICATE print is offered now
-    expect(await screen.findByRole("button", { name: /duplicate/i })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("button", { name: /duplicate/i }),
+    ).toBeInTheDocument();
     expect(printHtml).toHaveBeenCalledTimes(1);
     localStorage.removeItem("erp.autoPrintReceipt");
   });
@@ -82,7 +86,9 @@ describe("Receipt view", () => {
   it("ticking 'Print automatically' is remembered", async () => {
     api.mockResolvedValue(receipt);
     show({ fresh: true });
-    await userEvent.click(await screen.findByLabelText("Print automatically after collecting"));
+    await userEvent.click(
+      await screen.findByLabelText("Print automatically after collecting"),
+    );
     expect(localStorage.getItem("erp.autoPrintReceipt")).toBe("1");
   });
 
@@ -90,7 +96,9 @@ describe("Receipt view", () => {
     localStorage.setItem("erp.autoPrintReceipt", "1");
     api.mockResolvedValue(receipt);
     show({});
-    expect(await screen.findByRole("button", { name: "Print duplicate" })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("button", { name: "Print duplicate" }),
+    ).toBeInTheDocument();
     expect(printHtml).not.toHaveBeenCalled();
   });
 

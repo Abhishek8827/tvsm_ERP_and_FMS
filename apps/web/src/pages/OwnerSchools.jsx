@@ -68,7 +68,9 @@ export function OwnerSchools() {
         <div>
           <p className="font-medium text-ink">{s.name}</p>
           {s.status === "suspended" && s.suspendedReason && (
-            <p className="text-xs text-ink-muted">Reason: {s.suspendedReason}</p>
+            <p className="text-xs text-ink-muted">
+              Reason: {s.suspendedReason}
+            </p>
           )}
         </div>
       ),
@@ -83,8 +85,18 @@ export function OwnerSchools() {
         </Badge>
       ),
     },
-    { key: "students", header: "Students", align: "right", render: (s) => s.studentCount },
-    { key: "users", header: "Users", align: "right", render: (s) => s.userCount },
+    {
+      key: "students",
+      header: "Students",
+      align: "right",
+      render: (s) => s.studentCount,
+    },
+    {
+      key: "users",
+      header: "Users",
+      align: "right",
+      render: (s) => s.userCount,
+    },
     {
       key: "last",
       header: "Last sign-in",
@@ -140,9 +152,12 @@ export function OwnerSchools() {
       <PageHeader
         title="Schools"
         icon={<Building2 size={24} className="text-brand" aria-hidden="true" />}
-        actions={<Button onClick={() => setDialog({ type: "add" })}>Add school</Button>}
+        actions={
+          <Button onClick={() => setDialog({ type: "add" })}>Add school</Button>
+        }
       >
-        Every school using Aksoftect ERP. You see counts only, never a school's fees, students or salaries.
+        Every school using Aksoftect ERP. You see counts only, never a school's
+        fees, students or salaries.
       </PageHeader>
       <Table
         columns={columns}
@@ -155,20 +170,35 @@ export function OwnerSchools() {
         emptyDescription="Add the first school and give it its Admin login."
       />
 
-      <section aria-label="Recent Owner activity" className="flex flex-col gap-2">
+      <section
+        aria-label="Recent Owner activity"
+        className="flex flex-col gap-2"
+      >
         <h2 className="text-lg font-semibold text-ink">Recent activity</h2>
         {log.isPending && <Spinner label="Loading activity" />}
-        {log.isError && <ErrorState message={errorText(log.error)} onRetry={() => void log.refetch()} />}
+        {log.isError && (
+          <ErrorState
+            message={errorText(log.error)}
+            onRetry={() => void log.refetch()}
+          />
+        )}
         {log.data && log.data.rows.length === 0 && (
           <p className="text-sm text-ink-muted">Nothing yet.</p>
         )}
         {log.data && log.data.rows.length > 0 && (
           <ul className="divide-y divide-line rounded-lg border border-line bg-white text-sm">
             {log.data.rows.map((r) => (
-              <li key={`${r.at}-${r.action}-${r.targetTenantId}`} className="flex flex-wrap justify-between gap-2 px-4 py-2">
+              <li
+                key={`${r.at}-${r.action}-${r.targetTenantId}`}
+                className="flex flex-wrap justify-between gap-2 px-4 py-2"
+              >
                 <span>
                   {ACTION_TEXT[r.action] ?? r.action}
-                  {r.detail?.name ? `: ${r.detail.name}` : r.targetTenantId ? `: ${r.targetTenantId}` : ""}
+                  {r.detail?.name
+                    ? `: ${r.detail.name}`
+                    : r.targetTenantId
+                      ? `: ${r.targetTenantId}`
+                      : ""}
                   {r.detail?.reason ? ` (${r.detail.reason})` : ""}
                 </span>
                 <span className="text-ink-muted">
@@ -184,7 +214,11 @@ export function OwnerSchools() {
         <AddSchoolDialog onClose={() => setDialog(null)} onDone={done} />
       )}
       {dialog?.type === "off" && (
-        <SwitchOffDialog school={dialog.school} onClose={() => setDialog(null)} onDone={done} />
+        <SwitchOffDialog
+          school={dialog.school}
+          onClose={() => setDialog(null)}
+          onDone={done}
+        />
       )}
     </div>
   );
@@ -196,7 +230,12 @@ function Footer({ onClose, pending, ready, onSave, label, danger }) {
       <Button variant="secondary" onClick={onClose} disabled={pending}>
         Cancel
       </Button>
-      <Button variant={danger ? "danger" : "primary"} disabled={!ready} loading={pending} onClick={onSave}>
+      <Button
+        variant={danger ? "danger" : "primary"}
+        disabled={!ready}
+        loading={pending}
+        onClick={onSave}
+      >
         {label}
       </Button>
     </>
@@ -205,12 +244,21 @@ function Footer({ onClose, pending, ready, onSave, label, danger }) {
 
 function AddSchoolDialog({ onClose, onDone }) {
   const { notify } = useToast();
-  const [f, setF] = useState({ name: "", schoolId: "", adminName: "", adminEmail: "", password: "" });
+  const [f, setF] = useState({
+    name: "",
+    schoolId: "",
+    adminName: "",
+    adminEmail: "",
+    password: "",
+  });
   const [fields, setFields] = useState({});
   const set = (k) => (e) => setF((x) => ({ ...x, [k]: e.target.value }));
   const save = useMutation({
     mutationFn: () => api("/api/owner/schools", { method: "POST", body: f }),
-    onSuccess: () => onDone("School created. Give the School ID and the Admin login to the school."),
+    onSuccess: () =>
+      onDone(
+        "School created. Give the School ID and the Admin login to the school.",
+      ),
     onError: (e) => {
       setFields(e.fields ?? {});
       notify(errorText(e), "error");
@@ -228,18 +276,39 @@ function AddSchoolDialog({ onClose, onDone }) {
       open
       title="Add school"
       onClose={onClose}
-      footer={<Footer onClose={onClose} pending={save.isPending} ready={ready} onSave={() => save.mutate()} label="Create school" />}
+      footer={
+        <Footer
+          onClose={onClose}
+          pending={save.isPending}
+          ready={ready}
+          onSave={() => save.mutate()}
+          label="Create school"
+        />
+      }
     >
       <div className="flex flex-col gap-3">
-        <Input label="School name" value={f.name} error={fields.name} onChange={set("name")} />
+        <Input
+          label="School name"
+          value={f.name}
+          error={fields.name}
+          onChange={set("name")}
+        />
         <Input
           label="School ID (affiliation number)"
           value={f.schoolId}
-          error={fields.schoolId ?? (f.schoolId && !idOk ? "4 to 20 letters or digits" : undefined)}
+          error={
+            fields.schoolId ??
+            (f.schoolId && !idOk ? "4 to 20 letters or digits" : undefined)
+          }
           hint="Typed at sign-in with the email and password."
           onChange={set("schoolId")}
         />
-        <Input label="Admin's name" value={f.adminName} error={fields.adminName} onChange={set("adminName")} />
+        <Input
+          label="Admin's name"
+          value={f.adminName}
+          error={fields.adminName}
+          onChange={set("adminName")}
+        />
         <Input
           label="Admin's email (used to sign in)"
           type="email"
@@ -290,9 +359,15 @@ function SwitchOffDialog({ school, onClose, onDone }) {
       }
     >
       <p className="mb-3 text-ink-muted">
-        Nobody from this school can sign in until you switch it on again. Its data is kept.
+        Nobody from this school can sign in until you switch it on again. Its
+        data is kept.
       </p>
-      <Input label="Why?" value={reason} maxLength={300} onChange={(e) => setReason(e.target.value)} />
+      <Input
+        label="Why?"
+        value={reason}
+        maxLength={300}
+        onChange={(e) => setReason(e.target.value)}
+      />
     </Dialog>
   );
 }

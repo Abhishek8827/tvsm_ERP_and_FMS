@@ -1,6 +1,11 @@
 import { Router } from "express";
 import { z } from "zod";
 import {
+  EMPLOYEE_CLEARABLE,
+  clearableShape,
+  onlySent,
+} from "../utils/patch.js";
+import {
   EMPLOYEE_DOCUMENT_KEYS,
   EMPLOYEE_GROUPS,
   LEFT_REASONS,
@@ -75,6 +80,7 @@ const patchBody = employeeFields
   .partial()
   .extend({
     documents: z.array(z.enum(EMPLOYEE_DOCUMENT_KEYS)).optional(),
+    ...clearableShape(employeeFields.shape, EMPLOYEE_CLEARABLE),
   });
 const leaveBody = z.object({
   leftAt: z.coerce.date(),
@@ -236,7 +242,7 @@ export function employeesRouter(deps, authenticate) {
 
   router.patch("/employees/:id", ...write, async (req, res, next) => {
     try {
-      const data = patchBody.parse(req.body);
+      const data = onlySent(patchBody.parse(req.body), req.body);
       const before = await load(req);
       let updated;
       try {

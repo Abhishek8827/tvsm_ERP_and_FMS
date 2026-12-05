@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ToastProvider } from "../components/ui";
+import { loadTvsmProfile } from "../test/tvsmProfile";
 import { AppShell } from "./AppShell";
 
 const signOutMock = vi.fn();
@@ -10,10 +11,22 @@ let role = "admin";
 let pending = { cancellations: 0, vouchers: 0, reversals: 0 };
 const searchBody = {
   students: [
-    { id: "s1", name: "Aarav Sharma", admissionNo: "10", classKey: "5th", section: "A" },
+    {
+      id: "s1",
+      name: "Aarav Sharma",
+      admissionNo: "10",
+      classKey: "5th",
+      section: "A",
+    },
   ],
   receipts: [
-    { id: "r1", number: "2026-27/S-0001", studentName: "Aarav Sharma", totalPaise: 150000, status: "valid" },
+    {
+      id: "r1",
+      number: "2026-27/S-0001",
+      studentName: "Aarav Sharma",
+      totalPaise: 150000,
+      status: "valid",
+    },
   ],
 };
 vi.mock("../api/client", () => ({
@@ -51,6 +64,7 @@ const sidebar = () => within(screen.getByLabelText("Sidebar"));
 
 describe("Shell", () => {
   beforeEach(() => {
+    loadTvsmProfile();
     role = "admin";
     try {
       localStorage.clear();
@@ -323,6 +337,7 @@ describe("Shell", () => {
 
 describe("Icon sidebar and profile panel", () => {
   beforeEach(() => {
+    loadTvsmProfile();
     role = "admin";
     localStorage.clear();
     localStorage.setItem("erp.navCollapsed", "true");
@@ -402,7 +417,9 @@ describe("Icon sidebar and profile panel", () => {
     at("/");
     const bar = screen.getByRole("banner");
     expect(bar.className).not.toMatch(/\bmx-3\b/);
-    expect(bar.nextElementSibling).toContainElement(screen.getByLabelText("Sidebar"));
+    expect(bar.nextElementSibling).toContainElement(
+      screen.getByLabelText("Sidebar"),
+    );
   });
   it("the profile panel opens only from the DP: Settings shortcut, Edit profile, Logout last, no Quick links", () => {
     at("/");
@@ -468,7 +485,9 @@ describe("Icon sidebar and profile panel", () => {
     at("/");
     const box = screen.getByLabelText("Search");
     fireEvent.change(box, { target: { value: "bank" } });
-    const opt = screen.getAllByRole("option").find((o) => /Bank/i.test(o.textContent));
+    const opt = screen
+      .getAllByRole("option")
+      .find((o) => /Bank/i.test(o.textContent));
     expect(opt).toBeTruthy();
     fireEvent.keyDown(box, { key: "Escape" });
     expect(screen.queryByRole("option")).toBeNull();
@@ -487,7 +506,9 @@ describe("Icon sidebar and profile panel", () => {
   it("a person who cannot collect fees gets no Collect shortcut", async () => {
     role = "principal";
     at("/");
-    fireEvent.change(screen.getByLabelText("Search"), { target: { value: "aarav" } });
+    fireEvent.change(screen.getByLabelText("Search"), {
+      target: { value: "aarav" },
+    });
     expect(await screen.findByText("Aarav Sharma")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Collect" })).toBeNull();
   });

@@ -6,11 +6,18 @@ import {
   useMemo,
   useRef,
   useState,
-} from 'react';
-import { api, configureAuth } from '../api/client';
-import { rememberSchoolId } from './rememberedSchool';
-import { useIdleTimeout } from './useIdleTimeout';
-import { clearActive, clearAlive, isStale, markActive, markAlive, wasClosed } from './lastActive';
+} from "react";
+import { api, configureAuth } from "../api/client";
+import { rememberSchoolId } from "./rememberedSchool";
+import { useIdleTimeout } from "./useIdleTimeout";
+import {
+  clearActive,
+  clearAlive,
+  isStale,
+  markActive,
+  markAlive,
+  wasClosed,
+} from "./lastActive";
 
 export const IDLE_TIMEOUT_MS = 10 * 60 * 1000; // decision: 10 minutes on shared counter PCs
 
@@ -23,26 +30,26 @@ const AuthContext = createContext(null);
 
 /** Never reveal whether an email exists: wrong email and wrong password look the same. */
 export function friendlyAuthError(err) {
-  const code = err?.code ?? '';
+  const code = err?.code ?? "";
   if (
     [
-      'auth/invalid-credential',
-      'auth/wrong-password',
-      'auth/user-not-found',
-      'auth/invalid-email',
+      "auth/invalid-credential",
+      "auth/wrong-password",
+      "auth/user-not-found",
+      "auth/invalid-email",
     ].includes(code)
   ) {
-    return 'Email or password is incorrect.';
+    return "Email or password is incorrect.";
   }
-  if (code === 'auth/user-disabled')
-    return 'This account has been deactivated. Please contact the Admin.';
-  if (code === 'auth/too-many-requests') {
-    return 'Too many attempts. Please wait a few minutes and try again.';
+  if (code === "auth/user-disabled")
+    return "This account has been deactivated. Please contact the Admin.";
+  if (code === "auth/too-many-requests") {
+    return "Too many attempts. Please wait a few minutes and try again.";
   }
-  if (code === 'auth/network-request-failed') {
+  if (code === "auth/network-request-failed") {
     return "We couldn't connect to sign-in. Please check your internet connection and try again.";
   }
-  return 'Could not sign in. Please try again.';
+  return "Could not sign in. Please try again.";
 }
 
 /**
@@ -54,12 +61,12 @@ export function friendlyAuthError(err) {
  *   error         the server could not be reached; show retry
  */
 export function AuthProvider({ service, idleMs = IDLE_TIMEOUT_MS, children }) {
-  const [status, setStatus] = useState(service ? 'loading' : 'unconfigured');
+  const [status, setStatus] = useState(service ? "loading" : "unconfigured");
   const [user, setUser] = useState(null);
   const [notice, setNotice] = useState(null);
   const [loadError, setLoadError] = useState(null);
   const announceLogin = useRef(false);
-  const pendingSchoolId = useRef(''); // the School ID typed at this sign-in, checked by the server once
+  const pendingSchoolId = useRef(""); // the School ID typed at this sign-in, checked by the server once
   const [attempt, setAttempt] = useState(0);
   // The server did not answer: we keep the loading screen and try again by ourselves.
   const [reconnecting, setReconnecting] = useState(false);
@@ -69,13 +76,16 @@ export function AuthProvider({ service, idleMs = IDLE_TIMEOUT_MS, children }) {
 
   // Session events are best-effort audit calls; they must never block signing in or out.
   const sessionEvent = useCallback((event) => {
-    return api('/api/auth/session-event', { method: 'POST', body: { event } }).catch(() => {});
+    return api("/api/auth/session-event", {
+      method: "POST",
+      body: { event },
+    }).catch(() => {});
   }, []);
 
   useEffect(() => {
     if (!service) return undefined;
     configureAuth(service.getToken, () => {
-      setNotice('Your session has expired. Please sign in again.');
+      setNotice("Your session has expired. Please sign in again.");
       void service.signOut();
     });
     const unsubscribe = service.onChange(async (signedIn) => {
@@ -83,7 +93,7 @@ export function AuthProvider({ service, idleMs = IDLE_TIMEOUT_MS, children }) {
         setUser(null);
         setReconnecting(false);
         setWelcome(false);
-        setStatus('signedOut');
+        setStatus("signedOut");
         return;
       }
       if (announceLogin.current) {
@@ -93,32 +103,35 @@ export function AuthProvider({ service, idleMs = IDLE_TIMEOUT_MS, children }) {
         // The browser was closed since this person last used it (no tab has been alive): sign in again.
         clearActive();
         clearAlive();
-        setNotice('You were signed out because the browser was closed.');
+        setNotice("You were signed out because the browser was closed.");
         await service.signOut();
         return;
       } else if (isStale(idleMs)) {
         // Still signed in on this browser, but nobody was active for the idle limit (page closed,
         // PC asleep, server restarted): ask for the password again.
         clearActive();
-        setNotice(`You were signed out after ${Math.round(idleMs / 60000)} minutes of inactivity.`);
+        setNotice(
+          `You were signed out after ${Math.round(idleMs / 60000)} minutes of inactivity.`,
+        );
         await service.signOut();
         return;
       }
       try {
-        const { user: me } = await api('/api/auth/me', {
+        const { user: me } = await api("/api/auth/me", {
           retryDelays: STARTUP_RETRY,
           schoolId: announceLogin.current ? pendingSchoolId.current : undefined,
         });
         setUser(me);
         setLoadError(null);
         setReconnecting(false);
-        setStatus('signedIn');
+        setStatus("signedIn");
         if (announceLogin.current) {
           announceLogin.current = false;
-          if (pendingSchoolId.current) rememberSchoolId(pendingSchoolId.current); // only once the server accepted it
-          pendingSchoolId.current = '';
+          if (pendingSchoolId.current)
+            rememberSchoolId(pendingSchoolId.current); // only once the server accepted it
+          pendingSchoolId.current = "";
           setWelcome(true); // a fresh sign-in (not a page reload): show the welcome screen once
-          void sessionEvent('login');
+          void sessionEvent("login");
         }
       } catch (err) {
         if (err.status === 401 || err.status === 403) {
@@ -131,12 +144,15 @@ export function AuthProvider({ service, idleMs = IDLE_TIMEOUT_MS, children }) {
           if (down) {
             // Not an error screen: keep loading and ask again every few seconds until it answers.
             setReconnecting(true);
-            setStatus('loading');
+            setStatus("loading");
             clearTimeout(retryTimer.current);
-            retryTimer.current = setTimeout(() => setAttempt((n) => n + 1), RECONNECT_MS);
+            retryTimer.current = setTimeout(
+              () => setAttempt((n) => n + 1),
+              RECONNECT_MS,
+            );
           } else {
             setLoadError(err.message);
-            setStatus('error');
+            setStatus("error");
           }
         }
       }
@@ -149,7 +165,7 @@ export function AuthProvider({ service, idleMs = IDLE_TIMEOUT_MS, children }) {
   }, [service, sessionEvent, attempt, idleMs]);
 
   const signIn = useCallback(
-    async (email, password, schoolId = '') => {
+    async (email, password, schoolId = "") => {
       setNotice(null);
       announceLogin.current = true;
       pendingSchoolId.current = schoolId.trim().toUpperCase();
@@ -164,7 +180,7 @@ export function AuthProvider({ service, idleMs = IDLE_TIMEOUT_MS, children }) {
   );
 
   const signOut = useCallback(
-    async (event = 'logout') => {
+    async (event = "logout") => {
       await sessionEvent(event); // while the token is still valid
       clearActive();
       clearAlive();
@@ -173,13 +189,13 @@ export function AuthProvider({ service, idleMs = IDLE_TIMEOUT_MS, children }) {
     [service, sessionEvent],
   );
 
-  useIdleTimeout(status === 'signedIn', idleMs, () => {
-    setNotice('You were signed out after 10 minutes of inactivity.');
-    void signOut('idle_logout');
+  useIdleTimeout(status === "signedIn", idleMs, () => {
+    setNotice("You were signed out after 10 minutes of inactivity.");
+    void signOut("idle_logout");
   });
 
   const retry = useCallback(() => {
-    setStatus('loading');
+    setStatus("loading");
     setAttempt((n) => n + 1);
   }, []);
 
@@ -216,6 +232,6 @@ export function AuthProvider({ service, idleMs = IDLE_TIMEOUT_MS, children }) {
 
 export function useAuth() {
   const ctx = useContext(AuthContext);
-  if (!ctx) throw new Error('useAuth must be used inside <AuthProvider>');
+  if (!ctx) throw new Error("useAuth must be used inside <AuthProvider>");
   return ctx;
 }

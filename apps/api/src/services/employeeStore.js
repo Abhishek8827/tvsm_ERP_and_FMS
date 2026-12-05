@@ -1,3 +1,4 @@
+import { EMPLOYEE_CLEARABLE, splitClears } from "../utils/patch.js";
 import mongoose from "mongoose";
 import { Employee } from "../models/Employee.js";
 import { EmployeeSalary } from "../models/EmployeeSalary.js";
@@ -55,13 +56,17 @@ export function makeEmployeeStore() {
 
     /** Everyone, light fields only: used to match the PDF's e-Time codes to employees. */
     async allForMatching(tenantId) {
-      return Employee.find({ tenantId }).select("empCode name group status").lean();
+      return Employee.find({ tenantId })
+        .select("empCode name group status")
+        .lean();
     },
 
     /** What the payroll review needs: who they are, their group, ESIC flag and dates. */
     async forPayroll(tenantId, ids) {
       return Employee.find({ tenantId, _id: { $in: ids } })
-        .select("empCode name group status esicApplies joiningDate leftAt designation bankAccount")
+        .select(
+          "empCode name group status esicApplies joiningDate leftAt designation bankAccount",
+        )
         .lean();
     },
 
@@ -102,11 +107,14 @@ export function makeEmployeeStore() {
     },
 
     async update(tenantId, id, data) {
-      const set = { ...data };
+      const { set, unset } = splitClears(data, EMPLOYEE_CLEARABLE);
       if (data.name) set.nameLower = data.name.toLowerCase();
       return Employee.findOneAndUpdate(
         { tenantId, _id: id },
-        { $set: set },
+        {
+          ...(Object.keys(set).length ? { $set: set } : {}),
+          ...(Object.keys(unset).length ? { $unset: unset } : {}),
+        },
         { returnDocument: "after" },
       ).lean();
     },

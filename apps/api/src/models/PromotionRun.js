@@ -1,5 +1,5 @@
-import mongoose from 'mongoose';
-import { registerGlobalPlugins } from '../db.js';
+import mongoose from "mongoose";
+import { registerGlobalPlugins } from "../db.js";
 
 // The tenantId plugin must be registered BEFORE a model is compiled.
 registerGlobalPlugins();
@@ -13,7 +13,11 @@ const schema = new mongoose.Schema(
     fromFy: { type: String, required: true },
     toFy: { type: String, required: true },
     runId: { type: String, required: true },
-    status: { type: String, enum: ['applying', 'applied', 'failed'], required: true },
+    status: {
+      type: String,
+      enum: ["applying", "applied", "failed"],
+      required: true,
+    },
     startedBy: String,
     startedByName: String,
     startedAt: Date,
@@ -25,11 +29,17 @@ const schema = new mongoose.Schema(
       passed_out: { type: Number, default: 0 },
       left_without_tc: { type: Number, default: 0 },
     },
-    fees: { students: Number, posted: Number, newCharges: Number, skipped: Number },
+    fees: {
+      students: Number,
+      posted: Number,
+      newCharges: Number,
+      skipped: Number,
+    },
     error: String,
   },
   { versionKey: false },
 );
 schema.index({ tenantId: 1, fromFy: 1 }, { unique: true });
 
-export const PromotionRun = mongoose.models.PromotionRun ?? mongoose.model('PromotionRun', schema);
+export const PromotionRun =
+  mongoose.models.PromotionRun ?? mongoose.model("PromotionRun", schema);

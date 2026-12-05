@@ -193,8 +193,10 @@ function RecentImports() {
 export function DataImport() {
   return (
     <div className="flex flex-col gap-4">
-      <PageHeader title="Data Import">Import students and historical fee data from Excel to set up or update
-          your school records.</PageHeader>
+      <PageHeader title="Data Import">
+        Import students and historical fee data from Excel to set up or update
+        your school records.
+      </PageHeader>
       <div className="grid gap-4 md:grid-cols-2">
         {IMPORTS.map((i) => (
           <ImportCard key={i.title} item={i} />

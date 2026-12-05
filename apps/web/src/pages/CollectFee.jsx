@@ -359,7 +359,10 @@ export function summariseDues(d) {
 
 function SummaryCell({ label, t, testId }) {
   return (
-    <div data-testid={testId} className="flex min-w-0 flex-col gap-0.5 px-3 py-1">
+    <div
+      data-testid={testId}
+      className="flex min-w-0 flex-col gap-0.5 px-3 py-1"
+    >
       <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
         {label}
       </p>
@@ -441,7 +444,11 @@ function FeeSummaryRow({ studentId }) {
       <SummaryCell label="Old fees" t={old} testId="summary-old" />
       <SummaryCell label="School fees" t={s.cur} testId="summary-school" />
       {usesBus && (
-        <SummaryCell label="Transport fees" t={t.cur} testId="summary-transport" />
+        <SummaryCell
+          label="Transport fees"
+          t={t.cur}
+          testId="summary-transport"
+        />
       )}
     </div>
   );
@@ -885,7 +892,9 @@ function CollectForm({ student, kind }) {
                           {periodLabel(i.period)}
                         </td>
                         <td className="whitespace-nowrap px-2 py-1 text-ink-muted">
-                          {d.paidOn?.[i.period] ? dateText(d.paidOn[i.period]) : "-"}
+                          {d.paidOn?.[i.period]
+                            ? dateText(d.paidOn[i.period])
+                            : "-"}
                         </td>
                         <td className="px-2 py-1 text-right">
                           {i.notPosted ? "-" : money(i.due)}

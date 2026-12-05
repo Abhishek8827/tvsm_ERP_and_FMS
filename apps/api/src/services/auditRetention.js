@@ -45,23 +45,37 @@ export async function pruneRoutineAudit({
 }
 
 /** Runs once at start and then daily. A failure is logged and retried; it never stops the server. */
-export function startAuditRetentionJob({ tenantId, tenantIds, logger, everyMs = DAY }) {
+export function startAuditRetentionJob({
+  tenantId,
+  tenantIds,
+  logger,
+  everyMs = DAY,
+}) {
   const run = async () => {
     let ids;
     try {
       ids = tenantIds ? await tenantIds() : [tenantId];
     } catch (err) {
-      return logger.error({ err }, "Could not list the schools; will try again");
+      return logger.error(
+        { err },
+        "Could not list the schools; will try again",
+      );
     }
     for (const id of ids)
       await pruneRoutineAudit({ tenantId: id })
         .then(
           (r) =>
             r.removed &&
-            logger.info({ removed: r.removed, tenantId: id }, "Old routine audit removed"),
+            logger.info(
+              { removed: r.removed, tenantId: id },
+              "Old routine audit removed",
+            ),
         )
         .catch((err) =>
-          logger.error({ err, tenantId: id }, "Audit housekeeping failed; will try again"),
+          logger.error(
+            { err, tenantId: id },
+            "Audit housekeeping failed; will try again",
+          ),
         );
   };
   void run();

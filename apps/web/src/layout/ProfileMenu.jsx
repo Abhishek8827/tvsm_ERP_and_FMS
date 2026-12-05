@@ -68,7 +68,9 @@ export function ProfileMenu({ layout = [] }) {
     settings,
   ]
     .filter(Boolean)
-    .map((i) => (i.key === "system-settings" ? { ...i, label: "Settings" } : i));
+    .map((i) =>
+      i.key === "system-settings" ? { ...i, label: "Settings" } : i,
+    );
   const item =
     "flex min-h-10 w-full items-center gap-3 rounded-md px-3 text-sm font-medium text-ink transition-colors";
   return (
@@ -99,7 +101,10 @@ export function ProfileMenu({ layout = [] }) {
               >
                 {user.name}
               </p>
-              <p data-testid="profile-post" className="text-xs font-medium text-brand-dark">
+              <p
+                data-testid="profile-post"
+                className="text-xs font-medium text-brand-dark"
+              >
                 {ROLE_LABEL[role]}
               </p>
               <p className="truncate text-xs text-ink-muted">{school.name}</p>

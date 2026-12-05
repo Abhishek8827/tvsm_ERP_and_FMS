@@ -72,7 +72,11 @@ function mockApi({ me = USERS.cashier } = {}) {
   vi.stubGlobal(
     "fetch",
     vi.fn(async (url, init = {}) => {
-      calls.push({ url, body: init.body ? JSON.parse(init.body) : undefined, headers: init.headers });
+      calls.push({
+        url,
+        body: init.body ? JSON.parse(init.body) : undefined,
+        headers: init.headers,
+      });
       if (url === "/api/health")
         return new Response(JSON.stringify({ status: "ok", db: "up" }), {
           status: 200,
@@ -134,7 +138,7 @@ describe("sign-in", () => {
     expect(screen.getByRole("status")).not.toHaveTextContent(
       /MEMORIAL SCHOOL/i,
     );
-    expect(screen.getByAltText("TVSM logo")).toBeInTheDocument();
+    expect(screen.getByAltText("Aksoftect ERP")).toBeInTheDocument();
     expect(screen.queryByText("Checking sign-in")).toBeNull();
   });
 
@@ -399,7 +403,9 @@ describe("a session left behind on this browser", () => {
     const service = fakeService({ signedIn: true });
     renderApp(service);
     expect(await screen.findByLabelText("Password")).toBeInTheDocument();
-    expect(screen.getByText(/because the browser was closed/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/because the browser was closed/),
+    ).toBeInTheDocument();
   });
 
   it("a new tab stays signed in while another tab of the browser is alive (tabs share the sign-in)", async () => {
@@ -407,18 +413,25 @@ describe("a session left behind on this browser", () => {
     localStorage.setItem("erp.alive", String(Date.now() - 5 * 1000));
     const service = fakeService({ signedIn: true });
     renderApp(service);
-    expect(await screen.findByRole("heading", { name: "Dashboard" })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("heading", { name: "Dashboard" }),
+    ).toBeInTheDocument();
     expect(service.signOut).not.toHaveBeenCalled();
   });
 
   it("asks for the password again when nobody was active for 10 minutes (page closed or server restarted)", async () => {
     mockApi({ me: USERS.cashier });
-    localStorage.setItem("erp.lastActive", String(Date.now() - IDLE_TIMEOUT_MS - 1000));
+    localStorage.setItem(
+      "erp.lastActive",
+      String(Date.now() - IDLE_TIMEOUT_MS - 1000),
+    );
     const service = fakeService({ signedIn: true });
     renderApp(service);
     expect(await screen.findByLabelText("Password")).toBeInTheDocument();
     expect(service.signOut).toHaveBeenCalled();
-    expect(screen.getByText(/signed out after 10 minutes of inactivity/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/signed out after 10 minutes of inactivity/),
+    ).toBeInTheDocument();
   });
 
   it("stays signed in when the last activity was recent (a quick reload)", async () => {
@@ -426,7 +439,9 @@ describe("a session left behind on this browser", () => {
     localStorage.setItem("erp.lastActive", String(Date.now() - 60 * 1000));
     const service = fakeService({ signedIn: true });
     renderApp(service);
-    expect(await screen.findByRole("heading", { name: "Dashboard" })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("heading", { name: "Dashboard" }),
+    ).toBeInTheDocument();
     expect(service.signOut).not.toHaveBeenCalled();
   });
 
@@ -434,7 +449,9 @@ describe("a session left behind on this browser", () => {
     mockApi({ me: USERS.cashier });
     const service = fakeService({ signedIn: true });
     renderApp(service);
-    expect(await screen.findByRole("heading", { name: "Dashboard" })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("heading", { name: "Dashboard" }),
+    ).toBeInTheDocument();
   });
 });
 
@@ -544,7 +561,9 @@ describe("School ID at sign-in", () => {
     const service = fakeService();
     renderApp(service);
     await signInWith("");
-    expect(await screen.findByText("Enter your School ID.")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Enter your School ID."),
+    ).toBeInTheDocument();
     expect(service.signIn).not.toHaveBeenCalled();
   });
   it("sends the School ID once with the first account check, and remembers it on this device after the server accepts", async () => {
@@ -557,11 +576,22 @@ describe("School ID at sign-in", () => {
     expect(localStorage.getItem("erp.schoolId")).toBe("572078");
   });
   it("a wrong School ID signs the person out with the server's message and is not remembered", async () => {
-    mockApi({ me: { status: 403, error: { code: "WRONG_LOGIN", message: "The School ID, email or password is not correct. Please check and try again." } } });
+    mockApi({
+      me: {
+        status: 403,
+        error: {
+          code: "WRONG_LOGIN",
+          message:
+            "The School ID, email or password is not correct. Please check and try again.",
+        },
+      },
+    });
     const service = fakeService();
     renderApp(service);
     await signInWith("999999");
-    expect(await screen.findByText(/School ID, email or password is not correct/)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/School ID, email or password is not correct/),
+    ).toBeInTheDocument();
     expect(service.signOut).toHaveBeenCalled();
     expect(localStorage.getItem("erp.schoolId")).toBeNull();
   });
@@ -575,26 +605,53 @@ describe("School ID at sign-in", () => {
     const calls = mockApi({ me: USERS.cashier });
     renderApp(fakeService({ signedIn: true }));
     await screen.findByRole("heading", { name: "Dashboard" });
-    expect(calls.find((c) => c.url === "/api/auth/me").headers["X-School-Id"]).toBeUndefined();
+    expect(
+      calls.find((c) => c.url === "/api/auth/me").headers["X-School-Id"],
+    ).toBeUndefined();
   });
 });
 
 describe("the platform Owner", () => {
   it("lands on the Schools page, sees no school menu, and no school data is requested", async () => {
     const calls = mockApi({
-      me: { id: "o", name: "Abhishek", email: "o@x.com", role: "owner", tenantId: null },
+      me: {
+        id: "o",
+        name: "Abhishek",
+        email: "o@x.com",
+        role: "owner",
+        tenantId: null,
+      },
     });
     renderApp(fakeService({ signedIn: true }));
-    expect(await screen.findByRole("heading", { name: "Schools" })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("heading", { name: "Schools" }),
+    ).toBeInTheDocument();
     expect(screen.getByText("Aksoftect ERP")).toBeInTheDocument();
     expect(screen.queryByRole("navigation", { name: "Main" })).toBeNull();
     expect(screen.getByRole("button", { name: "Logout" })).toBeInTheDocument();
     const urls = calls.map((c) => c.url);
-    expect(urls.some((u) => u.startsWith("/api/school") || u.startsWith("/api/students") || u.startsWith("/api/search"))).toBe(false);
+    expect(
+      urls.some(
+        (u) =>
+          u.startsWith("/api/school") ||
+          u.startsWith("/api/students") ||
+          u.startsWith("/api/search"),
+      ),
+    ).toBe(false);
   });
   it("typing a school URL as Owner still shows the Schools page", async () => {
-    mockApi({ me: { id: "o", name: "Abhishek", email: "o@x.com", role: "owner", tenantId: null } });
+    mockApi({
+      me: {
+        id: "o",
+        name: "Abhishek",
+        email: "o@x.com",
+        role: "owner",
+        tenantId: null,
+      },
+    });
     renderApp(fakeService({ signedIn: true }), { path: "/collect-fee" });
-    expect(await screen.findByRole("heading", { name: "Schools" })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("heading", { name: "Schools" }),
+    ).toBeInTheDocument();
   });
 });

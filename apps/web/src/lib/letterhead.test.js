@@ -1,11 +1,17 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
+import { loadTvsmProfile } from "../test/tvsmProfile";
+
 import { CERT_CSS, bonafideHtml } from "./certificateHtml";
 import { cashbookHtml } from "./cashbookHtml";
 import { LETTERHEAD_CSS, letterheadHtml } from "./letterhead";
 import { reportHtml } from "./reportsHtml";
 
 describe("letterhead", () => {
-  const html = letterheadHtml();
+  beforeEach(loadTvsmProfile);
+  let html = "";
+  beforeEach(() => {
+    html = letterheadHtml();
+  });
   it("has every line of the school letterhead, with district Burhanpur", () => {
     for (const t of [
       "THAKUR VIRENDRA SINGH MEMORIAL SCHOOL",

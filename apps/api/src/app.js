@@ -117,6 +117,7 @@ export function createApp(env, logger, auth) {
         "Content-Type",
         "Idempotency-Key",
         "X-Request-Id",
+        "X-School-Id", // sent at sign-in; without it a browser on another address (Vercel to Railway) blocks login
       ],
     }),
   );

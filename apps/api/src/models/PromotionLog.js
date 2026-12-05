@@ -1,6 +1,6 @@
-import mongoose from 'mongoose';
-import { registerGlobalPlugins } from '../db.js';
-import { makeImmutable } from './Immutable.js';
+import mongoose from "mongoose";
+import { registerGlobalPlugins } from "../db.js";
+import { makeImmutable } from "./Immutable.js";
 
 // The tenantId plugin must be registered BEFORE a model is compiled.
 registerGlobalPlugins();
@@ -40,6 +40,7 @@ const schema = new mongoose.Schema(
 );
 schema.index({ tenantId: 1, fromFy: 1, studentId: 1 }, { unique: true });
 schema.index({ tenantId: 1, fromFy: 1, outcome: 1 });
-makeImmutable(schema, 'Promotion log entries');
+makeImmutable(schema, "Promotion log entries");
 
-export const PromotionLog = mongoose.models.PromotionLog ?? mongoose.model('PromotionLog', schema);
+export const PromotionLog =
+  mongoose.models.PromotionLog ?? mongoose.model("PromotionLog", schema);

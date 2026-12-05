@@ -211,8 +211,8 @@ function StartScreen({ reconnecting = false }) {
       className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-5 bg-white"
     >
       <img
-        src="/logo.jpg"
-        alt="TVSM logo"
+        src="/ak.jpg"
+        alt="Aksoftect ERP"
         className="h-24 w-24 object-contain"
       />
       <span
@@ -306,7 +306,10 @@ export function App() {
       <Routes>
         <Route element={<OwnerShell />}>
           <Route path="/owner/schools" element={<OwnerSchools />} />
-          <Route path="/owner/schools/:tenantId" element={<OwnerSchoolUsers />} />
+          <Route
+            path="/owner/schools/:tenantId"
+            element={<OwnerSchoolUsers />}
+          />
           <Route path="*" element={<Navigate to="/owner/schools" replace />} />
         </Route>
       </Routes>

@@ -658,6 +658,12 @@ export function makeChargeStore() {
         (r) => !r.carry?.fromFy && want.has(`${r.studentId}|${r.head}`),
       ).length;
     },
+    // True when any monthly instalment of this year is already posted (so the billing months are locked).
+    async hasMonthlyCharges(tenantId, fy) {
+      return Boolean(
+        await Charge.exists({ tenantId, fy, period: /^\d{4}-\d{2}$/ }),
+      );
+    },
     // Old-fee charges come back with the Admin's corrections applied (the imported charge itself
     // is never edited), so every screen and every receipt sees the corrected amount.
     async listForStudents(tenantId, studentIds, fy) {

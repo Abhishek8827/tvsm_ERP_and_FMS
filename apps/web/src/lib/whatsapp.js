@@ -1,4 +1,4 @@
-import { dMonY, formatINR } from "@erp/shared";
+import { dMonY, formatINR, printedReceiptNo } from "@erp/shared";
 import { getSchool } from "./school.js";
 
 /**
@@ -38,7 +38,7 @@ export function waLink(phoneText, message) {
 }
 
 export function receiptMessage(r, when) {
-  return `${getSchool().shortName} School: fee receipt ${r.number} of ${formatINR(r.totalPaise, { hideZeroPaise: true })} received for ${r.student.name} (Sch. ${r.student.admissionNo}) on ${when}. Thank you.`;
+  return `${getSchool().shortName} School: fee receipt ${printedReceiptNo(r.number)} of ${formatINR(r.totalPaise, { hideZeroPaise: true })} received for ${r.student.name} (Sch. ${r.student.admissionNo}) on ${when}. Thank you.`;
 }
 
 export function tcMessage(tc) {

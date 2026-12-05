@@ -3,6 +3,7 @@ import {
   ReceiptRuleError,
   planImportedReceipt,
   planReceipt,
+  printedReceiptNo,
   receiptNumber,
 } from "./collect.js";
 import { buildCharges } from "./fees.js";
@@ -335,6 +336,25 @@ describe("planImportedReceipt (an old receipt from before this system)", () => {
     });
     expect(second.lines[0].chargeId).not.toBe(
       first.lines.find((l) => l.head === "tuition").chargeId,
+    );
+  });
+});
+
+describe("printed receipt number", () => {
+  it("prints only the 4-digit running number, for every series and for old receipts", () => {
+    expect(printedReceiptNo("2026-27/S-0004")).toBe("0004");
+    expect(printedReceiptNo("2026-27/T-0012")).toBe("0012");
+    expect(printedReceiptNo("2026-27/A-0101")).toBe("0101");
+    expect(printedReceiptNo("S-FY2026-27/0004")).toBe("0004");
+    expect(printedReceiptNo("2026-27/S-12345")).toBe("12345");
+    expect(printedReceiptNo("")).toBe("");
+  });
+  it("the stored key stays unique: the same 4 digits in two series differ", () => {
+    expect(receiptNumber("school", "2026-27", 4)).not.toBe(
+      receiptNumber("transport", "2026-27", 4),
+    );
+    expect(printedReceiptNo(receiptNumber("school", "2026-27", 4))).toBe(
+      printedReceiptNo(receiptNumber("transport", "2026-27", 4)),
     );
   });
 });

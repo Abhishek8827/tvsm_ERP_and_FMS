@@ -9,6 +9,7 @@ import {
   getFinancialYear,
   moduleDues,
   planReceipt,
+  sessionMonths,
   istDateString,
   todayIst,
 } from "@erp/shared";
@@ -262,6 +263,7 @@ export function receiptsRouter(deps, authenticate) {
         planPosted: charges.length > 0, // false: nothing posted yet, so nothing can be collected
         remaining, // still unpaid per head, for the posted months
         upcoming, // not posted yet: [{ period, dueDate, amountPaise }] of the current-fee head
+        billingMonths: sessionMonths(chart?.billingMonths), // the school's fee months, in session order
         lateFeeCalculatedPaise: dues.totals.lateFee,
         dueNowPaise: dues.totals.dueNow,
         instalments: dues.instalments,

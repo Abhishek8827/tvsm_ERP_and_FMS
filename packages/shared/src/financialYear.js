@@ -64,3 +64,13 @@ export function addDaysToDateString(dateString, days) {
   d.setUTCDate(d.getUTCDate() + days);
   return d.toISOString().slice(0, 10);
 }
+
+/** Whole days from one "YYYY-MM-DD" to another (to is later => positive). Pure calendar arithmetic. */
+export function daysBetween(from, to) {
+  const t = (d) => {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d);
+    if (!m) throw new Error(`Invalid date string: ${d}`);
+    return Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  };
+  return Math.round((t(to) - t(from)) / 86_400_000);
+}

@@ -28,6 +28,7 @@ function build() {
   const audit = [];
   const saved = {};
   const moved = [];
+  const posted = { monthly: false };
   const auth = {
     verifyToken: async (t) => ({ uid: t, role: t, tenantId: TENANT }),
     sessionStore: { isClosed: async () => false }, // closed-session guard asks this on every write
@@ -43,6 +44,7 @@ function build() {
         (saved[fy] = { ...saved[fy], dueDay }),
     },
     chargeStore: {
+      hasMonthlyCharges: async () => posted.monthly,
       moveMonthlyDueDay: async (...a) => {
         moved.push(a);
         return 4;
@@ -54,6 +56,7 @@ function build() {
     audit,
     saved,
     moved,
+    posted,
   };
 }
 const as = (t) => ({ Authorization: `Bearer ${t}` });
@@ -175,5 +178,78 @@ describe("due day setting", () => {
   });
   it("404 when the year has no chart", async () => {
     expect((await put(build().app, "admin", ok)).status).toBe(404);
+  });
+
+  describe("Fee Settings: late fee rule and billing months", () => {
+    it("saves the late fee mode, cap and months, and returns them in school order", async () => {
+      const { app } = build();
+      const res = await request(app)
+        .put("/api/fee-structure/2026-27")
+        .set(as("admin"))
+        .send({
+          ...chart,
+          lateFeeMode: "per_day",
+          lateFeePaise: 1000,
+          lateFeeCapPaise: 50000,
+          billingMonths: [3, 4, 5],
+        });
+      expect(res.status).toBe(200);
+      expect(res.body.lateFeeMode).toBe("per_day");
+      expect(res.body.lateFeeCapPaise).toBe(50000);
+      expect(res.body.billingMonths).toEqual([4, 5, 3]);
+    });
+    it("a chart saved the old way still reads as TVSM's rules", async () => {
+      const { app } = build();
+      const res = await request(app)
+        .put("/api/fee-structure/2026-27")
+        .set(as("admin"))
+        .send(chart);
+      expect(res.body.lateFeeMode).toBe("per_month");
+      expect(res.body.lateFeeCapPaise).toBeNull();
+      expect(res.body.billingMonths).toEqual([6, 7, 8, 9, 10, 11, 12, 1, 2, 3]);
+    });
+    it("billing months cannot change once monthly fees are posted, but the late fee still can", async () => {
+      const { app, posted } = build();
+      await request(app)
+        .put("/api/fee-structure/2026-27")
+        .set(as("admin"))
+        .send({ ...chart, billingMonths: [6, 7, 8] });
+      posted.monthly = true;
+      const blocked = await request(app)
+        .put("/api/fee-structure/2026-27")
+        .set(as("admin"))
+        .send({ ...chart, billingMonths: [6, 7, 8, 9] });
+      expect(blocked.status).toBe(409);
+      expect(blocked.body.error.code).toBe("MONTHS_LOCKED");
+      const same = await request(app)
+        .put("/api/fee-structure/2026-27")
+        .set(as("admin"))
+        .send({ ...chart, billingMonths: [8, 7, 6], lateFeePaise: 5000 });
+      expect(same.status).toBe(200);
+      expect(same.body.lateFeePaise).toBe(5000);
+    });
+    it("refuses a bad month, a negative cap and an unknown mode", async () => {
+      const { app } = build();
+      for (const bad of [
+        { billingMonths: [13] },
+        { billingMonths: [] },
+        { lateFeeCapPaise: -1 },
+        { lateFeeMode: "weekly" },
+      ]) {
+        const res = await request(app)
+          .put("/api/fee-structure/2026-27")
+          .set(as("admin"))
+          .send({ ...chart, ...bad });
+        expect(res.status).toBe(400);
+      }
+    });
+    it("only Admin may change them", async () => {
+      const { app } = build();
+      const res = await request(app)
+        .put("/api/fee-structure/2026-27")
+        .set(as("cashier"))
+        .send({ ...chart, billingMonths: [6] });
+      expect(res.status).toBe(403);
+    });
   });
 });

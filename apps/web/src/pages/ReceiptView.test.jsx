@@ -118,7 +118,12 @@ describe("Receipt view", () => {
     expect(await screen.findAllByText("SCHOOL FEES RECEIPT")).toHaveLength(2);
     expect(screen.getByText(/STUDENT COPY/)).toBeInTheDocument();
     expect(screen.getByText(/OFFICE COPY/)).toBeInTheDocument();
-    expect(screen.getAllByText("S-FY2026-27/2054")).toHaveLength(2);
+    // The paper shows only the 4-digit running number; the screen heading keeps the full unique number.
+    expect(screen.getAllByText("2054")).toHaveLength(2);
+    expect(screen.queryAllByText("S-FY2026-27/2054")).toHaveLength(0);
+    expect(
+      screen.getByRole("heading", { name: /S-FY2026-27\/2054/ }),
+    ).toBeInTheDocument();
     // Letterhead of the approved design: name, address line, affiliation no. (school code is no longer printed).
     expect(
       screen.getAllByText("THAKUR VIRENDRA SINGH MEMORIAL SCHOOL"),

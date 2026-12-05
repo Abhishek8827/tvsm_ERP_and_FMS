@@ -2,7 +2,12 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
-import { classLabel, formatINR, rupeesInWords } from "@erp/shared";
+import {
+  classLabel,
+  formatINR,
+  printedReceiptNo,
+  rupeesInWords,
+} from "@erp/shared";
 import { useSchool } from "../lib/school";
 import { api } from "../api/client";
 import { useAuth } from "../auth/AuthContext";
@@ -90,7 +95,7 @@ function Copy({ r, copyName, duplicate, cancelled }) {
         {cancelled && <span className="dup">CANCELLED</span>}
         {duplicate && <span className="dup">DUPLICATE</span>}
         <span className="pill no">
-          Receipt No. <b>{r.number}</b>
+          Receipt No. <b>{printedReceiptNo(r.number)}</b>
         </span>
       </div>
       <div className="info">
@@ -309,7 +314,7 @@ export function ReceiptView() {
       await printHtml({
         html: sheetRef.current.outerHTML,
         css: SHEET_CSS + PAGE_CSS,
-        title: `Receipt ${receipt.data.number}`,
+        title: `Receipt ${printedReceiptNo(receipt.data.number)}`,
       });
     } catch (e) {
       notify(`Could not open the print window. ${e.message}`, "error");

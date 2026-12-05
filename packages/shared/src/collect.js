@@ -60,6 +60,16 @@ export function receiptNumber(kind, fy, seq) {
   return `${fy}/${prefix}-${String(seq).padStart(4, "0")}`;
 }
 
+/**
+ * What is PRINTED as the receipt number: the 4-digit running number only (the paper already says
+ * School fee, Transport fee or Admission, and the session). "2026-27/T-0012" -> "0012";
+ * old "S-FY2026-27/0004" -> "0004". The full number stays the unique record key everywhere else.
+ */
+export function printedReceiptNo(number) {
+  const m = /(\d+)$/.exec(String(number ?? ""));
+  return m ? m[1].padStart(4, "0") : String(number ?? "");
+}
+
 /** Payments recorded on receipts -> credits that computeDues understands. */
 export function creditsFromReceipts(receipts) {
   const credits = [];

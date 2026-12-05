@@ -1,6 +1,6 @@
 import mongoose from "mongoose";
 import { registerGlobalPlugins } from "../db.js";
-import { CLASS_KEYS } from "@erp/shared";
+import { CLASS_KEYS, LATE_FEE_MODES } from "@erp/shared";
 import { sessionLockPlugin } from "../services/sessionLock.js";
 
 // The tenantId plugin must be registered BEFORE a model is compiled.
@@ -37,7 +37,15 @@ const feeStructureSchema = new mongoose.Schema(
     villages: [villageSchema],
     dueDay: { type: Number, default: 10 },
     graceDays: { type: Number, default: 10 },
-    lateFeePaise: { type: Number, default: 10000 },
+    lateFeePaise: { type: Number, default: 10000 }, // 0 = no late fee
+    // Fee Settings (all optional: a chart saved before they existed behaves exactly as before).
+    lateFeeMode: {
+      type: String,
+      enum: LATE_FEE_MODES,
+      default: "per_month",
+    },
+    lateFeeCapPaise: { type: Number, min: 0, default: null }, // null = no cap
+    billingMonths: { type: [Number], default: undefined }, // month numbers 1-12; missing = June to March
   },
   { timestamps: true },
 );

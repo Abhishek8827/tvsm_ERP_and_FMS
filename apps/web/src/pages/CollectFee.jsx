@@ -796,7 +796,13 @@ function CollectForm({ student, kind }) {
   ];
 
   // Month rows: the school session, June to March. Months with no fee posted say so.
-  const rows = monthRows(d.instalments, d.fy, d.asOf, upcoming);
+  const rows = monthRows(
+    d.instalments,
+    d.fy,
+    d.asOf,
+    upcoming,
+    d.billingMonths,
+  );
   const totalPending = rows.reduce(
     (n, i) => n + (i.notPosted ? 0 : (i.due ?? 0)),
     0,
@@ -1643,10 +1649,16 @@ export function WalkInCollect({ onBack }) {
 }
 
 /**
- * Month rows for the dues table: the 10 session months, June to March, for school and transport.
+ * Month rows for the dues table: the school's fee months (default: the 10 months, June to March), for school and transport.
  * A month with no fee posted is "Not due yet" when it is still to come and "No fee posted" when it has passed.
  */
-function monthRows(instalments, fy, asOf, upcoming = []) {
+function monthRows(
+  instalments,
+  fy,
+  asOf,
+  upcoming = [],
+  months = BILLING_MONTHS,
+) {
   if (!/^\d{4}-\d{2}$/.test(fy ?? "")) return instalments;
   const start = Number(fy.slice(0, 4));
   const byPeriod = new Map(instalments.map((i) => [i.period, i]));
@@ -1664,8 +1676,8 @@ function monthRows(instalments, fy, asOf, upcoming = []) {
   );
   const nowPeriod = /^\d{4}-\d{2}/.test(asOf ?? "") ? asOf.slice(0, 7) : null;
   const rows = [];
-  for (const month of BILLING_MONTHS) {
-    const year = month >= 4 ? start : start + 1; // June..December, then January..March
+  for (const month of months ?? BILLING_MONTHS) {
+    const year = month >= 4 ? start : start + 1; // April..December, then January..March
     const period = `${year}-${String(month).padStart(2, "0")}`;
     rows.push(
       byPeriod.get(period) ??

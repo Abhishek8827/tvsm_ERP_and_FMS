@@ -1,8 +1,13 @@
-import { addDaysToDateString, istDateString } from "./financialYear.js";
+import {
+  addDaysToDateString,
+  daysBetween,
+  istDateString,
+} from "./financialYear.js";
 import { assertPaise } from "./money.js";
 
 /**
- * Fee rules confirmed by the school (see DECISIONS.md):
+ * Fee rules confirmed by the school (see DECISIONS.md). These are the DEFAULTS (what TVSM uses);
+ * every school can change them in Fee Settings (billingMonths, dueDay, graceDays, late fee mode):
  *  - Monthly instalments for 10 months, June to March, due on the 10th.
  *  - Tuition and transport are monthly. Admission and form fee are charged once (not monthly).
  *  - Late fee: a flat amount (Rs 100), once for each overdue month, after a 10 day grace period.
@@ -14,11 +19,44 @@ export const MONTHLY_HEADS = ["tuition", "transport"];
 export const ONE_TIME_HEADS = ["admission", "form"];
 export const LATE_FEE_HEADS = MONTHLY_HEADS;
 
+export const LATE_FEE_MODES = ["per_month", "per_day"];
+
 export const DEFAULT_FEE_CONFIG = {
+  billingMonths: BILLING_MONTHS,
   dueDay: 10,
   graceDays: 10,
-  lateFeePaise: 10_000,
+  lateFeePaise: 10_000, // 0 = this school charges no late fee
+  lateFeeMode: "per_month", // per_month: one flat amount per overdue month; per_day: amount for every day late
+  lateFeeCapPaise: null, // optional most a single overdue month can cost; null = no cap
 };
+
+/** Month numbers (1-12) in session order (April first), no repeats. Empty or missing gives the default. */
+export function sessionMonths(months) {
+  const list = [...new Set(months ?? [])].filter(
+    (m) => Number.isInteger(m) && m >= 1 && m <= 12,
+  );
+  if (!list.length) return [...BILLING_MONTHS];
+  const rank = (m) => (m >= 4 ? m - 4 : m + 8);
+  return list.sort((a, b) => rank(a) - rank(b));
+}
+
+/**
+ * The late fee for ONE overdue month, in paise.
+ *  per_month: the flat amount once the grace period has passed.
+ *  per_day:   the amount for every day after the grace period, up to `asOf`.
+ *  A cap (if the school set one) limits what one month can cost. 0 amount means no late fee.
+ */
+export function lateFeeFor({ dueDate, asOf, config }) {
+  const cfg = { ...DEFAULT_FEE_CONFIG, ...config };
+  const amount = cfg.lateFeePaise ?? 0;
+  if (!(amount > 0)) return 0;
+  const lateFrom = addDaysToDateString(dueDate, cfg.graceDays);
+  if (!(asOf > lateFrom)) return 0;
+  const days = daysBetween(lateFrom, asOf); // 1 on the first late day
+  const raw = cfg.lateFeeMode === "per_day" ? amount * days : amount;
+  const cap = cfg.lateFeeCapPaise;
+  return cap > 0 ? Math.min(raw, cap) : raw;
+}
 
 /** "2026-27" -> 2026 */
 export function sessionStartYear(fy) {
@@ -27,11 +65,16 @@ export function sessionStartYear(fy) {
   return Number(m[1]);
 }
 
-/** The 10 instalments of a session: [{ period: '2026-06', dueDate: '2026-06-15' }, ...] */
-export function instalmentSchedule(fy, dueDay = DEFAULT_FEE_CONFIG.dueDay) {
+/** The instalments of a session (default: the 10 months June to March): [{ period: '2026-06', dueDate: '2026-06-15' }, ...] */
+export function instalmentSchedule(
+  fy,
+  dueDay = DEFAULT_FEE_CONFIG.dueDay,
+  months = BILLING_MONTHS,
+) {
   const start = sessionStartYear(fy);
-  return BILLING_MONTHS.map((month) => {
-    const year = month >= 6 ? start : start + 1;
+  return sessionMonths(months).map((month) => {
+    // The session runs April to March, so January to March belong to the next calendar year.
+    const year = month >= 4 ? start : start + 1;
     const mm = String(month).padStart(2, "0");
     return {
       period: `${year}-${mm}`,
@@ -53,7 +96,7 @@ export function buildCharges({
   config,
 }) {
   const cfg = { ...DEFAULT_FEE_CONFIG, ...config };
-  const schedule = instalmentSchedule(fy, cfg.dueDay);
+  const schedule = instalmentSchedule(fy, cfg.dueDay, cfg.billingMonths);
   const charges = [];
   for (const { period, dueDate } of schedule) {
     if (classFee?.tuition > 0)
@@ -182,7 +225,12 @@ export function computeDues({
       due > 0 &&
       !settled.has(charge.period)
     ) {
-      bucket.lateFee = cfg.lateFeePaise; // flat, once per month (not per head)
+      // one late fee per month (not per head), worked out by the school's late fee rule
+      bucket.lateFee = lateFeeFor({
+        dueDate: charge.dueDate,
+        asOf,
+        config: cfg,
+      });
     }
     byPeriod.set(key, bucket);
   }

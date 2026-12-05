@@ -1,26 +1,30 @@
 import { Router } from "express";
 import { z } from "zod";
-import { ROLES } from "@erp/shared";
+import { ROLES, passwordProblem } from "@erp/shared";
 import { requireRole } from "../middleware/requireRole.js";
 import { sharedAccountProblem } from "../services/ownerGuard.js";
 import { removeUserSafely } from "../services/userRemoval.js";
 import { recordAudit } from "../services/audit.js";
-import { AppError, notFound } from "../utils/errors.js";
+import { AppError, notFound, requireStrongPassword } from "../utils/errors.js";
 
 const listQuery = z.object({
   page: z.coerce.number().int().min(1).default(1),
   pageSize: z.coerce.number().int().min(1).max(100).default(25),
 });
-const password = z
-  .string()
-  .min(8, "Password must be at least 8 characters")
-  .max(128);
-const createBody = z.object({
-  name: z.string().trim().min(2, "Enter the name").max(80),
-  email: z.string().trim().toLowerCase().email("Enter a valid email"),
-  role: z.enum(ROLES),
-  password,
-});
+// Length depends on the role, so it is checked with requireStrongPassword once the role is known.
+const password = z.string().max(128);
+const createBody = z
+  .object({
+    name: z.string().trim().min(2, "Enter the name").max(80),
+    email: z.string().trim().toLowerCase().email("Enter a valid email"),
+    role: z.enum(ROLES),
+    password,
+  })
+  .superRefine((b, ctx) => {
+    const problem = passwordProblem(b.role, b.password);
+    if (problem)
+      ctx.addIssue({ code: "custom", path: ["password"], message: problem });
+  });
 const patchBody = z
   .object({
     name: z.string().trim().min(2).max(80).optional(),
@@ -258,6 +262,7 @@ export function usersRouter(deps, authenticate) {
       const tenantId = req.user.tenantId;
       const target = await deps.userStore.findById(tenantId, req.params.id);
       if (!target) throw notFound("User");
+      requireStrongPassword(target.role, next1);
       const auth = fb();
       await refuseSharedAccount(auth, target, tenantId);
       await auth.updateUser(target.firebaseUid, { password: next1 });

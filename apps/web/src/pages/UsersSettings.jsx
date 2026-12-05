@@ -1,3 +1,4 @@
+import { passwordMin, passwordProblem } from "@erp/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { api } from "../api/client";
@@ -165,7 +166,7 @@ export function UsersSettings() {
   );
 }
 
-const pwError = (p) => (p.length < 8 ? "At least 8 characters" : undefined);
+const pwError = (role, p) => passwordProblem(role, p);
 
 function CreateDialog({ onClose, onDone }) {
   const { notify } = useToast();
@@ -188,7 +189,7 @@ function CreateDialog({ onClose, onDone }) {
   const ready =
     f.name.trim().length >= 2 &&
     /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(f.email) &&
-    !pwError(f.password);
+    !pwError(f.role, f.password);
   return (
     <Dialog
       open
@@ -238,8 +239,8 @@ function CreateDialog({ onClose, onDone }) {
           type="password"
           autoComplete="new-password"
           value={f.password}
-          hint="At least 8 characters. Tell it to the person; it cannot be seen again."
-          error={f.password ? pwError(f.password) : undefined}
+          hint={`At least ${passwordMin(f.role)} characters. Tell it to the person; it cannot be seen again.`}
+          error={f.password ? pwError(f.role, f.password) : undefined}
           onChange={set("password")}
         />
       </div>
@@ -277,7 +278,7 @@ function ResetDialog({ user, onClose, onDone }) {
             Cancel
           </Button>
           <Button
-            disabled={!!pwError(password)}
+            disabled={!!pwError(user.role, password)}
             loading={save.isPending}
             onClick={() => save.mutate()}
           >
@@ -291,7 +292,8 @@ function ResetDialog({ user, onClose, onDone }) {
         type="password"
         autoComplete="new-password"
         value={password}
-        error={password ? pwError(password) : undefined}
+        hint={`At least ${passwordMin(user.role)} characters.`}
+        error={password ? pwError(user.role, password) : undefined}
         onChange={(e) => setPassword(e.target.value)}
       />
     </Dialog>

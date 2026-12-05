@@ -1,3 +1,4 @@
+import { passwordMin, passwordProblem } from "@erp/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Building2 } from "lucide-react";
 import { useState } from "react";
@@ -17,7 +18,7 @@ import {
 import { dateText, dateTimeText } from "../lib/dates";
 import { errorText } from "../lib/rupees";
 
-const pwError = (p) => (p.length < 8 ? "At least 8 characters" : undefined);
+const pwError = (role, p) => passwordProblem(role, p);
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
 const ACTION_TEXT = {
@@ -270,7 +271,7 @@ function AddSchoolDialog({ onClose, onDone }) {
     idOk &&
     f.adminName.trim().length >= 2 &&
     EMAIL.test(f.adminEmail) &&
-    !pwError(f.password);
+    !pwError("admin", f.password);
   return (
     <Dialog
       open
@@ -321,8 +322,8 @@ function AddSchoolDialog({ onClose, onDone }) {
           type="password"
           autoComplete="new-password"
           value={f.password}
-          hint="At least 8 characters. Tell it to the Admin; it cannot be seen again."
-          error={f.password ? pwError(f.password) : undefined}
+          hint={`At least ${passwordMin("admin")} characters. Tell it to the Admin; it cannot be seen again.`}
+          error={f.password ? pwError("admin", f.password) : undefined}
           onChange={set("password")}
         />
       </div>

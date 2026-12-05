@@ -1,34 +1,42 @@
 import { Router } from "express";
 import rateLimit from "express-rate-limit";
-import { OWNER_SCHOOL_ID, ROLES } from "@erp/shared";
+import { OWNER_SCHOOL_ID, ROLES, passwordProblem } from "@erp/shared";
 import { z } from "zod";
 import { sharedAccountProblem } from "../services/ownerGuard.js";
 import { removeUserSafely } from "../services/userRemoval.js";
 import { requireRole } from "../middleware/requireRole.js";
-import { AppError, notFound } from "../utils/errors.js";
+import { AppError, notFound, requireStrongPassword } from "../utils/errors.js";
 
-const password = z
-  .string()
-  .min(8, "Password must be at least 8 characters")
-  .max(128);
-const createBody = z.object({
-  name: z.string().trim().min(2, "Enter the school name").max(120),
-  schoolId: z
-    .string()
-    .trim()
-    .toUpperCase()
-    .regex(
-      /^[A-Z0-9]{4,20}$/,
-      "School ID: 4 to 20 letters or digits (the affiliation number)",
-    )
-    .refine(
-      (v) => v !== OWNER_SCHOOL_ID,
-      "This School ID is reserved for the Owner",
-    ),
-  adminName: z.string().trim().min(2, "Enter the Admin's name").max(80),
-  adminEmail: z.string().trim().toLowerCase().email("Enter a valid email"),
-  password,
-});
+// Length depends on the role, so it is checked once the role is known.
+const password = z.string().max(128);
+const strongFor = (role) => (b, ctx) => {
+  const problem = passwordProblem(
+    typeof role === "function" ? role(b) : role,
+    b.password,
+  );
+  if (problem)
+    ctx.addIssue({ code: "custom", path: ["password"], message: problem });
+};
+const createBody = z
+  .object({
+    name: z.string().trim().min(2, "Enter the school name").max(120),
+    schoolId: z
+      .string()
+      .trim()
+      .toUpperCase()
+      .regex(
+        /^[A-Z0-9]{4,20}$/,
+        "School ID: 4 to 20 letters or digits (the affiliation number)",
+      )
+      .refine(
+        (v) => v !== OWNER_SCHOOL_ID,
+        "This School ID is reserved for the Owner",
+      ),
+    adminName: z.string().trim().min(2, "Enter the Admin's name").max(80),
+    adminEmail: z.string().trim().toLowerCase().email("Enter a valid email"),
+    password,
+  })
+  .superRefine(strongFor("admin"));
 const statusBody = z
   .object({
     status: z.enum(["active", "suspended"]),
@@ -38,12 +46,14 @@ const statusBody = z
     message: "Say why the school is being switched off",
     path: ["reason"],
   });
-const userBody = z.object({
-  name: z.string().trim().min(2, "Enter the name").max(80),
-  email: z.string().trim().toLowerCase().email("Enter a valid email"),
-  role: z.enum(ROLES),
-  password,
-});
+const userBody = z
+  .object({
+    name: z.string().trim().min(2, "Enter the name").max(80),
+    email: z.string().trim().toLowerCase().email("Enter a valid email"),
+    role: z.enum(ROLES),
+    password,
+  })
+  .superRefine(strongFor((b) => b.role));
 const userPatch = z
   .object({
     name: z.string().trim().min(2).max(80).optional(),
@@ -67,10 +77,12 @@ const userShape = (u, lastActivity) => ({
   lastLoginAt: u.lastLoginAt ?? null,
   lastActivityAt: lastActivity ?? null,
 });
-const resetBody = z.object({
-  email: z.string().trim().toLowerCase().email(),
-  password,
-});
+const resetBody = z
+  .object({
+    email: z.string().trim().toLowerCase().email(),
+    password,
+  })
+  .superRefine(strongFor("admin"));
 
 const shape = (s) => ({
   tenantId: s.tenantId,
@@ -487,6 +499,7 @@ export function ownerRouter(deps, authenticate) {
         const school = await schoolOf(req);
         const { password: next1 } = passwordBody.parse(req.body);
         const user = await userOf(school.tenantId, req.params.id);
+        requireStrongPassword(user.role, next1);
         const auth = fb();
         await refuseShared(auth, user, school.tenantId);
         await auth.updateUser(user.firebaseUid, { password: next1 });

@@ -1,3 +1,4 @@
+import { passwordMin, passwordProblem } from "@erp/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Users } from "lucide-react";
 import { useState } from "react";
@@ -18,7 +19,7 @@ import {
 import { dateTimeText } from "../lib/dates";
 import { errorText } from "../lib/rupees";
 
-const pwError = (p) => (p.length < 8 ? "At least 8 characters" : undefined);
+const pwError = (role, p) => passwordProblem(role, p);
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 const ROLE_OPTIONS = [
   { value: "admin", label: "Admin" },
@@ -302,7 +303,9 @@ function AddDialog({ base, onClose, onDone }) {
     },
   });
   const ready =
-    f.name.trim().length >= 2 && EMAIL.test(f.email) && !pwError(f.password);
+    f.name.trim().length >= 2 &&
+    EMAIL.test(f.email) &&
+    !pwError(f.role, f.password);
   return (
     <Dialog
       open
@@ -343,8 +346,8 @@ function AddDialog({ base, onClose, onDone }) {
           type="password"
           autoComplete="new-password"
           value={f.password}
-          hint="At least 8 characters. It cannot be seen again."
-          error={f.password ? pwError(f.password) : undefined}
+          hint={`At least ${passwordMin(f.role)} characters. It cannot be seen again.`}
+          error={f.password ? pwError(f.role, f.password) : undefined}
           onChange={set("password")}
         />
       </div>
@@ -445,7 +448,7 @@ function ResetDialog({ base, user, onClose, onDone }) {
         <Footer
           onClose={onClose}
           pending={save.isPending}
-          ready={!pwError(password)}
+          ready={!pwError(user.role, password)}
           onSave={() => save.mutate()}
           label="Reset password"
         />
@@ -456,8 +459,8 @@ function ResetDialog({ base, user, onClose, onDone }) {
         type="password"
         autoComplete="new-password"
         value={password}
-        hint="At least 8 characters."
-        error={password ? pwError(password) : undefined}
+        hint={`At least ${passwordMin(user.role)} characters.`}
+        error={password ? pwError(user.role, password) : undefined}
         onChange={(e) => setPassword(e.target.value)}
       />
     </Dialog>

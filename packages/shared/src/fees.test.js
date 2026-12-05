@@ -283,3 +283,96 @@ describe("Fee Settings: school-specific rules (defaults must equal TVSM's old ru
     expect(r.totals.lateFee).toBe(0);
   });
 });
+
+describe("mid-year fee change: reduced fee after payment", () => {
+  const base = (id, period, dueDate, amount, extra = {}) => ({
+    id,
+    head: "tuition",
+    period,
+    dueDate,
+    amount,
+    ...extra,
+  });
+  const paid = (appliesTo, amount) => ({ appliesTo, kind: "payment", amount });
+
+  it("nothing changes for charges that were never revised", () => {
+    const charges = [
+      base("a", "2026-06", "2026-06-10", 100_000),
+      base("b", "2026-07", "2026-07-10", 100_000),
+    ];
+    const credits = [paid("a", 100_000)];
+    const r = computeDues({ charges, credits, asOf: "2026-07-05" });
+    expect(r.totals).toMatchObject({
+      billed: 200_000,
+      paid: 100_000,
+      outstanding: 100_000,
+    });
+  });
+
+  it("June was paid at 1000, the fee is cut to 800: Rs 200 moves to July's due", () => {
+    const charges = [
+      base("a", "2026-06", "2026-06-10", 80_000, { revision: -20_000 }),
+      base("b", "2026-07", "2026-07-10", 80_000),
+    ];
+    const r = computeDues({
+      charges,
+      credits: [paid("a", 100_000)],
+      asOf: "2026-07-05",
+    });
+    expect(r.instalments.map((i) => i.due)).toEqual([0, 60_000]);
+    // money is conserved: everything the parent paid is still counted as paid
+    expect(r.totals.paid).toBe(100_000);
+    expect(r.totals.billed - r.totals.paid - r.totals.concession).toBe(
+      r.totals.outstanding,
+    );
+  });
+
+  it("an unpaid month simply owes the reduced amount, nothing moves", () => {
+    const charges = [
+      base("a", "2026-06", "2026-06-10", 80_000, { revision: -20_000 }),
+    ];
+    const r = computeDues({ charges, credits: [], asOf: "2026-06-05" });
+    expect(r.totals.outstanding).toBe(80_000);
+  });
+
+  it("the advance can cover several later months, and never goes to another head", () => {
+    const charges = [
+      base("a", "2026-06", "2026-06-10", 50_000, { revision: -50_000 }),
+      base("b", "2026-07", "2026-07-10", 30_000),
+      base("c", "2026-08", "2026-08-10", 30_000),
+      {
+        id: "t",
+        head: "transport",
+        period: "2026-07",
+        dueDate: "2026-07-10",
+        amount: 20_000,
+      },
+    ];
+    const r = computeDues({
+      charges,
+      credits: [paid("a", 100_000)],
+      asOf: "2026-08-20",
+    });
+    const due = (period, head) =>
+      r.instalments
+        .find((i) => i.period === period)
+        .items.find((x) => x.head === head).due;
+    expect(due("2026-07", "tuition")).toBe(0);
+    expect(due("2026-08", "tuition")).toBe(10_000); // the Rs 500 advance: 300 pays July, 200 pays August
+    expect(due("2026-07", "transport")).toBe(20_000);
+  });
+
+  it("only the part caused by the reduction moves forward, not an ordinary overpayment", () => {
+    const charges = [
+      base("a", "2026-06", "2026-06-10", 80_000, { revision: -5_000 }),
+      base("b", "2026-07", "2026-07-10", 80_000),
+    ];
+    const r = computeDues({
+      charges,
+      credits: [paid("a", 100_000)],
+      asOf: "2026-07-05",
+    });
+    // 20_000 over the new fee, but only 5_000 is due to the reduction
+    expect(r.instalments[1].due).toBe(75_000);
+  });
+});

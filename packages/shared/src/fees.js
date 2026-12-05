@@ -141,7 +141,8 @@ export function buildCharges({
 /**
  * Works out what a student owes as of a given day (IST "YYYY-MM-DD").
  *
- * charges: [{ id, head, period, dueDate, amount }]
+ * charges: [{ id, head, period, dueDate, amount, revision? }]   (revision: the change already inside
+ *           `amount` after the Admin revised the fee mid-year; negative = the fee was reduced)
  * credits: [{ appliesTo, kind: 'payment'|'concession'|'reversal', amount }]   (amount may be negative for reversals)
  * lateFeesSettled: periods whose late fee is already charged or paid
  *
@@ -172,6 +173,9 @@ export function computeDues({
     creditByCharge.set(credit.appliesTo, row);
   }
 
+  // When a month's fee is REDUCED after it was paid, the extra money paid becomes an advance that is
+  // taken off the student's next dues of the same head (Fee Settings: mid-year fee change).
+  const advance = new Map();
   const byPeriod = new Map();
   const totals = {
     billed: 0,
@@ -186,7 +190,22 @@ export function computeDues({
   for (const charge of [...charges].sort((a, b) =>
     a.dueDate.localeCompare(b.dueDate),
   )) {
-    const applied = creditByCharge.get(charge.id) ?? { paid: 0, concession: 0 };
+    const own = creditByCharge.get(charge.id) ?? { paid: 0, concession: 0 };
+    const applied = { ...own };
+    const room = Math.max(0, charge.amount - applied.concession);
+    let carried = advance.get(charge.head) ?? 0;
+    if (carried > 0 && applied.paid < room) {
+      const take = Math.min(carried, room - applied.paid);
+      applied.paid += take; // earlier overpayment now pays this month
+      carried -= take;
+    }
+    if (charge.revision < 0 && applied.paid > room) {
+      // paid more than the reduced fee: only the part caused by the reduction moves forward
+      const move = Math.min(applied.paid - room, -charge.revision);
+      applied.paid -= move;
+      carried += move;
+    }
+    advance.set(charge.head, carried);
     const due = Math.max(0, charge.amount - applied.concession - applied.paid);
     const isDue = charge.dueDate <= asOf;
     const isOverdue = asOf > addDaysToDateString(charge.dueDate, cfg.graceDays);

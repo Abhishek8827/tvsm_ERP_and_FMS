@@ -1,4 +1,4 @@
-import { BILLING_MONTHS } from "./fees.js";
+import { BILLING_MONTHS, sessionMonths } from "./fees.js";
 
 /**
  * Transport helpers shared by the server and the screen.
@@ -24,10 +24,10 @@ export function matchVillage(address, villages) {
   return part.length === 1 ? part[0] : null;
 }
 
-/** "2026-27" -> ["2026-06", ... "2027-03"] (the 10 fee months: the school session is June to March). */
-export function fyMonths(fy) {
+/** "2026-27" -> ["2026-06", ... "2027-03"] (the school's fee months; default is the 10 months June to March). */
+export function fyMonths(fy, months = BILLING_MONTHS) {
   const start = Number(String(fy).slice(0, 4));
-  return BILLING_MONTHS.map((m) => {
+  return sessionMonths(months).map((m) => {
     const y = m >= 4 ? start : start + 1;
     return `${y}-${String(m).padStart(2, "0")}`;
   });

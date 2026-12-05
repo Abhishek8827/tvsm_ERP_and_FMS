@@ -118,8 +118,8 @@ export function transportRouter(deps, authenticate) {
           name: v.name,
           monthlyPaise: v.monthlyPaise,
         })),
-        months: fyMonths(fy),
-        defaultFromMonth: `${fy.slice(0, 4)}-06`,
+        months: fyMonths(fy, chart?.billingMonths),
+        defaultFromMonth: fyMonths(fy, chart?.billingMonths)[0],
       });
     }),
   );
@@ -131,7 +131,8 @@ export function transportRouter(deps, authenticate) {
       const body = enrollBody.parse(req.body);
       const tenantId = req.user.tenantId;
       const fy = getFinancialYear(new Date());
-      if (!fyMonths(fy).includes(body.fromMonth))
+      const monthChart = await deps.feeStore.get(tenantId, fy);
+      if (!fyMonths(fy, monthChart?.billingMonths).includes(body.fromMonth))
         throw new AppError("BAD_MONTH", 422, `The month must be inside ${fy}.`);
       const student = await deps.studentStore.findById(
         tenantId,
@@ -220,7 +221,8 @@ export function transportRouter(deps, authenticate) {
           422,
           `The bus started in ${student.transportFrom}; choose that month or a later one.`,
         );
-      if (!fyMonths(fy).includes(body.fromMonth))
+      const monthChart = await deps.feeStore.get(tenantId, fy);
+      if (!fyMonths(fy, monthChart?.billingMonths).includes(body.fromMonth))
         throw new AppError("BAD_MONTH", 422, `The month must be inside ${fy}.`);
       // Months from the stop month on are no longer charged. A posted month that is already
       // paid or rebated cannot be removed: the Admin must first cancel that receipt / rebate.

@@ -1,9 +1,15 @@
 import { Router } from "express";
 import { z } from "zod";
-import { CLASS_KEYS, todayIst } from "@erp/shared";
+import {
+  CLASS_KEYS,
+  DEFAULT_FEE_CONFIG,
+  LATE_FEE_MODES,
+  sessionMonths,
+  todayIst,
+} from "@erp/shared";
 import { requireRole } from "../middleware/requireRole.js";
 import { recordAudit } from "../services/audit.js";
-import { notFound } from "../utils/errors.js";
+import { AppError, notFound } from "../utils/errors.js";
 
 const paise = z.number().int().min(0).max(100_000_000);
 const body = z.object({
@@ -23,6 +29,15 @@ const body = z.object({
   dueDay: z.number().int().min(1).max(28).default(10),
   graceDays: z.number().int().min(0).max(60).default(10),
   lateFeePaise: paise.default(10000),
+  lateFeeMode: z.enum(LATE_FEE_MODES).default("per_month"),
+  // Most one overdue month can cost; leave empty for no cap.
+  lateFeeCapPaise: paise.nullable().default(null),
+  // The months this school bills (1-12). Left out = keep what the year already has.
+  billingMonths: z
+    .array(z.number().int().min(1).max(12))
+    .min(1)
+    .max(12)
+    .optional(),
 });
 export const DUE_DAY_CONFIRM = "CHANGE DUE DATE";
 const dueDayBody = z.object({
@@ -46,6 +61,9 @@ const shape = (f) => ({
   dueDay: f.dueDay,
   graceDays: f.graceDays,
   lateFeePaise: f.lateFeePaise,
+  lateFeeMode: f.lateFeeMode ?? DEFAULT_FEE_CONFIG.lateFeeMode,
+  lateFeeCapPaise: f.lateFeeCapPaise ?? null,
+  billingMonths: sessionMonths(f.billingMonths),
 });
 
 /** Fee chart: all roles can read (Cashier needs amounts); only Admin can change it. */
@@ -79,6 +97,22 @@ export function feeStructureRouter(deps, authenticate) {
         const before = await deps.feeStore.get(req.user.tenantId, fy);
         // The due day has its own guarded setting; saving the chart never changes it.
         if (before) data.dueDay = before.dueDay;
+        // Billing months decide which instalments exist. Once a month is posted they cannot change,
+        // or posted fees and the schedule would disagree (a mid-year fee change is a separate step).
+        const months = data.billingMonths
+          ? sessionMonths(data.billingMonths)
+          : undefined;
+        const currentMonths = sessionMonths(before?.billingMonths);
+        if (months && before && months.join() !== currentMonths.join()) {
+          if (await deps.chargeStore.hasMonthlyCharges(req.user.tenantId, fy))
+            throw new AppError(
+              "MONTHS_LOCKED",
+              409,
+              "Fees for this year are already posted, so the billing months cannot change now.",
+            );
+        }
+        if (months) data.billingMonths = months;
+        else delete data.billingMonths;
         const saved = await deps.feeStore.save(req.user.tenantId, fy, data);
         await recordAudit(deps, req, {
           action: before ? "update" : "create",

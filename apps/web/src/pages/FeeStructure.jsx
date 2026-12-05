@@ -3,6 +3,7 @@ import { useState } from "react";
 import {
   classLabel,
   getFinancialYear,
+  sessionMonths,
   paiseToRupeesString,
   rupeesToPaise,
 } from "@erp/shared";
@@ -14,6 +15,7 @@ import {
   EmptyState,
   ErrorState,
   Input,
+  Select,
   Spinner,
   useToast,
 } from "../components/ui";
@@ -60,6 +62,29 @@ export function FeeStructure() {
   return <FeeForm fy={fy} initial={chart.data} />;
 }
 
+// Session order: April first, March last.
+const MONTH_CHOICES = [
+  [4, "Apr"],
+  [5, "May"],
+  [6, "Jun"],
+  [7, "Jul"],
+  [8, "Aug"],
+  [9, "Sep"],
+  [10, "Oct"],
+  [11, "Nov"],
+  [12, "Dec"],
+  [1, "Jan"],
+  [2, "Feb"],
+  [3, "Mar"],
+];
+// Unlike sessionMonths, an empty list stays empty so the form can say "choose at least one month".
+const inSessionOrder = (list) =>
+  [...list].sort((a, b) => (a >= 4 ? a - 4 : a + 8) - (b >= 4 ? b - 4 : b + 8));
+const LATE_MODE_OPTIONS = [
+  { value: "per_month", label: "One flat amount for each overdue month" },
+  { value: "per_day", label: "Amount for every day late" },
+];
+
 function toForm(d) {
   return {
     classFees: d.classFees.map((c) => ({
@@ -71,6 +96,9 @@ function toForm(d) {
     lateFee: paiseToRupeesString(d.lateFeePaise),
     dueDay: String(d.dueDay),
     graceDays: String(d.graceDays),
+    lateFeeMode: d.lateFeeMode ?? "per_month",
+    lateFeeCap: d.lateFeeCapPaise ? paiseToRupeesString(d.lateFeeCapPaise) : "",
+    billingMonths: sessionMonths(d.billingMonths),
     villages: d.villages.map((v) => ({
       name: v.name,
       amount: paiseToRupeesString(v.monthlyPaise),
@@ -127,6 +155,11 @@ function FeeForm({ fy, initial }) {
       lateFeePaise: money("late", form.lateFee),
       dueDay: Number(form.dueDay),
       graceDays: Number(form.graceDays),
+      lateFeeMode: form.lateFeeMode,
+      lateFeeCapPaise: form.lateFeeCap.trim()
+        ? money("cap", form.lateFeeCap)
+        : null,
+      billingMonths: form.billingMonths,
       villages: form.villages
         .filter((v) => v.name.trim())
         .map((v, i) => ({
@@ -137,6 +170,8 @@ function FeeForm({ fy, initial }) {
     if (!(body.dueDay >= 1 && body.dueDay <= 28)) bad.dueDay = "Use 1 to 28";
     if (!(body.graceDays >= 0 && body.graceDays <= 60))
       bad.graceDays = "Use 0 to 60";
+    if (form.billingMonths.length === 0)
+      bad.months = "Choose at least one month";
     setErrors(bad);
     if (Object.keys(bad).length === 0) save.mutate(body);
   }
@@ -208,7 +243,11 @@ function FeeForm({ fy, initial }) {
               onChange={(e) => setForm({ ...form, formFee: e.target.value })}
             />
             <Input
-              label="Late fee (₹, once per overdue month)"
+              label={
+                form.lateFeeMode === "per_day"
+                  ? "Late fee (₹ for each day late, 0 = no late fee)"
+                  : "Late fee (₹ per overdue month, 0 = no late fee)"
+              }
               inputMode="decimal"
               value={form.lateFee}
               error={errors.late}
@@ -229,7 +268,63 @@ function FeeForm({ fy, initial }) {
               error={errors.graceDays}
               onChange={(e) => setForm({ ...form, graceDays: e.target.value })}
             />
+            <Select
+              label="How the late fee is charged"
+              options={LATE_MODE_OPTIONS}
+              value={form.lateFeeMode}
+              onChange={(e) =>
+                setForm({ ...form, lateFeeMode: e.target.value })
+              }
+            />
+            <Input
+              label="Most one overdue month can cost (₹, optional)"
+              inputMode="decimal"
+              value={form.lateFeeCap}
+              error={errors.cap}
+              hint="Leave empty for no limit."
+              onChange={(e) => setForm({ ...form, lateFeeCap: e.target.value })}
+            />
           </div>
+        </Card>
+
+        <Card title="Months this school collects fees">
+          <fieldset
+            className="flex flex-wrap gap-2"
+            aria-describedby="months-help"
+          >
+            <legend className="sr-only">Fee months</legend>
+            {MONTH_CHOICES.map(([m, name]) => (
+              <label
+                key={m}
+                className="flex cursor-pointer items-center gap-1.5 rounded-md border border-line px-3 py-1.5 text-sm"
+              >
+                <input
+                  type="checkbox"
+                  checked={form.billingMonths.includes(m)}
+                  onChange={(e) =>
+                    setForm((f) => ({
+                      ...f,
+                      billingMonths: inSessionOrder(
+                        e.target.checked
+                          ? [...f.billingMonths, m]
+                          : f.billingMonths.filter((x) => x !== m),
+                      ),
+                    }))
+                  }
+                />
+                {name}
+              </label>
+            ))}
+          </fieldset>
+          <p id="months-help" className="mt-2 text-sm text-ink-muted">
+            Monthly fees are posted for these months only. Once fees of this
+            year are posted, the months cannot be changed.
+          </p>
+          {errors.months && (
+            <p role="alert" className="mt-1 text-sm text-danger">
+              {errors.months}
+            </p>
+          )}
         </Card>
 
         <Card title="Bus fee by village (monthly)">

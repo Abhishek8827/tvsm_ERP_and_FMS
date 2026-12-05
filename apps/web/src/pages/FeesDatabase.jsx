@@ -99,10 +99,10 @@ const MONTH_NAMES = [
 ];
 
 // The 10 fee months, June .. March ("2026-27" -> 2026-06 .. 2027-03).
-function monthOptions(fy) {
+function monthOptions(fy, months = BILLING_MONTHS) {
   const start = Number(String(fy).slice(0, 4));
   const out = [{ value: "", label: "Till today" }];
-  for (const m of BILLING_MONTHS) {
+  for (const m of months ?? BILLING_MONTHS) {
     const y = m >= 4 ? start : start + 1;
     out.push({
       value: `${y}-${String(m).padStart(2, "0")}`,
@@ -602,6 +602,16 @@ export function FeesDatabase() {
     _n: (page - 1) * pageSizeNo + i + 1,
   }));
   const fy = data?.fy ?? getFinancialYear(new Date());
+  // The school's own fee months (default June to March) for the "dues up to" choices.
+  const months = useQuery({
+    queryKey: ["fee-months", fy],
+    queryFn: () =>
+      api(`/api/fee-structure/${fy}`).then(
+        (c) => c.billingMonths,
+        () => undefined, // no fee chart yet: the default months
+      ),
+    staleTime: 5 * 60_000,
+  }).data;
   const activePreset = PRESETS.find((p) =>
     Object.entries(p.patch).every(([k, v]) => filters[k] === v),
   )?.key;
@@ -614,7 +624,7 @@ export function FeesDatabase() {
           {data &&
             ` Financial year ${data.fy}${
               filters.upto
-                ? ` · dues up to ${monthOptions(fy)
+                ? ` · dues up to ${monthOptions(fy, months)
                     .find((m) => m.value === filters.upto)
                     ?.label.replace("Up to ", "")}`
                 : ""
@@ -791,7 +801,7 @@ export function FeesDatabase() {
         />
         <Select
           label="Dues up to"
-          options={monthOptions(fy)}
+          options={monthOptions(fy, months)}
           value={filters.upto}
           onChange={set("upto")}
         />

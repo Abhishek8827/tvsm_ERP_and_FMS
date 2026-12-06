@@ -6,7 +6,8 @@
  *  - each head goes on ONE receipt: the school receipt or the transport receipt;
  *  - the four built-in heads (tuition, transport, admission, form) are not touched by this.
  *
- * A head is stored on the fee chart: { key, label, receipt, active, classAmounts: [{ classKey, monthlyPaise }] }.
+ * A head is stored on the fee chart: { key, label, receipt, active, fromPeriod, classAmounts: [{ classKey, monthlyPaise }] }
+ * (`fromPeriod` = "YYYY-MM": the first month it is billed. A head added mid-year is never back-dated.).
  * `key` is made once from the first name ("x_labfee") and NEVER changes, because posted charges and
  * receipts keep it. Renaming only changes the label. A head is switched off (active:false), never
  * deleted, so old charges and receipts stay readable.

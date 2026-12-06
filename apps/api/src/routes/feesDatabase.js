@@ -2,6 +2,7 @@ import { Router } from "express";
 import writeXlsxFile from "write-excel-file/node";
 import { z } from "zod";
 import {
+  customHeadsFor,
   CLASS_KEYS,
   ReceiptRuleError,
   computeDues,
@@ -463,9 +464,12 @@ export function feesDatabaseRouter(deps, authenticate) {
         r.lines
           .filter((l) => heads.includes(l.head))
           .reduce((n, l) => n + l.amountPaise, 0);
+      // The school's own heads count as school / bus fees, by the receipt they are set on.
+      const ownSchool = customHeadsFor(chart, "school").map((h) => h.key);
+      const ownBus = customHeadsFor(chart, "transport").map((h) => h.key);
       let payments = all.map((r) => {
-        const school = part(r, SCHOOL_HEADS);
-        const transport = part(r, TRANSPORT_HEADS);
+        const school = part(r, [...SCHOOL_HEADS, ...ownSchool]);
+        const transport = part(r, [...TRANSPORT_HEADS, ...ownBus]);
         return {
           id: String(r._id),
           number: r.number,
@@ -529,8 +533,8 @@ export function feesDatabaseRouter(deps, authenticate) {
             ...group(["transport_old"]),
             importedPaise: imported("transport_old"),
           },
-          currentSchool: group(["tuition", "admission", "form"]),
-          currentTransport: group(["transport"]),
+          currentSchool: group(["tuition", "admission", "form", ...ownSchool]),
+          currentTransport: group(["transport", ...ownBus]),
           totals: {
             billedPaise: dues.totals.billed,
             concessionPaise: dues.totals.concession,

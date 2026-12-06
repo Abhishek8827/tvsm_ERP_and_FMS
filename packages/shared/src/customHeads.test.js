@@ -74,6 +74,21 @@ describe("custom heads in the fee plan", () => {
   });
 });
 
+describe("a head added mid-year", () => {
+  it("is billed only from its first month, never back-dated", () => {
+    const list = buildCharges({
+      fy: "2026-27",
+      classFee: { tuition: rs(1000) },
+      customFees: [
+        { key: "x_lab", monthlyPaise: rs(200), fromPeriod: "2026-09" },
+      ],
+    });
+    const periods = list.filter((c) => c.head === "x_lab").map((c) => c.period);
+    expect(periods[0]).toBe("2026-09");
+    expect(periods.every((p) => p >= "2026-09")).toBe(true);
+  });
+});
+
 describe("custom heads on a receipt", () => {
   const base = {
     kind: "school",
@@ -98,6 +113,7 @@ describe("custom heads on a receipt", () => {
     });
     expect(r.totalPaise).toBe(rs(1200));
     expect(r.lines.map((l) => l.head)).toEqual(["tuition", "x_lab"]);
+    expect(r.lines[1].note).toBe("Lab Fee"); // the name is kept on the receipt
     expect(r.monthLabel).toBe("June");
     expect(r.dueAfterPaise).toBe(0);
   });

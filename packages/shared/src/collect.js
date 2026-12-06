@@ -1,5 +1,9 @@
 import { computeDues, todayIst } from "./fees.js";
-import { customHeadLabel, customHeadsFor } from "./customHeads.js";
+import {
+  customHeadLabel,
+  customHeadsFor,
+  isCustomHead,
+} from "./customHeads.js";
 import { assertPaise } from "./money.js";
 
 /**
@@ -283,6 +287,10 @@ export function planReceipt({
     period: a.period,
     chargeId: a.item.id,
     amountPaise: a.take,
+    // The school's own heads keep their name on the receipt as it was when issued.
+    ...(isCustomHead(a.item.head)
+      ? { note: customHeadLabel(a.item.head, config) }
+      : {}),
   }));
   if (v.tcPaise > 0) lines.push({ head: "tc", amountPaise: v.tcPaise });
   if (v.otherPaise > 0)
@@ -390,6 +398,10 @@ export function planImportedReceipt({
     period: a.period,
     chargeId: a.item.id,
     amountPaise: a.take,
+    // The school's own heads keep their name on the receipt as it was when issued.
+    ...(isCustomHead(a.item.head)
+      ? { note: customHeadLabel(a.item.head, config) }
+      : {}),
   }));
   if (v.tcPaise > 0) lines.push({ head: "tc", amountPaise: v.tcPaise });
   if (v.otherPaise > 0)

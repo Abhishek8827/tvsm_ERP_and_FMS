@@ -1,4 +1,11 @@
-import { buildCharges, moduleDues, todayIst } from "@erp/shared";
+import {
+  buildCharges,
+  customAmountForClass,
+  customHeadsFor,
+  isCustomHead,
+  moduleDues,
+  todayIst,
+} from "@erp/shared";
 import { AppError } from "../utils/errors.js";
 
 const SCHOOL_HEADS = ["tuition", "admission", "form"];
@@ -51,9 +58,23 @@ export function chargesForStudent({
       );
     transportMonthly = village.monthlyPaise;
   }
+  // The school's own monthly heads (only the switched-on ones are billed from now on).
+  // A head on the bus receipt is charged only to students on the bus (like the bus fee itself).
+  const busKeys = new Set(customHeadsFor(chart, "transport").map((h) => h.key));
+  const customFees = kinds.flatMap((k) =>
+    (k === "transport" && !onBus
+      ? []
+      : customHeadsFor(chart, k, { activeOnly: true })
+    ).map((h) => ({
+      key: h.key,
+      monthlyPaise: customAmountForClass(h, student.classKey),
+      fromPeriod: h.fromPeriod,
+    })),
+  );
   const heads = [
     ...(kinds.includes("school") ? SCHOOL_HEADS : []),
     ...(kinds.includes("transport") ? TRANSPORT_HEADS : []),
+    ...customFees.map((c) => c.key),
   ];
   return buildCharges({
     fy,
@@ -63,6 +84,7 @@ export function chargesForStudent({
       form: chart.formFeePaise,
     },
     transportMonthly,
+    customFees,
     // WHY: admission and form fee are for new admissions only (confirmed by the school).
     chargeAdmission: !!student.isNewAdmission,
     config: chart,
@@ -71,10 +93,10 @@ export function chargesForStudent({
       heads.includes(c.head) &&
       // "2026-10-15" <= "2026-10-31": compare the YYYY-MM part only.
       (asOf === null ||
-        !MONTHLY.includes(c.head) ||
+        !(MONTHLY.includes(c.head) || isCustomHead(c.head)) ||
         c.dueDate.slice(0, 7) <= asOf.slice(0, 7)) &&
       // The bus fee is charged only from the month he starts to the month he stops.
-      (c.head !== "transport" ||
+      (!(c.head === "transport" || busKeys.has(c.head)) ||
         (c.dueDate.slice(0, 7) >= student.transportFrom &&
           (!student.transportUntil ||
             c.dueDate.slice(0, 7) <= student.transportUntil))),

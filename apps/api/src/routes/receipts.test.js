@@ -29,7 +29,12 @@ const S1 = "a".repeat(23) + "1";
 const S2 = "a".repeat(23) + "2";
 const rs = (n) => n * 100;
 
-function build({ withOld = false, chart = null, postedUntil = null } = {}) {
+function build({
+  withOld = false,
+  chart = null,
+  postedUntil = null,
+  customFees = [],
+} = {}) {
   const audit = [];
   const receipts = [];
   const cancellations = [];
@@ -56,6 +61,7 @@ function build({ withOld = false, chart = null, postedUntil = null } = {}) {
       fy: "2026-27",
       classFee: { tuition: rs(1000), admission: 0, form: 0 },
       transportMonthly: rs(500),
+      customFees,
     }),
     ...(withOld
       ? [
@@ -650,5 +656,82 @@ describe("collecting fees", () => {
     expect(
       audit.some((e) => e.action === "export" && e.entity === "receipts"),
     ).toBe(true);
+  });
+});
+
+describe("the school's own fee heads on a receipt", () => {
+  const chart = {
+    classFees: [
+      { classKey: "1", monthlyTuitionPaise: rs(1000), admissionPaise: 0 },
+    ],
+    formFeePaise: 0,
+    villages: [],
+    customHeads: [
+      { key: "x_lab", label: "Lab Fee", receipt: "school", active: true },
+      { key: "x_gps", label: "GPS Fee", receipt: "transport", active: true },
+    ],
+  };
+  const customFees = [
+    { key: "x_lab", monthlyPaise: rs(200) },
+    { key: "x_gps", monthlyPaise: rs(50) },
+  ];
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-06-09T05:00:00Z"));
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it("the dues screen lists the heads of that receipt only, with what is still unpaid", async () => {
+    const { app } = build({ chart, customFees });
+    const d = await request(app)
+      .get(`/api/students/${S1}/dues?kind=school`)
+      .set(as("cashier"));
+    expect(d.status, JSON.stringify(d.body)).toBe(200);
+    expect(d.body.customHeads).toEqual([
+      { key: "x_lab", label: "Lab Fee", active: true },
+    ]);
+    expect(d.body.remaining.x_lab).toBeGreaterThan(0);
+    expect(d.body.remaining).not.toHaveProperty("x_gps");
+  });
+  it("collects tuition and a custom head together; the receipt keeps the head's name", async () => {
+    const { app, receipts } = build({ chart, customFees });
+    const r = await collect(app, {
+      input: { newPaise: rs(1000), extra: { x_lab: rs(200) } },
+    });
+    expect(r.status).toBe(201);
+    expect(r.body.totalPaise).toBe(rs(1200));
+    expect(r.body.lines.map((l) => [l.head, l.label, l.amountPaise])).toEqual([
+      ["tuition", "Tuition Fees", rs(1000)],
+      ["x_lab", "Lab Fee", rs(200)],
+    ]);
+    expect(receipts).toHaveLength(1);
+  });
+  it("refuses a head of the other receipt, an unknown head, a bad key and too much", async () => {
+    const { app, receipts } = build({ chart, customFees });
+    for (const extra of [
+      { x_gps: rs(10) },
+      { x_nope: rs(10) },
+      { lab: rs(10) },
+      { x_lab: rs(99999) },
+    ])
+      expect(
+        (await collect(app, { input: { extra } })).status,
+      ).toBeGreaterThanOrEqual(400);
+    expect(receipts).toHaveLength(0);
+  });
+  it("a head only the Cashier or Admin can collect, never the Principal", async () => {
+    const { app } = build({ chart, customFees });
+    expect(
+      (await collect(app, { input: { extra: { x_lab: rs(10) } } }, "principal"))
+        .status,
+    ).toBe(403);
+  });
+  it("the same key again is a replay: money is never taken twice", async () => {
+    const { app, receipts } = build({ chart, customFees });
+    const body = { input: { extra: { x_lab: rs(100) } } };
+    const a = await collect(app, body, "cashier", "same-key-001");
+    const b = await collect(app, body, "cashier", "same-key-001");
+    expect([a.status, b.status]).toEqual([201, 200]);
+    expect(receipts).toHaveLength(1);
   });
 });

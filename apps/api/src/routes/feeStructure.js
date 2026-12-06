@@ -1,6 +1,14 @@
 import { Router } from "express";
 import { z } from "zod";
-import { CLASS_KEYS, sessionMonths, todayIst } from "@erp/shared";
+import {
+  CLASS_KEYS,
+  CUSTOM_HEAD_KEY,
+  CUSTOM_HEAD_RECEIPTS,
+  MAX_CUSTOM_HEADS,
+  makeHeadKey,
+  sessionMonths,
+  todayIst,
+} from "@erp/shared";
 import { requireRole } from "../middleware/requireRole.js";
 import { recordAudit } from "../services/audit.js";
 import { AppError, notFound } from "../utils/errors.js";
@@ -23,6 +31,23 @@ const body = z.object({
   ),
   dueDay: z.number().int().min(1).max(28).default(10),
   graceDays: z.number().int().min(0).max(60).default(10),
+  // The school's own monthly heads. Left out = keep what the year already has.
+  customHeads: z
+    .array(
+      z.object({
+        key: z.string().regex(CUSTOM_HEAD_KEY).optional(), // missing = a new head
+        label: z.string().trim().min(2).max(30),
+        receipt: z.enum(CUSTOM_HEAD_RECEIPTS),
+        active: z.boolean().default(true),
+        classAmounts: z
+          .array(
+            z.object({ classKey: z.enum(CLASS_KEYS), monthlyPaise: paise }),
+          )
+          .max(CLASS_KEYS.length),
+      }),
+    )
+    .max(MAX_CUSTOM_HEADS)
+    .optional(),
   // The months this school bills (1-12). Left out = keep what the year already has.
   billingMonths: z
     .array(z.number().int().min(1).max(12))
@@ -52,7 +77,94 @@ const shape = (f) => ({
   dueDay: f.dueDay,
   graceDays: f.graceDays,
   billingMonths: sessionMonths(f.billingMonths),
+  customHeads: (f.customHeads ?? []).map((h) => ({
+    key: h.key,
+    label: h.label,
+    receipt: h.receipt,
+    active: h.active !== false,
+    fromPeriod: h.fromPeriod ?? null,
+    classAmounts: (h.classAmounts ?? []).map((c) => ({
+      classKey: c.classKey,
+      monthlyPaise: c.monthlyPaise,
+    })),
+  })),
 });
+
+// Names the built-in heads already use on screen and on paper.
+const RESERVED_LABELS = [
+  "tuition",
+  "tuition fees",
+  "transport",
+  "transport fees",
+  "bus",
+  "admission",
+  "admission fees",
+  "form",
+  "form fees",
+  "t.c.",
+  "tc",
+  "other",
+  "old fees",
+  "late fee",
+  "late fees",
+];
+
+/**
+ * Checks the school's own heads against what is saved. Keys never change; a head is switched off,
+ * never removed; a head that already has charges stays on the same receipt. New heads get their key
+ * here and start billing from the current month (never back-dated).
+ */
+async function checkCustomHeads({ deps, tenantId, fy, incoming, before }) {
+  const fail = (message) => {
+    throw new AppError("VALIDATION_ERROR", 400, message, {
+      customHeads: message,
+    });
+  };
+  const old = before?.customHeads ?? [];
+  const oldByKey = new Map(old.map((h) => [h.key, h]));
+  const seen = new Set();
+  const names = new Set();
+  const out = [];
+  for (const h of incoming) {
+    if (h.key && !oldByKey.has(h.key))
+      fail("One of the fee heads is unknown. Reload the page and try again.");
+    if (h.key && seen.has(h.key)) fail("The same fee head is listed twice.");
+    const lower = h.label.toLowerCase().replace(/\s+/g, " ");
+    if (RESERVED_LABELS.includes(lower))
+      fail(`"${h.label}" is already a built-in fee. Use another name.`);
+    if (names.has(lower)) fail(`There are two fee heads named "${h.label}".`);
+    names.add(lower);
+    const classes = h.classAmounts.map((c) => c.classKey);
+    if (new Set(classes).size !== classes.length)
+      fail(`"${h.label}" lists a class twice.`);
+    if (h.key) {
+      seen.add(h.key);
+      const was = oldByKey.get(h.key);
+      if (
+        was.receipt !== h.receipt &&
+        (await deps.chargeStore.headHasCharges(tenantId, fy, h.key))
+      )
+        fail(
+          `"${was.label}" already has fees posted, so it cannot move to the other receipt.`,
+        );
+      out.push({ ...h, fromPeriod: was.fromPeriod });
+    } else {
+      const key = makeHeadKey(h.label, [
+        ...old.map((x) => x.key),
+        ...out.map((x) => x.key),
+      ]);
+      if (!key) fail(`"${h.label}" needs letters or numbers in its name.`);
+      // A head added now bills from this month on, so parents are never charged for past months.
+      out.push({ ...h, key, fromPeriod: todayIst().slice(0, 7) });
+    }
+  }
+  for (const was of old)
+    if (!seen.has(was.key))
+      fail(
+        `"${was.label}" cannot be deleted. Switch it off instead; old receipts keep its name.`,
+      );
+  return out;
+}
 
 /** Fee chart: all roles can read (Cashier needs amounts); only Admin can change it. */
 export function feeStructureRouter(deps, authenticate) {
@@ -101,6 +213,15 @@ export function feeStructureRouter(deps, authenticate) {
         }
         if (months) data.billingMonths = months;
         else delete data.billingMonths;
+        if (data.customHeads)
+          data.customHeads = await checkCustomHeads({
+            deps,
+            tenantId: req.user.tenantId,
+            fy,
+            incoming: data.customHeads,
+            before,
+          });
+        else delete data.customHeads;
         const saved = await deps.feeStore.save(req.user.tenantId, fy, data);
         await recordAudit(deps, req, {
           action: before ? "update" : "create",

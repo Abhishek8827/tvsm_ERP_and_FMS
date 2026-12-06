@@ -5,6 +5,7 @@ import {
   postLastMonth,
   postPlans,
 } from "./feePlan.js";
+import { chargesForStudent } from "./feePlan.js";
 import { lastPlanRun, runMonthlyPlan } from "./monthlyPlan.js";
 
 const chart = {
@@ -216,5 +217,89 @@ describe("last month posting and the unpriced warning", () => {
       reason: "The fee chart has no fee for this class.",
     });
     expect(run.problems[0].examples).toEqual(["2 Ravi", "3 Meera"]);
+  });
+});
+
+describe("the school's own monthly heads in the fee plan", () => {
+  const own = {
+    ...chart,
+    customHeads: [
+      { key: "x_lab", label: "Lab Fee", receipt: "school", active: true, fromPeriod: "2026-08", classAmounts: [{ classKey: "1", monthlyPaise: 20000 }] },
+      { key: "x_gps", label: "GPS", receipt: "transport", active: true, classAmounts: [{ classKey: "1", monthlyPaise: 5000 }] },
+      { key: "x_old", label: "Old", receipt: "school", active: false, classAmounts: [{ classKey: "1", monthlyPaise: 9900 }] },
+    ],
+  }; // prettier-ignore
+  const heads = (list) => [...new Set(list.map((c) => c.head))].sort();
+
+  it("posts the school's heads for the school plan, from their first month only", () => {
+    const list = chargesForStudent({
+      student,
+      chart: own,
+      fy: "2026-27",
+      kinds: ["school"],
+      asOf: "2026-10-05",
+    });
+    expect(heads(list)).toEqual(["tuition", "x_lab"]);
+    expect(list.filter((c) => c.head === "x_lab").map((c) => c.period)).toEqual(
+      ["2026-08", "2026-09", "2026-10"],
+    );
+  });
+  it("a switched-off head posts nothing new", () => {
+    const list = chargesForStudent({
+      student,
+      chart: own,
+      fy: "2026-27",
+      kinds: ["school"],
+      asOf: null,
+    });
+    expect(heads(list)).not.toContain("x_old");
+  });
+  it("a bus head follows the bus receipt and only for a student on the bus", () => {
+    const bus = { ...student, village: "SIWAL", transportFrom: "2026-06" };
+    const withVillage = {
+      ...own,
+      villages: [{ name: "SIWAL", monthlyPaise: 50000 }],
+    };
+    expect(
+      chargesForStudent({
+        student,
+        chart: own,
+        fy: "2026-27",
+        kinds: ["transport"],
+        asOf: null,
+      }),
+    ).toEqual([]);
+    const stops = { ...bus, transportUntil: "2026-08" };
+    const last = chargesForStudent({
+      student: stops,
+      chart: withVillage,
+      fy: "2026-27",
+      kinds: ["transport"],
+      asOf: null,
+    });
+    expect(last.filter((c) => c.head === "x_gps").at(-1).period).toBe(
+      "2026-08",
+    );
+    expect(
+      heads(
+        chargesForStudent({
+          student: bus,
+          chart: withVillage,
+          fy: "2026-27",
+          kinds: ["transport"],
+          asOf: null,
+        }),
+      ),
+    ).toEqual(["transport", "x_gps"]);
+  });
+  it("a chart with no custom heads posts exactly what it did before", () => {
+    const before = chargesForStudent({
+      student,
+      chart,
+      fy: "2026-27",
+      kinds: ["school"],
+      asOf: "2026-10-05",
+    });
+    expect(heads(before)).toEqual(["tuition"]);
   });
 });

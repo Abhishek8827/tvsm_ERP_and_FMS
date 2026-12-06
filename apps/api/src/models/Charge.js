@@ -1,5 +1,6 @@
 import mongoose from "mongoose";
 import { registerGlobalPlugins } from "../db.js";
+import { isCustomHead } from "@erp/shared";
 import { sessionLockPlugin } from "../services/sessionLock.js";
 
 // The tenantId plugin must be registered BEFORE a model is compiled.
@@ -18,14 +19,19 @@ const chargeSchema = new mongoose.Schema(
     head: {
       type: String,
       // old_fees / transport_old: unpaid amounts brought from before this system (Excel import).
-      enum: [
-        "tuition",
-        "transport",
-        "admission",
-        "form",
-        "old_fees",
-        "transport_old",
-      ],
+      // x_...: a monthly head the school added itself (Fee Structure, "Extra fee heads").
+      validate: {
+        validator: (v) =>
+          [
+            "tuition",
+            "transport",
+            "admission",
+            "form",
+            "old_fees",
+            "transport_old",
+          ].includes(v) || isCustomHead(v),
+        message: "Unknown fee head",
+      },
       required: true,
     },
     period: { type: String, required: true }, // '2026-06', 'once' or 'opening' (old fees)

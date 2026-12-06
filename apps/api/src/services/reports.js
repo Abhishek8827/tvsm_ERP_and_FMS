@@ -4,6 +4,8 @@
  * actually paid out. Fee receivables and approved-but-unpaid expenses are shown as memo items,
  * outside the totals (decision of the school, Step 12).
  */
+import { isCustomHead } from "@erp/shared";
+
 const sum = (rows, f) => rows.reduce((n, r) => n + f(r), 0);
 
 /** Receipt heads -> the income lines of the statement. Anything unknown falls in the last line. */
@@ -23,9 +25,11 @@ export const INCOME_GROUPS = [
     label: "Admission and form fees",
     heads: ["admission", "form"],
   },
+  { key: "own", label: "School's own fee heads", heads: [] }, // x_... heads
   { key: "other", label: "T.C. and other receipts", heads: [] },
 ];
 const groupOf = (head) =>
+  (isCustomHead(head) ? "own" : undefined) ??
   INCOME_GROUPS.find((g) => g.heads.includes(head))?.key ??
   INCOME_GROUPS.at(-1).key;
 

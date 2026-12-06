@@ -682,6 +682,10 @@ export function makeChargeStore() {
         await Charge.exists({ tenantId, fy, period: /^\d{4}-\d{2}$/ }),
       );
     },
+    // True when this head already has a charge in the year (so it cannot move to the other receipt).
+    async headHasCharges(tenantId, fy, head) {
+      return Boolean(await Charge.exists({ tenantId, fy, head }));
+    },
     // Every posted MONTHLY charge of the year with earlier fee changes applied (used by Fee Settings).
     async monthlyForYear(tenantId, fy) {
       const rows = await Charge.find({

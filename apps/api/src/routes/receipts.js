@@ -3,7 +3,10 @@ import writeXlsxFile from "write-excel-file/node";
 import rateLimit from "express-rate-limit";
 import { z } from "zod";
 import {
+  CUSTOM_HEAD_KEY,
+  customHeadsFor,
   HEAD_LABEL,
+  isCustomHead,
   MODULES,
   ReceiptRuleError,
   getFinancialYear,
@@ -38,6 +41,8 @@ const issueBody = z.object({
     tcPaise: paise.optional(),
     otherPaise: paise.optional(),
     otherNote: z.string().trim().max(80).optional(),
+    // The school's own monthly heads: { x_labfee: paise }. The server checks every key.
+    extra: z.record(z.string().regex(CUSTOM_HEAD_KEY), paise).optional(),
   }),
   // How it is paid: one `mode` (+ reference / bank), or `payments[]` to split between modes.
   ...paymentFields,
@@ -85,7 +90,10 @@ const shapeReceipt = (r, extra = {}) => ({
   student: r.student,
   lines: r.lines.map((l) => ({
     head: l.head,
-    label: l.head === "other" && l.note ? l.note : HEAD_LABEL[l.head],
+    label:
+      (l.head === "other" || isCustomHead(l.head)) && l.note
+        ? l.note
+        : (HEAD_LABEL[l.head] ?? l.head),
     period: l.period ?? null,
     amountPaise: l.amountPaise,
   })),
@@ -260,6 +268,12 @@ export function receiptsRouter(deps, authenticate) {
         nextReceiptNumber, // preview only; the final number is given when the receipt is made
         planPosted: charges.length > 0, // false: nothing posted yet, so nothing can be collected
         remaining, // still unpaid per head, for the posted months
+        // The school's own heads on this receipt (names for the Collect screen).
+        customHeads: customHeadsFor(chart, kind).map((h) => ({
+          key: h.key,
+          label: h.label,
+          active: h.active !== false,
+        })),
         upcoming, // not posted yet: [{ period, dueDate, amountPaise }] of the current-fee head
         billingMonths: sessionMonths(chart?.billingMonths), // the school's fee months, in session order
         dueNowPaise: dues.totals.dueNow,
@@ -457,6 +471,7 @@ export function receiptsRouter(deps, authenticate) {
           "Tuition/Transport",
           "Admission",
           "Form",
+          "Own fee heads",
           "T.C.",
           "Other",
           "Total (₹)",
@@ -484,6 +499,11 @@ export function receiptsRouter(deps, authenticate) {
           sum(r, ["tuition", "transport"]),
           sum(r, ["admission"]),
           sum(r, ["form"]),
+          rupees(
+            r.lines
+              .filter((l) => isCustomHead(l.head))
+              .reduce((a, l) => a + l.amountPaise, 0),
+          ),
           sum(r, ["tc"]),
           sum(r, ["other", "late"]), // "late" = old receipts only
           rupees(r.totalPaise),

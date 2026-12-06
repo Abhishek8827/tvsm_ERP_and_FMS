@@ -1,4 +1,5 @@
 import { computeDues, todayIst } from "./fees.js";
+import { customHeadLabel, customHeadsFor } from "./customHeads.js";
 import { assertPaise } from "./money.js";
 
 /**
@@ -43,10 +44,20 @@ export class ReceiptRuleError extends Error {
   }
 }
 
-const headsOf = (kind) => {
+// `config` is the fee chart: it may carry the school's own monthly heads (customHeads).
+const headsOf = (kind, config) => {
   const h = MODULE_HEADS[kind];
-  return [h.old, h.current, ...h.once];
+  return [
+    h.old,
+    h.current,
+    ...h.once,
+    ...customHeadsFor(config, kind).map((x) => x.key),
+  ];
 };
+
+/** What a head is called on screen and on paper. */
+export const headLabelOf = (head, config) =>
+  HEAD_LABEL[head] ?? customHeadLabel(head, config);
 
 /**
  * Receipt number: 2026-27/S-0001 (school), 2026-27/T-0001 (transport) or 2026-27/A-0001 (new
@@ -89,7 +100,8 @@ export function moduleDues({
   asOf = todayIst(),
   config,
 }) {
-  const mine = charges.filter((c) => headsOf(kind).includes(c.head));
+  const allowed = headsOf(kind, config);
+  const mine = charges.filter((c) => allowed.includes(c.head));
   return computeDues({
     charges: mine,
     credits: creditsFromReceipts(receipts),
@@ -103,7 +115,7 @@ const dueOf = (dues, head) =>
 const sum = (rows) => rows.reduce((s, r) => s + r.due, 0);
 
 /** Takes `amount` from the oldest unpaid charges first. Returns [{ item, take }]. */
-function allocate(dues, head, amount, field) {
+function allocate(dues, head, amount, field, config) {
   const rows = [];
   let left = amount;
   for (const inst of dues.instalments) {
@@ -117,17 +129,56 @@ function allocate(dues, head, amount, field) {
   if (left > 0)
     throw new ReceiptRuleError(
       "OVER_PAYMENT",
-      `${HEAD_LABEL[head]}: amount is more than what is pending.`,
+      `${headLabelOf(head, config)}: amount is more than what is pending.`,
       field,
     );
   return rows;
 }
+
+/**
+ * The school's own monthly heads in one payment: extra = { x_labfee: paise }.
+ * A key that is not a head of THIS receipt kind is refused; nothing is guessed.
+ * Returns the allocations (oldest month first, like every other head).
+ */
+function extraAllocations(kind, config, extra, before) {
+  const allowed = new Set(customHeadsFor(config, kind).map((h) => h.key));
+  const out = [];
+  for (const [key, value] of Object.entries(extra ?? {})) {
+    const field = `extra.${key}`;
+    if (!allowed.has(key))
+      throw new ReceiptRuleError(
+        "BAD_HEAD",
+        "This fee head is not on this receipt.",
+        field,
+      );
+    try {
+      assertPaise(value, field);
+    } catch {
+      throw new ReceiptRuleError(
+        "BAD_AMOUNT",
+        "Amounts must be whole paise.",
+        field,
+      );
+    }
+    if (value < 0)
+      throw new ReceiptRuleError(
+        "BAD_AMOUNT",
+        "Amounts cannot be negative.",
+        field,
+      );
+    if (value > 0) out.push(...allocate(before, key, value, field, config));
+  }
+  return out;
+}
+const extraTotal = (extra) =>
+  Object.values(extra ?? {}).reduce((s, v) => s + (v > 0 ? v : 0), 0);
 
 function monthLabel(allocations) {
   const monthly = allocations.filter((a) => /^\d{4}-\d{2}$/.test(a.period));
   const done = monthly
     .filter((a) => a.take === a.item.due)
     .map((a) => a.period)
+    .filter((p, i, all) => all.indexOf(p) === i) // two heads can pay the same month
     .sort();
   const name = (p) => MONTH_NAMES[Number(p.slice(5)) - 1];
   // WHY only fully paid months: if a parent pays June plus a little extra, the receipt still says June.
@@ -188,12 +239,19 @@ export function planReceipt({
 
   const before = moduleDues({ kind, charges, receipts, asOf, config });
   const allocations = [
-    ...allocate(before, h.old, v.oldPaise, "oldPaise"),
-    ...allocate(before, h.current, v.newPaise, "newPaise"),
+    ...allocate(before, h.old, v.oldPaise, "oldPaise", config),
+    ...allocate(before, h.current, v.newPaise, "newPaise", config),
+    ...extraAllocations(kind, config, input?.extra, before),
     ...(kind === "school"
       ? [
-          ...allocate(before, "admission", v.admissionPaise, "admissionPaise"),
-          ...allocate(before, "form", v.formPaise, "formPaise"),
+          ...allocate(
+            before,
+            "admission",
+            v.admissionPaise,
+            "admissionPaise",
+            config,
+          ),
+          ...allocate(before, "form", v.formPaise, "formPaise", config),
         ]
       : []),
   ];
@@ -202,7 +260,10 @@ export function planReceipt({
   const oldLeft = sum(dueOf(before, h.old)) - v.oldPaise;
   if (
     oldLeft > 0 &&
-    (v.newPaise > 0 || v.admissionPaise > 0 || v.formPaise > 0)
+    (v.newPaise > 0 ||
+      v.admissionPaise > 0 ||
+      v.formPaise > 0 ||
+      extraTotal(input?.extra) > 0)
   )
     throw new ReceiptRuleError(
       "OLD_FEES_PENDING",
@@ -308,12 +369,19 @@ export function planImportedReceipt({
     );
   const before = moduleDues({ kind, charges, receipts, asOf, config });
   const allocations = [
-    ...allocate(before, h.old, v.oldPaise, "oldPaise"),
-    ...allocate(before, h.current, v.newPaise, "newPaise"),
+    ...allocate(before, h.old, v.oldPaise, "oldPaise", config),
+    ...allocate(before, h.current, v.newPaise, "newPaise", config),
+    ...extraAllocations(kind, config, input?.extra, before),
     ...(kind === "school"
       ? [
-          ...allocate(before, "admission", v.admissionPaise, "admissionPaise"),
-          ...allocate(before, "form", v.formPaise, "formPaise"),
+          ...allocate(
+            before,
+            "admission",
+            v.admissionPaise,
+            "admissionPaise",
+            config,
+          ),
+          ...allocate(before, "form", v.formPaise, "formPaise", config),
         ]
       : []),
   ];

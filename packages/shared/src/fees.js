@@ -59,11 +59,13 @@ export function instalmentSchedule(
  * Charges to post for a student when the session's fee plan is created.
  * `classFee` = { tuition, admission, form } and `transportMonthly` are paise.
  * Optional heads are only charged to students who chose them (transport needs a village).
+ * `customFees` = [{ key, monthlyPaise }]: the school's own monthly heads, billed in every month.
  */
 export function buildCharges({
   fy,
   classFee,
   transportMonthly = 0,
+  customFees = [],
   chargeAdmission = false,
   config,
 }) {
@@ -85,6 +87,14 @@ export function buildCharges({
         dueDate,
         amount: transportMonthly,
       });
+    for (const c of customFees)
+      if (c.monthlyPaise > 0)
+        charges.push({
+          head: c.key,
+          period,
+          dueDate,
+          amount: c.monthlyPaise,
+        });
   }
   const first = schedule[0];
   if (chargeAdmission) {

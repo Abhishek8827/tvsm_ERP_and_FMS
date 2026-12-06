@@ -152,6 +152,7 @@ async function loadStudentAndLedger(deps, tenantId, studentId) {
       period: c.period,
       dueDate: c.dueDate,
       amount: c.amountPaise,
+      revision: c.revisionPaise ?? 0,
     })),
   };
 }

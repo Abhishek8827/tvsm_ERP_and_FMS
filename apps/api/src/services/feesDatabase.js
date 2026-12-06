@@ -55,6 +55,7 @@ export async function buildFeeRows({ deps, tenantId, fy, filters, asOf }) {
       period: c.period,
       dueDate: c.dueDate,
       amount: c.amountPaise,
+      revision: c.revisionPaise ?? 0,
     }));
     const active = rebatesBy.get(key) ?? [];
     const concessionLines = active.flatMap((r) => r.lines);

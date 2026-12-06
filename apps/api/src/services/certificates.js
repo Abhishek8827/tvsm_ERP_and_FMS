@@ -26,6 +26,7 @@ export async function studentDues({ deps, tenantId, student, fy, asOf }) {
     period: c.period,
     dueDate: c.dueDate,
     amount: c.amountPaise,
+    revision: c.revisionPaise ?? 0,
   }));
   return computeDues({
     charges,

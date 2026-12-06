@@ -1,5 +1,6 @@
 import { STUDENT_CLEARABLE, splitClears } from "../utils/patch.js";
 import mongoose from "mongoose";
+import { AppError } from "../utils/errors.js";
 import {
   CLASS_KEYS,
   addDaysToDateString,
@@ -9,7 +10,9 @@ import {
 import { AuditLog } from "../models/AuditLog.js";
 import { Charge } from "../models/Charge.js";
 import { Counter } from "../models/Counter.js";
+import { FeeRevision } from "../models/FeeRevision.js";
 import { OldFeeAdjustment } from "../models/OldFeeAdjustment.js";
+import { applyFeeRevisions } from "./feeRevisions.js";
 import { applyOldFeeAdjustments } from "./oldFees.js";
 import { FeeStructure } from "../models/FeeStructure.js";
 import { BonafideCertificate } from "../models/BonafideCertificate.js";
@@ -529,6 +532,21 @@ const adjustmentsFor = (tenantId, fy, studentIds) =>
     .select("studentId head deltaPaise")
     .lean();
 
+const revisionsFor = (tenantId, fy, studentIds) =>
+  FeeRevision.find({ tenantId, fy, studentId: { $in: studentIds } })
+    .select("chargeId deltaPaise")
+    .lean();
+
+// Old-fee corrections first, then mid-year fee changes (they touch different heads, so order is safe).
+const withAdjustments = async (tenantId, fy, rows, studentIds) =>
+  applyFeeRevisions(
+    applyOldFeeAdjustments(
+      rows,
+      await adjustmentsFor(tenantId, fy, studentIds),
+    ),
+    await revisionsFor(tenantId, fy, studentIds),
+  );
+
 export function makeChargeStore() {
   return {
     /**
@@ -664,6 +682,48 @@ export function makeChargeStore() {
         await Charge.exists({ tenantId, fy, period: /^\d{4}-\d{2}$/ }),
       );
     },
+    // Every posted MONTHLY charge of the year with earlier fee changes applied (used by Fee Settings).
+    async monthlyForYear(tenantId, fy) {
+      const rows = await Charge.find({
+        tenantId,
+        fy,
+        head: { $in: ["tuition", "transport"] },
+        period: /^\d{4}-\d{2}$/,
+      }).lean();
+      const ids = [...new Set(rows.map((r) => r.studentId))];
+      return applyFeeRevisions(rows, await revisionsFor(tenantId, fy, ids));
+    },
+    // Saves one batch of fee changes. If another Apply got there first (same charge, same number in
+    // the series), nothing is saved and the caller is told to preview again.
+    async saveRevisions(tenantId, docs) {
+      if (!docs.length) return 0;
+      // All or nothing: a lost race on one charge must not leave the other students half-revised.
+      const session = await mongoose.startSession();
+      try {
+        let saved = 0;
+        await session.withTransaction(async () => {
+          const out = await FeeRevision.insertMany(
+            docs.map((d) => ({ ...d, tenantId })),
+            { session, ordered: true },
+          );
+          saved = out.length;
+        });
+        return saved;
+      } catch (err) {
+        if (
+          err?.code === 11000 ||
+          err?.writeErrors?.some?.((w) => w.code === 11000)
+        )
+          throw new AppError(
+            "REVISION_CHANGED",
+            409,
+            "The fees were changed by someone else just now. Preview again before applying.",
+          );
+        throw err;
+      } finally {
+        await session.endSession();
+      }
+    },
     // Old-fee charges come back with the Admin's corrections applied (the imported charge itself
     // is never edited), so every screen and every receipt sees the corrected amount.
     async listForStudents(tenantId, studentIds, fy) {
@@ -674,19 +734,13 @@ export function makeChargeStore() {
       })
         .select("studentId head period dueDate amountPaise")
         .lean();
-      return applyOldFeeAdjustments(
-        rows,
-        await adjustmentsFor(tenantId, fy, studentIds),
-      );
+      return withAdjustments(tenantId, fy, rows, studentIds);
     },
     async listForStudent(tenantId, studentId, fy) {
       const rows = await Charge.find({ tenantId, studentId, fy })
         .sort({ dueDate: 1 })
         .lean();
-      return applyOldFeeAdjustments(
-        rows,
-        await adjustmentsFor(tenantId, fy, [studentId]),
-      );
+      return withAdjustments(tenantId, fy, rows, [studentId]);
     },
     // Adds only the charges that do not exist yet; returns how many were new.
     async postMany(tenantId, studentId, fy, charges) {

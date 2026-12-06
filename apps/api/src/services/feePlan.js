@@ -148,6 +148,7 @@ export async function postAdvanceMonths({
     period: c.period,
     dueDate: c.dueDate,
     amount: c.amountPaise,
+    revision: c.revisionPaise ?? 0,
   }));
   const open = moduleDues({
     kind,

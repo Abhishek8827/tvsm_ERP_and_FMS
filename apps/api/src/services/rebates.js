@@ -143,6 +143,7 @@ export async function giveRebate({
     period: c.period,
     dueDate: c.dueDate,
     amount: c.amountPaise,
+    revision: c.revisionPaise ?? 0,
   }));
   if (charges.length === 0)
     throw new AppError(

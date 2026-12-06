@@ -10,6 +10,7 @@ import {
 import { requireRole } from "../middleware/requireRole.js";
 import { recordAudit } from "../services/audit.js";
 import { AppError, notFound } from "../utils/errors.js";
+import { loadRevisionPlan } from "../services/feeRevisions.js";
 
 const paise = z.number().int().min(0).max(100_000_000);
 const body = z.object({
@@ -164,5 +165,128 @@ export function feeStructureRouter(deps, authenticate) {
     },
   );
 
+  // ---- Mid-year fee change: bring posted months in line with the fee chart as it is now. ----
+  const revisionBody = z.object({
+    reason: z
+      .string()
+      .trim()
+      .min(5, "Write the reason (at least 5 letters)")
+      .max(300),
+    // Apply is allowed only for exactly the change the Admin saw in the preview.
+    expect: z.object({
+      months: z.number().int().min(0),
+      upPaise: z.number().int().min(0),
+      downPaise: z.number().int().min(0),
+    }),
+    batchId: z.string().min(8).max(64), // one id per click: a repeated request is harmless
+  });
+
+  router.post(
+    "/fee-structure/:fy/revision/preview",
+    authenticate,
+    requireRole("admin"),
+    async (req, res, next) => {
+      try {
+        const fy = fyParam.parse(req.params.fy);
+        const plan = await loadRevisionPlan({
+          deps,
+          tenantId: req.user.tenantId,
+          fy,
+          asOf: todayIst(),
+        });
+        res.json({
+          fy,
+          summary: plan.summary,
+          lateFee: plan.lateFee,
+          skipped: plan.skipped.slice(0, 50),
+          skippedCount: plan.skipped.length,
+          // the first rows only; the totals above cover everything
+          rows: plan.items.slice(0, 200).map(previewRow),
+          rowsShown: Math.min(plan.items.length, 200),
+        });
+      } catch (err) {
+        next(err);
+      }
+    },
+  );
+
+  router.post(
+    "/fee-structure/:fy/revision/apply",
+    authenticate,
+    requireRole("admin"),
+    async (req, res, next) => {
+      try {
+        const fy = fyParam.parse(req.params.fy);
+        const input = revisionBody.parse(req.body);
+        const tenantId = req.user.tenantId;
+        const plan = await loadRevisionPlan({
+          deps,
+          tenantId,
+          fy,
+          asOf: todayIst(),
+        });
+        const s = plan.summary;
+        if (
+          s.months !== input.expect.months ||
+          s.upPaise !== input.expect.upPaise ||
+          s.downPaise !== input.expect.downPaise
+        )
+          throw new AppError(
+            "REVISION_CHANGED",
+            409,
+            "The fees changed since you looked at the preview. Preview again before applying.",
+          );
+        if (s.months === 0)
+          throw new AppError(
+            "NOTHING_TO_CHANGE",
+            409,
+            "Posted fees already match the fee chart.",
+          );
+        const saved = await deps.chargeStore.saveRevisions(
+          tenantId,
+          plan.items.map((i) => ({
+            studentId: i.studentId,
+            fy,
+            head: i.head,
+            period: i.period,
+            chargeId: i.chargeId,
+            dueDate: i.dueDate,
+            previousPaise: i.previousPaise,
+            newPaise: i.newPaise,
+            deltaPaise: i.deltaPaise,
+            seq: i.seq,
+            batchId: input.batchId,
+            reason: input.reason,
+            student: i.student,
+            createdBy: String(req.user.id),
+            createdByName: req.user.name,
+          })),
+        );
+        await recordAudit(deps, req, {
+          action: "update",
+          entity: "fee_revision",
+          entityId: input.batchId,
+          reason: input.reason,
+          newValue: { fy, ...s, lateFee: plan.lateFee, saved },
+        });
+        res.json({ fy, applied: saved, summary: s, lateFee: plan.lateFee });
+      } catch (err) {
+        next(err);
+      }
+    },
+  );
+
   return router;
 }
+
+const previewRow = (i) => ({
+  admissionNo: i.student.admissionNo,
+  name: i.student.name,
+  classKey: i.classKey,
+  head: i.head,
+  period: i.period,
+  dueDate: i.dueDate,
+  previousPaise: i.previousPaise,
+  newPaise: i.newPaise,
+  deltaPaise: i.deltaPaise,
+});

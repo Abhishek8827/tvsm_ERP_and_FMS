@@ -335,6 +335,7 @@ export function feesDatabaseRouter(deps, authenticate) {
         period: c.period,
         dueDate: c.dueDate,
         amount: c.amountPaise,
+        revision: c.revisionPaise ?? 0,
       }));
       if (charges.length === 0)
         throw new AppError(
@@ -426,6 +427,7 @@ export function feesDatabaseRouter(deps, authenticate) {
         period: c.period,
         dueDate: c.dueDate,
         amount: c.amountPaise,
+        revision: c.revisionPaise ?? 0,
       }));
       // What was IMPORTED as the old fee (before any Admin correction), kept apart from today's total.
       const imported = (head) =>
@@ -586,6 +588,7 @@ export function feesDatabaseRouter(deps, authenticate) {
         period: c.period,
         dueDate: c.dueDate,
         amount: c.amountPaise,
+        revision: c.revisionPaise ?? 0,
       }));
       const chart = await deps.feeStore.get(tenantId, body.fy);
       const saved = await deps.rebateStore.create({

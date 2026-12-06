@@ -106,6 +106,7 @@ export function ledgerRouter(deps, authenticate) {
           period: c.period,
           dueDate: c.dueDate,
           amount: c.amountPaise,
+          revision: c.revisionPaise ?? 0,
         }));
         const day = asOf ?? todayIst();
         const config = chart ?? undefined;

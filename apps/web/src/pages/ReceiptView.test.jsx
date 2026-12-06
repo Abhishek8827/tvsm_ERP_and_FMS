@@ -118,9 +118,8 @@ describe("Receipt view", () => {
     expect(await screen.findAllByText("SCHOOL FEES RECEIPT")).toHaveLength(2);
     expect(screen.getByText(/STUDENT COPY/)).toBeInTheDocument();
     expect(screen.getByText(/OFFICE COPY/)).toBeInTheDocument();
-    // The paper shows only the 4-digit running number; the screen heading keeps the full unique number.
-    expect(screen.getAllByText("2054")).toHaveLength(2);
-    expect(screen.queryAllByText("S-FY2026-27/2054")).toHaveLength(0);
+    // The paper shows the same full receipt number as the lists (both copies).
+    expect(screen.getAllByText("S-FY2026-27/2054")).toHaveLength(2);
     expect(
       screen.getByRole("heading", { name: /S-FY2026-27\/2054/ }),
     ).toBeInTheDocument();
@@ -157,12 +156,11 @@ describe("Receipt view", () => {
       "Admission Fees",
       "Tuition Fees",
       "Old Fees",
-      "Late Fees",
       "T.C.",
       "Other",
     ])
       expect(screen.getAllByText(label)).toHaveLength(2);
-    expect(screen.getAllByText("–").length).toBeGreaterThanOrEqual(2 * 5); // 5 unpaid rows per copy
+    expect(screen.getAllByText("–").length).toBeGreaterThanOrEqual(2 * 4); // 4 unpaid rows per copy
     expect(screen.getAllByText("Cash")).toHaveLength(2);
     expect(screen.getAllByText("Online (UPI)")).toHaveLength(2);
     expect(screen.getAllByText("Ref: TXN123456")).toHaveLength(2);

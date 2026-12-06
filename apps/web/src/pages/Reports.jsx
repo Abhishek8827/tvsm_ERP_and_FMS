@@ -161,7 +161,7 @@ function BalanceSheet({ r }) {
       <Card title="Memo items (not in the totals)">
         <dl className="divide-y divide-line text-sm">
           <div className="flex justify-between py-2">
-            <dt>Fee dues still to be received (late fee not included)</dt>
+            <dt>Fee dues still to be received</dt>
             <dd className="tabular-nums">{money(r.memo.feeReceivablePaise)}</dd>
           </div>
           <div className="flex justify-between py-2">
@@ -386,7 +386,7 @@ export function Reports() {
             head: head2("Item", "Amount"),
             rows: [
               [
-                "Fee dues still to be received (late fee not included)",
+                "Fee dues still to be received",
                 money(r.memo.feeReceivablePaise),
               ],
               ["Approved expenses not yet paid", money(r.memo.payablesPaise)],

@@ -19,11 +19,7 @@ async function rebateCredits(tenantId, studentId, fy, session = null) {
     .session(session)
     .lean();
   const concessionLines = rows.flatMap((r) => r.lines);
-  // A waived month counts as "late fee already dealt with", exactly like one settled on a receipt.
-  const periods = rows.flatMap((r) => r.periods ?? []);
-  return concessionLines.length || periods.length
-    ? [{ lines: [], concessionLines, lateFee: { periods } }]
-    : [];
+  return concessionLines.length ? [{ lines: [], concessionLines }] : [];
 }
 
 // Receipts that were cancelled no longer count as payments (their money is not "paid").
@@ -155,8 +151,7 @@ export function makeRebateStore() {
         .lean(),
     findById: (tenantId, id) => Rebate.findOne({ tenantId, _id: id }).lean(),
     /**
-     * The Rebates screen list. Late-fee waivers are listed too (type "late_fee") so every
-     * concession the Admin gave is in one place. `q` matches the student's name or SCH. no.
+     * The Rebates screen list. Old late-fee waivers (type "late_fee", no longer possible) stay listed as history. `q` matches the student's name or SCH. no.
      * `all: true` returns every row (for the Excel export).
      */
     async list({

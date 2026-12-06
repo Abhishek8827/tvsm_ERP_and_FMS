@@ -3,7 +3,6 @@ import { z } from "zod";
 import {
   computeDues,
   creditsFromReceipts,
-  lateSettledFromReceipts,
   moduleDues,
   todayIst,
 } from "@erp/shared";
@@ -34,7 +33,7 @@ const ledgerQuery = z.object({
 /**
  * Student fee plan and ledger.
  *  - POST  /students/:id/fee-plan  (Admin) posts the year's charges from the fee chart.
- *  - GET   /students/:id/ledger    (all roles) shows charges, dues and late fee as of a day.
+ *  - GET   /students/:id/ledger    (all roles) shows charges and dues as of a day.
  * All maths runs here on the server in integer paise (rule 1); the browser only displays it.
  */
 export function ledgerRouter(deps, authenticate) {
@@ -106,6 +105,7 @@ export function ledgerRouter(deps, authenticate) {
           period: c.period,
           dueDate: c.dueDate,
           amount: c.amountPaise,
+          revision: c.revisionPaise ?? 0,
         }));
         const day = asOf ?? todayIst();
         const config = chart ?? undefined;
@@ -114,9 +114,8 @@ export function ledgerRouter(deps, authenticate) {
           credits: creditsFromReceipts(receipts),
           asOf: day,
           config,
-          lateFeesSettled: lateSettledFromReceipts(receipts),
         });
-        // School and transport have separate receipts; the late fee is ONE Rs 100 per month for both.
+        // School and transport have separate receipts.
         const school = moduleDues({
           kind: "school",
           charges,

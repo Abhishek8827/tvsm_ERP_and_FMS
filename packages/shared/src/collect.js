@@ -5,15 +5,13 @@ import { assertPaise } from "./money.js";
  * Fee collection rules (confirmed by the school). The server runs this on every payment; the
  * browser only shows the result. All money is integer paise.
  *
- * Two separate modules, each with its own receipts and receipt numbers (late fee is shared: one
- * Rs 100 per overdue month for the student, not one per module):
- *  - school:    old fees, tuition, admission, form, late fee, T.C., other
- *  - transport: old transport fees, transport (new), late fee
+ * Two separate modules, each with its own receipts and receipt numbers. There is no late fee:
+ *  - school:    old fees, tuition, admission, form, T.C., other
+ *  - transport: old transport fees, transport (new)
  * Rules:
  *  - Payments are taken oldest first (a later month is never paid before an earlier one).
  *  - New fees cannot be paid while old fees are still pending after this payment.
  *  - Advance payment is allowed, up to the year's total.
- *  - The late fee can only be REDUCED by the cashier, and a reason is compulsory when it is.
  *  - The cashier cannot give a concession (the Admin rebate module comes later).
  */
 export const MODULES = ["school", "transport"];
@@ -26,7 +24,7 @@ export const HEAD_LABEL = {
   tuition: "Tuition Fees",
   admission: "Admission Fees",
   form: "Form Fees",
-  late: "Late Fees",
+  late: "Late Fees", // history only: old receipts may still carry this line
   tc: "T.C.",
   other: "Other",
   transport_old: "Old Transport Fees",
@@ -60,16 +58,6 @@ export function receiptNumber(kind, fy, seq) {
   return `${fy}/${prefix}-${String(seq).padStart(4, "0")}`;
 }
 
-/**
- * What is PRINTED as the receipt number: the 4-digit running number only (the paper already says
- * School fee, Transport fee or Admission, and the session). "2026-27/T-0012" -> "0012";
- * old "S-FY2026-27/0004" -> "0004". The full number stays the unique record key everywhere else.
- */
-export function printedReceiptNo(number) {
-  const m = /(\d+)$/.exec(String(number ?? ""));
-  return m ? m[1].padStart(4, "0") : String(number ?? "");
-}
-
 /** Payments recorded on receipts -> credits that computeDues understands. */
 export function creditsFromReceipts(receipts) {
   const credits = [];
@@ -93,15 +81,6 @@ export function creditsFromReceipts(receipts) {
   return credits;
 }
 
-/**
- * Months whose late fee was already dealt with on an earlier receipt. WHY both kinds together:
- * the school decided it is ONE Rs 100 per overdue month for the student, whichever receipt
- * (school or transport) is made first. (`_kind` is kept so callers need not change.)
- */
-export function lateSettledFromReceipts(receipts, _kind) {
-  return receipts.flatMap((r) => r.lateFee?.periods ?? []);
-}
-
 /** What a student owes in ONE module, charge by charge. */
 export function moduleDues({
   kind,
@@ -116,7 +95,6 @@ export function moduleDues({
     credits: creditsFromReceipts(receipts),
     asOf,
     config,
-    lateFeesSettled: lateSettledFromReceipts(receipts, kind),
   });
 }
 
@@ -165,7 +143,7 @@ function monthLabel(allocations) {
 /**
  * Checks one payment request against the rules and returns the receipt lines.
  * input: { oldPaise, newPaise, admissionPaise, formPaise, tcPaise, otherPaise, otherNote,
- *          lateFeePaise, lateFeeRemark }   (all optional, default 0)
+ *          }   (all optional, default 0)
  */
 export function planReceipt({
   kind,
@@ -178,7 +156,7 @@ export function planReceipt({
   const h = MODULE_HEADS[kind];
   const v = {
     oldPaise: 0, newPaise: 0, admissionPaise: 0, formPaise: 0, tcPaise: 0, otherPaise: 0,
-    lateFeePaise: 0, ...input,
+    ...input,
   }; // prettier-ignore
   for (const [k, value] of Object.entries(v)) {
     if (k.endsWith("Paise")) {
@@ -205,7 +183,7 @@ export function planReceipt({
   )
     throw new ReceiptRuleError(
       "BAD_HEAD",
-      "Transport receipts have only old, new and late fee.",
+      "Transport receipts have only old and new fees.",
     );
 
   const before = moduleDues({ kind, charges, receipts, asOf, config });
@@ -232,20 +210,6 @@ export function planReceipt({
       "newPaise",
     );
 
-  const calculatedLate = before.totals.lateFee;
-  if (v.lateFeePaise > calculatedLate)
-    throw new ReceiptRuleError(
-      "LATE_FEE_TOO_HIGH",
-      "The late fee can only be reduced, not increased.",
-      "lateFeePaise",
-    );
-  const remark = (v.lateFeeRemark ?? "").trim();
-  if (v.lateFeePaise < calculatedLate && remark.length < 3)
-    throw new ReceiptRuleError(
-      "LATE_REMARK_REQUIRED",
-      "Please write the reason for reducing the late fee.",
-      "lateFeeRemark",
-    );
   if (v.otherPaise > 0 && !(v.otherNote ?? "").trim())
     throw new ReceiptRuleError(
       "OTHER_NOTE_REQUIRED",
@@ -259,8 +223,6 @@ export function planReceipt({
     chargeId: a.item.id,
     amountPaise: a.take,
   }));
-  if (v.lateFeePaise > 0)
-    lines.push({ head: "late", amountPaise: v.lateFeePaise });
   if (v.tcPaise > 0) lines.push({ head: "tc", amountPaise: v.tcPaise });
   if (v.otherPaise > 0)
     lines.push({
@@ -271,16 +233,6 @@ export function planReceipt({
   const totalPaise = lines.reduce((s, l) => s + l.amountPaise, 0);
   if (totalPaise <= 0)
     throw new ReceiptRuleError("EMPTY", "Enter an amount to collect.");
-
-  const lateFee = {
-    calculatedPaise: calculatedLate,
-    chargedPaise: v.lateFeePaise,
-    remark: v.lateFeePaise < calculatedLate ? remark : "",
-    // Every overdue month counted now is settled: a reduced late fee is not asked for again.
-    periods: before.instalments
-      .filter((i) => i.lateFee > 0)
-      .map((i) => i.period),
-  };
 
   // "Fees due" printed on the receipt = what is due till today after this payment.
   const afterCredits = [
@@ -303,7 +255,6 @@ export function planReceipt({
     .reduce((a, x) => a + x.due, 0);
   return {
     lines,
-    lateFee,
     totalPaise,
     monthLabel: monthLabel(allocations),
     dueAfterPaise: after.totals.dueNow,
@@ -315,8 +266,7 @@ export function planReceipt({
 /**
  * A receipt that was written on paper / Excel before this system (the Admin imports it). Same
  * oldest-first allocation as planReceipt, but it records what already happened, so it does not
- * apply the collection rules: no "old fees first" block and no late-fee question. The months it
- * pays are marked as late-fee settled, because the school already accepted that payment as final.
+ * apply the collection rules: no "old fees first" block.
  * Still refuses an amount that is more than the pending fees (nothing is invented).
  * input: { oldPaise, newPaise, admissionPaise, formPaise, tcPaise, otherPaise, otherNote }
  */
@@ -383,13 +333,6 @@ export function planImportedReceipt({
   const totalPaise = lines.reduce((s, l) => s + l.amountPaise, 0);
   if (totalPaise <= 0)
     throw new ReceiptRuleError("EMPTY", "This receipt has no amount.");
-  const touched = new Set(allocations.map((a) => a.period));
-  const lateFee = {
-    calculatedPaise: 0,
-    chargedPaise: 0,
-    remark: 'Imported receipt',
-    periods: before.instalments.filter((i) => i.lateFee > 0 && touched.has(i.period)).map((i) => i.period),
-  }; // prettier-ignore
   const afterCredits = [
     ...receipts,
     { kind, lines: lines.filter((l) => l.chargeId) },
@@ -409,7 +352,6 @@ export function planImportedReceipt({
     .reduce((a, x) => a + x.due, 0);
   return {
     lines,
-    lateFee,
     totalPaise,
     monthLabel: monthLabel(allocations),
     dueAfterPaise: after.totals.dueNow,

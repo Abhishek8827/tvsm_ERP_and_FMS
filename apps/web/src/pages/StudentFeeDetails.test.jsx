@@ -39,7 +39,7 @@ const details = (over = {}) => ({
     oldTransport: group(50000, 0, 0, 50000),
     currentSchool: group(1000000, 100000, 300000, 600000),
     currentTransport: group(300000, 0, 100000, 200000),
-    totals: { billedPaise: 1550000, concessionPaise: 100000, paidPaise: 400000, outstandingPaise: 1050000, lateFeePaise: 50000 },
+    totals: { billedPaise: 1550000, concessionPaise: 100000, paidPaise: 400000, outstandingPaise: 1050000 },
   },
   payments: [
     { id: 'r2', number: 'S-FY2026-27/0002', issuedAt: '2026-07-10T05:00:00Z', status: 'cancelled', totalPaise: 50000, schoolPaise: 50000, transportPaise: 0, otherPaise: 0, mode: 'cash', reference: null, cancellation: { status: 'cancelled', reason: 'Wrong amount', decidedByName: 'Principal' } },
@@ -92,7 +92,6 @@ describe("Student fee details", () => {
       "Total Billed",
       "Total Paid",
       "Outstanding",
-      "Late Fee (Penalty)",
       "Amount to be Paid",
     ])
       expect(screen.getByText(label)).toBeInTheDocument();
@@ -100,7 +99,7 @@ describe("Student fee details", () => {
       "₹2,500",
     );
     expect(screen.getByText("Amount to be Paid").nextSibling).toHaveTextContent(
-      "₹11,000",
+      "₹10,500",
     );
     expect(
       screen.getByText(/^Transport: Yes \(from 2026-06\)/),
@@ -116,7 +115,6 @@ describe("Student fee details", () => {
       "Old bus fee dues (brought forward)",
       "Current session school fees",
       "Current session transport fees",
-      "Late fee / penalty (separate)",
     ])
       expect(screen.getByText(label)).toBeInTheDocument();
   });

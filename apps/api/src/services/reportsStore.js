@@ -3,6 +3,7 @@ import { Charge } from "../models/Charge.js";
 import { ExpensePayment } from "../models/ExpensePayment.js";
 import { ExpenseVoucher } from "../models/ExpenseVoucher.js";
 import { LedgerEntry } from "../models/LedgerEntry.js";
+import { FeeRevision } from "../models/FeeRevision.js";
 import { OldFeeAdjustment } from "../models/OldFeeAdjustment.js";
 import { PettyEntry } from "../models/PettyEntry.js";
 import { Rebate } from "../models/Rebate.js";
@@ -56,13 +57,13 @@ export function makeReportsStore() {
       ).lean();
     },
 
-    /** Fee money received between two IST dates, by receipt head, plus late fees charged. */
+    /** Fee money received between two IST dates, by receipt head. */
     async income(tenantId, from, to) {
       const match = {
         ...(await liveFilter(tenantId)),
         issuedAt: range(from, to),
       };
-      const [heads, late] = await Promise.all([
+      const [heads] = await Promise.all([
         Receipt.aggregate([
           { $match: match },
           { $unwind: "$lines" },
@@ -73,19 +74,9 @@ export function makeReportsStore() {
             },
           },
         ]),
-        Receipt.aggregate([
-          { $match: match },
-          {
-            $group: {
-              _id: null,
-              paise: { $sum: { $ifNull: ["$lateFee.chargedPaise", 0] } },
-            },
-          },
-        ]),
       ]);
       return {
         byHead: Object.fromEntries(heads.map((h) => [h._id, h.paise])),
-        latePaise: late[0]?.paise ?? 0,
       };
     },
 
@@ -181,13 +172,18 @@ export function makeReportsStore() {
         { $match: { "c.dueDate": { $lte: asOn } } },
         { $group: { _id: null, paise: { $sum: `$${lines}.amountPaise` } } },
       ];
-      const [billed, corrected, paid, rebated] = await Promise.all([
+      const [billed, corrected, revised, paid, rebated] = await Promise.all([
         Charge.aggregate([
           { $match: { tenantId, dueDate: { $lte: asOn } } },
           { $group: { _id: null, paise: { $sum: "$amountPaise" } } },
         ]),
         // The Admin's old-fee corrections (positive or negative) on top of the imported charges.
         OldFeeAdjustment.aggregate([
+          { $match: { tenantId, dueDate: { $lte: asOn } } },
+          { $group: { _id: null, paise: { $sum: "$deltaPaise" } } },
+        ]),
+        // Mid-year fee changes (Fee Settings): up or down, dated by the month's own due date.
+        FeeRevision.aggregate([
           { $match: { tenantId, dueDate: { $lte: asOn } } },
           { $group: { _id: null, paise: { $sum: "$deltaPaise" } } },
         ]),
@@ -206,7 +202,8 @@ export function makeReportsStore() {
       return Math.max(
         0,
         (billed[0]?.paise ?? 0) +
-          (corrected[0]?.paise ?? 0) -
+          (corrected[0]?.paise ?? 0) +
+          (revised[0]?.paise ?? 0) -
           (paid[0]?.paise ?? 0) -
           (rebated[0]?.paise ?? 0),
       );

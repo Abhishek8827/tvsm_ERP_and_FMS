@@ -18,19 +18,18 @@ describe("year arithmetic", () => {
 });
 
 describe("carry forward", () => {
-  const row = (id, school, bus, late = 0, status = "active") => ({
+  const row = (id, school, bus, status = "active") => ({
     id,
     status,
-    lateFeePaise: late,
     school: { outstandingPaise: school },
     transport: { outstandingPaise: bus },
   });
   it("turns each unpaid school and bus amount into ONE old fee of the next year", () => {
     const { items, totals } = buildCarry({
       rows: [
-        row("a", 500000, 120000, 10000),
-        row("b", 0, 0, 0),
-        row("c", 0, 80000, 5000, "inactive"),
+        row("a", 500000, 120000),
+        row("b", 0, 0),
+        row("c", 0, 80000, "inactive"),
       ],
       toFy: "2027-28",
     });
@@ -64,14 +63,6 @@ describe("carry forward", () => {
       carryCharges: 3,
       byStatus: { active: 1, inactive: 1 },
     });
-  });
-  it("never carries the late fee, only reports it", () => {
-    const { items, totals } = buildCarry({
-      rows: [row("a", 0, 0, 30000)],
-      toFy: "2027-28",
-    });
-    expect(items).toEqual([]);
-    expect(totals.lateFeeDroppedPaise).toBe(30000);
   });
   it("a student who paid more than billed (negative) carries nothing", () => {
     const { items } = buildCarry({

@@ -26,7 +26,7 @@ const entered = {
 }; // prettier-ignore
 
 describe("certificate models accept the documents the code builds", () => {
-  it("Transfer Certificate (with a dues override)", () => {
+  it("Transfer Certificate (with a dues override)", async () => {
     const snapshot = buildSnapshot({
       student,
       dues: { totals: {}, instalments: [] },
@@ -38,9 +38,9 @@ describe("certificate models accept the documents the code builds", () => {
       duesOverride: { reason: 'Parent will pay', byName: 'Admin', duePaise: 150000 },
       requestId: 'r1', approvedByName: 'Principal', approvedAt: new Date(),
     }); // prettier-ignore
-    expect(tc.validateSync()?.message).toBeUndefined();
+    await expect(tc.validate()).resolves.toBeUndefined();
   });
-  it("Bonafide", () => {
+  it("Bonafide", async () => {
     const b = new BonafideCertificate({
       tenantId: 'tvsm', fy: '2026-27', seq: 1, number: 'BON/FY2026-27/001', studentId,
       idempotencyKey: 'req-abc12346', issuedBy: 'u', issuedByName: 'Admin',
@@ -48,18 +48,18 @@ describe("certificate models accept the documents the code builds", () => {
       academicYear: '2026-27', purpose: 'Passport', dateOfIssue: '2026-10-13',
       requestId: 'r1', approvedByName: 'Principal', approvedAt: new Date(),
     }); // prettier-ignore
-    expect(b.validateSync()?.message).toBeUndefined();
+    await expect(b.validate()).resolves.toBeUndefined();
   });
-  it("request and settings (with history)", () => {
+  it("request and settings (with history)", async () => {
     const r = new CertificateRequest({
       tenantId: 'tvsm', kind: 'tc', studentId, fy: '2026-27', payload: { a: 1 }, preview: { b: 1 },
       studentName: 'A', admissionNo: '1', idempotencyKey: 'k12345678', requestedBy: 'u', requestedByName: 'Admin',
       duesOverride: { reason: 'x', duePaise: 1 },
     }); // prettier-ignore
-    expect(r.validateSync()?.message).toBeUndefined();
+    await expect(r.validate()).resolves.toBeUndefined();
     const s = new CertificateSettings({
       tenantId: 'tvsm', tcBookNo: '7', tcStartSl: 143, history: [{ byName: 'Admin', tcBookNo: '7', tcStartSl: 143 }],
     }); // prettier-ignore
-    expect(s.validateSync()?.message).toBeUndefined();
+    await expect(s.validate()).resolves.toBeUndefined();
   });
 });

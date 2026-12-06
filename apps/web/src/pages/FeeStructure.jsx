@@ -8,6 +8,7 @@ import {
   rupeesToPaise,
 } from "@erp/shared";
 import { api } from "../api/client";
+import { FeeRevisionPanel } from "../components/FeeRevisionPanel";
 import { useAuth } from "../auth/AuthContext";
 import {
   Button,
@@ -15,7 +16,6 @@ import {
   EmptyState,
   ErrorState,
   Input,
-  Select,
   Spinner,
   useToast,
 } from "../components/ui";
@@ -27,6 +27,7 @@ import {
  */
 export function FeeStructure() {
   const fy = getFinancialYear(new Date());
+  const isAdmin = useAuth().role === "admin";
   const chart = useQuery({
     queryKey: ["fee-structure", fy],
     // 404 only means "not set up yet": that is a normal state, not an error.
@@ -59,7 +60,12 @@ export function FeeStructure() {
     );
   }
 
-  return <FeeForm fy={fy} initial={chart.data} />;
+  return (
+    <div className="flex flex-col gap-4">
+      <FeeForm fy={fy} initial={chart.data} />
+      {isAdmin && <FeeRevisionPanel fy={fy} />}
+    </div>
+  );
 }
 
 // Session order: April first, March last.
@@ -80,10 +86,6 @@ const MONTH_CHOICES = [
 // Unlike sessionMonths, an empty list stays empty so the form can say "choose at least one month".
 const inSessionOrder = (list) =>
   [...list].sort((a, b) => (a >= 4 ? a - 4 : a + 8) - (b >= 4 ? b - 4 : b + 8));
-const LATE_MODE_OPTIONS = [
-  { value: "per_month", label: "One flat amount for each overdue month" },
-  { value: "per_day", label: "Amount for every day late" },
-];
 
 function toForm(d) {
   return {
@@ -93,11 +95,8 @@ function toForm(d) {
       admission: paiseToRupeesString(c.admissionPaise),
     })),
     formFee: paiseToRupeesString(d.formFeePaise),
-    lateFee: paiseToRupeesString(d.lateFeePaise),
     dueDay: String(d.dueDay),
     graceDays: String(d.graceDays),
-    lateFeeMode: d.lateFeeMode ?? "per_month",
-    lateFeeCap: d.lateFeeCapPaise ? paiseToRupeesString(d.lateFeeCapPaise) : "",
     billingMonths: sessionMonths(d.billingMonths),
     villages: d.villages.map((v) => ({
       name: v.name,
@@ -152,13 +151,8 @@ function FeeForm({ fy, initial }) {
         admissionPaise: money(`a${i}`, c.admission),
       })),
       formFeePaise: money("form", form.formFee),
-      lateFeePaise: money("late", form.lateFee),
       dueDay: Number(form.dueDay),
       graceDays: Number(form.graceDays),
-      lateFeeMode: form.lateFeeMode,
-      lateFeeCapPaise: form.lateFeeCap.trim()
-        ? money("cap", form.lateFeeCap)
-        : null,
       billingMonths: form.billingMonths,
       villages: form.villages
         .filter((v) => v.name.trim())
@@ -243,17 +237,6 @@ function FeeForm({ fy, initial }) {
               onChange={(e) => setForm({ ...form, formFee: e.target.value })}
             />
             <Input
-              label={
-                form.lateFeeMode === "per_day"
-                  ? "Late fee (₹ for each day late, 0 = no late fee)"
-                  : "Late fee (₹ per overdue month, 0 = no late fee)"
-              }
-              inputMode="decimal"
-              value={form.lateFee}
-              error={errors.late}
-              onChange={(e) => setForm({ ...form, lateFee: e.target.value })}
-            />
-            <Input
               label="Due day of month"
               inputMode="numeric"
               value={form.dueDay}
@@ -267,22 +250,6 @@ function FeeForm({ fy, initial }) {
               value={form.graceDays}
               error={errors.graceDays}
               onChange={(e) => setForm({ ...form, graceDays: e.target.value })}
-            />
-            <Select
-              label="How the late fee is charged"
-              options={LATE_MODE_OPTIONS}
-              value={form.lateFeeMode}
-              onChange={(e) =>
-                setForm({ ...form, lateFeeMode: e.target.value })
-              }
-            />
-            <Input
-              label="Most one overdue month can cost (₹, optional)"
-              inputMode="decimal"
-              value={form.lateFeeCap}
-              error={errors.cap}
-              hint="Leave empty for no limit."
-              onChange={(e) => setForm({ ...form, lateFeeCap: e.target.value })}
             />
           </div>
         </Card>

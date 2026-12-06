@@ -21,8 +21,8 @@ const ordinal = (n) => {
 
 /**
  * Admin: the day of the month on which monthly fees fall due (default the 10th).
- * This is a serious setting: it decides when a month turns "due", when the grace days and late fee
- * start, and so the "due" figure printed on receipts. Months already due are never touched.
+ * This is a serious setting: it decides when a month turns "due", when the grace days
+ * end, and so the "due" figure printed on receipts. Months already due are never touched.
  */
 export function DueDateSettings() {
   const fy = getFinancialYear(new Date());
@@ -99,8 +99,8 @@ function DueDateForm({ fy, current }) {
           </p>
           <ul className="mt-1 list-disc pl-5">
             <li>
-              It decides when a month becomes "due", and when grace days and the
-              late fee start.
+              It decides when a month becomes "due", and when a month counts as
+              overdue (after the grace days).
             </li>
             <li>
               The "due" amount printed on new receipts can be different from

@@ -28,7 +28,7 @@ const as = (t) => ({ Authorization: `Bearer ${t}` });
 const A = "a".repeat(24);
 const B = "b".repeat(24);
 const chart = {
-  fy: '2026-27', formFeePaise: 10000, dueDay: 15, graceDays: 10, lateFeePaise: 10000,
+  fy: '2026-27', formFeePaise: 10000, dueDay: 15, graceDays: 10,
   classFees: [{ classKey: '7', monthlyTuitionPaise: 70000, admissionPaise: 100000 }],
   villages: [],
 }; // prettier-ignore
@@ -423,7 +423,7 @@ describe("TC request and approval", () => {
     expect(d.body.unpaid[0].items).toEqual([
       { head: "tuition", duePaise: 70000 },
     ]);
-    expect(d.body.dueNowPaise + d.body.lateFeePaise).toBe(d.body.pendingPaise);
+    expect(d.body.dueNowPaise).toBe(d.body.pendingPaise);
     expect(d.body.defaults.qualifiedForPromotion).toBe("Yes, to next class");
     const bare = await request(app).get(`/api/tc/draft/${B}`).set(as("admin"));
     expect(bare.body.missing.map((m) => m.key)).toEqual(

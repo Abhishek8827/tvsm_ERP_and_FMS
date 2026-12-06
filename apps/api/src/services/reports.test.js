@@ -10,11 +10,10 @@ import {
 
 const income = {
   byHead: { tuition: 500000, old_fees: 100000, transport: 200000, transport_old: 50000, admission: 70000, form: 10000, other: 5000 },
-  latePaise: 20000,
 }; // prettier-ignore
 
 describe("income lines", () => {
-  it("groups heads as decided: tuition+old, transport+old, admission+form, late+other", () => {
+  it("groups heads as decided: tuition+old, transport+old, admission+form, other", () => {
     const l = Object.fromEntries(
       incomeLines(income).map((x) => [x.key, x.paise]),
     );
@@ -22,11 +21,11 @@ describe("income lines", () => {
       tuition: 600000,
       transport: 250000,
       admission: 80000,
-      late: 25000,
+      other: 5000,
     });
   });
-  it('an unknown head is not lost: it lands in "Late fees and other"', () => {
-    const l = incomeLines({ byHead: { weird: 700 }, latePaise: 0 });
+  it('an unknown head is not lost: it lands in "T.C. and other receipts"', () => {
+    const l = incomeLines({ byHead: { weird: 700 } });
     expect(l.at(-1).paise).toBe(700);
   });
 });
@@ -59,9 +58,9 @@ describe("Income & Expenditure", () => {
     ],
   });
   it("totals and surplus are exact", () => {
-    expect(r.totalIncomePaise).toBe(955000);
+    expect(r.totalIncomePaise).toBe(935000);
     expect(r.totalExpenditurePaise).toBe(750000);
-    expect(r.surplusPaise).toBe(205000);
+    expect(r.surplusPaise).toBe(185000);
     expect(r.compare).toBeNull();
   });
   it("compare adds the earlier period, including a head only the earlier period had", () => {
@@ -73,7 +72,7 @@ describe("Income & Expenditure", () => {
       compare: {
         from: "2026-09-01",
         to: "2026-09-30",
-        income: { byHead: { tuition: 1 }, latePaise: 0 },
+        income: { byHead: { tuition: 1 } },
         expenses: [{ head: "Repairs", paise: 99 }],
       },
     });
@@ -135,7 +134,7 @@ describe("Trial Balance", () => {
   const args = {
     from: "2026-04-01",
     to: "2026-10-13",
-    income: { byHead: { tuition: 800000 }, latePaise: 0 },
+    income: { byHead: { tuition: 800000 } },
     expenses: [{ head: "Salaries", paise: 300000 }],
     banks: [],
     surplusBeforePaise: 100000,

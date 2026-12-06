@@ -26,7 +26,7 @@ export const fyStartDate = (fy) => `${fyStartYear(fy)}-04-01`;
 export const dayAfterFy = (fy) => `${fyStartYear(fy) + 1}-04-01`;
 
 /**
- * rows: from buildFeeRows (school.outstandingPaise, transport.outstandingPaise, lateFeePaise, status).
+ * rows: from buildFeeRows (school.outstandingPaise, transport.outstandingPaise, status).
  * Returns the Old Fee charges to write into the next year plus the totals shown before closing.
  */
 export function buildCarry({ rows, toFy }) {
@@ -34,11 +34,9 @@ export function buildCarry({ rows, toFy }) {
   const items = [];
   let schoolCarryPaise = 0;
   let transportCarryPaise = 0;
-  let lateFeeDroppedPaise = 0;
   const carried = new Set();
   const byStatus = {};
   for (const r of rows) {
-    lateFeeDroppedPaise += Math.max(0, r.lateFeePaise ?? 0);
     const school = Math.max(0, r.school?.outstandingPaise ?? 0);
     const bus = Math.max(0, r.transport?.outstandingPaise ?? 0);
     if (school > 0) {
@@ -73,7 +71,6 @@ export function buildCarry({ rows, toFy }) {
       students: carried.size,
       schoolCarryPaise,
       transportCarryPaise,
-      lateFeeDroppedPaise,
       carryCharges: items.length,
       byStatus,
     },

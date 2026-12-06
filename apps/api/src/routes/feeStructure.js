@@ -1,15 +1,10 @@
 import { Router } from "express";
 import { z } from "zod";
-import {
-  CLASS_KEYS,
-  DEFAULT_FEE_CONFIG,
-  LATE_FEE_MODES,
-  sessionMonths,
-  todayIst,
-} from "@erp/shared";
+import { CLASS_KEYS, sessionMonths, todayIst } from "@erp/shared";
 import { requireRole } from "../middleware/requireRole.js";
 import { recordAudit } from "../services/audit.js";
 import { AppError, notFound } from "../utils/errors.js";
+import { loadRevisionPlan } from "../services/feeRevisions.js";
 
 const paise = z.number().int().min(0).max(100_000_000);
 const body = z.object({
@@ -28,10 +23,6 @@ const body = z.object({
   ),
   dueDay: z.number().int().min(1).max(28).default(10),
   graceDays: z.number().int().min(0).max(60).default(10),
-  lateFeePaise: paise.default(10000),
-  lateFeeMode: z.enum(LATE_FEE_MODES).default("per_month"),
-  // Most one overdue month can cost; leave empty for no cap.
-  lateFeeCapPaise: paise.nullable().default(null),
   // The months this school bills (1-12). Left out = keep what the year already has.
   billingMonths: z
     .array(z.number().int().min(1).max(12))
@@ -60,9 +51,6 @@ const shape = (f) => ({
   villages: f.villages,
   dueDay: f.dueDay,
   graceDays: f.graceDays,
-  lateFeePaise: f.lateFeePaise,
-  lateFeeMode: f.lateFeeMode ?? DEFAULT_FEE_CONFIG.lateFeeMode,
-  lateFeeCapPaise: f.lateFeeCapPaise ?? null,
   billingMonths: sessionMonths(f.billingMonths),
 });
 
@@ -164,5 +152,125 @@ export function feeStructureRouter(deps, authenticate) {
     },
   );
 
+  // ---- Mid-year fee change: bring posted months in line with the fee chart as it is now. ----
+  const revisionBody = z.object({
+    reason: z
+      .string()
+      .trim()
+      .min(5, "Write the reason (at least 5 letters)")
+      .max(300),
+    // Apply is allowed only for exactly the change the Admin saw in the preview.
+    expect: z.object({
+      months: z.number().int().min(0),
+      upPaise: z.number().int().min(0),
+      downPaise: z.number().int().min(0),
+    }),
+    batchId: z.string().min(8).max(64), // one id per click: a repeated request is harmless
+  });
+
+  router.post(
+    "/fee-structure/:fy/revision/preview",
+    authenticate,
+    requireRole("admin"),
+    async (req, res, next) => {
+      try {
+        const fy = fyParam.parse(req.params.fy);
+        const plan = await loadRevisionPlan({
+          deps,
+          tenantId: req.user.tenantId,
+          fy,
+        });
+        res.json({
+          fy,
+          summary: plan.summary,
+          skipped: plan.skipped.slice(0, 50),
+          skippedCount: plan.skipped.length,
+          // the first rows only; the totals above cover everything
+          rows: plan.items.slice(0, 200).map(previewRow),
+          rowsShown: Math.min(plan.items.length, 200),
+        });
+      } catch (err) {
+        next(err);
+      }
+    },
+  );
+
+  router.post(
+    "/fee-structure/:fy/revision/apply",
+    authenticate,
+    requireRole("admin"),
+    async (req, res, next) => {
+      try {
+        const fy = fyParam.parse(req.params.fy);
+        const input = revisionBody.parse(req.body);
+        const tenantId = req.user.tenantId;
+        const plan = await loadRevisionPlan({
+          deps,
+          tenantId,
+          fy,
+        });
+        const s = plan.summary;
+        if (
+          s.months !== input.expect.months ||
+          s.upPaise !== input.expect.upPaise ||
+          s.downPaise !== input.expect.downPaise
+        )
+          throw new AppError(
+            "REVISION_CHANGED",
+            409,
+            "The fees changed since you looked at the preview. Preview again before applying.",
+          );
+        if (s.months === 0)
+          throw new AppError(
+            "NOTHING_TO_CHANGE",
+            409,
+            "Posted fees already match the fee chart.",
+          );
+        const saved = await deps.chargeStore.saveRevisions(
+          tenantId,
+          plan.items.map((i) => ({
+            studentId: i.studentId,
+            fy,
+            head: i.head,
+            period: i.period,
+            chargeId: i.chargeId,
+            dueDate: i.dueDate,
+            previousPaise: i.previousPaise,
+            newPaise: i.newPaise,
+            deltaPaise: i.deltaPaise,
+            seq: i.seq,
+            batchId: input.batchId,
+            reason: input.reason,
+            student: i.student,
+            createdBy: String(req.user.id),
+            createdByName: req.user.name,
+          })),
+        );
+        await recordAudit(deps, req, {
+          action: "update",
+          entity: "fee_revision",
+          entityId: input.batchId,
+          reason: input.reason,
+          newValue: { fy, ...s, saved },
+        });
+        res.json({ fy, applied: saved, summary: s });
+      } catch (err) {
+        next(err);
+      }
+    },
+  );
+
   return router;
 }
+
+const previewRow = (i) => ({
+  admissionNo: i.student.admissionNo,
+  name: i.student.name,
+  classKey: i.classKey,
+  head: i.head,
+  period: i.period,
+  dueDate: i.dueDate,
+  previousPaise: i.previousPaise,
+  newPaise: i.newPaise,
+  deltaPaise: i.deltaPaise,
+});

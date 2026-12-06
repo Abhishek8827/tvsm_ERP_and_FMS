@@ -6,7 +6,6 @@ import {
   ReceiptRuleError,
   computeDues,
   creditsFromReceipts,
-  lateSettledFromReceipts,
   classLabel,
   getFinancialYear,
   istDateString,
@@ -29,7 +28,7 @@ const XLSX =
   "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 const EXPORT_LIMIT = 6000;
 // Which receipt lines are "school fee" and which are "transport fee" in the payment history.
-// Everything else on a receipt (T.C., other, late fee) is shown as "other".
+// Everything else on a receipt (T.C., other, and old late-fee lines) is shown as "other".
 const SCHOOL_HEADS = ["tuition", "old_fees", "admission", "form"];
 const TRANSPORT_HEADS = ["transport", "transport_old"];
 const detailsQuery = z.object({
@@ -111,14 +110,6 @@ const rebateBody = z.object({
     .optional(),
   reason: z.string().trim().min(3, "Write the reason").max(300),
 });
-const waiverBody = z.object({
-  fy: z.string().regex(/^\d{4}-\d{2}$/),
-  periods: z
-    .array(z.string().min(1).max(20))
-    .min(1, "Choose at least one month")
-    .max(12),
-  reason: z.string().trim().min(3, "Write the reason").max(300),
-});
 const reverseBody = z.object({
   reason: z.string().trim().min(3, "Write the reason").max(300),
 });
@@ -140,7 +131,7 @@ const shapeRebate = (r) => ({
 
 /**
  * Fees Database. Everyone signed in can LOOK (the Cashier too, read-only and without Excel);
- * only the Admin changes anything (late-fee waivers here; rebates have their own module,
+ * only the Admin changes anything (rebates have their own module,
  * rebates.js; fees are posted automatically every month).
  */
 export function feesDatabaseRouter(deps, authenticate) {
@@ -276,7 +267,6 @@ export function feesDatabaseRouter(deps, authenticate) {
         r(x.cols.admDue),
         r(x.cols.formDue),
         r(x.dueNowPaise),
-        r(x.lateFeePaise),
         x.status === "active" ? "Active" : "Inactive",
       ]);
       const buffer = await writeXlsxFile([
@@ -335,6 +325,7 @@ export function feesDatabaseRouter(deps, authenticate) {
         period: c.period,
         dueDate: c.dueDate,
         amount: c.amountPaise,
+        revision: c.revisionPaise ?? 0,
       }));
       if (charges.length === 0)
         throw new AppError(
@@ -426,6 +417,7 @@ export function feesDatabaseRouter(deps, authenticate) {
         period: c.period,
         dueDate: c.dueDate,
         amount: c.amountPaise,
+        revision: c.revisionPaise ?? 0,
       }));
       // What was IMPORTED as the old fee (before any Admin correction), kept apart from today's total.
       const imported = (head) =>
@@ -437,7 +429,6 @@ export function feesDatabaseRouter(deps, authenticate) {
         credits: creditsFromReceipts(counted),
         asOf: todayIst(),
         config: chart ?? undefined,
-        lateFeesSettled: lateSettledFromReceipts(counted),
       });
       const byHead = {};
       for (const inst of dues.instalments)
@@ -545,7 +536,6 @@ export function feesDatabaseRouter(deps, authenticate) {
             concessionPaise: dues.totals.concession,
             paidPaise: dues.totals.paid,
             outstandingPaise: dues.totals.outstanding,
-            lateFeePaise: dues.totals.lateFee,
           },
         },
         oldFeeCorrections: corrections.map(shapeAdjustment),
@@ -558,97 +548,6 @@ export function feesDatabaseRouter(deps, authenticate) {
             .reduce((n, p) => n + p.totalPaise, 0),
         },
       });
-    }),
-  );
-
-  // Late-fee relaxation: the Admin waives the late fee of chosen overdue months, with a reason.
-  // Stored like a rebate (so it can be reversed and is audited) but it carries months, not money.
-  router.post(
-    "/students/:id/late-fee-waivers",
-    authenticate,
-    requireRole("admin"),
-    wrap(async (req, res) => {
-      const body = waiverBody.parse(req.body);
-      const tenantId = req.user.tenantId;
-      const student = await deps.studentStore.findById(
-        tenantId,
-        objectId.parse(req.params.id),
-      );
-      if (!student) throw notFound("Student");
-      const rows = await deps.chargeStore.listForStudent(
-        tenantId,
-        student._id,
-        body.fy,
-      );
-      const charges = rows.map((c) => ({
-        id: String(c._id),
-        head: c.head,
-        period: c.period,
-        dueDate: c.dueDate,
-        amount: c.amountPaise,
-      }));
-      const chart = await deps.feeStore.get(tenantId, body.fy);
-      const saved = await deps.rebateStore.create({
-        tenantId,
-        studentId: student._id,
-        fy: body.fy,
-        kind: "late_fee",
-        reason: body.reason,
-        student: {
-          name: student.name,
-          admissionNo: student.admissionNo,
-          classKey: student.classKey,
-        },
-        user: req.user,
-        // Inside the transaction, on freshly read data: only months that REALLY carry a late fee
-        // right now can be waived (so a month cannot be waived twice or before it is late).
-        build: (prior) => {
-          const dues = computeDues({
-            charges,
-            credits: creditsFromReceipts(prior),
-            asOf: todayIst(),
-            config: chart ?? undefined,
-            lateFeesSettled: lateSettledFromReceipts(prior),
-          });
-          const late = new Map(
-            dues.instalments
-              .filter((i) => i.lateFee > 0)
-              .map((i) => [i.period, i.lateFee]),
-          );
-          const bad = body.periods.filter((p) => !late.has(p));
-          if (bad.length)
-            throw new AppError(
-              "NO_LATE_FEE",
-              422,
-              `No late fee is pending for: ${bad.join(", ")}.`,
-              { periods: "Choose months that have a late fee" },
-            );
-          return {
-            lines: [],
-            periods: body.periods,
-            totalPaise: body.periods.reduce((n, p) => n + late.get(p), 0),
-          };
-        },
-        audit: (doc) =>
-          recordAudit(
-            deps,
-            req,
-            {
-              action: "create",
-              entity: "late_fee_waiver",
-              entityId: String(doc._id),
-              reason: body.reason,
-              newValue: {
-                student: student.admissionNo,
-                fy: body.fy,
-                periods: body.periods,
-                totalPaise: doc.totalPaise,
-              },
-            },
-            { critical: true },
-          ),
-      });
-      res.status(201).json(shapeRebate(saved));
     }),
   );
 

@@ -267,6 +267,7 @@ export function receiptImportRouter(deps, authenticate) {
               period: c.period,
               dueDate: c.dueDate,
               amount: c.amountPaise,
+              revision: c.revisionPaise ?? 0,
             }));
             for (const g of list) {
               try {

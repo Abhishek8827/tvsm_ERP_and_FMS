@@ -106,11 +106,7 @@ export function StudentProfile() {
               className="mt-1 text-sm text-ink-muted"
               data-testid="due-summary"
             >
-              Due till today: {formatINR(t.dueNow)} + penalty (late fee){" "}
-              {formatINR(t.lateFee)} ={" "}
-              <b className="text-ink">
-                Total due {formatINR(t.dueNow + t.lateFee)}
-              </b>
+              Due till today: <b className="text-ink">{formatINR(t.dueNow)}</b>
             </p>
           )}
         </div>
@@ -201,11 +197,7 @@ export function StudentProfile() {
               <StatCard label="Total billed" value={formatINR(t.billed)} />
               <StatCard label="Paid" value={formatINR(t.paid)} />
               <StatCard label="Due now" value={formatINR(t.dueNow)} />
-              <StatCard
-                label="Overdue + late fee"
-                value={formatINR(t.overdue + t.lateFee)}
-                caption={`Overdue ${formatINR(t.overdue)} + late fee ${formatINR(t.lateFee)}`}
-              />
+              <StatCard label="Overdue" value={formatINR(t.overdue)} />
             </div>
             <div className="overflow-x-auto rounded-card border border-line">
               <table className="w-full text-left text-sm">
@@ -215,9 +207,6 @@ export function StudentProfile() {
                     <th className="px-4 py-3 font-medium">Due date</th>
                     <th className="px-4 py-3 font-medium">Charges</th>
                     <th className="px-4 py-3 text-right font-medium">Due</th>
-                    <th className="px-4 py-3 text-right font-medium">
-                      Penalty (late fee)
-                    </th>
                     <th className="px-4 py-3 font-medium">Status</th>
                   </tr>
                 </thead>
@@ -236,9 +225,6 @@ export function StudentProfile() {
                       </td>
                       <td className="px-4 py-3 text-right tabular-nums">
                         {formatINR(i.due)}
-                      </td>
-                      <td className="px-4 py-3 text-right tabular-nums">
-                        {i.lateFee > 0 ? formatINR(i.lateFee) : "-"}
                       </td>
                       <td className="px-4 py-3">
                         {i.due === 0 ? (

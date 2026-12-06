@@ -16,7 +16,6 @@ const chart = {
     { classKey: "1", monthlyTuitionPaise: 100000, admissionPaise: 200000 },
   ],
   formFeePaise: 10000,
-  lateFeePaise: 10000,
   dueDay: 15,
   graceDays: 10,
   villages: [{ name: "SIWAL", monthlyPaise: 70000 }],
@@ -121,30 +120,20 @@ describe("Fee structure screen", () => {
     );
     const body = api.mock.calls.find((c) => c[1]?.method === "PUT")[1].body;
     expect(body.billingMonths).toEqual([6, 7, 8, 9, 10, 11, 12, 1, 2, 3]);
-    expect(body.lateFeeMode).toBe("per_month");
-    expect(body.lateFeeCapPaise).toBeNull();
+    expect(body).not.toHaveProperty("lateFeePaise");
   });
 
-  it("saves a per-day late fee with a cap and other months", async () => {
+  it("saves other months, and there is no late fee setting on the screen", async () => {
     api.mockImplementation(async () => chart);
     show();
     await screen.findByLabelText(/monthly tuition/);
-    await userEvent.selectOptions(
-      screen.getByLabelText("How the late fee is charged"),
-      "per_day",
-    );
-    await userEvent.type(
-      screen.getByLabelText(/Most one overdue month can cost/),
-      "500",
-    );
+    expect(screen.queryByLabelText(/late fee/i)).toBeNull();
     await userEvent.click(screen.getByLabelText("Apr"));
     await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
     await waitFor(() =>
       expect(api.mock.calls.some((c) => c[1]?.method === "PUT")).toBe(true),
     );
     const body = api.mock.calls.find((c) => c[1]?.method === "PUT")[1].body;
-    expect(body.lateFeeMode).toBe("per_day");
-    expect(body.lateFeeCapPaise).toBe(50000);
     expect(body.billingMonths[0]).toBe(4);
     expect(body.billingMonths).toHaveLength(11);
   });

@@ -329,7 +329,10 @@ export function Rebates() {
               options={[
                 { value: "", label: "All" },
                 ...TYPES,
-                { value: "late_fee", label: "Late fee waiver" },
+                {
+                  value: "late_fee",
+                  label: "Late fee waiver (old, no longer given)",
+                },
               ]}
             />
             <Select

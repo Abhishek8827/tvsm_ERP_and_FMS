@@ -38,8 +38,6 @@ const issueBody = z.object({
     tcPaise: paise.optional(),
     otherPaise: paise.optional(),
     otherNote: z.string().trim().max(80).optional(),
-    lateFeePaise: paise.optional(),
-    lateFeeRemark: z.string().trim().max(200).optional(),
   }),
   // How it is paid: one `mode` (+ reference / bank), or `payments[]` to split between modes.
   ...paymentFields,
@@ -91,7 +89,6 @@ const shapeReceipt = (r, extra = {}) => ({
     period: l.period ?? null,
     amountPaise: l.amountPaise,
   })),
-  lateFee: r.lateFee ?? null,
   totalPaise: r.totalPaise,
   monthLabel: r.monthLabel,
   dueAfterPaise: r.dueAfterPaise,
@@ -152,6 +149,7 @@ async function loadStudentAndLedger(deps, tenantId, studentId) {
       period: c.period,
       dueDate: c.dueDate,
       amount: c.amountPaise,
+      revision: c.revisionPaise ?? 0,
     })),
   };
 }
@@ -264,7 +262,6 @@ export function receiptsRouter(deps, authenticate) {
         remaining, // still unpaid per head, for the posted months
         upcoming, // not posted yet: [{ period, dueDate, amountPaise }] of the current-fee head
         billingMonths: sessionMonths(chart?.billingMonths), // the school's fee months, in session order
-        lateFeeCalculatedPaise: dues.totals.lateFee,
         dueNowPaise: dues.totals.dueNow,
         instalments: dues.instalments,
         paidOn: paidOnByPeriod({ instalments: dues.instalments, receipts }), // last payment day per month
@@ -349,7 +346,6 @@ export function receiptsRouter(deps, authenticate) {
             }
             return {
               lines: plan.lines,
-              lateFee: plan.lateFee,
               totalPaise: plan.totalPaise,
               monthLabel: plan.monthLabel,
               dueAfterPaise: plan.dueAfterPaise,
@@ -392,24 +388,6 @@ export function receiptsRouter(deps, authenticate) {
               },
               { critical: true, session },
             );
-            // Every reduced late fee is audited on its own, with the cashier's reason.
-            if (
-              saved.lateFee &&
-              saved.lateFee.chargedPaise < saved.lateFee.calculatedPaise
-            )
-              await recordAudit(
-                deps,
-                req,
-                {
-                  action: "override",
-                  entity: "late_fee",
-                  entityId: String(saved._id),
-                  oldValue: { calculatedPaise: saved.lateFee.calculatedPaise },
-                  newValue: { chargedPaise: saved.lateFee.chargedPaise },
-                  reason: saved.lateFee.remark,
-                },
-                { critical: true, session },
-              );
           },
         });
         res.status(replay ? 200 : 201).json(shapeReceipt(receipt, { replay }));
@@ -479,7 +457,6 @@ export function receiptsRouter(deps, authenticate) {
           "Tuition/Transport",
           "Admission",
           "Form",
-          "Late Fee",
           "T.C.",
           "Other",
           "Total (₹)",
@@ -507,9 +484,8 @@ export function receiptsRouter(deps, authenticate) {
           sum(r, ["tuition", "transport"]),
           sum(r, ["admission"]),
           sum(r, ["form"]),
-          sum(r, ["late"]),
           sum(r, ["tc"]),
-          sum(r, ["other"]),
+          sum(r, ["other", "late"]), // "late" = old receipts only
           rupees(r.totalPaise),
           splitsOf(r)
             .map((p) =>

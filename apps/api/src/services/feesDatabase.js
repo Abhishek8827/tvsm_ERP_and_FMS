@@ -2,7 +2,6 @@ import {
   CLASS_KEYS,
   computeDues,
   creditsFromReceipts,
-  lateSettledFromReceipts,
   moduleDues,
 } from "@erp/shared";
 
@@ -14,7 +13,6 @@ const emptyTotals = () => ({
   outstandingPaise: 0,
   dueNowPaise: 0,
   overduePaise: 0,
-  lateFeePaise: 0,
 });
 
 /**
@@ -55,15 +53,13 @@ export async function buildFeeRows({ deps, tenantId, fy, filters, asOf }) {
       period: c.period,
       dueDate: c.dueDate,
       amount: c.amountPaise,
+      revision: c.revisionPaise ?? 0,
     }));
     const active = rebatesBy.get(key) ?? [];
     const concessionLines = active.flatMap((r) => r.lines);
-    const waivedPeriods = active.flatMap((r) => r.periods ?? []);
     const mine = [
       ...(receiptsBy.get(key) ?? []),
-      ...(concessionLines.length || waivedPeriods.length
-        ? [{ lines: [], concessionLines, lateFee: { periods: waivedPeriods } }]
-        : []),
+      ...(concessionLines.length ? [{ lines: [], concessionLines }] : []),
     ];
     const config = chart ?? undefined;
     const all = computeDues({
@@ -71,7 +67,6 @@ export async function buildFeeRows({ deps, tenantId, fy, filters, asOf }) {
       credits: creditsFromReceipts(mine),
       asOf,
       config,
-      lateFeesSettled: lateSettledFromReceipts(mine),
     });
     // Per fee head (one line per head the student has): what was billed, paid, rebated and is
     // due till the chosen day. The Fees Database columns (and the Excel export) read from here.
@@ -151,7 +146,6 @@ export async function buildFeeRows({ deps, tenantId, fy, filters, asOf }) {
       outstandingPaise: all.totals.outstanding,
       dueNowPaise: all.totals.dueNow,
       overduePaise: all.totals.overdue,
-      lateFeePaise: all.totals.lateFee,
       // The columns of the school's own sheet. Receivable, paid and due ALL count only the instalments
       // that have fallen due by the chosen day (so receivable - paid - rebate = due, never 6 vs 5 months).
       cols: {
@@ -252,7 +246,6 @@ export function totalsOf(rows) {
     t.outstandingPaise += r.outstandingPaise;
     t.dueNowPaise += r.dueNowPaise;
     t.overduePaise += r.overduePaise;
-    t.lateFeePaise += r.lateFeePaise;
   }
   return t;
 }

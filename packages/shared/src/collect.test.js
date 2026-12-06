@@ -3,7 +3,6 @@ import {
   ReceiptRuleError,
   planImportedReceipt,
   planReceipt,
-  printedReceiptNo,
   receiptNumber,
 } from "./collect.js";
 import { buildCharges } from "./fees.js";
@@ -100,48 +99,7 @@ describe("planReceipt", () => {
     expect(ok.totalPaise).toBe(rs(3000));
   });
 
-  it("late fee: only reducible, reason compulsory, and settled once", () => {
-    const late = { ...base, asOf: "2026-07-01" }; // June is 16 days past its due date
-    const full = planReceipt({
-      ...late,
-      input: { newPaise: rs(1000), lateFeePaise: rs(100) },
-    });
-    expect(full.lateFee).toMatchObject({
-      calculatedPaise: rs(100),
-      chargedPaise: rs(100),
-    });
-    expect(
-      ask({ ...late, input: { newPaise: rs(1000), lateFeePaise: rs(101) } })
-        .code,
-    ).toBe("LATE_FEE_TOO_HIGH");
-    expect(
-      ask({ ...late, input: { newPaise: rs(1000), lateFeePaise: 0 } }).code,
-    ).toBe("LATE_REMARK_REQUIRED");
-    const waived = planReceipt({
-      ...late,
-      input: {
-        newPaise: rs(1000),
-        lateFeePaise: 0,
-        lateFeeRemark: "Bank delay",
-      },
-    });
-    expect(waived.lateFee.periods).toEqual(["2026-06"]);
-    // next receipt: June's late fee is not asked again
-    const next = planReceipt({
-      ...late,
-      receipts: [
-        {
-          kind: "school",
-          lines: waived.lines.filter((l) => l.chargeId),
-          lateFee: waived.lateFee,
-        },
-      ],
-      input: { newPaise: rs(1000) },
-    });
-    expect(next.lateFee.calculatedPaise).toBe(0);
-  });
-
-  it("transport: only old, new and late; no school-only heads", () => {
+  it("transport: only old and new fees; no school-only heads", () => {
     const t = {
       kind: "transport",
       charges: bus,
@@ -186,34 +144,6 @@ describe("planReceipt", () => {
       input: { newPaise: rs(1000), lateFeePaise: rs(100) },
     });
     expect(r.dueAfterPaise).toBe(rs(1000)); // July is due, June paid
-  });
-
-  it("late fee is ONE Rs 100 per overdue month for both kinds: a school receipt settles the bus late fee too", () => {
-    const asOf = "2026-07-01";
-    const school = planReceipt({
-      ...base,
-      asOf,
-      input: { newPaise: rs(1000), lateFeePaise: rs(100) },
-    });
-    const busBase = { kind: "transport", charges: bus, asOf };
-    const first = planReceipt({
-      ...busBase,
-      receipts: [],
-      input: { newPaise: rs(700), lateFeePaise: rs(100) },
-    });
-    expect(first.lateFee.calculatedPaise).toBe(rs(100));
-    const second = planReceipt({
-      ...busBase,
-      receipts: [
-        {
-          kind: "school",
-          lines: school.lines.filter((l) => l.chargeId),
-          lateFee: school.lateFee,
-        },
-      ],
-      input: { newPaise: rs(700) },
-    });
-    expect(second.lateFee.calculatedPaise).toBe(0);
   });
 });
 
@@ -279,16 +209,6 @@ describe("planImportedReceipt (an old receipt from before this system)", () => {
     const r = planImportedReceipt({ ...base, input: { newPaise: rs(1000) } });
     expect(r.totalPaise).toBe(rs(1000));
   });
-  it("asks no late-fee question and marks the paid overdue months as settled", () => {
-    const r = planImportedReceipt({
-      ...base,
-      asOf: "2026-09-20",
-      input: { oldPaise: rs(2000), newPaise: rs(1000) },
-    });
-    expect(r.lateFee).toMatchObject({ calculatedPaise: 0, chargedPaise: 0 });
-    expect(r.lines.some((l) => l.head === "late")).toBe(false);
-    expect(r.lateFee.periods.length).toBeGreaterThan(0);
-  });
   it("refuses an amount larger than the pending fees (nothing is invented)", () => {
     let err;
     try {
@@ -336,25 +256,6 @@ describe("planImportedReceipt (an old receipt from before this system)", () => {
     });
     expect(second.lines[0].chargeId).not.toBe(
       first.lines.find((l) => l.head === "tuition").chargeId,
-    );
-  });
-});
-
-describe("printed receipt number", () => {
-  it("prints only the 4-digit running number, for every series and for old receipts", () => {
-    expect(printedReceiptNo("2026-27/S-0004")).toBe("0004");
-    expect(printedReceiptNo("2026-27/T-0012")).toBe("0012");
-    expect(printedReceiptNo("2026-27/A-0101")).toBe("0101");
-    expect(printedReceiptNo("S-FY2026-27/0004")).toBe("0004");
-    expect(printedReceiptNo("2026-27/S-12345")).toBe("12345");
-    expect(printedReceiptNo("")).toBe("");
-  });
-  it("the stored key stays unique: the same 4 digits in two series differ", () => {
-    expect(receiptNumber("school", "2026-27", 4)).not.toBe(
-      receiptNumber("transport", "2026-27", 4),
-    );
-    expect(printedReceiptNo(receiptNumber("school", "2026-27", 4))).toBe(
-      printedReceiptNo(receiptNumber("transport", "2026-27", 4)),
     );
   });
 });

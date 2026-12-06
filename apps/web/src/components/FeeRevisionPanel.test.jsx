@@ -11,7 +11,6 @@ import { api } from "../api/client";
 const preview = {
   fy: "2026-27",
   summary: { students: 1, months: 2, upPaise: 20000, downPaise: 0 },
-  lateFee: { beforePaise: 0, afterPaise: 5000, studentsAffected: 1 },
   skipped: [],
   skippedCount: 0,
   rows: [
@@ -57,7 +56,6 @@ describe("Fee revision panel", () => {
       screen.getByRole("button", { name: "Preview changes" }),
     );
     expect(await screen.findByText(/Asha \(A1\)/)).toBeInTheDocument();
-    expect(screen.getByText(/Late fee for 1 student/)).toBeInTheDocument();
     await userEvent.click(
       screen.getByRole("button", { name: /Apply to 2 month/ }),
     );
@@ -84,7 +82,6 @@ describe("Fee revision panel", () => {
       summary: { students: 0, months: 0, upPaise: 0, downPaise: 0 },
       rows: [],
       rowsShown: 0,
-      lateFee: { beforePaise: 0, afterPaise: 0, studentsAffected: 0 },
     });
     show();
     await userEvent.click(

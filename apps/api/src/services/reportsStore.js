@@ -57,13 +57,13 @@ export function makeReportsStore() {
       ).lean();
     },
 
-    /** Fee money received between two IST dates, by receipt head, plus late fees charged. */
+    /** Fee money received between two IST dates, by receipt head. */
     async income(tenantId, from, to) {
       const match = {
         ...(await liveFilter(tenantId)),
         issuedAt: range(from, to),
       };
-      const [heads, late] = await Promise.all([
+      const [heads] = await Promise.all([
         Receipt.aggregate([
           { $match: match },
           { $unwind: "$lines" },
@@ -74,19 +74,9 @@ export function makeReportsStore() {
             },
           },
         ]),
-        Receipt.aggregate([
-          { $match: match },
-          {
-            $group: {
-              _id: null,
-              paise: { $sum: { $ifNull: ["$lateFee.chargedPaise", 0] } },
-            },
-          },
-        ]),
       ]);
       return {
         byHead: Object.fromEntries(heads.map((h) => [h._id, h.paise])),
-        latePaise: late[0]?.paise ?? 0,
       };
     },
 

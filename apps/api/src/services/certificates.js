@@ -5,7 +5,6 @@ import {
   creditsFromReceipts,
   dateInWords,
   duesPaidUpToMonth,
-  lateSettledFromReceipts,
   monthYearLabel,
   nextClassKey,
   rebateCategoryLabel,
@@ -33,7 +32,6 @@ export async function studentDues({ deps, tenantId, student, fy, asOf }) {
     credits: creditsFromReceipts(receipts),
     asOf,
     config: chart ?? undefined,
-    lateFeesSettled: lateSettledFromReceipts(receipts),
   });
 }
 
@@ -96,8 +94,8 @@ export function buildSnapshot({ student, dues, concession }) {
   };
 }
 
-/** Rule: nothing may be due now (late fee included). Returns the amount in paise (0 = clear). */
-export const pendingPaise = (dues) => dues.totals.dueNow + dues.totals.lateFee;
+/** Rule: nothing may be due now . Returns the amount in paise (0 = clear). */
+export const pendingPaise = (dues) => dues.totals.dueNow;
 
 /** Promotion default: the next class, or "Course completed" after class 12. */
 export function defaultPromotion(classKey) {

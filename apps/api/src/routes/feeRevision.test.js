@@ -39,7 +39,6 @@ function build({ tuition = 120_000 } = {}) {
     villages: [],
     dueDay: 10,
     graceDays: 10,
-    lateFeePaise: 10_000,
   };
   const students = ["s1", "s2"].map((id) => ({
     _id: id,

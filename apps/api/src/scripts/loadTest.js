@@ -100,7 +100,7 @@ async function oneCustomer(n, studentId) {
   );
   if (d.status !== 200 || !d.data.planPosted) return void (counts.skipped += 1);
   const rem = d.data.remaining ?? {};
-  const input = { lateFeePaise: d.data.lateFeeCalculatedPaise ?? 0 };
+  const input = {};
   if ((rem.old_fees ?? 0) > 0) input.oldPaise = Math.min(10_000, rem.old_fees);
   else {
     const current = Object.entries(rem)

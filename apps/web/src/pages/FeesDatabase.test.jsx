@@ -14,14 +14,14 @@ let mockRole = "admin";
 const row = (o) => ({
   id: '1', admissionNo: '7', name: 'Asha', fatherName: 'Ram', classKey: '5th', section: 'A',
   village: '', usesTransport: false, planPosted: true, billedPaise: 1000000, paidPaise: 200000,
-  rebatePaise: 0, outstandingPaise: 800000, dueNowPaise: 300000, overduePaise: 0, lateFeePaise: 0,
+  rebatePaise: 0, outstandingPaise: 800000, dueNowPaise: 300000, overduePaise: 0,
   school: {}, transport: {}, status: 'active', address: 'Ward 4', contactNo: '9876543210',
   cols: { oldSchoolDue: 50000, oldBusDue: 0, newSchoolReceivable: 900000, newBusReceivable: 0, admReceivable: 0, formReceivable: 0, newSchoolPaid: 200000, newBusPaid: 0, admPaid: 0, formPaid: 0, schoolRebate: 0, transportRebate: 0, admissionRebate: 0, newSchoolDue: 250000, newBusDue: 0, admDue: 0, formDue: 0 },
   ...o,
 }); // prettier-ignore
 const data = {
   fy: '2026-27', page: 1, pageSize: 25, total: 2,
-  totals: { students: 2, billedPaise: 1000000, paidPaise: 200000, rebatePaise: 0, outstandingPaise: 800000, dueNowPaise: 300000, overduePaise: 0, lateFeePaise: 0 },
+  totals: { students: 2, billedPaise: 1000000, paidPaise: 200000, rebatePaise: 0, outstandingPaise: 800000, dueNowPaise: 300000, overduePaise: 0 },
   rows: [row({}), row({ id: '2', name: 'Ravi', planPosted: false })],
 }; // prettier-ignore
 function show() {
@@ -81,7 +81,6 @@ describe("Fees Database", () => {
       "New School Due",
       "New Bus Due",
       "Total Dues",
-      "Late Fee (Penalty)",
       "Status",
       "Actions",
     ])
@@ -162,17 +161,14 @@ describe("Fees Database", () => {
     expect(await screen.findByText(/boom/)).toBeInTheDocument();
   });
 
-  it("shows the late fee in its own column; there is no Waive late fee button any more", async () => {
+  it("has no late fee column and no Waive button", async () => {
     mockRole = "admin";
-    api.mockResolvedValue({
-      ...data,
-      rows: [row({ lateFeePaise: 10000 })],
-      total: 1,
-    });
+    api.mockResolvedValue({ ...data, rows: [row()], total: 1 });
     show();
+    await screen.findByText("Asha");
     expect(
-      await screen.findByRole("columnheader", { name: "Late Fee (Penalty)" }),
-    ).toBeInTheDocument();
+      screen.queryByRole("columnheader", { name: /Late Fee/i }),
+    ).toBeNull();
     expect(screen.queryByRole("button", { name: /Waive/ })).toBeNull();
   });
 

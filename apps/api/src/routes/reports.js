@@ -129,8 +129,7 @@ export function reportsRouter(deps, authenticate) {
       deps.reportsStore.income(tenantId, BEGINNING, upTo),
       deps.reportsStore.expenses(tenantId, BEGINNING, upTo),
     ]);
-    const income =
-      Object.values(inc.byHead).reduce((n, v) => n + v, 0) + inc.latePaise;
+    const income = Object.values(inc.byHead).reduce((n, v) => n + v, 0);
     return income - exp.reduce((n, e) => n + e.paise, 0);
   }
 

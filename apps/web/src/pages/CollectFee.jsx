@@ -473,8 +473,6 @@ function CollectForm({ student, kind }) {
     tc: "",
     other: "",
     otherNote: "",
-    late: null, // null = take the calculated late fee
-    lateRemark: "",
     // How the parent pays. Cash and UPI / QR can both be on: that is a split receipt.
     useCash: true,
     cashAmt: null, // null = whatever is left after the typed amounts
@@ -488,7 +486,6 @@ function CollectForm({ student, kind }) {
   const rem = d?.remaining ?? {};
   const oldHead = kind === "school" ? "old_fees" : "transport_old";
   const curHead = kind === "school" ? "tuition" : "transport";
-  const lateCalc = d?.lateFeeCalculatedPaise ?? 0;
   // Months not posted yet (priced from the fee chart): they can be paid in advance.
   const upcoming = d?.upcoming ?? [];
   const upcomingTotal = upcoming.reduce((n, u) => n + u.amountPaise, 0);
@@ -529,7 +526,6 @@ function CollectForm({ student, kind }) {
     form: parse(eff("form")),
     tc: parse(eff("tc")),
     other: parse(eff("other")),
-    late: f.late === null ? { paise: lateCalc } : parse(f.late),
   };
   // Same checks the server makes, shown beside the box so nothing is refused after the click.
   const pendingOf = {
@@ -550,7 +546,6 @@ function CollectForm({ student, kind }) {
       if (!p[key].error && p[key].paise > 0)
         p[key] = { ...p[key], error: "Clear old fees first" };
   const bad = Object.values(p).some((x) => x.error);
-  const lateWaived = p.late.error ? 0 : Math.max(0, lateCalc - p.late.paise);
   const total = bad
     ? null
     : p.old.paise +
@@ -558,8 +553,7 @@ function CollectForm({ student, kind }) {
       p.admission.paise +
       p.form.paise +
       p.tc.paise +
-      p.other.paise +
-      p.late.paise;
+      p.other.paise;
 
   // ----- how it is paid -----
   // UPI / QR money lands in a bank account: the Cashier picks it (the Admin's default is preselected).
@@ -636,8 +630,7 @@ function CollectForm({ student, kind }) {
       f.otherNote.trim().length < 2 &&
       'Write what the "Other" fee is for.') ||
     null;
-  const lateReasonMissing = lateWaived > 0 && f.lateRemark.trim().length < 3;
-  const canSubmit = !bad && total > 0 && !missing && !lateReasonMissing;
+  const canSubmit = !bad && total > 0 && !missing;
 
   // The server gets the legacy single-mode shape when one payment pays it all, else payments[].
   const paymentBody = () => {
@@ -678,8 +671,6 @@ function CollectForm({ student, kind }) {
             tcPaise: p.tc.paise,
             otherPaise: p.other.paise,
             otherNote: p.other.paise > 0 ? f.otherNote.trim() : undefined,
-            lateFeePaise: p.late.paise,
-            lateFeeRemark: lateWaived > 0 ? f.lateRemark.trim() : undefined,
           },
         },
       }),
@@ -836,8 +827,6 @@ function CollectForm({ student, kind }) {
         left -= take;
       }
   }
-  // "Total to collect" shows the fees only; the late fee has its own box.
-  const feesTotal = total === null ? null : total - p.late.paise;
   const collectedHeads = bad
     ? 0
     : p.old.paise + p.current.paise + p.admission.paise + p.form.paise;
@@ -997,9 +986,9 @@ function CollectForm({ student, kind }) {
               <h3 className="text-sm font-bold text-ink">Fee Details</h3>
               <p className="rounded-md bg-blue-100 px-2 py-1 text-sm font-bold text-brand">
                 Total to collect:{" "}
-                {feesTotal === null
+                {total === null
                   ? "-"
-                  : formatINR(feesTotal, { hideZeroPaise: true })}
+                  : formatINR(total, { hideZeroPaise: true })}
               </p>
             </div>
 
@@ -1039,43 +1028,6 @@ function CollectForm({ student, kind }) {
                     field: "otherPaise",
                   })}
                 </>
-              )}
-              {lateCalc > 0 &&
-                amountBox("late", "Late fee (₹)", "clock", undefined, {
-                  field: "lateFeePaise",
-                  hint: `Calculated ${formatINR(lateCalc, { hideZeroPaise: true })}`,
-                  value:
-                    f.late === null ? paiseToRupeesString(lateCalc) : f.late,
-                  onChange: (v) => set({ late: v }),
-                })}
-              {lateCalc > 0 && lateWaived > 0 && (
-                <div className="flex items-start gap-2 rounded-lg border border-line bg-white px-2 py-1.5">
-                  <span className="mt-0.5 shrink-0 text-brand">
-                    <Icon name="tag" size={16} />
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <label
-                      htmlFor="late-reason"
-                      className="block truncate text-[11px] font-medium text-ink"
-                    >
-                      Reason for reducing <span className="text-danger">*</span>
-                    </label>
-                    <input
-                      id="late-reason"
-                      value={f.lateRemark}
-                      aria-invalid={
-                        fieldErrors.lateFeeRemark ? true : undefined
-                      }
-                      onChange={(e) => set({ lateRemark: e.target.value })}
-                      className={`${FIELD} max-md:!min-h-10 md:!min-h-8 w-full !px-2`}
-                    />
-                    {fieldErrors.lateFeeRemark && (
-                      <p role="alert" className="text-[10px] text-danger">
-                        {fieldErrors.lateFeeRemark}
-                      </p>
-                    )}
-                  </div>
-                </div>
               )}
             </div>
             {kind === "school" && p.other.paise > 0 && (
@@ -1262,8 +1214,6 @@ const FIELD_LABELS = {
   tcPaise: "T.C. fees",
   otherPaise: "Other fees",
   otherNote: "Other: what is it for",
-  lateFeePaise: "Late fee",
-  lateFeeRemark: "Reason for reducing",
   studentId: "Student",
   kind: "Fee type",
   mode: "Payment mode",
@@ -1295,8 +1245,6 @@ const FIELD_IDS = {
   formPaise: "fee-form",
   tcPaise: "fee-tc",
   otherPaise: "fee-other",
-  lateFeePaise: "fee-late",
-  lateFeeRemark: "late-reason",
   otherNote: "other-note",
   reference: "upi-ref",
   bankId: "upi-bank",

@@ -54,7 +54,7 @@ function build() {
       },
       income: async (_t, from, to) => {
         calls.income.push([from, to]);
-        return { byHead: { tuition: 100000 }, latePaise: 5000 };
+        return { byHead: { tuition: 100000 } };
       },
       expenses: async (_t, from, to) => {
         calls.expenses.push([from, to]);
@@ -119,9 +119,9 @@ describe("Reports routes", () => {
       )
       .set(as("principal"));
     expect(r.body).toMatchObject({
-      totalIncomePaise: 105000,
+      totalIncomePaise: 100000,
       totalExpenditurePaise: 20000,
-      surplusPaise: 85000,
+      surplusPaise: 80000,
     });
     expect(r.body.compare).toMatchObject({
       from: "2026-10-01",

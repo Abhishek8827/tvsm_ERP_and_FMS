@@ -62,61 +62,17 @@ function ledger(extra = {}) {
 }
 
 describe("computeDues", () => {
+  it("there is no late fee: an overdue month only counts as overdue", () => {
+    const r = computeDues({ ...ledger(), asOf: "2026-09-30" });
+    expect(r.totals).not.toHaveProperty("lateFee");
+    expect(r.instalments.every((i) => !("lateFee" in i))).toBe(true);
+    expect(r.totals.overdue).toBeGreaterThan(0);
+    expect(r.totals.dueNow).toBeGreaterThan(0);
+  });
   it("before any due date nothing is due now but everything is outstanding", () => {
     const r = computeDues({ ...ledger(), asOf: "2026-06-01" });
     expect(r.totals.dueNow).toBe(0);
     expect(r.totals.outstanding).toBe(10 * (120_000 + 50_000));
-    expect(r.totals.lateFee).toBe(0);
-  });
-  it("on the due date it is due now but not yet overdue, and has no late fee (10 day grace)", () => {
-    const r = computeDues({ ...ledger(), asOf: "2026-06-10" });
-    expect(r.totals.dueNow).toBe(170_000);
-    expect(r.totals.overdue).toBe(0);
-    expect(r.totals.lateFee).toBe(0);
-    expect(
-      computeDues({ ...ledger(), asOf: "2026-06-20" }).totals.lateFee,
-    ).toBe(0); // last grace day
-  });
-  it("from the 21st, one flat Rs 100 late fee for the month, not per head", () => {
-    const r = computeDues({ ...ledger(), asOf: "2026-06-21" });
-    expect(r.totals.overdue).toBe(170_000);
-    expect(r.totals.lateFee).toBe(10_000); // tuition + transport are both late, still Rs 100 once
-  });
-  it("late fee is once per overdue month: three months overdue = Rs 300", () => {
-    const r = computeDues({ ...ledger(), asOf: "2026-08-30" }); // Jun, Jul, Aug all past grace
-    expect(r.totals.lateFee).toBe(30_000);
-    expect(r.instalments.filter((i) => i.lateFee > 0)).toHaveLength(3);
-  });
-  it("a fully paid month has no late fee and a partly paid month keeps it", () => {
-    const l = ledger();
-    const june = l.charges.filter((c) => c.period === "2026-06");
-    const paidAll = june.map((c) => ({
-      appliesTo: c.id,
-      kind: "payment",
-      amount: c.amount,
-    }));
-    expect(
-      computeDues({ ...l, credits: paidAll, asOf: "2026-06-30" }).totals
-        .lateFee,
-    ).toBe(0);
-    const paidTuitionOnly = [
-      { appliesTo: june[0].id, kind: "payment", amount: june[0].amount },
-    ];
-    const partly = computeDues({
-      ...l,
-      credits: paidTuitionOnly,
-      asOf: "2026-06-30",
-    });
-    expect(partly.totals.lateFee).toBe(10_000); // transport of June still unpaid
-    expect(partly.totals.overdue).toBe(50_000);
-  });
-  it("already settled late fees are not charged again", () => {
-    const r = computeDues({
-      ...ledger(),
-      asOf: "2026-06-30",
-      lateFeesSettled: ["2026-06"],
-    });
-    expect(r.totals.lateFee).toBe(0);
   });
   it("outstanding = billed - concession - paid, and a reversal puts the amount back", () => {
     const l = ledger();
@@ -170,14 +126,6 @@ describe("helpers", () => {
 });
 
 describe("Fee Settings: school-specific rules (defaults must equal TVSM's old rules)", () => {
-  const charge = (period, dueDate, amount = 100_000, head = "tuition") => ({
-    id: `${head}-${period}`,
-    head,
-    period,
-    dueDate,
-    amount,
-  });
-
   it("with no settings the schedule is the old 10 months, June to March, due on the 10th", () => {
     const s = instalmentSchedule("2026-27");
     expect(s.map((x) => x.period)).toEqual([
@@ -223,64 +171,6 @@ describe("Fee Settings: school-specific rules (defaults must equal TVSM's old ru
       "2026-08",
       "2026-09",
     ]);
-  });
-
-  it("late fee (default): one flat Rs 100 for an overdue month, none during grace", () => {
-    const c = [charge("2026-06", "2026-06-10")];
-    const at = (asOf) => computeDues({ charges: c, asOf }).totals.lateFee;
-    expect(at("2026-06-20")).toBe(0); // last day of grace
-    expect(at("2026-06-21")).toBe(10_000);
-    expect(at("2026-09-30")).toBe(10_000); // not growing in per_month mode
-  });
-
-  it("late fee per day: amount for every day after grace, with an optional cap", () => {
-    const c = [charge("2026-06", "2026-06-10")];
-    const cfg = { lateFeeMode: "per_day", lateFeePaise: 1_000, graceDays: 5 };
-    const at = (asOf, extra = {}) =>
-      computeDues({ charges: c, asOf, config: { ...cfg, ...extra } }).totals
-        .lateFee;
-    expect(at("2026-06-15")).toBe(0);
-    expect(at("2026-06-16")).toBe(1_000); // first late day
-    expect(at("2026-06-25")).toBe(10_000); // ten late days
-    expect(at("2026-06-25", { lateFeeCapPaise: 5_000 })).toBe(5_000);
-    expect(at("2026-06-25", { lateFeeCapPaise: null })).toBe(10_000);
-  });
-
-  it("late fee cap also limits the flat monthly amount; amount 0 means no late fee at all", () => {
-    const c = [charge("2026-06", "2026-06-10")];
-    const calc = (config) =>
-      computeDues({ charges: c, asOf: "2026-08-01", config }).totals.lateFee;
-    expect(calc({ lateFeePaise: 10_000, lateFeeCapPaise: 4_000 })).toBe(4_000);
-    expect(calc({ lateFeePaise: 0 })).toBe(0);
-  });
-
-  it("each overdue month is charged on its own, per day mode caps each month separately", () => {
-    const c = [
-      charge("2026-06", "2026-06-10"),
-      charge("2026-07", "2026-07-10"),
-    ];
-    const r = computeDues({
-      charges: c,
-      asOf: "2026-07-31",
-      config: {
-        lateFeeMode: "per_day",
-        lateFeePaise: 1_000,
-        graceDays: 0,
-        lateFeeCapPaise: 8_000,
-      },
-    });
-    // June: 51 days late -> capped at 8000. July: 21 days late -> 21000 capped at 8000.
-    expect(r.instalments.map((i) => i.lateFee)).toEqual([8_000, 8_000]);
-  });
-
-  it("a month already settled (late fee paid) does not charge again", () => {
-    const c = [charge("2026-06", "2026-06-10")];
-    const r = computeDues({
-      charges: c,
-      asOf: "2026-09-01",
-      lateFeesSettled: ["2026-06"],
-    });
-    expect(r.totals.lateFee).toBe(0);
   });
 });
 

@@ -1,10 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  applyFeeRevisions,
-  lateFeeEffect,
-  planRevision,
-  summarise,
-} from "./feeRevisions.js";
+import { applyFeeRevisions, planRevision, summarise } from "./feeRevisions.js";
 
 const chart = (tuition = 100_000, extra = {}) => ({
   classFees: [
@@ -14,7 +9,6 @@ const chart = (tuition = 100_000, extra = {}) => ({
   villages: [{ name: "SIWAL", monthlyPaise: 50_000 }],
   dueDay: 10,
   graceDays: 10,
-  lateFeePaise: 10_000,
   ...extra,
 });
 const student = (id, extra = {}) => ({
@@ -157,43 +151,5 @@ describe("planRevision", () => {
       fy: "2026-27",
     });
     expect(r.items).toEqual([]);
-  });
-});
-
-describe("lateFeeEffect", () => {
-  it("a rise on a month paid on time starts a late fee at once (the extra is due on the original date)", () => {
-    const charges = [charge("c1", "s1", "2026-06", 100_000)];
-    const items = [{ studentId: "s1", chargeId: "c1", deltaPaise: 20_000 }];
-    const paid = [
-      {
-        studentId: "s1",
-        lines: [{ chargeId: "c1", amountPaise: 100_000, head: "tuition" }],
-        lateFee: { amountPaise: 0, periods: [] },
-      },
-    ];
-    const effect = lateFeeEffect({
-      items,
-      charges,
-      receiptsBy: new Map([["s1", paid]]),
-      rebatesBy: new Map(),
-      chart: chart(),
-      asOf: "2026-09-01",
-    });
-    expect(effect.beforePaise).toBe(0);
-    expect(effect.afterPaise).toBe(10_000);
-    expect(effect.studentsAffected).toBe(1);
-  });
-  it("a cut never adds a late fee", () => {
-    const charges = [charge("c1", "s1", "2026-06", 100_000)];
-    const items = [{ studentId: "s1", chargeId: "c1", deltaPaise: -20_000 }];
-    const effect = lateFeeEffect({
-      items,
-      charges,
-      receiptsBy: new Map(),
-      rebatesBy: new Map(),
-      chart: chart(),
-      asOf: "2026-09-01",
-    });
-    expect(effect.afterPaise).toBeLessThanOrEqual(effect.beforePaise);
   });
 });

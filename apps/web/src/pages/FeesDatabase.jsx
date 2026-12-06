@@ -354,19 +354,6 @@ function buildColumnDefs({ head }) {
       render: (r) => (r.planPosted ? <b>{money(r.dueNowPaise)}</b> : "-"),
     },
     {
-      key: "late",
-      group: "Totals",
-      label: "Late Fee (Penalty)",
-      show: true,
-      align: "right",
-      render: (r) =>
-        r.lateFeePaise > 0 ? (
-          <span className="text-danger">{money(r.lateFeePaise)}</span>
-        ) : (
-          "-"
-        ),
-    },
-    {
       key: "out",
       group: "Totals",
       label: "Outstanding (all posted)",
@@ -712,13 +699,6 @@ export function FeesDatabase() {
             label="Total dues"
             value={money(t.dueNowPaise)}
             caption={`Overdue ${money(t.overduePaise)}`}
-          />
-          <Kpi
-            tone="warning"
-            icon="alert"
-            label="Late fee (penalty)"
-            value={money(t.lateFeePaise)}
-            caption="Shown separately, not in dues"
           />
         </div>
       )}

@@ -269,7 +269,6 @@ export function sessionRouter(deps, authenticate) {
             students: carry.totals.students,
             schoolCarryPaise: carry.totals.schoolCarryPaise,
             transportCarryPaise: carry.totals.transportCarryPaise,
-            lateFeeDroppedPaise: carry.totals.lateFeeDroppedPaise,
             carryCharges: carry.totals.carryCharges,
             balances,
           },

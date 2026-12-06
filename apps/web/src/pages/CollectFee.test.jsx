@@ -26,7 +26,6 @@ const dues = (over = {}) => ({
   kind: "school",
   fy: "2026-27",
   remaining: { tuition: 100000, old_fees: 0 },
-  lateFeeCalculatedPaise: 0,
   nextReceiptNumber: "S-FY2026-27/0004",
   dueNowPaise: 100000,
   instalments: [
@@ -593,30 +592,6 @@ describe("Collect Fee", () => {
     expect(screen.getByRole("button", { name: /Collect/ })).toBeEnabled();
   });
 
-  it("reducing the late fee shows a compulsory reason box and blocks Collect until it is filled", async () => {
-    api.mockImplementation(async (url) =>
-      String(url).startsWith("/api/students?")
-        ? { rows: [student] }
-        : dues({ lateFeeCalculatedPaise: 10000 }),
-    );
-    show();
-    await pickStudent();
-    await userEvent.type(await screen.findByLabelText(/Tuition fees/), "1000");
-    expect(screen.queryByLabelText(/Reason for reducing/)).toBeNull();
-    const late = screen.getByLabelText(/Late fee \(₹\)/);
-    await userEvent.clear(late);
-    await userEvent.type(late, "40");
-    expect(screen.getByRole("button", { name: /Collect/ })).toBeDisabled();
-    expect(
-      screen.queryByText("Write the reason for reducing the late fee."),
-    ).toBeNull(); // the box itself is marked required
-    await userEvent.type(
-      screen.getByLabelText(/Reason for reducing/),
-      "Bank delay",
-    );
-    expect(screen.getByRole("button", { name: /Collect/ })).toBeEnabled();
-  });
-
   it("transport tab asks for transport dues and has no T.C. / Other boxes", async () => {
     api.mockImplementation(async (url) =>
       String(url).startsWith("/api/students?") ? { rows: [student] } : dues(),
@@ -699,20 +674,17 @@ describe("Collect Fee", () => {
     );
   });
 
-  it('"Total to collect" shows the fees only; the late fee lives in its own box and is still charged', async () => {
+  it("there is no late fee box: Total to collect is exactly what the Collect button charges", async () => {
     api.mockImplementation(async (url) =>
-      String(url).startsWith("/api/students?")
-        ? { rows: [student] }
-        : dues({ lateFeeCalculatedPaise: 10000 }),
+      String(url).startsWith("/api/students?") ? { rows: [student] } : dues(),
     );
     show();
     await pickStudent();
     await userEvent.type(await screen.findByLabelText(/Tuition fees/), "750");
     expect(screen.getByText("Total to collect: ₹750")).toBeInTheDocument();
-    expect(screen.getByLabelText(/Late fee \(₹\)/)).toHaveValue("100.00");
-    // What is actually collected (and printed on the receipt) includes the late fee.
+    expect(screen.queryByLabelText(/Late fee/)).toBeNull();
     expect(
-      screen.getByRole("button", { name: /Collect ₹850/ }),
+      screen.getByRole("button", { name: /Collect ₹750/ }),
     ).toBeInTheDocument();
   });
 

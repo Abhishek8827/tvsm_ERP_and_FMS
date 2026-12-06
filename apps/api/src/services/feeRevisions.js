@@ -1,8 +1,3 @@
-import {
-  computeDues,
-  creditsFromReceipts,
-  lateSettledFromReceipts,
-} from "@erp/shared";
 import { chargesForStudent } from "./feePlan.js";
 import { AppError } from "../utils/errors.js";
 
@@ -105,83 +100,8 @@ export function summarise(items) {
   };
 }
 
-/**
- * Late fee effect of the change, per student: the late fee the school would show BEFORE and AFTER,
- * using the same fee engine as Collect Fee. A rise in a month that was already paid can start a
- * late fee at once, because the extra is due on the month's original date.
- */
-export function lateFeeEffect({
-  items,
-  charges,
-  receiptsBy,
-  rebatesBy,
-  chart,
-  asOf,
-}) {
-  const ids = [...new Set(items.map((i) => String(i.studentId)))];
-  let beforeTotal = 0;
-  let afterTotal = 0;
-  let studentsAffected = 0;
-  const change = new Map(items.map((i) => [String(i.chargeId), i.deltaPaise]));
-  for (const id of ids) {
-    const mine = charges.filter((c) => String(c.studentId) === id);
-    const lines = [
-      ...(receiptsBy.get(id) ?? []),
-      ...((rebatesBy.get(id) ?? []).length
-        ? [
-            {
-              lines: [],
-              concessionLines: (rebatesBy.get(id) ?? []).flatMap(
-                (r) => r.lines,
-              ),
-              lateFee: {
-                periods: (rebatesBy.get(id) ?? []).flatMap(
-                  (r) => r.periods ?? [],
-                ),
-              },
-            },
-          ]
-        : []),
-    ];
-    const run = (withChange) =>
-      computeDues({
-        charges: mine.map((c) => {
-          const d = withChange ? (change.get(String(c._id)) ?? 0) : 0;
-          return {
-            id: String(c._id),
-            head: c.head,
-            period: c.period,
-            dueDate: c.dueDate,
-            amount: c.amountPaise + d,
-            revision: (c.revisionPaise ?? 0) + d,
-          };
-        }),
-        credits: creditsFromReceipts(lines),
-        asOf,
-        config: chart ?? undefined,
-        lateFeesSettled: lateSettledFromReceipts(lines),
-      }).totals.lateFee;
-    const b = run(false);
-    const a = run(true);
-    beforeTotal += b;
-    afterTotal += a;
-    if (a !== b) studentsAffected += 1;
-  }
-  return { beforePaise: beforeTotal, afterPaise: afterTotal, studentsAffected };
-}
-
-const group = (rows) => {
-  const m = new Map();
-  for (const r of rows) {
-    const k = String(r.studentId);
-    if (!m.has(k)) m.set(k, []);
-    m.get(k).push(r);
-  }
-  return m;
-};
-
 /** Loads everything and works out the change; used by both Preview and Apply so they cannot differ. */
-export async function loadRevisionPlan({ deps, tenantId, fy, asOf }) {
+export async function loadRevisionPlan({ deps, tenantId, fy }) {
   const chart = await deps.feeStore.get(tenantId, fy);
   if (!chart)
     throw new AppError(
@@ -195,21 +115,5 @@ export async function loadRevisionPlan({ deps, tenantId, fy, asOf }) {
   ]);
   const { items, skipped } = planRevision({ students, charges, chart, fy });
   const summary = summarise(items);
-  const ids = [...new Set(items.map((i) => i.studentId))];
-  let lateFee = { beforePaise: 0, afterPaise: 0, studentsAffected: 0 };
-  if (ids.length) {
-    const [receipts, rebates] = await Promise.all([
-      deps.receiptStore.linesForStudents(tenantId, ids, fy),
-      deps.rebateStore.activeForStudents(tenantId, ids, fy),
-    ]);
-    lateFee = lateFeeEffect({
-      items,
-      charges,
-      receiptsBy: group(receipts),
-      rebatesBy: group(rebates),
-      chart,
-      asOf,
-    });
-  }
-  return { items, skipped, summary, lateFee };
+  return { items, skipped, summary };
 }

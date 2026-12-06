@@ -23,18 +23,17 @@ export const INCOME_GROUPS = [
     label: "Admission and form fees",
     heads: ["admission", "form"],
   },
-  { key: "late", label: "Late fees and other", heads: [] },
+  { key: "other", label: "T.C. and other receipts", heads: [] },
 ];
 const groupOf = (head) =>
   INCOME_GROUPS.find((g) => g.heads.includes(head))?.key ??
   INCOME_GROUPS.at(-1).key;
 
-/** `byHead` = { tuition: paise, ... } of receipt lines; `latePaise` = late fees charged. */
-export function incomeLines({ byHead = {}, latePaise = 0 }) {
+/** `byHead` = { tuition: paise, ... } of receipt lines. */
+export function incomeLines({ byHead = {} }) {
   const totals = Object.fromEntries(INCOME_GROUPS.map((g) => [g.key, 0]));
   for (const [head, paise] of Object.entries(byHead))
     totals[groupOf(head)] += paise;
-  totals.late += latePaise;
   return INCOME_GROUPS.map((g) => ({
     key: g.key,
     label: g.label,

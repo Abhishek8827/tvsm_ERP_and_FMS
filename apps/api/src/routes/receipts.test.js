@@ -386,30 +386,14 @@ describe("collecting fees", () => {
     expect(ok.body.number).toBe("2026-27/S-0001");
   });
 
-  it("late fee: reducing it needs a reason, and the reduction is audited with that reason", async () => {
+  it("a late payment adds no late fee, whatever the date", async () => {
     vi.setSystemTime(new Date("2026-06-30T05:00:00Z")); // 15 days after the due date
     const { app, audit } = build();
-    const bad = await collect(app, {
-      input: { newPaise: rs(1000), lateFeePaise: 0 },
-    });
-    expect(bad.status).toBe(422);
-    expect(bad.body.error.code).toBe("LATE_REMARK_REQUIRED");
-    const ok = await collect(app, {
-      input: {
-        newPaise: rs(1000),
-        lateFeePaise: rs(40),
-        lateFeeRemark: "Bank delay",
-      },
-    });
+    const ok = await collect(app, { input: { newPaise: rs(1000) } });
     expect(ok.status).toBe(201);
-    expect(ok.body.totalPaise).toBe(rs(1040));
-    const override = audit.find(
-      (e) => e.action === "override" && e.entity === "late_fee",
-    );
-    expect(override).toMatchObject({
-      reason: "Bank delay",
-      newValue: { chargedPaise: rs(40) },
-    });
+    expect(ok.body.totalPaise).toBe(rs(1000));
+    expect(ok.body.lines.map((l) => l.head)).not.toContain("late");
+    expect(audit.find((e) => e.entity === "late_fee")).toBeUndefined();
   });
 
   it("refuses an inactive student and unknown input", async () => {

@@ -29,7 +29,6 @@ const chart = {
   formFeePaise: 10000,
   dueDay: 15,
   graceDays: 10,
-  lateFeePaise: 10000,
   classFees: [
     { classKey: "NURSERY", monthlyTuitionPaise: 70000, admissionPaise: 100000 },
   ],
@@ -167,13 +166,11 @@ describe("fee plan and ledger", () => {
       700000,
     );
   });
-  it("late fee: Rs 100 once for an overdue month, shown separately", async () => {
+  it("there is no late fee: an overdue month only shows as overdue", async () => {
     const { app } = build();
     await post(app, "s1");
-    const before = await ledger(app, "s1", "2026-06-25"); // inside the 10-day grace
-    expect(before.body.totals.lateFee).toBe(0);
     const after = await ledger(app, "s1", "2026-07-01");
-    expect(after.body.totals.lateFee).toBe(10000);
+    expect(after.body.totals).not.toHaveProperty("lateFee");
     expect(after.body.totals.overdue).toBe(70000);
   });
   it("inactive students cannot get a fee plan", async () => {

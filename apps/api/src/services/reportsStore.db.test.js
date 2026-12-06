@@ -54,14 +54,13 @@ const receipt = (o) => {
 }; // prettier-ignore
 
 describe.skipIf(!haveDb)("reports on a real database", () => {
-  it("income = receipt lines by head + late fee; a cancelled receipt never counts", async () => {
+  it("income = receipt lines by head; a cancelled receipt never counts", async () => {
     const a = await Receipt.create(
       receipt({
         lines: [
           { head: "tuition", amountPaise: 100000 },
           { head: "transport", amountPaise: 20000 },
         ],
-        lateFee: { chargedPaise: 5000 },
         totalPaise: 125000,
       }),
     );
@@ -81,7 +80,6 @@ describe.skipIf(!haveDb)("reports on a real database", () => {
     });
     const inc = await store.income(T, "2026-10-01", "2026-10-31");
     expect(inc.byHead).toEqual({ tuition: 100000, transport: 20000 });
-    expect(inc.latePaise).toBe(5000);
     const none = await store.income(T, "2026-11-01", "2026-11-30");
     expect(none.byHead).toEqual({});
     expect(a.number).toBeTruthy();

@@ -773,11 +773,7 @@ async function rebateCredits(tenantId, studentId, fy, session = null) {
     .session(session)
     .lean();
   const concessionLines = rows.flatMap((r) => r.lines);
-  // A waived month counts as "late fee already dealt with", exactly like one settled on a receipt.
-  const periods = rows.flatMap((r) => r.periods ?? []);
-  return concessionLines.length || periods.length
-    ? [{ lines: [], concessionLines, lateFee: { periods } }]
-    : [];
+  return concessionLines.length ? [{ lines: [], concessionLines }] : [];
 }
 
 // Receipts that were cancelled no longer count as payments (their money is not "paid").
@@ -1120,7 +1116,7 @@ export function makeReceiptStore() {
         studentId: { $in: studentIds },
         _id: { $nin: gone },
       })
-        .select("studentId kind lines lateFee.periods issuedAt")
+        .select("studentId kind lines issuedAt")
         .lean();
     },
     /** Filtered, paginated list for the Receipts screens, plus totals of the receipts that count. */

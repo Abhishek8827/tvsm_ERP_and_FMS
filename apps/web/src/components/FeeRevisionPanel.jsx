@@ -91,13 +91,6 @@ export function FeeRevisionPanel({ fy }) {
               <span>{signed(s.upPaise)} higher</span>,{" "}
               <span>{signed(-s.downPaise)} lower</span>.
             </p>
-            {preview.lateFee.studentsAffected > 0 && (
-              <p>
-                Late fee for {preview.lateFee.studentsAffected} student(s) will
-                change from {rs(preview.lateFee.beforePaise)} to{" "}
-                {rs(preview.lateFee.afterPaise)}.
-              </p>
-            )}
             {preview.skippedCount > 0 && (
               <p className="text-ink-muted">
                 {preview.skippedCount} student(s) skipped, fix their class or

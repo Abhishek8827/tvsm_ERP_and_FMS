@@ -2,12 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
-import {
-  classLabel,
-  formatINR,
-  printedReceiptNo,
-  rupeesInWords,
-} from "@erp/shared";
+import { classLabel, formatINR, rupeesInWords } from "@erp/shared";
 import { useSchool } from "../lib/school";
 import { api } from "../api/client";
 import { useAuth } from "../auth/AuthContext";
@@ -32,14 +27,12 @@ const ROWS = {
     ["admission", "Admission Fees", ["admission"]],
     ["tuition", "Tuition Fees", ["tuition"]],
     ["old", "Old Fees", ["old_fees"]],
-    ["late", "Late Fees", ["late"]],
     ["tc", "T.C.", ["tc"]],
     ["other", "Other", ["other"]],
   ],
   transport: [
     ["transport", "Transport Fees (New)", ["transport"]],
     ["old", "Old Fees", ["transport_old"]],
-    ["late", "Late Fees", ["late"]],
   ],
 };
 const when = (iso) => dateTimeText(iso);
@@ -56,7 +49,10 @@ const plain = (paise) =>
  */
 function Copy({ r, copyName, duplicate, cancelled }) {
   const school = useSchool();
-  const rows = ROWS[r.kind];
+  // Old receipts made before late fees were removed still show their Late Fees row (the paper copy is a legal record).
+  const rows = r.lines.some((l) => l.head === "late")
+    ? [...ROWS[r.kind], ["late", "Late Fees", ["late"]]]
+    : ROWS[r.kind];
   const amountOf = (heads) => {
     const lines = r.lines.filter((l) => heads.includes(l.head));
     return lines.length ? lines.reduce((s, l) => s + l.amountPaise, 0) : null;
@@ -95,7 +91,7 @@ function Copy({ r, copyName, duplicate, cancelled }) {
         {cancelled && <span className="dup">CANCELLED</span>}
         {duplicate && <span className="dup">DUPLICATE</span>}
         <span className="pill no">
-          Receipt No. <b>{printedReceiptNo(r.number)}</b>
+          Receipt No. <b>{r.number}</b>
         </span>
       </div>
       <div className="info">
@@ -314,7 +310,7 @@ export function ReceiptView() {
       await printHtml({
         html: sheetRef.current.outerHTML,
         css: SHEET_CSS + PAGE_CSS,
-        title: `Receipt ${printedReceiptNo(receipt.data.number)}`,
+        title: `Receipt ${receipt.data.number}`,
       });
     } catch (e) {
       notify(`Could not open the print window. ${e.message}`, "error");

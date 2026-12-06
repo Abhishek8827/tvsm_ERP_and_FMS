@@ -100,7 +100,6 @@ describe("fee structure API", () => {
     expect(res.body).toMatchObject({
       dueDay: 10,
       graceDays: 10,
-      lateFeePaise: 10000,
     });
     expect(audit.at(-1)).toMatchObject({
       action: "create",
@@ -180,22 +179,18 @@ describe("due day setting", () => {
     expect((await put(build().app, "admin", ok)).status).toBe(404);
   });
 
-  describe("Fee Settings: late fee rule and billing months", () => {
-    it("saves the late fee mode, cap and months, and returns them in school order", async () => {
+  describe("Fee Settings: billing months", () => {
+    it("saves the months and returns them in school order", async () => {
       const { app } = build();
       const res = await request(app)
         .put("/api/fee-structure/2026-27")
         .set(as("admin"))
         .send({
           ...chart,
-          lateFeeMode: "per_day",
-          lateFeePaise: 1000,
-          lateFeeCapPaise: 50000,
           billingMonths: [3, 4, 5],
         });
       expect(res.status).toBe(200);
-      expect(res.body.lateFeeMode).toBe("per_day");
-      expect(res.body.lateFeeCapPaise).toBe(50000);
+      expect(res.body).not.toHaveProperty("lateFeePaise");
       expect(res.body.billingMonths).toEqual([4, 5, 3]);
     });
     it("a chart saved the old way still reads as TVSM's rules", async () => {
@@ -204,11 +199,9 @@ describe("due day setting", () => {
         .put("/api/fee-structure/2026-27")
         .set(as("admin"))
         .send(chart);
-      expect(res.body.lateFeeMode).toBe("per_month");
-      expect(res.body.lateFeeCapPaise).toBeNull();
       expect(res.body.billingMonths).toEqual([6, 7, 8, 9, 10, 11, 12, 1, 2, 3]);
     });
-    it("billing months cannot change once monthly fees are posted, but the late fee still can", async () => {
+    it("billing months cannot change once monthly fees are posted, but the same months can be saved again", async () => {
       const { app, posted } = build();
       await request(app)
         .put("/api/fee-structure/2026-27")
@@ -224,18 +217,13 @@ describe("due day setting", () => {
       const same = await request(app)
         .put("/api/fee-structure/2026-27")
         .set(as("admin"))
-        .send({ ...chart, billingMonths: [8, 7, 6], lateFeePaise: 5000 });
+        .send({ ...chart, billingMonths: [8, 7, 6] });
       expect(same.status).toBe(200);
-      expect(same.body.lateFeePaise).toBe(5000);
+      expect(same.body.billingMonths).toEqual([6, 7, 8]);
     });
-    it("refuses a bad month, a negative cap and an unknown mode", async () => {
+    it("refuses a bad month", async () => {
       const { app } = build();
-      for (const bad of [
-        { billingMonths: [13] },
-        { billingMonths: [] },
-        { lateFeeCapPaise: -1 },
-        { lateFeeMode: "weekly" },
-      ]) {
+      for (const bad of [{ billingMonths: [13] }, { billingMonths: [] }]) {
         const res = await request(app)
           .put("/api/fee-structure/2026-27")
           .set(as("admin"))

@@ -184,7 +184,7 @@ export function StudentFeeDetails() {
     sum.oldSchool.outstandingPaise + sum.oldTransport.outstandingPaise;
   const curTotal =
     sum.currentSchool.billedPaise + sum.currentTransport.billedPaise;
-  const amountToPay = sum.totals.outstandingPaise + sum.totals.lateFeePaise;
+  const amountToPay = sum.totals.outstandingPaise;
   const canCollect =
     (role === "admin" || role === "cashier") && s.status === "active";
   const linkBtn =
@@ -322,7 +322,6 @@ export function StudentFeeDetails() {
                   {money(sum.totals.outstandingPaise)}
                 </span>
               </div>
-              {line("Late Fee (Penalty)", money(sum.totals.lateFeePaise))}
               <div className="flex items-center justify-between gap-4 bg-danger/15 px-3 py-2 font-semibold text-danger">
                 <span>Amount to be Paid</span>
                 <span className="tabular-nums">{money(amountToPay)}</span>
@@ -419,13 +418,6 @@ export function StudentFeeDetails() {
                     </td>
                     <td className="px-4 py-2 text-right">
                       {money(sum.totals.outstandingPaise)}
-                    </td>
-                  </tr>
-                  <tr>
-                    <td className="px-4 py-2">Late fee / penalty (separate)</td>
-                    <td colSpan={3} />
-                    <td className="px-4 py-2 text-right text-danger">
-                      {money(sum.totals.lateFeePaise)}
                     </td>
                   </tr>
                 </tfoot>

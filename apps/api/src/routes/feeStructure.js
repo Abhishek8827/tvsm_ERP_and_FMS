@@ -1,12 +1,6 @@
 import { Router } from "express";
 import { z } from "zod";
-import {
-  CLASS_KEYS,
-  DEFAULT_FEE_CONFIG,
-  LATE_FEE_MODES,
-  sessionMonths,
-  todayIst,
-} from "@erp/shared";
+import { CLASS_KEYS, sessionMonths, todayIst } from "@erp/shared";
 import { requireRole } from "../middleware/requireRole.js";
 import { recordAudit } from "../services/audit.js";
 import { AppError, notFound } from "../utils/errors.js";
@@ -29,10 +23,6 @@ const body = z.object({
   ),
   dueDay: z.number().int().min(1).max(28).default(10),
   graceDays: z.number().int().min(0).max(60).default(10),
-  lateFeePaise: paise.default(10000),
-  lateFeeMode: z.enum(LATE_FEE_MODES).default("per_month"),
-  // Most one overdue month can cost; leave empty for no cap.
-  lateFeeCapPaise: paise.nullable().default(null),
   // The months this school bills (1-12). Left out = keep what the year already has.
   billingMonths: z
     .array(z.number().int().min(1).max(12))
@@ -61,9 +51,6 @@ const shape = (f) => ({
   villages: f.villages,
   dueDay: f.dueDay,
   graceDays: f.graceDays,
-  lateFeePaise: f.lateFeePaise,
-  lateFeeMode: f.lateFeeMode ?? DEFAULT_FEE_CONFIG.lateFeeMode,
-  lateFeeCapPaise: f.lateFeeCapPaise ?? null,
   billingMonths: sessionMonths(f.billingMonths),
 });
 
@@ -192,12 +179,10 @@ export function feeStructureRouter(deps, authenticate) {
           deps,
           tenantId: req.user.tenantId,
           fy,
-          asOf: todayIst(),
         });
         res.json({
           fy,
           summary: plan.summary,
-          lateFee: plan.lateFee,
           skipped: plan.skipped.slice(0, 50),
           skippedCount: plan.skipped.length,
           // the first rows only; the totals above cover everything
@@ -223,7 +208,6 @@ export function feeStructureRouter(deps, authenticate) {
           deps,
           tenantId,
           fy,
-          asOf: todayIst(),
         });
         const s = plan.summary;
         if (
@@ -267,9 +251,9 @@ export function feeStructureRouter(deps, authenticate) {
           entity: "fee_revision",
           entityId: input.batchId,
           reason: input.reason,
-          newValue: { fy, ...s, lateFee: plan.lateFee, saved },
+          newValue: { fy, ...s, saved },
         });
-        res.json({ fy, applied: saved, summary: s, lateFee: plan.lateFee });
+        res.json({ fy, applied: saved, summary: s });
       } catch (err) {
         next(err);
       }

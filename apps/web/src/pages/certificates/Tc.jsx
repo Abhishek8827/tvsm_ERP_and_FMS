@@ -177,7 +177,7 @@ export function TcForm({ draft, student, onSent, onBack }) {
           className="rounded-card border border-red-200 bg-red-50 p-4 text-sm"
         >
           <p className="font-medium text-danger">
-            Fees are still due: {money(due)} (late fee included).
+            Fees are still due: {money(due)}.
           </p>
           {draft.unpaid?.length > 0 && (
             <table className="mb-3 w-full text-left" aria-label="Unpaid months">
@@ -185,7 +185,6 @@ export function TcForm({ draft, student, onSent, onBack }) {
                 <tr>
                   <th className="py-1 pr-3 font-medium">Month</th>
                   <th className="py-1 pr-3 font-medium">Unpaid</th>
-                  <th className="py-1 text-right font-medium">Late fee</th>
                 </tr>
               </thead>
               <tbody>
@@ -196,9 +195,6 @@ export function TcForm({ draft, student, onSent, onBack }) {
                       {u.items
                         .map((x) => `${x.head} ${money(x.duePaise)}`)
                         .join(", ") || "-"}
-                    </td>
-                    <td className="py-1 text-right">
-                      {u.lateFeePaise > 0 ? money(u.lateFeePaise) : "-"}
                     </td>
                   </tr>
                 ))}

@@ -1,33 +1,23 @@
-import {
-  addDaysToDateString,
-  daysBetween,
-  istDateString,
-} from "./financialYear.js";
+import { addDaysToDateString, istDateString } from "./financialYear.js";
 import { assertPaise } from "./money.js";
 
 /**
  * Fee rules confirmed by the school (see DECISIONS.md). These are the DEFAULTS (what TVSM uses);
- * every school can change them in Fee Settings (billingMonths, dueDay, graceDays, late fee mode):
+ * every school can change them in Fee Settings (billingMonths, dueDay, graceDays):
  *  - Monthly instalments for 10 months, June to March, due on the 10th.
  *  - Tuition and transport are monthly. Admission and form fee are charged once (not monthly).
- *  - Late fee: a flat amount (Rs 100), once for each overdue month, after a 10 day grace period.
- *    It applies to tuition and transport only. It is shown separately from the fee itself.
+ *  - There is NO late fee anywhere in the system (removed by the school). Old receipts that carry a
+ *    late-fee line stay readable as history, but nothing new is ever charged.
  * All money is integer paise.
  */
 export const BILLING_MONTHS = [6, 7, 8, 9, 10, 11, 12, 1, 2, 3];
 export const MONTHLY_HEADS = ["tuition", "transport"];
 export const ONE_TIME_HEADS = ["admission", "form"];
-export const LATE_FEE_HEADS = MONTHLY_HEADS;
-
-export const LATE_FEE_MODES = ["per_month", "per_day"];
 
 export const DEFAULT_FEE_CONFIG = {
   billingMonths: BILLING_MONTHS,
   dueDay: 10,
   graceDays: 10,
-  lateFeePaise: 10_000, // 0 = this school charges no late fee
-  lateFeeMode: "per_month", // per_month: one flat amount per overdue month; per_day: amount for every day late
-  lateFeeCapPaise: null, // optional most a single overdue month can cost; null = no cap
 };
 
 /** Month numbers (1-12) in session order (April first), no repeats. Empty or missing gives the default. */
@@ -38,24 +28,6 @@ export function sessionMonths(months) {
   if (!list.length) return [...BILLING_MONTHS];
   const rank = (m) => (m >= 4 ? m - 4 : m + 8);
   return list.sort((a, b) => rank(a) - rank(b));
-}
-
-/**
- * The late fee for ONE overdue month, in paise.
- *  per_month: the flat amount once the grace period has passed.
- *  per_day:   the amount for every day after the grace period, up to `asOf`.
- *  A cap (if the school set one) limits what one month can cost. 0 amount means no late fee.
- */
-export function lateFeeFor({ dueDate, asOf, config }) {
-  const cfg = { ...DEFAULT_FEE_CONFIG, ...config };
-  const amount = cfg.lateFeePaise ?? 0;
-  if (!(amount > 0)) return 0;
-  const lateFrom = addDaysToDateString(dueDate, cfg.graceDays);
-  if (!(asOf > lateFrom)) return 0;
-  const days = daysBetween(lateFrom, asOf); // 1 on the first late day
-  const raw = cfg.lateFeeMode === "per_day" ? amount * days : amount;
-  const cap = cfg.lateFeeCapPaise;
-  return cap > 0 ? Math.min(raw, cap) : raw;
 }
 
 /** "2026-27" -> 2026 */
@@ -144,24 +116,15 @@ export function buildCharges({
  * charges: [{ id, head, period, dueDate, amount, revision? }]   (revision: the change already inside
  *           `amount` after the Admin revised the fee mid-year; negative = the fee was reduced)
  * credits: [{ appliesTo, kind: 'payment'|'concession'|'reversal', amount }]   (amount may be negative for reversals)
- * lateFeesSettled: periods whose late fee is already charged or paid
  *
  * Definitions (so every screen says the same thing):
  *  - billed       everything charged
  *  - outstanding  billed - concession - paid  (the total still owed, including future months)
  *  - dueNow       unpaid part of charges whose due date has arrived
  *  - overdue      unpaid part of charges whose due date + grace days has passed
- *  - lateFee      flat fee for each overdue month that still has tuition/transport unpaid
  */
-export function computeDues({
-  charges,
-  credits = [],
-  asOf,
-  config,
-  lateFeesSettled = [],
-}) {
+export function computeDues({ charges, credits = [], asOf, config }) {
   const cfg = { ...DEFAULT_FEE_CONFIG, ...config };
-  const settled = new Set(lateFeesSettled);
   const creditByCharge = new Map();
   for (const credit of credits) {
     const row = creditByCharge.get(credit.appliesTo) ?? {
@@ -184,7 +147,6 @@ export function computeDues({
     outstanding: 0,
     dueNow: 0,
     overdue: 0,
-    lateFee: 0,
   };
 
   for (const charge of [...charges].sort((a, b) =>
@@ -224,7 +186,6 @@ export function computeDues({
       items: [],
       billed: 0,
       due: 0,
-      lateFee: 0,
       isDue,
       isOverdue,
     };
@@ -238,24 +199,10 @@ export function computeDues({
     });
     bucket.billed += charge.amount;
     bucket.due += due;
-    if (
-      isOverdue &&
-      LATE_FEE_HEADS.includes(charge.head) &&
-      due > 0 &&
-      !settled.has(charge.period)
-    ) {
-      // one late fee per month (not per head), worked out by the school's late fee rule
-      bucket.lateFee = lateFeeFor({
-        dueDate: charge.dueDate,
-        asOf,
-        config: cfg,
-      });
-    }
     byPeriod.set(key, bucket);
   }
 
   const instalments = [...byPeriod.values()];
-  totals.lateFee = instalments.reduce((sum, i) => sum + i.lateFee, 0);
   return { asOf, instalments, totals };
 }
 

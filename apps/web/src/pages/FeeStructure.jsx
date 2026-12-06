@@ -8,6 +8,7 @@ import {
   rupeesToPaise,
 } from "@erp/shared";
 import { api } from "../api/client";
+import { FeeRevisionPanel } from "../components/FeeRevisionPanel";
 import { useAuth } from "../auth/AuthContext";
 import {
   Button,
@@ -27,6 +28,7 @@ import {
  */
 export function FeeStructure() {
   const fy = getFinancialYear(new Date());
+  const isAdmin = useAuth().role === "admin";
   const chart = useQuery({
     queryKey: ["fee-structure", fy],
     // 404 only means "not set up yet": that is a normal state, not an error.
@@ -59,7 +61,12 @@ export function FeeStructure() {
     );
   }
 
-  return <FeeForm fy={fy} initial={chart.data} />;
+  return (
+    <div className="flex flex-col gap-4">
+      <FeeForm fy={fy} initial={chart.data} />
+      {isAdmin && <FeeRevisionPanel fy={fy} />}
+    </div>
+  );
 }
 
 // Session order: April first, March last.

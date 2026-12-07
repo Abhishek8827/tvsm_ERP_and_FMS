@@ -8,6 +8,7 @@ import {
   rupeesToPaise,
 } from "@erp/shared";
 import { api } from "../api/client";
+import { CustomHeadsCard } from "../components/CustomHeadsCard";
 import { FeeRevisionPanel } from "../components/FeeRevisionPanel";
 import { useAuth } from "../auth/AuthContext";
 import {
@@ -102,6 +103,20 @@ function toForm(d) {
       name: v.name,
       amount: paiseToRupeesString(v.monthlyPaise),
     })),
+    customHeads: (d.customHeads ?? []).map((h) => ({
+      key: h.key,
+      label: h.label,
+      receipt: h.receipt,
+      active: h.active,
+      fromPeriod: h.fromPeriod,
+      allAmount: "",
+      amounts: Object.fromEntries(
+        h.classAmounts.map((c) => [
+          c.classKey,
+          paiseToRupeesString(c.monthlyPaise),
+        ]),
+      ),
+    })),
   };
 }
 
@@ -154,6 +169,20 @@ function FeeForm({ fy, initial }) {
       dueDay: Number(form.dueDay),
       graceDays: Number(form.graceDays),
       billingMonths: form.billingMonths,
+      customHeads: form.customHeads.map((h, i) => ({
+        ...(h.key ? { key: h.key } : {}),
+        label: h.label.trim(),
+        receipt: h.receipt,
+        active: h.active,
+        classAmounts: form.classFees.flatMap((c) => {
+          const text = (h.amounts[c.classKey] ?? "").trim();
+          if (!text) return [];
+          const paise = money(`h${i}c${c.classKey}`, text);
+          return paise > 0
+            ? [{ classKey: c.classKey, monthlyPaise: paise }]
+            : [];
+        }),
+      })),
       villages: form.villages
         .filter((v) => v.name.trim())
         .map((v, i) => ({
@@ -166,6 +195,10 @@ function FeeForm({ fy, initial }) {
       bad.graceDays = "Use 0 to 60";
     if (form.billingMonths.length === 0)
       bad.months = "Choose at least one month";
+    form.customHeads.forEach((h, i) => {
+      if (h.label.trim().length < 2)
+        bad[`h${i}`] = "Write a name (2 letters or more)";
+    });
     setErrors(bad);
     if (Object.keys(bad).length === 0) save.mutate(body);
   }
@@ -293,6 +326,14 @@ function FeeForm({ fy, initial }) {
             </p>
           )}
         </Card>
+
+        <CustomHeadsCard
+          heads={form.customHeads}
+          setHeads={(customHeads) => setForm((f) => ({ ...f, customHeads }))}
+          classKeys={form.classFees.map((c) => c.classKey)}
+          errors={errors}
+          readOnly={readOnly}
+        />
 
         <Card title="Bus fee by village (monthly)">
           <div className="flex flex-col gap-2">

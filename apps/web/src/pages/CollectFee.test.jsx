@@ -674,6 +674,73 @@ describe("Collect Fee", () => {
     );
   });
 
+  it("the school's own fee head gets its own box and is sent as extra", async () => {
+    api.mockImplementation(async (url, opts) => {
+      if (String(url).startsWith("/api/students?")) return { rows: [student] };
+      if (String(url).includes("/dues"))
+        return dues({
+          remaining: { tuition: 100000, x_lab: 20000 },
+          customHeads: [{ key: "x_lab", label: "Lab Fee", active: true }],
+          instalments: [
+            {
+              period: "2026-06",
+              dueDate: "2026-06-15",
+              due: 120000,
+              isDue: true,
+              isOverdue: false,
+              items: [
+                {
+                  head: "tuition",
+                  due: 100000,
+                  amount: 100000,
+                  paid: 0,
+                  concession: 0,
+                },
+                {
+                  head: "x_lab",
+                  due: 20000,
+                  amount: 20000,
+                  paid: 0,
+                  concession: 0,
+                },
+              ],
+            },
+          ],
+        });
+      if (url === "/api/receipts")
+        return { id: "r1", number: "S-FY2026-27/0001" };
+      throw new Error(`unexpected ${url} ${opts?.method}`);
+    });
+    show();
+    await pickStudent();
+    // Both boxes start with what is due today, so the total is tuition + lab fee.
+    expect(await screen.findByLabelText(/Lab Fee/)).toHaveValue("200");
+    expect(screen.getByText("Total to collect: ₹1,200")).toBeInTheDocument();
+    await userEvent.click(
+      screen.getByRole("button", { name: /Collect ₹1,200/ }),
+    );
+    expect(await screen.findByText("Receipt page")).toBeInTheDocument();
+    const post = api.mock.calls.find((c) => c[0] === "/api/receipts");
+    expect(post[1].body.input.newPaise).toBe(100000);
+    expect(post[1].body.input.extra).toEqual({ x_lab: 20000 });
+  });
+
+  it("a custom head cannot be paid for more than is pending", async () => {
+    api.mockImplementation(async (url) => {
+      if (String(url).startsWith("/api/students?")) return { rows: [student] };
+      return dues({
+        remaining: { tuition: 100000, x_lab: 20000 },
+        customHeads: [{ key: "x_lab", label: "Lab Fee", active: true }],
+      });
+    });
+    show();
+    await pickStudent();
+    const box = await screen.findByLabelText(/Lab Fee/);
+    await userEvent.clear(box);
+    await userEvent.type(box, "500");
+    expect(await screen.findByText(/More than pending/)).toBeInTheDocument();
+  });
+
   it("there is no late fee box: Total to collect is exactly what the Collect button charges", async () => {
     api.mockImplementation(async (url) =>
       String(url).startsWith("/api/students?") ? { rows: [student] } : dues(),

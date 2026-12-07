@@ -60,6 +60,28 @@ function show(state) {
   );
 }
 
+describe("the school's own fee heads on the printed receipt", () => {
+  it("prints a row with the head's name and amount, right after tuition", async () => {
+    loadTvsmProfile();
+    api.mockReset();
+    role = "cashier";
+    api.mockResolvedValue({
+      ...receipt,
+      lines: [
+        { head: "tuition", label: "Tuition Fees", amountPaise: 100000 },
+        { head: "x_lab", label: "Lab Fee", amountPaise: 20000 },
+      ],
+      totalPaise: 120000,
+    });
+    show();
+    const rows = await screen.findAllByText("Lab Fee");
+    expect(rows).toHaveLength(2); // student copy and office copy
+    const tr = rows[0].closest("tr");
+    expect(tr).toHaveTextContent("200");
+    expect(tr.previousElementSibling).toHaveTextContent("Tuition Fees");
+  });
+});
+
 describe("Receipt view", () => {
   beforeEach(() => {
     loadTvsmProfile();

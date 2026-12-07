@@ -150,3 +150,92 @@ describe("Fee structure screen", () => {
     expect(api.mock.calls.some((c) => c[1]?.method === "PUT")).toBe(false);
   });
 });
+
+describe("Fee structure: extra fee heads", () => {
+  beforeEach(() => {
+    api.mockReset();
+    mockRole = "admin";
+  });
+  const put = () =>
+    api.mock.calls.find((c) => c[1]?.method === "PUT")?.[1].body;
+
+  it("adds a head, fills every class, and saves amounts as paise", async () => {
+    api.mockResolvedValue(chart);
+    show();
+    await screen.findByLabelText(/monthly tuition/);
+    await userEvent.click(
+      screen.getByRole("button", { name: "Add a fee head" }),
+    );
+    await userEvent.type(screen.getByLabelText("Name"), "Lab Fee");
+    await userEvent.type(
+      screen.getByLabelText(/Same amount for every class/),
+      "200",
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: "Fill all classes" }),
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    await waitFor(() => expect(put()).toBeDefined());
+    expect(put().customHeads).toEqual([
+      {
+        label: "Lab Fee",
+        receipt: "school",
+        active: true,
+        classAmounts: [{ classKey: "1", monthlyPaise: 20000 }],
+      },
+    ]);
+  });
+
+  it("will not save a head with no name", async () => {
+    api.mockResolvedValue(chart);
+    show();
+    await screen.findByLabelText(/monthly tuition/);
+    await userEvent.click(
+      screen.getByRole("button", { name: "Add a fee head" }),
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    expect(await screen.findByText(/Write a name/)).toBeInTheDocument();
+    expect(put()).toBeUndefined();
+  });
+
+  it("a saved head keeps its key, can be switched off and cannot be removed", async () => {
+    api.mockResolvedValue({
+      ...chart,
+      customHeads: [
+        {
+          key: "x_lab",
+          label: "Lab Fee",
+          receipt: "transport",
+          active: true,
+          fromPeriod: "2026-08",
+          classAmounts: [{ classKey: "1", monthlyPaise: 20000 }],
+        },
+      ],
+    });
+    show();
+    await screen.findByLabelText(/monthly tuition/);
+    expect(screen.getByText(/Billed from August 2026/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/Only students who use the bus/),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /Remove this new head/ }),
+    ).toBeNull();
+    await userEvent.click(screen.getByLabelText(/Billing is on/));
+    await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    await waitFor(() => expect(put()).toBeDefined());
+    expect(put().customHeads[0]).toMatchObject({
+      key: "x_lab",
+      active: false,
+      receipt: "transport",
+    });
+  });
+
+  it("the Cashier sees the heads but cannot add one", async () => {
+    mockRole = "cashier";
+    api.mockResolvedValue({ ...chart, customHeads: [] });
+    show();
+    await screen.findByLabelText(/monthly tuition/);
+    expect(screen.queryByRole("button", { name: "Add a fee head" })).toBeNull();
+  });
+});

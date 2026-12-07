@@ -329,6 +329,14 @@ function buildColumnDefs({ head }) {
       render: (r) => (r.planPosted ? amt(c(r).newBusDue) : "-"),
     },
     {
+      key: "ownDue",
+      group: "Own fee heads",
+      label: "Own heads due",
+      show: false,
+      align: "right",
+      render: (r) => amt(c(r).ownDue),
+    },
+    {
       key: "admDue",
       group: "Admission fees",
       label: "Adm fees due",

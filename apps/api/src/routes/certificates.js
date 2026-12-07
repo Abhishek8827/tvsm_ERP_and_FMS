@@ -5,7 +5,9 @@ import {
   TC_CONDUCT,
   TC_REASONS,
   bonafideNumber,
+  customHeadLabel,
   getFinancialYear,
+  isCustomHead,
   todayIst,
 } from "@erp/shared";
 import { requireRole } from "../middleware/requireRole.js";
@@ -334,10 +336,11 @@ export function certificatesRouter(deps, authenticate) {
         ...student,
         nationality: student.nationality ?? "Indian",
       };
-      const [dues, concession, settings] = await Promise.all([
+      const [dues, concession, settings, chart] = await Promise.all([
         studentDues({ deps, tenantId, student, fy, asOf: today }),
         concessionText({ deps, tenantId, student, fy }),
         settingsOf(tenantId),
+        deps.feeStore.get(tenantId, fy),
       ]);
       const snapshot = buildSnapshot({
         student: withDefault,
@@ -366,7 +369,12 @@ export function certificatesRouter(deps, authenticate) {
             duePaise: i.due,
             items: i.items
               .filter((x) => x.due > 0)
-              .map((x) => ({ head: x.head, duePaise: x.due })),
+              .map((x) => ({
+                head: isCustomHead(x.head)
+                  ? customHeadLabel(x.head, chart)
+                  : x.head,
+                duePaise: x.due,
+              })),
           })),
         duesPaidUpto: snapshot.duesPaidUpto,
         bookNo: settings.tcBookNo,

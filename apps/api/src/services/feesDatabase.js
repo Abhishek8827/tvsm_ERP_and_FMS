@@ -1,4 +1,5 @@
 import {
+  customHeadsFor,
   CLASS_KEYS,
   computeDues,
   creditsFromReceipts,
@@ -62,6 +63,10 @@ export async function buildFeeRows({ deps, tenantId, fy, filters, asOf }) {
       ...(concessionLines.length ? [{ lines: [], concessionLines }] : []),
     ];
     const config = chart ?? undefined;
+    // The school's own monthly heads, by the receipt they go on (they count as school / bus fees).
+    const ownSchool = customHeadsFor(config, "school").map((h) => h.key);
+    const ownBus = customHeadsFor(config, "transport").map((h) => h.key);
+    const own = [...ownSchool, ...ownBus];
     const all = computeDues({
       charges,
       credits: creditsFromReceipts(mine),
@@ -166,28 +171,42 @@ export async function buildFeeRows({ deps, tenantId, fy, filters, asOf }) {
         newBusDue: sumHeads(["transport"], "dueNow"),
         admDue: sumHeads(["admission"], "dueNow"),
         formDue: sumHeads(["form"], "dueNow"),
+        // The school's own heads (all of them together; the Excel export lists them by name).
+        ownReceivable: sumHeads(own, "tillBilled"),
+        ownPaid: sumHeads(own, "tillPaid"),
+        ownDue: sumHeads(own, "dueNow"),
+        ownByHead: Object.fromEntries(
+          own.map((k) => [
+            k,
+            {
+              receivable: sumHeads([k], "tillBilled"),
+              paid: sumHeads([k], "tillPaid"),
+              due: sumHeads([k], "dueNow"),
+            },
+          ]),
+        ),
       },
       // Up to the chosen day: old unpaid fees, then billed / paid / rebate of the instalments that
       // fell due. School = every head except transport; Bus = the two transport heads.
       till: {
         school: tillOf(
           sumHeads,
-          ["tuition", "admission", "form"],
+          ["tuition", "admission", "form", ...ownSchool],
           ["old_fees"],
         ),
-        bus: tillOf(sumHeads, ["transport"], ["transport_old"]),
+        bus: tillOf(sumHeads, ["transport", ...ownBus], ["transport_old"]),
       },
       school: {
         outstandingPaise: school.outstanding,
         dueNowPaise: school.dueNow,
         overduePaise: school.overdue,
-        ...kindTill(["old_fees", "tuition", "admission", "form"]),
+        ...kindTill(["old_fees", "tuition", "admission", "form", ...ownSchool]),
       },
       transport: {
         outstandingPaise: transport.outstanding,
         dueNowPaise: transport.dueNow,
         overduePaise: transport.overdue,
-        ...kindTill(["transport_old", "transport"]),
+        ...kindTill(["transport_old", "transport", ...ownBus]),
       },
     };
   });

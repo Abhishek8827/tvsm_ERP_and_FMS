@@ -21,8 +21,18 @@ describe("income lines", () => {
       tuition: 600000,
       transport: 250000,
       admission: 80000,
+      own: 0,
       other: 5000,
     });
+  });
+  it("the school's own heads get their own line, so they are never mixed into other income", () => {
+    const l = Object.fromEntries(
+      incomeLines({ byHead: { x_labfee: 9000, x_gps: 1000, tc: 500 } }).map(
+        (x) => [x.key, x.paise],
+      ),
+    );
+    expect(l.own).toBe(10000);
+    expect(l.other).toBe(500);
   });
   it('an unknown head is not lost: it lands in "T.C. and other receipts"', () => {
     const l = incomeLines({ byHead: { weird: 700 } });

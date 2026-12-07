@@ -219,7 +219,7 @@ export function StudentProfile() {
                         {i.items
                           .map(
                             (x) =>
-                              `${HEAD_LABEL[x.head]} ${formatINR(x.amount)}`,
+                              `${HEAD_LABEL[x.head] ?? ledger.data.headLabels?.[x.head] ?? x.head} ${formatINR(x.amount)}`,
                           )
                           .join(", ")}
                       </td>

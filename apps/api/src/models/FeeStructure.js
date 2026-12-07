@@ -1,6 +1,6 @@
 import mongoose from "mongoose";
 import { registerGlobalPlugins } from "../db.js";
-import { CLASS_KEYS } from "@erp/shared";
+import { CLASS_KEYS, CUSTOM_HEAD_KEY, CUSTOM_HEAD_RECEIPTS } from "@erp/shared";
 import { sessionLockPlugin } from "../services/sessionLock.js";
 
 // The tenantId plugin must be registered BEFORE a model is compiled.
@@ -29,12 +29,34 @@ const villageSchema = new mongoose.Schema(
   { _id: false, tenantScope: false },
 );
 
+// A monthly head the school added itself (see packages/shared/src/customHeads.js).
+const customHeadSchema = new mongoose.Schema(
+  {
+    key: { type: String, required: true, match: CUSTOM_HEAD_KEY },
+    label: { type: String, required: true, trim: true, maxlength: 30 },
+    receipt: { type: String, enum: CUSTOM_HEAD_RECEIPTS, required: true },
+    active: { type: Boolean, default: true },
+    fromPeriod: { type: String, match: /^\d{4}-\d{2}$/ }, // first month billed
+    classAmounts: [
+      new mongoose.Schema(
+        {
+          classKey: { type: String, enum: CLASS_KEYS, required: true },
+          monthlyPaise: { type: Number, required: true, min: 0 },
+        },
+        { _id: false, tenantScope: false },
+      ),
+    ],
+  },
+  { _id: false, tenantScope: false },
+);
+
 const feeStructureSchema = new mongoose.Schema(
   {
     fy: { type: String, required: true, match: /^\d{4}-\d{2}$/ },
     classFees: [classFeeSchema],
     formFeePaise: { type: Number, required: true, min: 0 },
     villages: [villageSchema],
+    customHeads: { type: [customHeadSchema], default: undefined }, // school's own monthly heads
     dueDay: { type: Number, default: 10 },
     graceDays: { type: Number, default: 10 },
     // Fee Settings (optional: a chart saved before they existed behaves exactly as before).

@@ -39,12 +39,14 @@ function build() {
     auditStore: { append: async (e) => audit.push(e) },
     feeStore: {
       get: async (_t, fy) => saved[fy] ?? null,
-      save: async (_t, fy, d) => (saved[fy] = { fy, ...d }),
+      save: async (_t, fy, d) => (saved[fy] = { ...saved[fy], fy, ...d }), // like the real $set: untouched fields stay
       setDueDay: async (_t, fy, dueDay) =>
         (saved[fy] = { ...saved[fy], dueDay }),
     },
     chargeStore: {
       hasMonthlyCharges: async () => posted.monthly,
+      headHasCharges: async (_t, _fy, head) =>
+        posted.heads?.includes(head) ?? false,
       moveMonthlyDueDay: async (...a) => {
         moved.push(a);
         return 4;
@@ -239,5 +241,102 @@ describe("due day setting", () => {
         .send({ ...chart, billingMonths: [6] });
       expect(res.status).toBe(403);
     });
+  });
+});
+
+describe("the school's own monthly fee heads", () => {
+  const lab = {
+    label: "Lab Fee",
+    receipt: "school",
+    classAmounts: [{ classKey: "NURSERY", monthlyPaise: 20000 }],
+  };
+  const put = (app, customHeads, who = "admin") =>
+    request(app)
+      .put("/api/fee-structure/2026-27")
+      .set(as(who))
+      .send({ ...chart, customHeads });
+
+  it("a new head gets its own key, starts this month and is audited", async () => {
+    const { app, audit } = build();
+    const res = await put(app, [lab]);
+    expect(res.status).toBe(200);
+    expect(res.body.customHeads[0]).toMatchObject({
+      key: "x_labfee",
+      label: "Lab Fee",
+      receipt: "school",
+      active: true,
+      classAmounts: [{ classKey: "NURSERY", monthlyPaise: 20000 }],
+    });
+    expect(res.body.customHeads[0].fromPeriod).toMatch(/^\d{4}-\d{2}$/);
+    expect(audit.at(-1).newValue.customHeads).toHaveLength(1);
+  });
+  it("saving the chart without the list keeps the heads as they were", async () => {
+    const { app } = build();
+    await put(app, [lab]);
+    const res = await request(app)
+      .put("/api/fee-structure/2026-27")
+      .set(as("admin"))
+      .send(chart);
+    expect(res.body.customHeads.map((h) => h.key)).toEqual(["x_labfee"]);
+  });
+  it("renaming keeps the key; amounts and the on/off switch can change", async () => {
+    const { app } = build();
+    await put(app, [lab]);
+    const res = await put(app, [
+      {
+        ...lab,
+        key: "x_labfee",
+        label: "Science Lab",
+        active: false,
+        classAmounts: [{ classKey: "NURSERY", monthlyPaise: 30000 }],
+      },
+    ]);
+    expect(res.body.customHeads[0]).toMatchObject({
+      key: "x_labfee",
+      label: "Science Lab",
+      active: false,
+    });
+    expect(res.body.customHeads[0].classAmounts[0].monthlyPaise).toBe(30000);
+  });
+  it("a head cannot be deleted, only switched off", async () => {
+    const { app } = build();
+    await put(app, [lab]);
+    const res = await put(app, []);
+    expect(res.status).toBe(400);
+    expect(res.body.error.message).toMatch(/cannot be deleted/);
+  });
+  it("a head with fees already posted cannot move to the other receipt", async () => {
+    const { app, posted } = build();
+    await put(app, [lab]);
+    posted.heads = ["x_labfee"];
+    const res = await put(app, [
+      { ...lab, key: "x_labfee", receipt: "transport" },
+    ]);
+    expect(res.status).toBe(400);
+    expect(res.body.error.message).toMatch(/other receipt/);
+    posted.heads = [];
+    expect(
+      (await put(app, [{ ...lab, key: "x_labfee", receipt: "transport" }]))
+        .status,
+    ).toBe(200);
+  });
+  it("refuses a built-in name, a duplicate name, a name with no letters, an unknown key and a repeated class", async () => {
+    const { app } = build();
+    for (const bad of [
+      [{ ...lab, label: "Tuition" }],
+      [{ ...lab, label: "Late fee" }],
+      [lab, { ...lab, label: "lab  fee" }],
+      [{ ...lab, label: "!!" }],
+      [{ ...lab, key: "x_ghost" }],
+      [{ ...lab, classAmounts: [lab.classAmounts[0], lab.classAmounts[0]] }],
+      [{ ...lab, classAmounts: [{ classKey: "NURSERY", monthlyPaise: 1.5 }] }],
+      [{ ...lab, receipt: "other" }],
+    ])
+      expect((await put(app, bad)).status).toBe(400);
+  });
+  it("only the Admin can add heads", async () => {
+    const { app } = build();
+    for (const r of ["principal", "cashier"])
+      expect((await put(app, [lab], r)).status).toBe(403);
   });
 });

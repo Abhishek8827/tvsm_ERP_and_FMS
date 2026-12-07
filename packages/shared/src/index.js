@@ -3,6 +3,7 @@ export * from "./financialYear.js";
 export * from "./roles.js";
 export * from "./classes.js";
 export * from "./fees.js";
+export * from "./customHeads.js";
 export * from "./school.js";
 export * from "./collect.js";
 export * from "./expenses.js";

@@ -2,6 +2,7 @@ import { Router } from "express";
 import { z } from "zod";
 import {
   computeDues,
+  customHeadsOf,
   creditsFromReceipts,
   moduleDues,
   todayIst,
@@ -138,6 +139,10 @@ export function ledgerRouter(deps, authenticate) {
             admissionNo: student.admissionNo,
           },
           ...dues,
+          // Names of the school's own fee heads, for the month table.
+          headLabels: Object.fromEntries(
+            customHeadsOf(config).map((h) => [h.key, h.label]),
+          ),
           planPosted: charges.length > 0,
           modules: { school: school.totals, transport: transport.totals },
         });

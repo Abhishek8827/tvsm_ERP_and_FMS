@@ -507,6 +507,11 @@ function CollectForm({ student, kind }) {
     tc: "",
     other: "",
   };
+  // The school's own heads on this receipt: one box each (switched-off heads only while unpaid).
+  const ownHeads = (d?.customHeads ?? []).filter(
+    (h) => h.active || (rem[h.key] ?? 0) > 0,
+  );
+  for (const h of ownHeads) defaults[h.key] = rupees(dueTodayOf(h.key));
   const eff = (key) => f[key] ?? defaults[key];
 
   // Amount boxes are typed in rupees. A bad box makes the total unknown and blocks Collect.
@@ -526,6 +531,7 @@ function CollectForm({ student, kind }) {
     form: parse(eff("form")),
     tc: parse(eff("tc")),
     other: parse(eff("other")),
+    ...Object.fromEntries(ownHeads.map((h) => [h.key, parse(eff(h.key))])),
   };
   // Same checks the server makes, shown beside the box so nothing is refused after the click.
   const pendingOf = {
@@ -533,6 +539,7 @@ function CollectForm({ student, kind }) {
     current: (rem[curHead] ?? 0) + upcomingTotal,
     admission: rem.admission ?? 0,
     form: rem.form ?? 0,
+    ...Object.fromEntries(ownHeads.map((h) => [h.key, rem[h.key] ?? 0])),
   };
   for (const key of Object.keys(pendingOf))
     if (!p[key].error && p[key].paise > pendingOf[key])
@@ -542,7 +549,12 @@ function CollectForm({ student, kind }) {
       };
   const oldStillPending = !p.old.error && pendingOf.old - p.old.paise > 0;
   if (oldStillPending)
-    for (const key of ["current", "admission", "form"])
+    for (const key of [
+      "current",
+      "admission",
+      "form",
+      ...ownHeads.map((h) => h.key),
+    ])
       if (!p[key].error && p[key].paise > 0)
         p[key] = { ...p[key], error: "Clear old fees first" };
   const bad = Object.values(p).some((x) => x.error);
@@ -553,7 +565,8 @@ function CollectForm({ student, kind }) {
       p.admission.paise +
       p.form.paise +
       p.tc.paise +
-      p.other.paise;
+      p.other.paise +
+      ownHeads.reduce((n, h) => n + p[h.key].paise, 0);
 
   // ----- how it is paid -----
   // UPI / QR money lands in a bank account: the Cashier picks it (the Admin's default is preselected).
@@ -671,6 +684,13 @@ function CollectForm({ student, kind }) {
             tcPaise: p.tc.paise,
             otherPaise: p.other.paise,
             otherNote: p.other.paise > 0 ? f.otherNote.trim() : undefined,
+            extra: ownHeads.some((h) => p[h.key].paise > 0)
+              ? Object.fromEntries(
+                  ownHeads
+                    .filter((h) => p[h.key].paise > 0)
+                    .map((h) => [h.key, p[h.key].paise]),
+                )
+              : undefined,
           },
         },
       }),
@@ -726,6 +746,7 @@ function CollectForm({ student, kind }) {
     rem[curHead] ||
     rem.admission ||
     rem.form ||
+    ownHeads.some((h) => rem[h.key]) ||
     upcomingTotal
   );
   // One small box: icon, label with its "Pending" hint on the same line, and a short input.
@@ -807,6 +828,7 @@ function CollectForm({ student, kind }) {
     [curHead, p.current.paise],
     ["admission", p.admission.paise],
     ["form", p.form.paise],
+    ...ownHeads.map((h) => [h.key, p[h.key].paise]),
   ]) {
     let left = paise ?? 0;
     for (const inst of d.instalments)
@@ -829,7 +851,11 @@ function CollectForm({ student, kind }) {
   }
   const collectedHeads = bad
     ? 0
-    : p.old.paise + p.current.paise + p.admission.paise + p.form.paise;
+    : p.old.paise +
+      p.current.paise +
+      p.admission.paise +
+      p.form.paise +
+      ownHeads.reduce((n, h) => n + p[h.key].paise, 0);
   const duesAfter = Math.max(
     0,
     Object.values(pendingOf).reduce((n, v) => n + v, 0) - collectedHeads,
@@ -1006,6 +1032,11 @@ function CollectForm({ student, kind }) {
                 "coins",
                 rem[oldHead] ?? 0,
                 { field: "oldPaise" },
+              )}
+              {ownHeads.map((h) =>
+                amountBox(h.key, `${h.label} (₹)`, "grid", rem[h.key] ?? 0, {
+                  field: `extra.${h.key}`,
+                }),
               )}
               {kind === "school" && (
                 <>
@@ -1231,7 +1262,8 @@ const fieldKey = (k) =>
 const fieldLabel = (k) =>
   k.startsWith("payments.") && k.endsWith("amountPaise")
     ? "Payment amount"
-    : (FIELD_LABELS[fieldKey(k)] ?? k);
+    : (FIELD_LABELS[fieldKey(k)] ??
+      (fieldKey(k).startsWith("extra.") ? "Extra fee head" : k));
 /** The refused fields as one readable sentence: "Please correct: Old fees: ...; Bank account: ...". */
 function fieldsText(e) {
   const entries = Object.entries(e.fields ?? {});
@@ -1257,7 +1289,11 @@ const FIELD_IDS = {
 /** Move the cursor to the first refused field so the cashier sees where the problem is. */
 function focusFirstField(fields) {
   for (const k of Object.keys(fields ?? {})) {
-    const el = document.getElementById(FIELD_IDS[fieldKey(k)] ?? "");
+    const key = fieldKey(k);
+    // The school's own heads: "extra.x_lab" -> the box "fee-x_lab".
+    const el = document.getElementById(
+      key.startsWith("extra.") ? `fee-${key.slice(6)}` : (FIELD_IDS[key] ?? ""),
+    );
     if (el) {
       el.focus();
       return;

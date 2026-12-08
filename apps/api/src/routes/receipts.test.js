@@ -735,3 +735,42 @@ describe("the school's own fee heads on a receipt", () => {
     expect(receipts).toHaveLength(1);
   });
 });
+
+describe("a renamed standard head", () => {
+  const chart = {
+    classFees: [
+      { classKey: "1", monthlyTuitionPaise: rs(1000), admissionPaise: 0 },
+    ],
+    formFeePaise: 0,
+    villages: [],
+    headSettings: { tuition: { label: "Monthly Fee" } },
+  };
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-06-09T05:00:00Z"));
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it("the dues screen gets the names and what is switched off", async () => {
+    const { app } = build({ chart });
+    const d = await request(app)
+      .get(`/api/students/${S1}/dues?kind=school`)
+      .set(as("cashier"));
+    expect(d.status).toBe(200);
+    expect(d.body.headLabels).toMatchObject({
+      tuition: "Monthly Fee",
+      transport: "Transport Fees",
+    });
+    expect(d.body.headsOff).toEqual([]);
+  });
+  it("a new receipt prints the new name and is marked renamed", async () => {
+    const { app } = build({ chart });
+    const r = await collect(app, { input: { newPaise: rs(1000) } });
+    expect(r.status).toBe(201);
+    expect(r.body.lines[0]).toMatchObject({
+      head: "tuition",
+      label: "Monthly Fee",
+      renamed: true,
+    });
+  });
+});

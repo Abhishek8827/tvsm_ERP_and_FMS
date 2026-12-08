@@ -5,6 +5,8 @@ import {
   CUSTOM_HEAD_KEY,
   CUSTOM_HEAD_RECEIPTS,
   MAX_CUSTOM_HEADS,
+  SETTABLE_HEADS,
+  builtinHeadLabel,
   makeHeadKey,
   sessionMonths,
   todayIst,
@@ -48,6 +50,24 @@ const body = z.object({
     )
     .max(MAX_CUSTOM_HEADS)
     .optional(),
+  // Rename / switch off the four built-in heads. Left out = keep what the year already has.
+  headSettings: z
+    .object(
+      Object.fromEntries(
+        SETTABLE_HEADS.map((k) => [
+          k,
+          z
+            .object({
+              label: z.string().trim().min(2).max(30).optional(),
+              active: z.boolean().optional(),
+            })
+            .strict()
+            .optional(),
+        ]),
+      ),
+    )
+    .strict()
+    .optional(),
   // The months this school bills (1-12). Left out = keep what the year already has.
   billingMonths: z
     .array(z.number().int().min(1).max(12))
@@ -77,6 +97,15 @@ const shape = (f) => ({
   dueDay: f.dueDay,
   graceDays: f.graceDays,
   billingMonths: sessionMonths(f.billingMonths),
+  headSettings: Object.fromEntries(
+    SETTABLE_HEADS.map((k) => [
+      k,
+      {
+        label: builtinHeadLabel(k, f),
+        active: f.headSettings?.[k]?.active !== false,
+      },
+    ]),
+  ),
   customHeads: (f.customHeads ?? []).map((h) => ({
     key: h.key,
     label: h.label,
@@ -89,6 +118,49 @@ const shape = (f) => ({
     })),
   })),
 });
+
+// Names the other receipt lines already use (a renamed built-in head may not take them).
+const TAKEN_LABELS = [
+  "old fees",
+  "old transport fees",
+  "t.c.",
+  "tc",
+  "other",
+  "late fee",
+  "late fees",
+];
+
+/**
+ * Validates and tidies the built-in heads' settings: a name only when it differs from the standard
+ * one, no two heads (or own heads) with the same name, no name another receipt line already uses.
+ */
+function checkHeadSettings(incoming, data) {
+  const out = {};
+  const seen = new Map();
+  const bad = (message, key) => {
+    throw new AppError("VALIDATION_ERROR", 400, message, { [key]: message });
+  };
+  for (const k of SETTABLE_HEADS) {
+    const label = builtinHeadLabel(k, { headSettings: incoming });
+    const low = label.toLowerCase();
+    if (TAKEN_LABELS.includes(low))
+      bad(`"${label}" is already used for another receipt line.`, k);
+    if (seen.has(low)) bad(`"${label}" is used for two fee heads.`, k);
+    seen.set(low, k);
+    out[k] = {
+      ...(incoming[k]?.label ? { label } : {}),
+      ...(incoming[k]?.active === false ? { active: false } : {}),
+    };
+  }
+  for (const h of data.customHeads ?? []) {
+    if (seen.has(h.label.toLowerCase()))
+      bad(
+        `"${h.label}" is already the name of a built-in fee head.`,
+        "customHeads",
+      );
+  }
+  return out;
+}
 
 // Names the built-in heads already use on screen and on paper.
 const RESERVED_LABELS = [
@@ -222,6 +294,9 @@ export function feeStructureRouter(deps, authenticate) {
             before,
           });
         else delete data.customHeads;
+        if (data.headSettings)
+          data.headSettings = checkHeadSettings(data.headSettings, data);
+        else delete data.headSettings;
         const saved = await deps.feeStore.save(req.user.tenantId, fy, data);
         await recordAudit(deps, req, {
           action: before ? "update" : "create",

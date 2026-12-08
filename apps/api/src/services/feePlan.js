@@ -3,6 +3,7 @@ import {
   customAmountForClass,
   customHeadsFor,
   isCustomHead,
+  isHeadOff,
   moduleDues,
   todayIst,
 } from "@erp/shared";
@@ -71,11 +72,12 @@ export function chargesForStudent({
       fromPeriod: h.fromPeriod,
     })),
   );
+  // A built-in head the school switched off is not charged any more (charges already posted stay).
   const heads = [
     ...(kinds.includes("school") ? SCHOOL_HEADS : []),
     ...(kinds.includes("transport") ? TRANSPORT_HEADS : []),
     ...customFees.map((c) => c.key),
-  ];
+  ].filter((h) => !isHeadOff(chart, h));
   return buildCharges({
     fy,
     classFee: {

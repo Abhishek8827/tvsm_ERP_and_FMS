@@ -239,3 +239,53 @@ describe("Fee structure: extra fee heads", () => {
     expect(screen.queryByRole("button", { name: "Add a fee head" })).toBeNull();
   });
 });
+
+describe("Fee structure: standard fee heads", () => {
+  beforeEach(() => {
+    api.mockReset();
+    mockRole = "admin";
+  });
+  const put = () =>
+    api.mock.calls.find((c) => c[1]?.method === "PUT")?.[1].body;
+
+  it("shows the four names and saves a new name and an off switch", async () => {
+    api.mockResolvedValue({
+      ...chart,
+      headSettings: {
+        tuition: { label: "Tuition Fees", active: true },
+        transport: { label: "Transport Fees", active: true },
+        admission: { label: "Admission Fees", active: true },
+        form: { label: "Form Fees", active: true },
+      },
+    });
+    show();
+    await screen.findByLabelText("Tuition Fees - name");
+    const name = screen.getByLabelText("Tuition Fees - name");
+    await userEvent.clear(name);
+    await userEvent.type(name, "Monthly Fee");
+    await userEvent.click(screen.getByLabelText("Form Fees is on"));
+    await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    await waitFor(() => expect(put()).toBeDefined());
+    expect(put().headSettings).toEqual({
+      tuition: { label: "Monthly Fee", active: true },
+      transport: { label: "Transport Fees", active: true },
+      admission: { label: "Admission Fees", active: true },
+      form: { label: "Form Fees", active: false },
+    });
+  });
+  it("will not save an empty name", async () => {
+    api.mockResolvedValue(chart);
+    show();
+    const name = await screen.findByLabelText("Tuition Fees - name");
+    await userEvent.clear(name);
+    await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    expect(await screen.findByText(/Write a name/)).toBeInTheDocument();
+    expect(put()).toBeUndefined();
+  });
+  it("the Cashier can see the names but not change them", async () => {
+    mockRole = "cashier";
+    api.mockResolvedValue(chart);
+    show();
+    expect(await screen.findByLabelText("Tuition Fees - name")).toBeDisabled();
+  });
+});

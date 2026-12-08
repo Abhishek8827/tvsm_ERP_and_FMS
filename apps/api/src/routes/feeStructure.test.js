@@ -340,3 +340,68 @@ describe("the school's own monthly fee heads", () => {
       expect((await put(app, [lab], r)).status).toBe(403);
   });
 });
+
+describe("naming and switching off the four standard heads", () => {
+  const put = (app, headSettings, who = "admin") =>
+    request(app)
+      .put("/api/fee-structure/2026-27")
+      .set(as(who))
+      .send({ ...chart, headSettings });
+
+  it("saves a new name and an off switch, and shows the standard name for the rest", async () => {
+    const { app, audit } = build();
+    const res = await put(app, {
+      tuition: { label: "Monthly Fee" },
+      form: { label: "Form Fees", active: false },
+    });
+    expect(res.status).toBe(200);
+    expect(res.body.headSettings.tuition).toEqual({
+      label: "Monthly Fee",
+      active: true,
+    });
+    expect(res.body.headSettings.form.active).toBe(false);
+    expect(res.body.headSettings.transport).toEqual({
+      label: "Transport Fees",
+      active: true,
+    });
+    expect(audit.at(-1).newValue.headSettings.tuition.label).toBe(
+      "Monthly Fee",
+    );
+  });
+  it("refuses two heads with one name, and names other receipt lines use", async () => {
+    const { app } = build();
+    const same = await put(app, {
+      tuition: { label: "Fee" },
+      form: { label: "fee" },
+    });
+    expect(same.status).toBe(400);
+    const taken = await put(app, { form: { label: "Old Fees" } });
+    expect(taken.status).toBe(400);
+  });
+  it("refuses a name that is too short and an unknown head", async () => {
+    const { app } = build();
+    expect((await put(app, { tuition: { label: "A" } })).status).toBe(400);
+    expect((await put(app, { bogus: { active: false } })).status).toBe(400);
+  });
+  it("refuses a name an own fee head already has", async () => {
+    const { app } = build();
+    const res = await request(app)
+      .put("/api/fee-structure/2026-27")
+      .set(as("admin"))
+      .send({
+        ...chart,
+        headSettings: { tuition: { label: "Lab Fee" } },
+        customHeads: [
+          { label: "Lab Fee", receipt: "school", classAmounts: [] },
+        ],
+      });
+    expect(res.status).toBe(400);
+  });
+  it("only the Admin can change them", async () => {
+    const { app } = build();
+    for (const r of ["principal", "cashier"])
+      expect(
+        (await put(app, { tuition: { label: "Monthly Fee" } }, r)).status,
+      ).toBe(403);
+  });
+});

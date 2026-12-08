@@ -1,8 +1,11 @@
 import { computeDues, todayIst } from "./fees.js";
 import {
+  SETTABLE_HEADS,
+  builtinHeadLabel,
   customHeadLabel,
   customHeadsFor,
   isCustomHead,
+  isRenamed,
 } from "./customHeads.js";
 import { assertPaise } from "./money.js";
 
@@ -61,7 +64,9 @@ const headsOf = (kind, config) => {
 
 /** What a head is called on screen and on paper. */
 export const headLabelOf = (head, config) =>
-  HEAD_LABEL[head] ?? customHeadLabel(head, config);
+  SETTABLE_HEADS.includes(head)
+    ? builtinHeadLabel(head, config)
+    : (HEAD_LABEL[head] ?? customHeadLabel(head, config));
 
 /**
  * Receipt number: 2026-27/S-0001 (school), 2026-27/T-0001 (transport) or 2026-27/A-0001 (new
@@ -290,7 +295,9 @@ export function planReceipt({
     // The school's own heads keep their name on the receipt as it was when issued.
     ...(isCustomHead(a.item.head)
       ? { note: customHeadLabel(a.item.head, config) }
-      : {}),
+      : isRenamed(a.item.head, config)
+        ? { note: builtinHeadLabel(a.item.head, config) }
+        : {}),
   }));
   if (v.tcPaise > 0) lines.push({ head: "tc", amountPaise: v.tcPaise });
   if (v.otherPaise > 0)
@@ -401,7 +408,9 @@ export function planImportedReceipt({
     // The school's own heads keep their name on the receipt as it was when issued.
     ...(isCustomHead(a.item.head)
       ? { note: customHeadLabel(a.item.head, config) }
-      : {}),
+      : isRenamed(a.item.head, config)
+        ? { note: builtinHeadLabel(a.item.head, config) }
+        : {}),
   }));
   if (v.tcPaise > 0) lines.push({ head: "tc", amountPaise: v.tcPaise });
   if (v.otherPaise > 0)

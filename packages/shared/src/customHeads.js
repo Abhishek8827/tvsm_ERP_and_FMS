@@ -58,3 +58,34 @@ export function customAmountForClass(head, classKey) {
     head.classAmounts?.find((c) => c.classKey === classKey)?.monthlyPaise ?? 0
   );
 }
+
+/** The four built-in heads the school may rename or switch off (amounts are still set elsewhere). */
+export const SETTABLE_HEADS = ["tuition", "transport", "admission", "form"];
+
+const BUILTIN_NAME = {
+  tuition: "Tuition Fees",
+  transport: "Transport Fees",
+  admission: "Admission Fees",
+  form: "Form Fees",
+};
+
+/** What a built-in head is called now: the school's own name, else the standard one. */
+export function builtinHeadLabel(head, config) {
+  const own = config?.headSettings?.[head]?.label;
+  return typeof own === "string" && own.trim()
+    ? own.trim()
+    : BUILTIN_NAME[head];
+}
+
+/** True when the school has switched this built-in head off for new billing. */
+export function isHeadOff(config, head) {
+  return config?.headSettings?.[head]?.active === false;
+}
+
+/** True when a built-in head carries a name other than the standard one. */
+export function isRenamed(head, config) {
+  return (
+    SETTABLE_HEADS.includes(head) &&
+    builtinHeadLabel(head, config) !== BUILTIN_NAME[head]
+  );
+}

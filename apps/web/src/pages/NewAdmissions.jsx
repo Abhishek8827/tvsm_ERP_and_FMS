@@ -6,7 +6,7 @@ import {
 } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { CLASSES, STREAMS, classLabel, formatINR } from "@erp/shared";
+import { STREAMS, activeClasses, classLabel, formatINR } from "@erp/shared";
 import { api, newIdempotencyKey } from "../api/client";
 import { useAuth } from "../auth/AuthContext";
 import {
@@ -29,7 +29,8 @@ import { useDebouncedValue } from "../lib/useDebouncedValue";
 import { dateText } from "../lib/dates";
 
 const money = (p) => formatINR(p ?? 0, { hideZeroPaise: true });
-const CLASS_OPTIONS = CLASSES.map((c) => ({ value: c.key, label: c.label }));
+const classOptions = () =>
+  activeClasses().map((c) => ({ value: c.key, label: c.label }));
 const STATUS_OPTIONS = [
   { value: "pending", label: "Decision Pending" },
   { value: "admitted", label: "Admitted" },
@@ -456,7 +457,7 @@ function AdmissionForm({ row, onClose, settings }) {
           <Select
             label="Class"
             required
-            options={[{ value: "", label: "Choose" }, ...CLASS_OPTIONS]}
+            options={[{ value: "", label: "Choose" }, ...classOptions()]}
             value={f.classKey}
             error={fields.classKey}
             onChange={set("classKey")}

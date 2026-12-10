@@ -23,6 +23,7 @@ import { hardResetRouter } from "./routes/hardReset.js";
 import { authRouter } from "./routes/auth.js";
 import { cancellationsRouter } from "./routes/cancellations.js";
 import { cashbookRouter } from "./routes/cashbook.js";
+import { classesRouter } from "./routes/classes.js";
 import { certificatesRouter } from "./routes/certificates.js";
 import { feeStructureRouter } from "./routes/feeStructure.js";
 import { feesDatabaseRouter } from "./routes/feesDatabase.js";
@@ -58,6 +59,7 @@ const PROTECTED_PREFIXES = [
   "/api/banks",
   "/api/bonafide",
   "/api/cashbook",
+  "/api/classes",
   "/api/certificate-requests",
   "/api/certificates",
   "/api/dashboard",
@@ -172,6 +174,7 @@ export function createApp(env, logger, auth) {
       oldFeeAdjustmentsRouter,
       certificatesRouter,
       cashbookRouter,
+      classesRouter,
       adminDashboardRouter,
       moneyRouter,
       reportsRouter,

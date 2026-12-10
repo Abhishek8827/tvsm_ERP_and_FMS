@@ -85,7 +85,10 @@ export function studentImportRouter(deps, authenticate) {
             `Import up to ${MAX_ROWS} rows at a time.`,
           );
 
-        const parsed = parseStudentSheet(sheet);
+        const parsed = parseStudentSheet(
+          sheet,
+          await deps.classSetupStore?.get(req.user.tenantId),
+        );
         if (parsed.fileError)
           throw new AppError("BAD_TEMPLATE", 400, parsed.fileError);
 

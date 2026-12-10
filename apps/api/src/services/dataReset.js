@@ -5,6 +5,7 @@ import { BonafideCertificate } from "../models/BonafideCertificate.js";
 import { CashbookSettings } from "../models/CashbookSettings.js";
 import { CertificateRequest } from "../models/CertificateRequest.js";
 import { CertificateSettings } from "../models/CertificateSettings.js";
+import { ClassSetup } from "../models/ClassSetup.js";
 import { Charge } from "../models/Charge.js";
 import { Counter } from "../models/Counter.js";
 import { Employee } from "../models/Employee.js";
@@ -150,6 +151,12 @@ export const PLAN = [
     model: CertificateSettings,
     action: "keep",
     why: "TC book no. and start Sl. No.",
+  },
+  {
+    name: "ClassSetup",
+    model: ClassSetup,
+    action: "keep",
+    why: "which classes the school runs, their names and sections",
   },
   // --- reset to empty
   {

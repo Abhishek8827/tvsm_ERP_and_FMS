@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import {
   classLabel,
+  activeClasses,
   getFinancialYear,
   sessionMonths,
   paiseToRupeesString,
@@ -144,6 +145,8 @@ function FeeForm({ fy, initial }) {
   const queryClient = useQueryClient();
   const [errors, setErrors] = useState({});
   const [form, setForm] = useState(() => toForm(initial));
+  // Only the classes this school runs (a switched-off class that still has a fee stays visible).
+  const runs = new Set(activeClasses().map((c) => c.key));
   const save = useMutation({
     mutationFn: (body) =>
       api(`/api/fee-structure/${fy}`, { method: "PUT", body }),
@@ -259,31 +262,33 @@ function FeeForm({ fy, initial }) {
             <span className="text-xs font-medium uppercase text-ink-muted">
               Admission fee (₹)
             </span>
-            {form.classFees.map((c, i) => (
-              <FragmentRow key={c.classKey}>
-                <span className="self-center text-sm text-ink">
-                  {classLabel(c.classKey)}
-                </span>
-                <Input
-                  aria-label={`${classLabel(c.classKey)} monthly tuition`}
-                  inputMode="decimal"
-                  value={c.tuition}
-                  error={errors[`t${i}`]}
-                  onChange={(e) =>
-                    setRow("classFees", i, { tuition: e.target.value })
-                  }
-                />
-                <Input
-                  aria-label={`${classLabel(c.classKey)} admission fee`}
-                  inputMode="decimal"
-                  value={c.admission}
-                  error={errors[`a${i}`]}
-                  onChange={(e) =>
-                    setRow("classFees", i, { admission: e.target.value })
-                  }
-                />
-              </FragmentRow>
-            ))}
+            {form.classFees.map((c, i) =>
+              !runs.has(c.classKey) && !c.tuition && !c.admission ? null : (
+                <FragmentRow key={c.classKey}>
+                  <span className="self-center text-sm text-ink">
+                    {classLabel(c.classKey)}
+                  </span>
+                  <Input
+                    aria-label={`${classLabel(c.classKey)} monthly tuition`}
+                    inputMode="decimal"
+                    value={c.tuition}
+                    error={errors[`t${i}`]}
+                    onChange={(e) =>
+                      setRow("classFees", i, { tuition: e.target.value })
+                    }
+                  />
+                  <Input
+                    aria-label={`${classLabel(c.classKey)} admission fee`}
+                    inputMode="decimal"
+                    value={c.admission}
+                    error={errors[`a${i}`]}
+                    onChange={(e) =>
+                      setRow("classFees", i, { admission: e.target.value })
+                    }
+                  />
+                </FragmentRow>
+              ),
+            )}
           </div>
         </Card>
 

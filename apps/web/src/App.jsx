@@ -9,6 +9,7 @@ import {
 } from "react-router-dom";
 import { navForRole } from "@erp/shared";
 import { useAuth } from "./auth/AuthContext";
+import { ClassSetupGate } from "./components/ClassSetupGate";
 import { ErrorState } from "./components/ui";
 import { AppShell } from "./layout/AppShell";
 import { ComingSoon } from "./pages/ComingSoon";
@@ -84,6 +85,11 @@ const Rebates = lazy(() =>
 );
 const Transport = lazy(() =>
   import("./pages/Transport").then(({ Transport }) => ({ default: Transport })),
+);
+const ClassSetup = lazy(() =>
+  import("./pages/ClassSetup").then(({ ClassSetup }) => ({
+    default: ClassSetup,
+  })),
 );
 const FeeStructure = lazy(() =>
   import("./pages/FeeStructure").then(({ FeeStructure }) => ({
@@ -318,7 +324,7 @@ export function App() {
 
   const items = navForRole(role).filter((i) => i.path !== "/");
   return (
-    <>
+    <ClassSetupGate>
       {welcome && <WelcomeSplash role={role} onDone={dismissWelcome} />}
       <Routes>
         <Route element={<AppShell />}>
@@ -331,6 +337,7 @@ export function App() {
                 i.key !== "payroll" &&
                 i.key !== "data-import" &&
                 i.key !== "fee-structure" &&
+                i.key !== "classes" &&
                 i.key !== "collect-fee" &&
                 i.key !== "receipts" &&
                 i.key !== "expense-vouchers" &&
@@ -414,6 +421,9 @@ export function App() {
             <Route path="/users-settings" element={<UsersSettings />} />
           )}
           {role === "admin" && (
+            <Route path="/classes" element={<ClassSetup />} />
+          )}
+          {role === "admin" && (
             <Route path="/system-settings" element={<SystemSettings />} />
           )}
           <Route path="/new-admissions" element={<NewAdmissions />} />
@@ -469,6 +479,6 @@ export function App() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
       </Routes>
-    </>
+    </ClassSetupGate>
   );
 }

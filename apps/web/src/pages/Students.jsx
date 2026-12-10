@@ -6,7 +6,7 @@ import {
 } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { CLASSES, classLabel, getFinancialYear } from "@erp/shared";
+import { activeClasses, classLabel, getFinancialYear } from "@erp/shared";
 import { api } from "../api/client";
 import { INACTIVE_REASONS, inactiveLabel, leftOn } from "../lib/studentStatus";
 import { useAuth } from "../auth/AuthContext";
@@ -22,9 +22,11 @@ import {
   useToast,
 } from "../components/ui";
 
-const CLASS_OPTIONS = [{ value: "", label: "All classes" }].concat(
-  CLASSES.map((c) => ({ value: c.key, label: c.label })),
-);
+// Read when the screen draws, so it shows the school's own classes.
+const classOptions = () =>
+  [{ value: "", label: "All classes" }].concat(
+    activeClasses().map((c) => ({ value: c.key, label: c.label })),
+  );
 const STATUS_OPTIONS = [
   { value: "", label: "All" },
   { value: "active", label: "Active" },
@@ -348,7 +350,7 @@ export function Students() {
         />
         <Select
           label="Class"
-          options={CLASS_OPTIONS}
+          options={classOptions()}
           value={classKey}
           onChange={(e) => {
             change(setClassKey)(e.target.value);

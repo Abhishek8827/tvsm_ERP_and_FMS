@@ -5,7 +5,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import { CLASSES, STREAMS, classLabel } from "@erp/shared";
+import { STREAMS, activeClasses, classLabel } from "@erp/shared";
 import { api } from "../api/client";
 import { useAuth } from "../auth/AuthContext";
 import { YearConfirmDialog } from "../components/YearConfirmDialog";
@@ -274,7 +274,10 @@ export function Promotion() {
               value={classKey}
               options={[
                 { value: "", label: "All classes" },
-                ...CLASSES.map((c) => ({ value: c.key, label: c.label })),
+                ...activeClasses().map((c) => ({
+                  value: c.key,
+                  label: c.label,
+                })),
               ]}
               onChange={(e) => {
                 setClassKey(e.target.value);

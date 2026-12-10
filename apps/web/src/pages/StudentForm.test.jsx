@@ -2,7 +2,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { applyClassSetup, resetClassSetup } from "@erp/shared";
 import { ToastProvider } from "../components/ui";
 import { StudentForm } from "./StudentForm";
 
@@ -132,4 +133,36 @@ describe("StudentForm", () => {
       ),
     );
   });
+});
+
+describe("StudentForm with the school's own classes", () => {
+  beforeEach(() => {
+    api.mockReset();
+    api.mockRejectedValue(new Error("no fee chart"));
+    applyClassSetup({
+      classes: [
+        ...["PG", "NURSERY", "LKG", "UKG", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"].map((key) => ({ key, enabled: false })),
+        { key: "1", label: "Class One", enabled: true, sections: ["A", "B"] },
+        { key: "2", enabled: true, sections: [] },
+      ],
+    }); // prettier-ignore
+  });
+  afterEach(resetClassSetup);
+
+  it("offers only the classes the school runs, under its own names", async () => {
+    show("/students/new");
+    const cls = await screen.findByLabelText(/^Class(?! at)/);
+    const names = [...cls.querySelectorAll("option")].map((o) => o.textContent);
+    expect(names).toEqual(["Class One", "2nd"]); // the first class is preselected
+  });
+  it("a class with a section list shows a section picker, one without keeps free text", async () => {
+    show("/students/new");
+    const cls = await screen.findByLabelText(/^Class(?! at)/);
+    await userEvent.selectOptions(cls, "1");
+    const sec = screen.getByLabelText("Section");
+    expect(sec.tagName).toBe("SELECT");
+    expect([...sec.querySelectorAll("option")].map((o) => o.textContent)).toEqual(["Choose", "A", "B"]);
+    await userEvent.selectOptions(cls, "2");
+    expect(screen.getByLabelText("Section").tagName).toBe("INPUT");
+  }); // prettier-ignore
 });

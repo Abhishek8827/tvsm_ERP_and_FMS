@@ -1,4 +1,9 @@
-import { CLASS_KEYS, STREAMS, STREAM_CLASSES, nextClassKey } from "@erp/shared";
+import {
+  STREAMS,
+  STREAM_CLASSES,
+  lastEnabledClassKey,
+  nextClassKey,
+} from "@erp/shared";
 
 /**
  * Year-end promotion rules (pure; nothing here touches the database).
@@ -18,7 +23,6 @@ export const OUTCOME_LABEL = {
   passed_out: "Passed out",
   left_without_tc: "Left without TC",
 };
-const LAST_CLASS = CLASS_KEYS.at(-1); // '12'
 
 const stateOf = (s) => ({
   classKey: s.classKey ?? null,
@@ -30,17 +34,18 @@ const stateOf = (s) => ({
 });
 
 /** Why this decision cannot be applied to this student, or null when it can. */
-export function decisionProblem(student, decision) {
+export function decisionProblem(student, decision, setup) {
   const { outcome, toStream } = decision ?? {};
+  const LAST_CLASS = lastEnabledClassKey(setup); // the school's last class (12 when nothing is set)
   if (!OUTCOME_LABEL[outcome]) return "Choose an outcome";
   if (outcome === "passed_out" && student.classKey !== LAST_CLASS)
     return `Passed out is only for class ${LAST_CLASS}`;
   if (outcome === "promote") {
-    if (!nextClassKey(student.classKey))
+    if (!nextClassKey(student.classKey, setup))
       return `Class ${LAST_CLASS} cannot be promoted: choose Passed out, Keep or Left without TC`;
     if (toStream != null && !STREAMS.includes(toStream))
       return "Unknown stream";
-    const target = nextClassKey(student.classKey);
+    const target = nextClassKey(student.classKey, setup);
     if (STREAM_CLASSES.includes(target) && !(toStream ?? student.stream))
       return `Choose a stream for class ${target}`;
   }
@@ -48,11 +53,11 @@ export function decisionProblem(student, decision) {
 }
 
 /** What the student looks like after the decision (a full state, ready to $set). */
-export function afterState(student, decision) {
+export function afterState(student, decision, setup) {
   const before = stateOf(student);
   switch (decision.outcome) {
     case "promote": {
-      const target = nextClassKey(student.classKey);
+      const target = nextClassKey(student.classKey, setup);
       return {
         ...before,
         classKey: target,
@@ -81,7 +86,7 @@ export function afterState(student, decision) {
  * `unmarked` = active students with no decision; `invalid` = decisions that break a rule. The
  * promotion is applied only when both are empty (nothing is guessed, nobody is skipped).
  */
-export function buildPlan({ students, decisions }) {
+export function buildPlan({ students, decisions, setup }) {
   const byStudent = new Map(decisions.map((d) => [String(d.studentId), d]));
   const items = [];
   const unmarked = [];
@@ -93,7 +98,7 @@ export function buildPlan({ students, decisions }) {
       unmarked.push(s);
       continue;
     }
-    const problem = decisionProblem(s, d);
+    const problem = decisionProblem(s, d, setup);
     if (problem) {
       invalid.push({ student: s, message: problem });
       continue;
@@ -103,7 +108,7 @@ export function buildPlan({ students, decisions }) {
       student: s,
       outcome: d.outcome,
       before: stateOf(s),
-      after: afterState(s, d),
+      after: afterState(s, d, setup),
     });
   }
   return { items, unmarked, invalid, counts };

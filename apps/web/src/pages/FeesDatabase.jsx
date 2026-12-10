@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   BILLING_MONTHS,
-  CLASSES,
+  activeClasses,
   classLabel,
   formatINR,
   getFinancialYear,
@@ -25,9 +25,10 @@ import { errorText } from "../lib/rupees";
 
 const money = (p) => formatINR(p ?? 0, { hideZeroPaise: true });
 const ANY = { value: "", label: "Any" };
-const CLASS_OPTIONS = [{ value: "", label: "All classes" }].concat(
-  CLASSES.map((c) => ({ value: c.key, label: c.label })),
-);
+const classOptions = () =>
+  [{ value: "", label: "All classes" }].concat(
+    activeClasses().map((c) => ({ value: c.key, label: c.label })),
+  );
 const STATUS_OPTIONS = [
   { value: "active", label: "Active students" },
   { value: "inactive", label: "Inactive students" },
@@ -777,7 +778,7 @@ export function FeesDatabase() {
         />
         <Select
           label="Class"
-          options={CLASS_OPTIONS}
+          options={classOptions()}
           value={filters.classKey}
           onChange={set("classKey")}
         />

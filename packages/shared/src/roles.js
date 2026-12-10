@@ -254,6 +254,14 @@ export const NAV_ITEMS = [
     availableFromStep: 12,
   },
   {
+    key: "classes",
+    group: "administration",
+    label: "Classes & Sections",
+    path: "/classes",
+    roles: ["admin"],
+    availableFromStep: 3,
+  },
+  {
     key: "fee-structure",
     group: "administration",
     label: "Fee Structure",

@@ -23,6 +23,7 @@ import { makeAdmissionStore } from "./services/admissionStore.js";
 import { startAuditRetentionJob } from "./services/auditRetention.js";
 import { startMonthlyPlanJob } from "./services/monthlyPlan.js";
 import { makeCashbookStore } from "./services/cashbookStore.js";
+import { makeClassSetupStore } from "./services/classSetupStore.js";
 import { makePromotionStore } from "./services/promotionStore.js";
 import { makeSessionStore } from "./services/sessionStore.js";
 import { makeSettingsLockStore } from "./services/settingsLock.js";
@@ -75,6 +76,7 @@ async function main() {
         rebateHeadStore: makeRebateHeadStore(),
         oldFeeStore: makeOldFeeStore(),
         cashbookStore: makeCashbookStore(),
+        classSetupStore: makeClassSetupStore(),
         settingsLockStore: makeSettingsLockStore(),
         sessionStore: makeSessionStore(),
         promotionStore: makePromotionStore(),

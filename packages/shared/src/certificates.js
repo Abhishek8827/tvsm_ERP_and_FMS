@@ -1,4 +1,4 @@
-import { CLASSES, CLASS_KEYS, classLabel } from "./classes.js";
+import { CLASSES, classLabel, nextEnabledClassKey } from "./classes.js";
 
 const ONES = [
   'Zero', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven',
@@ -70,10 +70,9 @@ export function classInWords(key) {
   return classLabel(key);
 }
 
-/** The class after this one, or null after class 12. */
-export function nextClassKey(key) {
-  const i = CLASS_KEYS.indexOf(key);
-  return i >= 0 && i < CLASS_KEYS.length - 1 ? CLASS_KEYS[i + 1] : null;
+/** The class after this one that the school runs, or null after its last class. */
+export function nextClassKey(key, setup) {
+  return nextEnabledClassKey(key, setup);
 }
 export const classPlainLabel = (key) =>
   CLASSES.find((c) => c.key === key)?.label ?? key;

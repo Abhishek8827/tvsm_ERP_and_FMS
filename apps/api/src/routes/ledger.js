@@ -2,7 +2,10 @@ import { Router } from "express";
 import { z } from "zod";
 import {
   computeDues,
+  SETTABLE_HEADS,
+  builtinHeadLabel,
   customHeadsOf,
+  isRenamed,
   creditsFromReceipts,
   moduleDues,
   todayIst,
@@ -140,9 +143,18 @@ export function ledgerRouter(deps, authenticate) {
           },
           ...dues,
           // Names of the school's own fee heads, for the month table.
-          headLabels: Object.fromEntries(
-            customHeadsOf(config).map((h) => [h.key, h.label]),
-          ),
+          // ...and the new name of a standard head the school has renamed (others keep their usual name).
+          headLabels: {
+            ...Object.fromEntries(
+              customHeadsOf(config).map((h) => [h.key, h.label]),
+            ),
+            ...Object.fromEntries(
+              SETTABLE_HEADS.filter((k) => isRenamed(k, config)).map((k) => [
+                k,
+                builtinHeadLabel(k, config),
+              ]),
+            ),
+          },
           planPosted: charges.length > 0,
           modules: { school: school.totals, transport: transport.totals },
         });

@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { ReceiptRuleError, moduleDues, planReceipt } from "./collect.js";
 import {
+  builtinHeadLabel,
   customAmountForClass,
   customHeadLabel,
   customHeadsFor,
   isCustomHead,
+  isHeadOff,
+  isRenamed,
   makeHeadKey,
 } from "./customHeads.js";
 import { buildCharges, computeDues } from "./fees.js";
@@ -164,5 +167,51 @@ describe("custom heads on a receipt", () => {
     });
     const b = computeDues({ charges: plain, credits: [], asOf: "2026-09-30" });
     expect(a.totals).toEqual(b.totals);
+  });
+});
+
+describe("renaming and switching off the four standard heads", () => {
+  const cfg = {
+    headSettings: {
+      tuition: { label: "Monthly Fee" },
+      form: { active: false },
+    },
+  };
+  it("uses the school's name, else the standard one", () => {
+    expect(builtinHeadLabel("tuition", cfg)).toBe("Monthly Fee");
+    expect(builtinHeadLabel("transport", cfg)).toBe("Transport Fees");
+    expect(builtinHeadLabel("admission", undefined)).toBe("Admission Fees");
+  });
+  it("knows which head is off and which is renamed", () => {
+    expect(isHeadOff(cfg, "form")).toBe(true);
+    expect(isHeadOff(cfg, "tuition")).toBe(false);
+    expect(isHeadOff({}, "form")).toBe(false);
+    expect(isRenamed("tuition", cfg)).toBe(true);
+    expect(isRenamed("transport", cfg)).toBe(false);
+    expect(isRenamed("old_fees", cfg)).toBe(false);
+  });
+  it("a renamed head prints under its new name on a NEW receipt, a normal one carries no note", () => {
+    const all = withIds(
+      buildCharges({
+        fy: "2026-27",
+        classFee: { tuition: rs(1000) },
+        config: cfg,
+      }),
+      "r",
+    );
+    const plan = (config) =>
+      planReceipt({
+        kind: "school",
+        charges: all,
+        receipts: [],
+        asOf: "2026-06-30",
+        config,
+        input: { newPaise: rs(1000) },
+      });
+    expect(plan(cfg).lines[0]).toMatchObject({
+      head: "tuition",
+      note: "Monthly Fee",
+    });
+    expect(plan({}).lines[0].note).toBeUndefined();
   });
 });

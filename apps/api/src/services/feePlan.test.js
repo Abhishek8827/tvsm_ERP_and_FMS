@@ -303,3 +303,41 @@ describe("the school's own monthly heads in the fee plan", () => {
     expect(heads(before)).toEqual(["tuition"]);
   });
 });
+
+describe("a standard head the school switched off", () => {
+  const withOff = (k) => ({
+    ...chart,
+    headSettings: { [k]: { active: false } },
+  });
+  const heads = (list) => [...new Set(list.map((c) => c.head))].sort();
+  const newStudent = { ...student, isNewAdmission: true };
+  it("is not posted any more, the others still are", () => {
+    const list = chargesForStudent({
+      student: newStudent,
+      chart: withOff("form"),
+      fy: "2026-27",
+      kinds: ["school"],
+      asOf: "2026-10-05",
+    });
+    expect(heads(list)).not.toContain("form");
+    expect(heads(list)).toContain("tuition");
+    const t = chargesForStudent({
+      student: newStudent,
+      chart: withOff("tuition"),
+      fy: "2026-27",
+      kinds: ["school"],
+      asOf: "2026-10-05",
+    });
+    expect(heads(t)).not.toContain("tuition");
+  });
+  it("nothing is switched off by default", () => {
+    const list = chargesForStudent({
+      student: newStudent,
+      chart,
+      fy: "2026-27",
+      kinds: ["school"],
+      asOf: "2026-10-05",
+    });
+    expect(heads(list)).toContain("tuition");
+  });
+});

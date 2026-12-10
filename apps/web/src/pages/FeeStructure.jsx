@@ -9,6 +9,7 @@ import {
 } from "@erp/shared";
 import { api } from "../api/client";
 import { CustomHeadsCard } from "../components/CustomHeadsCard";
+import { StandardHeadsCard } from "../components/StandardHeadsCard";
 import { FeeRevisionPanel } from "../components/FeeRevisionPanel";
 import { useAuth } from "../auth/AuthContext";
 import {
@@ -88,6 +89,13 @@ const MONTH_CHOICES = [
 const inSessionOrder = (list) =>
   [...list].sort((a, b) => (a >= 4 ? a - 4 : a + 8) - (b >= 4 ? b - 4 : b + 8));
 
+const STANDARD_NAMES = {
+  tuition: "Tuition Fees",
+  transport: "Transport Fees",
+  admission: "Admission Fees",
+  form: "Form Fees",
+};
+
 function toForm(d) {
   return {
     classFees: d.classFees.map((c) => ({
@@ -103,6 +111,15 @@ function toForm(d) {
       name: v.name,
       amount: paiseToRupeesString(v.monthlyPaise),
     })),
+    headSettings: Object.fromEntries(
+      Object.entries(STANDARD_NAMES).map(([k, name]) => [
+        k,
+        {
+          label: d.headSettings?.[k]?.label ?? name,
+          active: d.headSettings?.[k]?.active !== false,
+        },
+      ]),
+    ),
     customHeads: (d.customHeads ?? []).map((h) => ({
       key: h.key,
       label: h.label,
@@ -169,6 +186,12 @@ function FeeForm({ fy, initial }) {
       dueDay: Number(form.dueDay),
       graceDays: Number(form.graceDays),
       billingMonths: form.billingMonths,
+      headSettings: Object.fromEntries(
+        Object.entries(form.headSettings).map(([k, s]) => [
+          k,
+          { label: s.label.trim(), active: s.active },
+        ]),
+      ),
       customHeads: form.customHeads.map((h, i) => ({
         ...(h.key ? { key: h.key } : {}),
         label: h.label.trim(),
@@ -195,6 +218,10 @@ function FeeForm({ fy, initial }) {
       bad.graceDays = "Use 0 to 60";
     if (form.billingMonths.length === 0)
       bad.months = "Choose at least one month";
+    Object.entries(form.headSettings).forEach(([k, s]) => {
+      if (s.label.trim().length < 2)
+        bad[`s_${k}`] = "Write a name (2 letters or more)";
+    });
     form.customHeads.forEach((h, i) => {
       if (h.label.trim().length < 2)
         bad[`h${i}`] = "Write a name (2 letters or more)";
@@ -326,6 +353,15 @@ function FeeForm({ fy, initial }) {
             </p>
           )}
         </Card>
+
+        <StandardHeadsCard
+          settings={form.headSettings}
+          setSettings={(headSettings) =>
+            setForm((f) => ({ ...f, headSettings }))
+          }
+          errors={errors}
+          readOnly={readOnly}
+        />
 
         <CustomHeadsCard
           heads={form.customHeads}

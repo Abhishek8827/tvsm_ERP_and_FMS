@@ -60,6 +60,29 @@ function show(state) {
   );
 }
 
+describe("a standard head the school renamed", () => {
+  it("prints under the name it had when the receipt was issued", async () => {
+    loadTvsmProfile();
+    api.mockReset();
+    role = "cashier";
+    api.mockResolvedValue({
+      ...receipt,
+      lines: [
+        {
+          head: "tuition",
+          label: "Monthly Fee",
+          renamed: true,
+          amountPaise: 100000,
+        },
+      ],
+      totalPaise: 100000,
+    });
+    show();
+    expect((await screen.findAllByText("Monthly Fee")).length).toBe(2);
+    expect(screen.queryByText("Tuition Fees")).toBeNull();
+  });
+});
+
 describe("the school's own fee heads on the printed receipt", () => {
   it("prints a row with the head's name and amount, right after tuition", async () => {
     loadTvsmProfile();

@@ -4,6 +4,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import {
   BILLING_MONTHS,
   CLASSES,
+  HEAD_LABEL,
   classLabel,
   formatINR,
   paiseToRupeesString,
@@ -483,6 +484,11 @@ function CollectForm({ student, kind }) {
   const set = (patch) => setF((p) => ({ ...p, ...patch }));
 
   const d = dues.data;
+  // The school may rename a standard head; until then the screen keeps its usual wording.
+  const nameOf = (head, usual) =>
+    d?.headLabels?.[head] && d.headLabels[head] !== HEAD_LABEL[head]
+      ? d.headLabels[head]
+      : usual;
   const rem = d?.remaining ?? {};
   const oldHead = kind === "school" ? "old_fees" : "transport_old";
   const curHead = kind === "school" ? "tuition" : "transport";
@@ -1021,7 +1027,7 @@ function CollectForm({ student, kind }) {
             <div className="grid grid-cols-1 items-start gap-2 min-[400px]:grid-cols-2">
               {amountBox(
                 "current",
-                kind === "school" ? "Tuition fees (₹)" : "Transport fees (₹)",
+                `${nameOf(kind === "school" ? "tuition" : "transport", kind === "school" ? "Tuition fees" : "Transport fees")} (₹)`,
                 kind === "school" ? "cap" : "bus",
                 pendingOf.current,
                 { field: "newPaise" },
@@ -1040,12 +1046,18 @@ function CollectForm({ student, kind }) {
               )}
               {kind === "school" && (
                 <>
-                  {amountBox("form", "Form fees (₹)", "doc", rem.form ?? 0, {
-                    field: "formPaise",
-                  })}
+                  {amountBox(
+                    "form",
+                    `${nameOf("form", "Form fees")} (₹)`,
+                    "doc",
+                    rem.form ?? 0,
+                    {
+                      field: "formPaise",
+                    },
+                  )}
                   {amountBox(
                     "admission",
-                    "Admission fees (₹)",
+                    `${nameOf("admission", "Admission fees")} (₹)`,
                     "bookmark",
                     rem.admission ?? 0,
                     {

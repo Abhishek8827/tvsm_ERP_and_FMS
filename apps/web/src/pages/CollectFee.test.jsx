@@ -725,6 +725,24 @@ describe("Collect Fee", () => {
     expect(post[1].body.input.extra).toEqual({ x_lab: 20000 });
   });
 
+  it("a renamed tuition head shows its new name on the amount box", async () => {
+    api.mockImplementation(async (url) => {
+      if (String(url).startsWith("/api/students?")) return { rows: [student] };
+      return dues({
+        headLabels: {
+          tuition: "Monthly Fee",
+          transport: "Transport Fees",
+          admission: "Admission Fees",
+          form: "Form Fees",
+        },
+      });
+    });
+    show();
+    await pickStudent();
+    expect(await screen.findByLabelText(/Monthly Fee/)).toBeInTheDocument();
+    expect(screen.queryByLabelText(/Tuition fees/)).toBeNull();
+  });
+
   it("a custom head cannot be paid for more than is pending", async () => {
     api.mockImplementation(async (url) => {
       if (String(url).startsWith("/api/students?")) return { rows: [student] };

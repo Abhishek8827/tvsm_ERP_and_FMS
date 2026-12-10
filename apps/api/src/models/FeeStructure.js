@@ -57,6 +57,8 @@ const feeStructureSchema = new mongoose.Schema(
     formFeePaise: { type: Number, required: true, min: 0 },
     villages: [villageSchema],
     customHeads: { type: [customHeadSchema], default: undefined }, // school's own monthly heads
+    // Name and on/off of the four built-in heads (tuition, transport, admission, form).
+    headSettings: { type: mongoose.Schema.Types.Mixed, default: undefined },
     dueDay: { type: Number, default: 10 },
     graceDays: { type: Number, default: 10 },
     // Fee Settings (optional: a chart saved before they existed behaves exactly as before).

@@ -70,7 +70,7 @@ const students = {
   },
 };
 
-function build() {
+function build(chartDoc = chart) {
   const rows = [];
   const audit = [];
   const auth = {
@@ -82,7 +82,7 @@ function build() {
     },
     auditStore: { append: async (e) => audit.push(e) },
     studentStore: { findById: async (_t, id) => students[id] ?? null },
-    feeStore: { get: async () => chart },
+    feeStore: { get: async () => chartDoc },
     receiptStore: { listForStudent: async () => [] },
     chargeStore: {
       listForStudent: async (_t, id) =>
@@ -198,5 +198,24 @@ describe("fee plan and ledger", () => {
     vi.setSystemTime(new Date("2026-05-10T06:00:00Z"));
     expect((await post(app, "s1")).body.charges).toBe(0);
     expect((await post(app, "s2")).body.charges).toBe(2);
+  });
+});
+
+describe("the ledger names a renamed standard head", () => {
+  it("sends the new name only for a head the school renamed", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2027-03-15T06:00:00Z"));
+    try {
+      const { app } = build({
+        ...chart,
+        headSettings: { tuition: { label: "Monthly Fee" } },
+      });
+      const r = await ledger(app, "s1", "2027-03-15");
+      expect(r.status).toBe(200);
+      expect(r.body.headLabels.tuition).toBe("Monthly Fee");
+      expect(r.body.headLabels).not.toHaveProperty("transport");
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

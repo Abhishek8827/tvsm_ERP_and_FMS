@@ -4,7 +4,10 @@ import rateLimit from "express-rate-limit";
 import { z } from "zod";
 import {
   CUSTOM_HEAD_KEY,
+  SETTABLE_HEADS,
+  builtinHeadLabel,
   customHeadsFor,
+  isHeadOff,
   HEAD_LABEL,
   isCustomHead,
   MODULES,
@@ -90,10 +93,9 @@ const shapeReceipt = (r, extra = {}) => ({
   student: r.student,
   lines: r.lines.map((l) => ({
     head: l.head,
-    label:
-      (l.head === "other" || isCustomHead(l.head)) && l.note
-        ? l.note
-        : (HEAD_LABEL[l.head] ?? l.head),
+    label: l.note ? l.note : (HEAD_LABEL[l.head] ?? l.head),
+    // true: a standard head the school had renamed when this receipt was issued.
+    ...(l.note && SETTABLE_HEADS.includes(l.head) ? { renamed: true } : {}),
     period: l.period ?? null,
     amountPaise: l.amountPaise,
   })),
@@ -269,6 +271,11 @@ export function receiptsRouter(deps, authenticate) {
         planPosted: charges.length > 0, // false: nothing posted yet, so nothing can be collected
         remaining, // still unpaid per head, for the posted months
         // The school's own heads on this receipt (names for the Collect screen).
+        // The four built-in heads' names and on/off (the Admin may rename or switch them off).
+        headLabels: Object.fromEntries(
+          SETTABLE_HEADS.map((k) => [k, builtinHeadLabel(k, chart)]),
+        ),
+        headsOff: SETTABLE_HEADS.filter((k) => isHeadOff(chart, k)),
         customHeads: customHeadsFor(chart, kind).map((h) => ({
           key: h.key,
           label: h.label,

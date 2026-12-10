@@ -69,7 +69,12 @@ function Copy({ r, copyName, duplicate, cancelled }) {
   ];
   const after = r.kind === "school" ? "tuition" : "transport";
   const at = base.findIndex(([key]) => key === after) + 1;
-  const rows = [...base.slice(0, at), ...ownRows, ...base.slice(at)];
+  // A standard head the school renamed prints under the name it had when this receipt was issued.
+  const named = (row) => {
+    const l = r.lines.find((x) => row[2].includes(x.head) && x.renamed);
+    return l ? [row[0], l.label, row[2]] : row;
+  };
+  const rows = [...base.slice(0, at), ...ownRows, ...base.slice(at)].map(named);
   const amountOf = (heads) => {
     const lines = r.lines.filter((l) => heads.includes(l.head));
     return lines.length ? lines.reduce((s, l) => s + l.amountPaise, 0) : null;

@@ -1,6 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
-import { CLASSES, TC_CONDUCT, TC_REASONS, classLabel, dmy } from "@erp/shared";
+import {
+  TC_CONDUCT,
+  TC_REASONS,
+  activeClasses,
+  classLabel,
+  dmy,
+} from "@erp/shared";
 import { api, newIdempotencyKey } from "../../api/client";
 import {
   Badge,
@@ -285,7 +291,7 @@ export function TcForm({ draft, student, onSent, onBack }) {
                   ? `${s.firstAdmissionClass} (saved)`
                   : "Select",
               },
-              ...CLASSES.map((c) => ({ value: c.key, label: c.label })),
+              ...activeClasses().map((c) => ({ value: c.key, label: c.label })),
             ]}
           />
           <Input label="PEN (optional)" value={f.pen} onChange={set("pen")} />

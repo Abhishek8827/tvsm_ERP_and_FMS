@@ -161,3 +161,37 @@ describe("promotionChecks", () => {
     ]);
   });
 });
+
+describe("a school that runs only some classes", () => {
+  // A school with 1st to 10th: class 10 is its last class.
+  const setup = {
+    classes: ["PG", "NURSERY", "LKG", "UKG", "11", "12"].map((key) => ({ key, enabled: false })),
+  }; // prettier-ignore
+  const s = (classKey) => ({ _id: classKey, classKey, status: "active" });
+
+  it("promotes class 10 to nothing: it passes out, and 12 does not exist", () => {
+    expect(decisionProblem(s("10"), { outcome: "promote" }, setup)).toMatch(
+      /cannot be promoted/,
+    );
+    expect(
+      decisionProblem(s("10"), { outcome: "passed_out" }, setup),
+    ).toBeNull();
+    expect(decisionProblem(s("9"), { outcome: "passed_out" }, setup)).toMatch(
+      /only for class 10/,
+    );
+  });
+  it("needs no stream when the school has no class 11", () => {
+    expect(decisionProblem(s("9"), { outcome: "promote" }, setup)).toBeNull();
+    expect(afterState(s("9"), { outcome: "promote" }, setup).classKey).toBe(
+      "10",
+    );
+  });
+  it("skips a class that is switched off in the middle", () => {
+    const gap = { classes: [{ key: "5", enabled: false }] };
+    expect(afterState(s("4"), { outcome: "promote" }, gap).classKey).toBe("6");
+  });
+  it("with no setup it behaves exactly as before", () => {
+    expect(decisionProblem(s("12"), { outcome: "passed_out" })).toBeNull();
+    expect(afterState(s("4"), { outcome: "promote" }, null).classKey).toBe("5");
+  });
+});

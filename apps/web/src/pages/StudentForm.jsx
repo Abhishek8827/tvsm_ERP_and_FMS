@@ -6,6 +6,8 @@ import {
   STREAMS,
   STREAM_CLASSES,
   STUDENT_CLEARABLE,
+  activeClasses,
+  sectionsFor,
 } from "@erp/shared";
 import { api } from "../api/client";
 import {
@@ -47,7 +49,11 @@ const EMPTY = {
   status: "active",
   inactiveReason: "",
 };
-const CLASS_OPTIONS = CLASSES.map((c) => ({ value: c.key, label: c.label }));
+// Every standard class: used for "class at first admission", which may be a class the school no longer runs.
+const ALL_CLASS_OPTIONS = CLASSES.map((c) => ({
+  value: c.key,
+  label: c.label,
+}));
 const blank = (label) => [{ value: "", label }];
 
 /** Turns the form into what the API accepts: empty boxes are left out. */
@@ -85,8 +91,16 @@ export function StudentForm() {
   });
   // Start with the loaded student (edit) or a blank form (new).
   if (form === null) {
-    if (!editing) setForm(EMPTY);
-    else if (student.data) {
+    if (!editing) {
+      // New student: Nursery as before, or the school's first class when it does not run Nursery.
+      const own = activeClasses().map((c) => c.key);
+      setForm({
+        ...EMPTY,
+        classKey: own.includes(EMPTY.classKey)
+          ? EMPTY.classKey
+          : (own[0] ?? ""),
+      });
+    } else if (student.data) {
       const s = student.data;
       setForm({
         ...EMPTY,
@@ -114,6 +128,27 @@ export function StudentForm() {
     setForm((f) => ({ ...f, [key]: v }));
   };
   const err = (k) => errors[k];
+  // The school's own classes. A student already in a class the school no longer runs keeps it in the
+  // list, so opening his form never blanks his class.
+  const own = activeClasses().map((c) => ({ value: c.key, label: c.label }));
+  const classChoices =
+    form.classKey && !own.some((c) => c.value === form.classKey)
+      ? [
+          ...own,
+          {
+            value: form.classKey,
+            label:
+              CLASSES.find((c) => c.key === form.classKey)?.label ??
+              form.classKey,
+          },
+        ]
+      : own;
+  // Sections of the chosen class (empty = the school did not list any: free text, as before).
+  const listed = sectionsFor(form.classKey);
+  const sectionChoices =
+    listed.length > 0 && form.section && !listed.includes(form.section)
+      ? [...listed, form.section]
+      : listed;
 
   async function onSubmit(e) {
     e.preventDefault();
@@ -188,17 +223,29 @@ export function StudentForm() {
           <Select
             required
             label="Class"
-            options={CLASS_OPTIONS}
+            options={classChoices}
             value={form.classKey}
             onChange={set("classKey")}
             error={err("classKey")}
           />
-          <Input
-            label="Section"
-            value={form.section}
-            onChange={set("section")}
-            error={err("section")}
-          />
+          {sectionChoices.length > 0 ? (
+            <Select
+              label="Section"
+              options={blank("Choose").concat(
+                sectionChoices.map((s) => ({ value: s, label: s })),
+              )}
+              value={form.section}
+              onChange={set("section")}
+              error={err("section")}
+            />
+          ) : (
+            <Input
+              label="Section"
+              value={form.section}
+              onChange={set("section")}
+              error={err("section")}
+            />
+          )}
           {STREAM_CLASSES.includes(form.classKey) && (
             <Select
               label="Stream"
@@ -279,7 +326,7 @@ export function StudentForm() {
           />
           <Select
             label="Class at first admission"
-            options={blank("Choose").concat(CLASS_OPTIONS)}
+            options={blank("Choose").concat(ALL_CLASS_OPTIONS)}
             value={form.firstAdmissionClass}
             onChange={set("firstAdmissionClass")}
             error={err("firstAdmissionClass")}

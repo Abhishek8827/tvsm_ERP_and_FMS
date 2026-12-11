@@ -83,6 +83,8 @@ function mockApi({ me = USERS.cashier } = {}) {
         });
       if (url === "/api/auth/session-event")
         return new Response(null, { status: 204 });
+      if (url === "/api/classes")
+        return new Response(JSON.stringify({ classes: [] }), { status: 200 });
       if (url === "/api/auth/me") {
         if (me.status)
           return new Response(JSON.stringify({ error: me.error }), {
@@ -463,9 +465,11 @@ describe("10-minute idle logout", () => {
     const calls = mockApi({ me: USERS.cashier });
     const service = fakeService({ signedIn: true });
     renderApp(service);
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(10);
-    });
+    // sign-in, then the school's class list, then the lazy dashboard
+    for (let i = 0; i < 4; i += 1)
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(10);
+      });
     expect(
       screen.getByRole("heading", { name: "Dashboard" }),
     ).toBeInTheDocument();

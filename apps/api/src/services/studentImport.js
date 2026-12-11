@@ -1,4 +1,4 @@
-import { normalizeClass } from "@erp/shared";
+import { normalizeClass, resolveClassSetup } from "@erp/shared";
 
 /**
  * Turns the rows of the school's student Excel into students (pure logic, easy to test).
@@ -106,7 +106,10 @@ function parseDob(v, what = "Date of birth") {
  * @param sheet array of rows; the first row is the header
  * @returns {{ fileError?: string, students: {row:number, data:object}[], errors: {row:number, message:string}[] }}
  */
-export function parseStudentSheet(sheet) {
+export function parseStudentSheet(sheet, classSetup) {
+  // The school's own classes: a row must use a class it runs and, when the class has a section
+  // list, a section from it. No setup saved = every class and any section (as before).
+  const setupOf = new Map(resolveClassSetup(classSetup).map((c) => [c.key, c]));
   if (!Array.isArray(sheet) || sheet.length === 0)
     return { fileError: "The file is empty.", students: [], errors: [] };
   const fieldAt = sheet[0].map((h) => COLUMN[headerKey(h)]);
@@ -150,6 +153,16 @@ export function parseStudentSheet(sheet) {
     if (!name) problems.push("STUDENT'S NAME is empty");
     const classKey = normalizeClass(raw.class);
     if (!classKey) problems.push(`CLASS "${t("class")}" is not recognised`);
+    else if (!setupOf.get(classKey)?.enabled)
+      problems.push(`CLASS "${t("class")}" is not run by this school`);
+    else {
+      const listed = setupOf.get(classKey).sections;
+      const sec = t("section").toUpperCase();
+      if (sec && listed.length > 0 && !listed.includes(sec))
+        problems.push(
+          `SEC "${t("section")}" is not a section of ${setupOf.get(classKey).label} (${listed.join(", ")})`,
+        );
+    }
 
     let gender;
     if (t("gender")) {

@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import {
   BILLING_MONTHS,
-  CLASSES,
+  activeClasses,
   HEAD_LABEL,
   classLabel,
   formatINR,
@@ -1313,9 +1313,9 @@ function focusFirstField(fields) {
   }
 }
 
-const CLASS_OPTIONS = [
+const classOptions = () => [
   { value: "", label: "Choose class" },
-  ...CLASSES.map((c) => ({ value: c.key, label: c.label })),
+  ...activeClasses().map((c) => ({ value: c.key, label: c.label })),
 ];
 const rupees = (p) => (p > 0 ? String(p / 100) : "");
 const FIELD =
@@ -1493,7 +1493,7 @@ export function WalkInCollect({ onBack }) {
             <Select
               id="wi-class"
               label="Class"
-              options={CLASS_OPTIONS}
+              options={classOptions()}
               value={f.classKey}
               disabled={locked}
               error={fields.classKey}

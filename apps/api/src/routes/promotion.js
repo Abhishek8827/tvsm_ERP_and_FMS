@@ -70,16 +70,20 @@ export function promotionRouter(deps, authenticate) {
    */
   async function load(tenantId, fy) {
     const toFy = nextFy(fy);
-    const [active, decisions, run, sessions, logged] = await Promise.all([
-      deps.promotionStore.activeStudents(tenantId),
-      deps.promotionStore.decisions(tenantId, fy),
-      deps.promotionStore.getRun(tenantId, fy),
-      deps.sessionStore.list(tenantId),
-      deps.promotionStore.loggedStudentIds(tenantId, fy),
-    ]);
+    const [active, decisions, run, sessions, logged, setup] = await Promise.all(
+      [
+        deps.promotionStore.activeStudents(tenantId),
+        deps.promotionStore.decisions(tenantId, fy),
+        deps.promotionStore.getRun(tenantId, fy),
+        deps.sessionStore.list(tenantId),
+        deps.promotionStore.loggedStudentIds(tenantId, fy),
+        deps.classSetupStore?.get(tenantId), // the school's own classes decide who is promoted or passes out
+      ],
+    );
     const status = (f) => sessions.find((r) => r.fy === f)?.status ?? null;
     const loggedSet = new Set(logged.map(String));
     return {
+      setup,
       toFy,
       active,
       students: active.filter((s) => !loggedSet.has(String(s._id))),
@@ -98,11 +102,9 @@ export function promotionRouter(deps, authenticate) {
     wrap(async (req, res) => {
       const q = listQuery.parse(req.query);
       const tenantId = req.user.tenantId;
-      const { toFy, active, students, decisions, run, fromClosed } = await load(
-        tenantId,
-        q.fy,
-      );
-      const plan = buildPlan({ students, decisions });
+      const { toFy, active, students, decisions, run, fromClosed, setup } =
+        await load(tenantId, q.fy);
+      const plan = buildPlan({ students, decisions, setup });
       const byId = new Map(decisions.map((d) => [String(d.studentId), d]));
       const invalid = new Map(
         plan.invalid.map((x) => [String(x.student._id), x.message]),
@@ -162,6 +164,7 @@ export function promotionRouter(deps, authenticate) {
       if (run && run.status !== 'failed')
         throw new AppError('PROMOTION_STARTED', 409, `${body.fy} is already promoted or being promoted. Outcomes cannot change.`); // prettier-ignore
       const students = await deps.promotionStore.activeStudents(tenantId);
+      const setup = await deps.classSetupStore?.get(tenantId);
       const byId = new Map(students.map((s) => [String(s._id), s]));
       const save = [];
       const clear = [];
@@ -179,7 +182,7 @@ export function promotionRouter(deps, authenticate) {
           clear.push(d.studentId);
           continue;
         }
-        const why = decisionProblem(s, d);
+        const why = decisionProblem(s, d, setup);
         if (why) problems.push({ studentId: d.studentId, message: why });
         else
           save.push({
@@ -209,7 +212,11 @@ export function promotionRouter(deps, authenticate) {
       const { fy } = z.object({ fy: fyParam }).parse(req.query);
       const tenantId = req.user.tenantId;
       const l = await load(tenantId, fy);
-      const plan = buildPlan({ students: l.students, decisions: l.decisions });
+      const plan = buildPlan({
+        students: l.students,
+        decisions: l.decisions,
+        setup: l.setup,
+      });
       const checks = promotionChecks({
         fromFy: fy,
         toFy: l.toFy,
@@ -249,7 +256,11 @@ export function promotionRouter(deps, authenticate) {
 
       const l = await load(tenantId, body.fy);
       // `l.students` leaves out students this run already moved, so a resumed run only does the rest.
-      const plan = buildPlan({ students: l.students, decisions: l.decisions });
+      const plan = buildPlan({
+        students: l.students,
+        decisions: l.decisions,
+        setup: l.setup,
+      });
       const checks = promotionChecks({
         fromFy: body.fy,
         toFy: l.toFy,

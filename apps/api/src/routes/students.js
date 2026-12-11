@@ -6,6 +6,7 @@ import {
   STREAMS,
   STREAM_CLASSES,
   getFinancialYear,
+  resolveClassSetup,
 } from "@erp/shared";
 import { requireRole } from "../middleware/requireRole.js";
 import { recordAudit } from "../services/audit.js";
@@ -92,6 +93,24 @@ const studentFields = z.object({
 const studentPatch = studentFields
   .partial()
   .extend(clearableShape(studentFields.shape, STUDENT_CLEARABLE));
+
+/**
+ * The school's class setup: a student can only join a class the school runs, and when the class has
+ * a section list the section must be on it (no list = any section, as before).
+ */
+async function assertClassAllowed(deps, tenantId, { classKey, section }) {
+  const doc = await deps.classSetupStore?.get(tenantId);
+  if (!doc) return;
+  const c = resolveClassSetup(doc).find((x) => x.key === classKey);
+  if (!c?.enabled)
+    throw new AppError("VALIDATION_ERROR", 400, "Some fields are invalid.", {
+      classKey: "This class is not run by the school",
+    });
+  if (section && c.sections.length > 0 && !c.sections.includes(section))
+    throw new AppError("VALIDATION_ERROR", 400, "Some fields are invalid.", {
+      section: `Choose one of: ${c.sections.join(", ")}`,
+    });
+}
 
 // Cross-field rules shared by create and update.
 function checkRules(d) {
@@ -264,6 +283,7 @@ export function studentsRouter(deps, authenticate) {
     try {
       const data = studentFields.parse(req.body);
       checkRules(data);
+      await assertClassAllowed(deps, req.user.tenantId, data);
       let created;
       try {
         created = await deps.studentStore.create(req.user.tenantId, data);
@@ -315,6 +335,12 @@ export function studentsRouter(deps, authenticate) {
       );
       if (!before) throw notFound("Student");
       checkRules({ ...before, ...data });
+      // Only when the class or section is being changed: other edits never fail on an old class.
+      if ("classKey" in data || "section" in data)
+        await assertClassAllowed(deps, req.user.tenantId, {
+          classKey: data.classKey ?? before.classKey,
+          section: "section" in data ? data.section : before.section,
+        });
       // Clearing "inactive" also clears the reason.
       if (data.status === "active") {
         data.inactiveReason = null;

@@ -68,6 +68,10 @@ const userPatch = z
   })
   .refine((b) => Object.keys(b).length > 0, "Nothing to change");
 const passwordBody = z.object({ password });
+const separateBody = z.object({
+  email: z.string().trim().toLowerCase().email("Enter a valid email"),
+  password,
+});
 const userShape = (u, lastActivity) => ({
   id: String(u._id),
   name: u.name,
@@ -508,6 +512,84 @@ export function ownerRouter(deps, authenticate) {
           user: user.email,
         });
         res.status(204).end();
+      } catch (err) {
+        next(err);
+      }
+    },
+  );
+
+  // Repair for a school login that shares its sign-in account with the Owner (same email). It gives the
+  // school person their OWN new account (new email + password) and points the school record at it.
+  // The Owner's account is never changed, and the person keeps all their history (same school record).
+  router.post(
+    "/owner/schools/:tenantId/users/:id/separate-login",
+    strict,
+    ...owner,
+    async (req, res, next) => {
+      try {
+        const school = await schoolOf(req);
+        const body = separateBody.parse(req.body);
+        const user = await userOf(school.tenantId, req.params.id);
+        requireStrongPassword(user.role, body.password);
+        const auth = fb();
+        const fbUser = await auth.getUser(user.firebaseUid);
+        const shared = !!(
+          (await deps.platformStore.findOwnerByUid(user.firebaseUid)) ||
+          fbUser.customClaims?.role === "owner"
+        );
+        if (!shared)
+          throw new AppError(
+            "NOT_SHARED",
+            409,
+            "This login is already separate from the Owner. Use Edit or Reset password instead.",
+          );
+        if (
+          body.email === user.email ||
+          (await deps.userStore.findByEmail(school.tenantId, body.email))
+        )
+          throw new AppError(
+            "DUPLICATE",
+            409,
+            "Use a new email that is not used by any login yet.",
+            { email: "Already used" },
+          );
+        let created;
+        try {
+          created = await auth.createUser({
+            email: body.email,
+            password: body.password,
+            displayName: user.name,
+          });
+        } catch (err) {
+          if (err?.code === "auth/email-already-exists")
+            throw new AppError(
+              "DUPLICATE",
+              409,
+              "This email is already used by another login in the system. Every person needs their own email.",
+              { email: "Already used" },
+            );
+          throw err;
+        }
+        try {
+          await auth.setCustomUserClaims(created.uid, {
+            role: user.role,
+            tenantId: school.tenantId,
+          });
+          await deps.userStore.update(school.tenantId, user._id, {
+            firebaseUid: created.uid,
+            email: body.email,
+          });
+        } catch (err) {
+          await auth.deleteUser(created.uid).catch(() => {});
+          throw err;
+        }
+        await log(req, "separate_login", school.tenantId, {
+          user: user.email,
+          newEmail: body.email,
+        });
+        res.json(
+          userShape({ ...user, firebaseUid: created.uid, email: body.email }),
+        );
       } catch (err) {
         next(err);
       }

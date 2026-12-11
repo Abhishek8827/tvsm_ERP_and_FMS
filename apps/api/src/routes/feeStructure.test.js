@@ -405,3 +405,56 @@ describe("naming and switching off the four standard heads", () => {
       ).toBe(403);
   });
 });
+
+describe("stream-wise fees", () => {
+  const sf = (paise = 150000, head = "tuition") => [
+    { classKey: "11", stream: "SCIENCE", head, paise },
+  ];
+  const put = (app, streamFees, who = "admin") =>
+    request(app)
+      .put("/api/fee-structure/2026-27")
+      .set(as(who))
+      .send({ ...chart, streamFees });
+
+  it("saves the amounts a stream pays and returns them", async () => {
+    const { app, audit } = build();
+    const res = await put(app, sf());
+    expect(res.status).toBe(200);
+    expect(res.body.streamFees).toEqual(sf());
+    expect(audit.at(-1).newValue.streamFees).toEqual(sf());
+  });
+  it("refuses the same amount twice and a head that does not exist", async () => {
+    const { app } = build();
+    expect((await put(app, [...sf(), ...sf(160000)])).status).toBe(400);
+    expect((await put(app, sf(100, "x_nothing"))).status).toBe(400);
+  });
+  it("refuses classes without streams, unknown streams and money that is not whole paise", async () => {
+    const { app } = build();
+    expect((await put(app, [{ classKey: "9", stream: "SCIENCE", head: "tuition", paise: 1 }])).status).toBe(400); // prettier-ignore
+    expect((await put(app, [{ classKey: "11", stream: "MUSIC", head: "tuition", paise: 1 }])).status).toBe(400); // prettier-ignore
+    expect((await put(app, sf(1.5))).status).toBe(400);
+  });
+  it("cannot change after the year's fees are posted, but the same amounts can be saved again", async () => {
+    const { app, posted } = build();
+    expect((await put(app, sf())).status).toBe(200);
+    posted.monthly = true;
+    const changed = await put(app, sf(160000));
+    expect(changed.status).toBe(409);
+    expect(changed.body.error.code).toBe("STREAM_FEES_LOCKED");
+    expect((await put(app, sf())).status).toBe(200);
+  });
+  it("only the Admin can set them", async () => {
+    const { app } = build();
+    for (const r of ["principal", "cashier"])
+      expect((await put(app, sf(), r)).status).toBe(403);
+  });
+  it("a save that leaves them out keeps what the year has", async () => {
+    const { app } = build();
+    await put(app, sf());
+    const res = await request(app)
+      .put("/api/fee-structure/2026-27")
+      .set(as("admin"))
+      .send(chart);
+    expect(res.body.streamFees).toEqual(sf());
+  });
+});

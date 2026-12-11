@@ -28,7 +28,7 @@ function build({ doc = null, usage = [] } = {}) {
     auditStore: { append: async (e) => audit.push(e) },
     classSetupStore: {
       get: async () => state.doc,
-      save: async (_t, classes) => (state.doc = { classes }),
+      save: async (_t, classes, streams) => (state.doc = { classes, streams }),
       usage: async () => usage,
     },
     studentStore: {
@@ -208,5 +208,49 @@ describe("students must follow the class setup", () => {
       .set(as("admin"))
       .send({ section: "B" });
     expect(move.status).toBe(400); // moving him IS checked: class 9 is not run
+  });
+});
+
+describe("streams in the class setup", () => {
+  it("lists the three streams, and saving without streams keeps them", async () => {
+    const { app } = build();
+    const got = await request(app).get("/api/classes").set(as("admin"));
+    expect(got.body.streams.map((s) => s.key)).toEqual([
+      "ARTS",
+      "COMMERCE",
+      "SCIENCE",
+    ]);
+    await request(app).put("/api/classes").set(as("admin")).send({ classes: [], streams: [{ key: "ARTS", enabled: false }, { key: "SCIENCE", label: "Science (PCM)" }] }); // prettier-ignore
+    const again = await request(app)
+      .put("/api/classes")
+      .set(as("admin"))
+      .send({ classes: [] });
+    expect(again.body.streams.find((s) => s.key === "ARTS").enabled).toBe(
+      false,
+    );
+    expect(again.body.streams.find((s) => s.key === "SCIENCE").label).toBe(
+      "Science (PCM)",
+    );
+  });
+  it("a stream with active students cannot be switched off", async () => {
+    const { app } = build({
+      usage: [{ classKey: "11", section: null, stream: "ARTS", count: 2 }],
+    });
+    const res = await request(app).put("/api/classes").set(as("admin")).send({ classes: [], streams: [{ key: "ARTS", enabled: false }] }); // prettier-ignore
+    expect(res.status).toBe(409);
+    expect(res.body.error.code).toBe("STREAM_IN_USE");
+  });
+  it("refuses two streams with one name", async () => {
+    const { app } = build();
+    const res = await request(app).put("/api/classes").set(as("admin")).send({ classes: [], streams: [{ key: "ARTS", label: "Same" }, { key: "SCIENCE", label: "same" }] }); // prettier-ignore
+    expect(res.status).toBe(400);
+  });
+  it("a student cannot join a stream the school switched off", async () => {
+    const { app } = build({
+      doc: { classes: [], streams: [{ key: "ARTS", enabled: false }] },
+    });
+    const res = await request(app).post("/api/students").set(as("admin")).send({ admissionNo: "9", name: "Asha Verma", classKey: "11", stream: "ARTS", section: "A", isNewAdmission: false }); // prettier-ignore
+    expect(res.status).toBe(400);
+    expect(res.body.error.fields.stream).toMatch(/not run/);
   });
 });

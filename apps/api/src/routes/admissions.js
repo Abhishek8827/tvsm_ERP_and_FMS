@@ -13,8 +13,10 @@ import {
   isSession,
   planAdmissionReceipt,
   todayIst,
+  streamAmount,
 } from "@erp/shared";
 import { requireRole } from "../middleware/requireRole.js";
+import { assertClassAllowed } from "./students.js";
 import { recordAudit } from "../services/audit.js";
 import {
   finishPayments,
@@ -176,7 +178,7 @@ export function admissionsRouter(deps, authenticate) {
   const receiptsOf = (tenantId, id) =>
     deps.admissionStore.receiptsFor(tenantId, [id]);
   /** The admission fee of this class from the Fee Structure of the session. */
-  async function admissionFeeFor(tenantId, sessionKey, classKey) {
+  async function admissionFeeFor(tenantId, sessionKey, classKey, stream) {
     const chart = await deps.feeStore.get(tenantId, sessionKey);
     if (!chart)
       throw new AppError(
@@ -192,7 +194,10 @@ export function admissionsRouter(deps, authenticate) {
         "The Fee Structure has no admission fee for this class.",
         { classKey: "No fee set for this class" },
       );
-    return row.admissionPaise;
+    // A stream-wise admission fee (11th / 12th) replaces the class fee.
+    return (
+      streamAmount(chart, classKey, stream, "admission") ?? row.admissionPaise
+    );
   }
 
   router.get(
@@ -334,10 +339,15 @@ export function admissionsRouter(deps, authenticate) {
       const body = createBody.parse(req.body);
       const tenantId = req.user.tenantId;
       const sessionKey = await currentSession(tenantId);
+      await assertClassAllowed(deps, tenantId, {
+        classKey: body.classKey,
+        stream: body.stream,
+      });
       const admissionFeePaise = await admissionFeeFor(
         tenantId,
         sessionKey,
         body.classKey,
+        body.stream,
       );
       const { admission, replay } = await deps.admissionStore.create({
         tenantId,
@@ -389,7 +399,11 @@ export function admissionsRouter(deps, authenticate) {
           ? { dateOfBirth: new Date(`${body.dateOfBirth}T00:00:00.000Z`) }
           : {}),
       };
-      if (body.classKey && body.classKey !== before.classKey) {
+      if (
+        (body.classKey && body.classKey !== before.classKey) ||
+        (body.stream !== undefined &&
+          (body.stream ?? null) !== (before.stream ?? null))
+      ) {
         const live = await receiptsOf(tenantId, before._id);
         if (
           admissionDues({ ...before, receipts: live }).admission.paidPaise > 0
@@ -400,10 +414,14 @@ export function admissionsRouter(deps, authenticate) {
             "Admission fee is already collected, so the class cannot be changed. Cancel that receipt first.",
             { classKey: "Locked after payment" },
           );
+        const classKey = body.classKey ?? before.classKey;
+        const stream = body.stream !== undefined ? body.stream : before.stream;
+        await assertClassAllowed(deps, tenantId, { classKey, stream });
         data.admissionFeePaise = await admissionFeeFor(
           tenantId,
           before.session,
-          body.classKey,
+          classKey,
+          stream,
         );
       }
       const saved = await deps.admissionStore.update(

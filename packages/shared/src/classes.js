@@ -106,6 +106,80 @@ export function checkClassSetup(input) {
   return out;
 }
 
+// ---- Streams (11th and 12th) ----
+// Like classes: the keys stay Arts / Commerce / Science, each school switches them on or off and may
+// give its own name (e.g. "Science (Maths)"). A school with nothing saved runs all three.
+
+export const STREAM_LABEL_MAX = 20;
+const STREAM_NAME = { ARTS: "Arts", COMMERCE: "Commerce", SCIENCE: "Science" };
+
+/** The saved stream setup as one entry for EVERY stream key. */
+export function resolveStreamSetup(doc) {
+  const saved = new Map((doc?.streams ?? []).map((s) => [s.key, s]));
+  return STREAMS.map((key) => {
+    const s = saved.get(key);
+    const label = String(s?.label ?? "").trim();
+    return {
+      key,
+      label: label || STREAM_NAME[key],
+      standardLabel: STREAM_NAME[key],
+      enabled: s ? s.enabled !== false : true,
+    };
+  });
+}
+
+/** Only the streams the school runs: [{ key, label }]. */
+export function enabledStreams(doc) {
+  return resolveStreamSetup(doc)
+    .filter((s) => s.enabled)
+    .map(({ key, label }) => ({ key, label }));
+}
+
+/** Tidies what the Admin typed (all streams, in order) or throws Error(message) in plain words. */
+export function checkStreamSetup(input) {
+  const list = Array.isArray(input) ? input : [];
+  const byKey = new Map();
+  for (const s of list) {
+    if (!STREAMS.includes(s?.key)) throw new Error("Unknown stream.");
+    if (byKey.has(s.key)) throw new Error("A stream is listed twice.");
+    byKey.set(s.key, s);
+  }
+  const names = new Set();
+  return STREAMS.map((key) => {
+    const s = byKey.get(key) ?? {};
+    const enabled = s.enabled !== false;
+    const typed = String(s.label ?? "")
+      .trim()
+      .replace(/\s+/g, " ");
+    if (typed.length > STREAM_LABEL_MAX)
+      throw new Error(
+        `"${typed}" is too long (up to ${STREAM_LABEL_MAX} letters).`,
+      );
+    const label = typed || STREAM_NAME[key];
+    if (enabled) {
+      if (names.has(label.toLowerCase()))
+        throw new Error(`Two streams are named "${label}".`);
+      names.add(label.toLowerCase());
+    }
+    return {
+      key,
+      ...(typed && typed !== STREAM_NAME[key] ? { label: typed } : {}),
+      enabled,
+    };
+  });
+}
+
+/**
+ * The amount (paise) a stream pays for a head in a class, or undefined when the school set none
+ * (then the class amount applies). `config` = the fee chart; head = tuition | admission | x_key.
+ */
+export function streamAmount(config, classKey, stream, head) {
+  if (!stream) return undefined;
+  return config?.streamFees?.find(
+    (f) => f.classKey === classKey && f.stream === stream && f.head === head,
+  )?.paise;
+}
+
 // ---- Browser only: the signed-in school's setup, loaded once after sign-in ----
 // WHY a module-level value: the web app serves ONE school per browser session, and ~20 screens print
 // class names. The server NEVER uses this (it reads each school's setup per request).
@@ -134,6 +208,15 @@ export function nextEnabledClassKey(key, doc = current) {
 /** The last class the school runs (its students are "passed out" rather than promoted). */
 export function lastEnabledClassKey(doc = current) {
   return enabledClasses(doc).at(-1)?.key ?? null;
+}
+/** The streams of this school (browser). */
+export function activeStreams() {
+  return enabledStreams(current);
+}
+export function streamLabel(key) {
+  return (
+    resolveStreamSetup(current).find((s) => s.key === key)?.label ?? key ?? ""
+  );
 }
 /** The sections listed for a class, [] = not listed (free text). */
 export function sectionsFor(key) {

@@ -1,5 +1,5 @@
 import mongoose from "mongoose";
-import { CLASS_KEYS } from "@erp/shared";
+import { CLASS_KEYS, STREAMS } from "@erp/shared";
 import { registerGlobalPlugins } from "../db.js";
 
 registerGlobalPlugins();
@@ -23,8 +23,17 @@ const classSchema = new mongoose.Schema(
   { _id: false, tenantScope: false },
 );
 
+const streamSchema = new mongoose.Schema(
+  {
+    key: { type: String, enum: STREAMS, required: true },
+    label: { type: String, trim: true, maxlength: 20 }, // missing = the standard name
+    enabled: { type: Boolean, default: true },
+  },
+  { _id: false, tenantScope: false },
+);
+
 const schema = new mongoose.Schema(
-  { classes: [classSchema], updatedByName: String },
+  { classes: [classSchema], streams: [streamSchema], updatedByName: String },
   { timestamps: true },
 );
 schema.index({ tenantId: 1 }, { unique: true });

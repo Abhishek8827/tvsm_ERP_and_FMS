@@ -289,3 +289,65 @@ describe("Fee structure: standard fee heads", () => {
     expect(await screen.findByLabelText("Tuition Fees - name")).toBeDisabled();
   });
 });
+
+describe("Fee structure: fees by stream", () => {
+  beforeEach(() => {
+    api.mockReset();
+    mockRole = "admin";
+  });
+  const put = () =>
+    api.mock.calls.find((c) => c[1]?.method === "PUT")?.[1].body;
+  const withStreams = {
+    ...chart,
+    classFees: [
+      ...chart.classFees,
+      { classKey: "11", monthlyTuitionPaise: 100000, admissionPaise: 500000 },
+    ],
+    streamFees: [{ classKey: "11", stream: "SCIENCE", head: "tuition", paise: 150000 }],
+    customHeads: [
+      { key: "x_exam", label: "Exam Fee", receipt: "school", active: true, fromPeriod: "2026-08", classAmounts: [] },
+    ],
+  }; // prettier-ignore
+
+  it("shows saved stream amounts and saves a new one, in paise", async () => {
+    api.mockResolvedValue(withStreams);
+    show();
+    const sci = await screen.findByLabelText(
+      "11th Science Monthly tuition (₹)",
+    );
+    expect(sci).toHaveValue("1500.00");
+    const exam = screen.getByLabelText("11th Science Exam Fee (₹)");
+    await userEvent.type(exam, "250");
+    await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    await waitFor(() => expect(put()).toBeDefined());
+    expect(put().streamFees).toEqual(
+      expect.arrayContaining([
+        { classKey: "11", stream: "SCIENCE", head: "tuition", paise: 150000 },
+        { classKey: "11", stream: "SCIENCE", head: "x_exam", paise: 25000 },
+      ]),
+    );
+    expect(put().streamFees).toHaveLength(2);
+  });
+  it("an empty box sends nothing, so the stream pays the class amount", async () => {
+    api.mockResolvedValue({ ...withStreams, streamFees: [] });
+    show();
+    await screen.findByLabelText("11th Arts Monthly tuition (₹)");
+    await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    await waitFor(() => expect(put()).toBeDefined());
+    expect(put().streamFees).toEqual([]);
+  });
+  it("is not shown when the school has no class 11 or 12 row", async () => {
+    api.mockResolvedValue(chart);
+    show();
+    await screen.findByLabelText(/monthly tuition/);
+    expect(screen.queryByText("Fees by stream (11th and 12th)")).toBeNull();
+  });
+  it("the Cashier cannot type in it", async () => {
+    mockRole = "cashier";
+    api.mockResolvedValue(withStreams);
+    show();
+    expect(
+      await screen.findByLabelText("11th Arts Monthly tuition (₹)"),
+    ).toBeDisabled();
+  });
+});

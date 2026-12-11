@@ -2,13 +2,18 @@ import { afterEach, describe, expect, it } from "vitest";
 import {
   CLASSES,
   activeClasses,
+  activeStreams,
   applyClassSetup,
   checkClassSetup,
+  checkStreamSetup,
   classLabel,
   enabledClasses,
+  enabledStreams,
   resetClassSetup,
   resolveClassSetup,
   sectionsFor,
+  streamAmount,
+  streamLabel,
 } from "./classes.js";
 
 afterEach(resetClassSetup);
@@ -96,5 +101,47 @@ describe("a school's class setup", () => {
         { key: "2", label: "Same" },
       ]),
     ).not.toThrow();
+  });
+});
+
+describe("a school's streams", () => {
+  it("with nothing saved all three streams run under their standard names", () => {
+    expect(enabledStreams(undefined).map((s) => s.label)).toEqual([
+      "Arts",
+      "Commerce",
+      "Science",
+    ]);
+  });
+  it("renames and switches streams, one name per stream", () => {
+    const doc = {
+      streams: checkStreamSetup([
+        { key: "ARTS", enabled: false },
+        { key: "SCIENCE", label: "Science (PCM)" },
+      ]),
+    };
+    expect(enabledStreams(doc)).toEqual([
+      { key: "COMMERCE", label: "Commerce" },
+      { key: "SCIENCE", label: "Science (PCM)" },
+    ]);
+    applyClassSetup(doc);
+    expect(streamLabel("SCIENCE")).toBe("Science (PCM)");
+    expect(activeStreams()).toHaveLength(2);
+  });
+  it("refuses an unknown stream, a name used twice and a name that is too long", () => {
+    expect(() => checkStreamSetup([{ key: "MUSIC" }])).toThrow(
+      "Unknown stream",
+    );
+    expect(() => checkStreamSetup([{ key: "ARTS", label: "Same" }, { key: "SCIENCE", label: "same" }])).toThrow("named"); // prettier-ignore
+    expect(() =>
+      checkStreamSetup([{ key: "ARTS", label: "X".repeat(21) }]),
+    ).toThrow("too long");
+  });
+  it("finds the stream-wise amount of a head, or nothing so the class amount applies", () => {
+    const cfg = { streamFees: [{ classKey: "11", stream: "SCIENCE", head: "tuition", paise: 150000 }] }; // prettier-ignore
+    expect(streamAmount(cfg, "11", "SCIENCE", "tuition")).toBe(150000);
+    expect(streamAmount(cfg, "11", "ARTS", "tuition")).toBeUndefined();
+    expect(streamAmount(cfg, "12", "SCIENCE", "tuition")).toBeUndefined();
+    expect(streamAmount(cfg, "11", null, "tuition")).toBeUndefined();
+    expect(streamAmount({}, "11", "SCIENCE", "tuition")).toBeUndefined();
   });
 });

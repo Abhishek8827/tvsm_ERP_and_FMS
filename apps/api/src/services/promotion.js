@@ -3,6 +3,7 @@ import {
   STREAM_CLASSES,
   lastEnabledClassKey,
   nextClassKey,
+  resolveStreamSetup,
 } from "@erp/shared";
 
 /**
@@ -45,6 +46,11 @@ export function decisionProblem(student, decision, setup) {
       return `Class ${LAST_CLASS} cannot be promoted: choose Passed out, Keep or Left without TC`;
     if (toStream != null && !STREAMS.includes(toStream))
       return "Unknown stream";
+    if (
+      toStream != null &&
+      !resolveStreamSetup(setup).find((s) => s.key === toStream)?.enabled
+    )
+      return "This stream is not run by the school";
     const target = nextClassKey(student.classKey, setup);
     if (STREAM_CLASSES.includes(target) && !(toStream ?? student.stream))
       return `Choose a stream for class ${target}`;

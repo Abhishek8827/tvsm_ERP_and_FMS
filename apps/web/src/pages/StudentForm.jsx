@@ -3,11 +3,12 @@ import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import {
   CLASSES,
-  STREAMS,
   STREAM_CLASSES,
   STUDENT_CLEARABLE,
   activeClasses,
+  activeStreams,
   sectionsFor,
+  streamLabel,
 } from "@erp/shared";
 import { api } from "../api/client";
 import {
@@ -49,6 +50,14 @@ const EMPTY = {
   status: "active",
   inactiveReason: "",
 };
+// The school's streams, plus the student's own when it was switched off later (his form never blanks it).
+const streamChoices = (current) => {
+  const own = activeStreams().map((s) => ({ value: s.key, label: s.label }));
+  return current && !own.some((s) => s.value === current)
+    ? [...own, { value: current, label: streamLabel(current) }]
+    : own;
+};
+
 // Every standard class: used for "class at first admission", which may be a class the school no longer runs.
 const ALL_CLASS_OPTIONS = CLASSES.map((c) => ({
   value: c.key,
@@ -250,7 +259,7 @@ export function StudentForm() {
             <Select
               label="Stream"
               options={blank("Choose stream").concat(
-                STREAMS.map((s) => ({ value: s, label: s })),
+                streamChoices(form.stream),
               )}
               value={form.stream}
               onChange={set("stream")}

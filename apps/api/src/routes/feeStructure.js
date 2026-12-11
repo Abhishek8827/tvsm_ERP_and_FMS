@@ -6,6 +6,8 @@ import {
   CUSTOM_HEAD_RECEIPTS,
   MAX_CUSTOM_HEADS,
   SETTABLE_HEADS,
+  STREAMS,
+  STREAM_CLASSES,
   builtinHeadLabel,
   makeHeadKey,
   sessionMonths,
@@ -49,6 +51,18 @@ const body = z.object({
       }),
     )
     .max(MAX_CUSTOM_HEADS)
+    .optional(),
+  // Stream-wise amounts for 11th / 12th. Left out = keep what the year has; [] = none.
+  streamFees: z
+    .array(
+      z.object({
+        classKey: z.enum(STREAM_CLASSES),
+        stream: z.enum(STREAMS),
+        head: z.string().regex(/^(tuition|admission|x_[a-z0-9_]{1,40})$/),
+        paise,
+      }),
+    )
+    .max(400)
     .optional(),
   // Rename / switch off the four built-in heads. Left out = keep what the year already has.
   headSettings: z
@@ -97,6 +111,12 @@ const shape = (f) => ({
   dueDay: f.dueDay,
   graceDays: f.graceDays,
   billingMonths: sessionMonths(f.billingMonths),
+  streamFees: (f.streamFees ?? []).map((x) => ({
+    classKey: x.classKey,
+    stream: x.stream,
+    head: x.head,
+    paise: x.paise,
+  })),
   headSettings: Object.fromEntries(
     SETTABLE_HEADS.map((k) => [
       k,
@@ -118,6 +138,50 @@ const shape = (f) => ({
     })),
   })),
 });
+
+/**
+ * Stream-wise amounts: each (class, stream, head) once, the head must exist, and, because posted fees
+ * never change, they cannot change after the year's monthly fees are posted ("no mid-year change").
+ */
+async function checkStreamFees({
+  deps,
+  tenantId,
+  fy,
+  incoming,
+  before,
+  heads,
+}) {
+  const known = new Set([
+    "tuition",
+    "admission",
+    ...heads.map((h) => h.key).filter(Boolean),
+  ]);
+  const seen = new Set();
+  for (const f of incoming) {
+    const id = `${f.classKey}|${f.stream}|${f.head}`;
+    if (seen.has(id))
+      throw new AppError("VALIDATION_ERROR", 400, "A stream amount is listed twice.", { streamFees: "A stream amount is listed twice." }); // prettier-ignore
+    seen.add(id);
+    if (!known.has(f.head))
+      throw new AppError("VALIDATION_ERROR", 400, "A stream amount is for a fee head that does not exist.", { streamFees: "Unknown fee head" }); // prettier-ignore
+  }
+  const norm = (list) =>
+    (list ?? [])
+      .map((f) => `${f.classKey}|${f.stream}|${f.head}|${f.paise}`)
+      .sort()
+      .join(",");
+  if (
+    before &&
+    norm(incoming) !== norm(before.streamFees) &&
+    (await deps.chargeStore.hasMonthlyCharges(tenantId, fy))
+  )
+    throw new AppError(
+      "STREAM_FEES_LOCKED",
+      409,
+      "Fees for this year are already posted, so the stream-wise fees cannot change now.",
+    );
+  return incoming;
+}
 
 // Names the other receipt lines already use (a renamed built-in head may not take them).
 const TAKEN_LABELS = [
@@ -294,6 +358,16 @@ export function feeStructureRouter(deps, authenticate) {
             before,
           });
         else delete data.customHeads;
+        if (data.streamFees)
+          data.streamFees = await checkStreamFees({
+            deps,
+            tenantId: req.user.tenantId,
+            fy,
+            incoming: data.streamFees,
+            before,
+            heads: data.customHeads ?? before?.customHeads ?? [],
+          });
+        else delete data.streamFees;
         if (data.headSettings)
           data.headSettings = checkHeadSettings(data.headSettings, data);
         else delete data.headSettings;

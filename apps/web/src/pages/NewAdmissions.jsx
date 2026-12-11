@@ -6,7 +6,12 @@ import {
 } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { STREAMS, activeClasses, classLabel, formatINR } from "@erp/shared";
+import {
+  activeClasses,
+  activeStreams,
+  classLabel,
+  formatINR,
+} from "@erp/shared";
 import { api, newIdempotencyKey } from "../api/client";
 import { useAuth } from "../auth/AuthContext";
 import {
@@ -467,7 +472,10 @@ function AdmissionForm({ row, onClose, settings }) {
               label="Stream"
               options={[
                 { value: "", label: "Choose" },
-                ...STREAMS.map((s) => ({ value: s, label: s })),
+                ...activeStreams().map((s) => ({
+                  value: s.key,
+                  label: s.label,
+                })),
               ]}
               value={f.stream}
               onChange={set("stream")}

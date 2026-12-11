@@ -11,6 +11,7 @@ import {
 import { api } from "../api/client";
 import { CustomHeadsCard } from "../components/CustomHeadsCard";
 import { StandardHeadsCard } from "../components/StandardHeadsCard";
+import { StreamFeesCard } from "../components/StreamFeesCard";
 import { FeeRevisionPanel } from "../components/FeeRevisionPanel";
 import { useAuth } from "../auth/AuthContext";
 import {
@@ -121,6 +122,12 @@ function toForm(d) {
         },
       ]),
     ),
+    streamFees: Object.fromEntries(
+      (d.streamFees ?? []).map((f) => [
+        `${f.classKey}|${f.stream}|${f.head}`,
+        paiseToRupeesString(f.paise),
+      ]),
+    ),
     customHeads: (d.customHeads ?? []).map((h) => ({
       key: h.key,
       label: h.label,
@@ -195,6 +202,12 @@ function FeeForm({ fy, initial }) {
           { label: s.label.trim(), active: s.active },
         ]),
       ),
+      streamFees: Object.entries(form.streamFees)
+        .filter(([, text]) => text.trim() !== "")
+        .map(([id, text]) => {
+          const [classKey, stream, head] = id.split("|");
+          return { classKey, stream, head, paise: money(`sf_${id}`, text) };
+        }),
       customHeads: form.customHeads.map((h, i) => ({
         ...(h.key ? { key: h.key } : {}),
         label: h.label.trim(),
@@ -364,6 +377,15 @@ function FeeForm({ fy, initial }) {
           setSettings={(headSettings) =>
             setForm((f) => ({ ...f, headSettings }))
           }
+          errors={errors}
+          readOnly={readOnly}
+        />
+
+        <StreamFeesCard
+          values={form.streamFees}
+          setValues={(streamFees) => setForm((f) => ({ ...f, streamFees }))}
+          heads={form.customHeads}
+          classKeys={form.classFees.map((c) => c.classKey)}
           errors={errors}
           readOnly={readOnly}
         />

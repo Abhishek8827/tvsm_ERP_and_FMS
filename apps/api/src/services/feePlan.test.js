@@ -341,3 +341,52 @@ describe("a standard head the school switched off", () => {
     expect(heads(list)).toContain("tuition");
   });
 });
+
+describe("stream-wise fees (11th and 12th)", () => {
+  const sChart = {
+    ...chart,
+    classFees: [
+      ...chart.classFees,
+      { classKey: "11", monthlyTuitionPaise: 100000, admissionPaise: 500000 },
+    ],
+    customHeads: [
+      { key: "x_exam", label: "Exam Fee", receipt: "school", active: true, fromPeriod: "2026-04", classAmounts: [{ classKey: "11", monthlyPaise: 10000 }] },
+    ],
+    streamFees: [
+      { classKey: "11", stream: "SCIENCE", head: "tuition", paise: 150000 },
+      { classKey: "11", stream: "SCIENCE", head: "admission", paise: 800000 },
+      { classKey: "11", stream: "SCIENCE", head: "x_exam", paise: 25000 },
+    ],
+  }; // prettier-ignore
+  const pupil = (stream) => ({
+    ...student,
+    classKey: "11",
+    stream,
+    isNewAdmission: true,
+  });
+  const amount = (list, head) => list.find((c) => c.head === head)?.amount;
+  const run = (st) =>
+    chargesForStudent({
+      student: pupil(st),
+      chart: sChart,
+      fy: "2026-27",
+      kinds: ["school"],
+      asOf: "2026-06-30",
+    });
+
+  it("a Science student pays the Science amounts for tuition, admission and the exam fee", () => {
+    const list = run("SCIENCE");
+    expect(amount(list, "tuition")).toBe(150000);
+    expect(amount(list, "admission")).toBe(800000);
+    expect(amount(list, "x_exam")).toBe(25000);
+  });
+  it("a stream with no stream-wise amount pays the class amounts", () => {
+    const list = run("ARTS");
+    expect(amount(list, "tuition")).toBe(100000);
+    expect(amount(list, "admission")).toBe(500000);
+    expect(amount(list, "x_exam")).toBe(10000);
+  });
+  it("other classes and students without a stream are untouched", () => {
+    expect(amount(chargesForStudent({ student, chart: sChart, fy: "2026-27", kinds: ["school"], asOf: "2026-06-30" }), "tuition")).toBe(100000); // prettier-ignore
+  });
+});

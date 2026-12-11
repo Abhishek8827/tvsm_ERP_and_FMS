@@ -1,6 +1,13 @@
 import { Router } from "express";
 import { z } from "zod";
-import { CLASS_KEYS, checkClassSetup, resolveClassSetup } from "@erp/shared";
+import {
+  CLASS_KEYS,
+  STREAMS,
+  checkClassSetup,
+  checkStreamSetup,
+  resolveClassSetup,
+  resolveStreamSetup,
+} from "@erp/shared";
 import { requireRole } from "../middleware/requireRole.js";
 import { recordAudit } from "../services/audit.js";
 import { AppError } from "../utils/errors.js";
@@ -16,6 +23,17 @@ const body = z.object({
       }),
     )
     .max(CLASS_KEYS.length),
+  // Left out = keep the streams as they are.
+  streams: z
+    .array(
+      z.object({
+        key: z.enum(STREAMS),
+        label: z.string().max(40).optional(),
+        enabled: z.boolean().optional(),
+      }),
+    )
+    .max(STREAMS.length)
+    .optional(),
 });
 
 // `students` = active students in the class (the screen shows why a class cannot be switched off).
@@ -28,6 +46,17 @@ const shape = (doc, usage = []) =>
     sections: c.sections,
     students: usage
       .filter((u) => u.classKey === c.key)
+      .reduce((n, u) => n + u.count, 0),
+  }));
+
+const shapeStreams = (doc, usage = []) =>
+  resolveStreamSetup(doc).map((s) => ({
+    key: s.key,
+    label: s.label,
+    standardLabel: s.standardLabel,
+    enabled: s.enabled,
+    students: usage
+      .filter((u) => u.stream === s.key)
       .reduce((n, u) => n + u.count, 0),
   }));
 
@@ -55,7 +84,10 @@ export function classesRouter(deps, authenticate) {
         deps.classSetupStore.get(req.user.tenantId),
         deps.classSetupStore.usage(req.user.tenantId),
       ]);
-      res.json({ classes: shape(doc, usage) });
+      res.json({
+        classes: shape(doc, usage),
+        streams: shapeStreams(doc, usage),
+      });
     }),
   );
 
@@ -72,7 +104,27 @@ export function classesRouter(deps, authenticate) {
       } catch (err) {
         throw new AppError("VALIDATION_ERROR", 400, err.message);
       }
+      const before = await deps.classSetupStore.get(tenantId);
+      let tidyStreams;
+      try {
+        tidyStreams = input.streams
+          ? checkStreamSetup(input.streams)
+          : (before?.streams ?? []);
+      } catch (err) {
+        throw new AppError("VALIDATION_ERROR", 400, err.message);
+      }
       const usage = await deps.classSetupStore.usage(tenantId);
+      for (const s of resolveStreamSetup({ streams: tidyStreams })) {
+        const n = usage
+          .filter((u) => u.stream === s.key)
+          .reduce((sum, u) => sum + u.count, 0);
+        if (!s.enabled && n > 0)
+          throw new AppError(
+            "STREAM_IN_USE",
+            409,
+            `${s.label} has ${n} active student${n === 1 ? "" : "s"}, so it cannot be switched off. Move them first.`,
+          );
+      }
       for (const c of tidy) {
         const here = usage.filter((u) => u.classKey === c.key);
         const students = here.reduce((n, u) => n + u.count, 0);
@@ -97,10 +149,10 @@ export function classesRouter(deps, authenticate) {
             );
         }
       }
-      const before = await deps.classSetupStore.get(tenantId);
       const saved = await deps.classSetupStore.save(
         tenantId,
         tidy,
+        tidyStreams,
         req.user.name,
       );
       await recordAudit(deps, req, {
@@ -110,7 +162,10 @@ export function classesRouter(deps, authenticate) {
         oldValue: before ? shape(before, usage) : undefined,
         newValue: shape(saved, usage),
       });
-      res.json({ classes: shape(saved, usage) });
+      res.json({
+        classes: shape(saved, usage),
+        streams: shapeStreams(saved, usage),
+      });
     }),
   );
 

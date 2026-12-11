@@ -11,6 +11,15 @@ import {
   useToast,
 } from "../components/ui";
 
+const toStreamRows = (streams) =>
+  streams.map((s) => ({
+    key: s.key,
+    standard: s.standardLabel,
+    label: s.label === s.standardLabel ? "" : s.label,
+    enabled: s.enabled,
+    students: s.students ?? 0,
+  }));
+
 const toRows = (classes) =>
   classes.map((c) => ({
     key: c.key,
@@ -41,23 +50,29 @@ export function ClassSetup() {
         onRetry={() => void setup.refetch()}
       />
     );
-  return <ClassForm initial={setup.data.classes} />;
+  return (
+    <ClassForm
+      initial={setup.data.classes}
+      initialStreams={setup.data.streams ?? []}
+    />
+  );
 }
 
-function ClassForm({ initial }) {
+function ClassForm({ initial, initialStreams }) {
   const { notify } = useToast();
   const queryClient = useQueryClient();
   const [rows, setRows] = useState(() => toRows(initial));
+  const [streams, setStreams] = useState(() => toStreamRows(initialStreams));
   const [error, setError] = useState("");
   const save = useMutation({
-    mutationFn: (classes) =>
-      api("/api/classes", { method: "PUT", body: { classes } }),
+    mutationFn: (body) => api("/api/classes", { method: "PUT", body }),
     onSuccess: async (data) => {
       // Other screens read the list when they open, so they see the change straight away.
-      applyClassSetup({ classes: data.classes });
+      applyClassSetup({ classes: data.classes, streams: data.streams });
       queryClient.setQueryData(["class-setup"], data);
       await queryClient.invalidateQueries({ queryKey: ["class-setup-page"] });
       setRows(toRows(data.classes));
+      setStreams(toStreamRows(data.streams ?? []));
       setError("");
       notify("Classes saved.", "success");
     },
@@ -76,8 +91,8 @@ function ClassForm({ initial }) {
       return;
     }
     setError("");
-    save.mutate(
-      rows.map((r) => ({
+    save.mutate({
+      classes: rows.map((r) => ({
         key: r.key,
         label: r.label.trim(),
         enabled: r.enabled,
@@ -86,7 +101,12 @@ function ClassForm({ initial }) {
           .map((s) => s.trim())
           .filter(Boolean),
       })),
-    );
+      streams: streams.map((s) => ({
+        key: s.key,
+        label: s.label.trim(),
+        enabled: s.enabled,
+      })),
+    });
   }
 
   return (
@@ -143,6 +163,52 @@ function ClassForm({ initial }) {
                 placeholder="A, B, C"
                 value={r.sections}
                 onChange={(e) => change(r.key, { sections: e.target.value })}
+              />
+            </div>
+          ))}
+        </div>
+      </Card>
+      <Card title="Streams (11th and 12th)">
+        <div className="flex flex-col gap-3">
+          {streams.map((s) => (
+            <div
+              key={s.key}
+              className="grid items-end gap-3 sm:grid-cols-[auto_1fr]"
+            >
+              <label className="flex items-center gap-2 pb-2 text-sm text-ink">
+                <input
+                  type="checkbox"
+                  aria-label={`${s.standard} stream is on`}
+                  checked={s.enabled}
+                  onChange={(e) =>
+                    setStreams((list) =>
+                      list.map((x) =>
+                        x.key === s.key
+                          ? { ...x, enabled: e.target.checked }
+                          : x,
+                      ),
+                    )
+                  }
+                />
+                {`${s.standard} stream is on`}
+                {s.students > 0 && (
+                  <span className="text-xs text-ink-muted">
+                    ({s.students} student{s.students === 1 ? "" : "s"})
+                  </span>
+                )}
+              </label>
+              <Input
+                label={`${s.standard} stream - name`}
+                placeholder={s.standard}
+                maxLength={20}
+                value={s.label}
+                onChange={(e) =>
+                  setStreams((list) =>
+                    list.map((x) =>
+                      x.key === s.key ? { ...x, label: e.target.value } : x,
+                    ),
+                  )
+                }
               />
             </div>
           ))}

@@ -20,6 +20,8 @@ const classes = list.map(([key, standardLabel]) => ({
   students: key === "1" ? 4 : 0,
 }));
 
+const streams = [["ARTS", "Arts"], ["COMMERCE", "Commerce"], ["SCIENCE", "Science"]].map(([key, standardLabel]) => ({ key, label: standardLabel, standardLabel, enabled: true, students: key === "ARTS" ? 3 : 0 })); // prettier-ignore
+
 function show() {
   render(
     <QueryClientProvider
@@ -40,7 +42,7 @@ describe("Classes & sections screen", () => {
     api.mockReset();
     api.mockImplementation(
       async (url, opts) =>
-      opts?.method === "PUT" ? { classes: opts.body.classes.map((c) => ({ ...c, standardLabel: std[c.key], label: c.label || std[c.key], sections: c.sections, students: 0 })) } : { classes }, // prettier-ignore
+      opts?.method === "PUT" ? { classes: opts.body.classes.map((c) => ({ ...c, standardLabel: std[c.key], label: c.label || std[c.key], sections: c.sections, students: 0 })) } : { classes, streams }, // prettier-ignore
     );
   });
   afterEach(resetClassSetup);
@@ -83,7 +85,7 @@ describe("Classes & sections screen", () => {
     api.mockImplementation(async (url, opts) => {
       if (opts?.method === "PUT")
         throw Object.assign(new Error("1st has 4 active students, so it cannot be switched off."), { status: 409 }); // prettier-ignore
-      return { classes };
+      return { classes, streams };
     });
     show();
     await userEvent.click(await screen.findByLabelText("1st is on"));
@@ -91,5 +93,23 @@ describe("Classes & sections screen", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "4 active students",
     );
+  });
+  it("saves the streams: one switched off, one renamed", async () => {
+    show();
+    expect(
+      await screen.findByText("(3 students)", { selector: "span" }),
+    ).toBeInTheDocument();
+    await userEvent.click(
+      await screen.findByLabelText("Commerce stream is on"),
+    );
+    const name = screen.getByLabelText("Science stream - name");
+    await userEvent.type(name, "Science (PCM)");
+    await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    await waitFor(() => expect(put()).toBeDefined());
+    expect(put().streams).toEqual([
+      { key: "ARTS", label: "", enabled: true },
+      { key: "COMMERCE", label: "", enabled: false },
+      { key: "SCIENCE", label: "Science (PCM)", enabled: true },
+    ]);
   });
 });

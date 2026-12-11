@@ -4,10 +4,10 @@ import { Student } from "../models/Student.js";
 export function makeClassSetupStore() {
   return {
     get: (tenantId) => ClassSetup.findOne({ tenantId }).lean(),
-    save: (tenantId, classes, userName) =>
+    save: (tenantId, classes, streams, userName) =>
       ClassSetup.findOneAndUpdate(
         { tenantId },
-        { $set: { classes, updatedByName: userName } },
+        { $set: { classes, streams, updatedByName: userName } },
         { upsert: true, new: true, setDefaultsOnInsert: true },
       ).lean(),
     /** Active students per class and per class + section: [{ classKey, section, count }]. */
@@ -16,7 +16,11 @@ export function makeClassSetupStore() {
         { $match: { tenantId, status: "active" } },
         {
           $group: {
-            _id: { classKey: "$classKey", section: "$section" },
+            _id: {
+              classKey: "$classKey",
+              section: "$section",
+              stream: "$stream",
+            },
             count: { $sum: 1 },
           },
         },
@@ -24,6 +28,7 @@ export function makeClassSetupStore() {
       return rows.map((r) => ({
         classKey: r._id.classKey,
         section: r._id.section ?? null,
+        stream: r._id.stream ?? null,
         count: r.count,
       }));
     },

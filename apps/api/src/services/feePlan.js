@@ -5,6 +5,7 @@ import {
   isCustomHead,
   isHeadOff,
   moduleDues,
+  streamAmount,
   todayIst,
 } from "@erp/shared";
 import { AppError } from "../utils/errors.js";
@@ -68,7 +69,10 @@ export function chargesForStudent({
       : customHeadsFor(chart, k, { activeOnly: true })
     ).map((h) => ({
       key: h.key,
-      monthlyPaise: customAmountForClass(h, student.classKey),
+      // A stream-wise amount (11th / 12th) replaces the class amount for that head.
+      monthlyPaise:
+        streamAmount(chart, student.classKey, student.stream, h.key) ??
+        customAmountForClass(h, student.classKey),
       fromPeriod: h.fromPeriod,
     })),
   );
@@ -81,8 +85,12 @@ export function chargesForStudent({
   return buildCharges({
     fy,
     classFee: {
-      tuition: row.monthlyTuitionPaise,
-      admission: row.admissionPaise,
+      tuition:
+        streamAmount(chart, student.classKey, student.stream, "tuition") ??
+        row.monthlyTuitionPaise,
+      admission:
+        streamAmount(chart, student.classKey, student.stream, "admission") ??
+        row.admissionPaise,
       form: chart.formFeePaise,
     },
     transportMonthly,

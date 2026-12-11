@@ -1,6 +1,12 @@
 import mongoose from "mongoose";
 import { registerGlobalPlugins } from "../db.js";
-import { CLASS_KEYS, CUSTOM_HEAD_KEY, CUSTOM_HEAD_RECEIPTS } from "@erp/shared";
+import {
+  CLASS_KEYS,
+  CUSTOM_HEAD_KEY,
+  CUSTOM_HEAD_RECEIPTS,
+  STREAMS,
+  STREAM_CLASSES,
+} from "@erp/shared";
 import { sessionLockPlugin } from "../services/sessionLock.js";
 
 // The tenantId plugin must be registered BEFORE a model is compiled.
@@ -57,6 +63,32 @@ const feeStructureSchema = new mongoose.Schema(
     formFeePaise: { type: Number, required: true, min: 0 },
     villages: [villageSchema],
     customHeads: { type: [customHeadSchema], default: undefined }, // school's own monthly heads
+    // 11th / 12th only: the amount a stream pays for a head instead of the class amount.
+    // head = tuition (monthly) | admission (once) | an own head's key (monthly).
+    streamFees: {
+      type: [
+        new mongoose.Schema(
+          {
+            classKey: { type: String, enum: STREAM_CLASSES, required: true },
+            stream: { type: String, enum: STREAMS, required: true },
+            head: {
+              type: String,
+              required: true,
+              validate: {
+                validator: (h) =>
+                  h === "tuition" ||
+                  h === "admission" ||
+                  CUSTOM_HEAD_KEY.test(h),
+                message: "Unknown fee head",
+              },
+            },
+            paise: { type: Number, required: true, min: 0 },
+          },
+          { _id: false, tenantScope: false },
+        ),
+      ],
+      default: undefined,
+    },
     // Name and on/off of the four built-in heads (tuition, transport, admission, form).
     headSettings: { type: mongoose.Schema.Types.Mixed, default: undefined },
     dueDay: { type: Number, default: 10 },

@@ -7,6 +7,7 @@ import {
   STREAM_CLASSES,
   getFinancialYear,
   resolveClassSetup,
+  resolveStreamSetup,
 } from "@erp/shared";
 import { requireRole } from "../middleware/requireRole.js";
 import { recordAudit } from "../services/audit.js";
@@ -98,9 +99,17 @@ const studentPatch = studentFields
  * The school's class setup: a student can only join a class the school runs, and when the class has
  * a section list the section must be on it (no list = any section, as before).
  */
-async function assertClassAllowed(deps, tenantId, { classKey, section }) {
+export async function assertClassAllowed(
+  deps,
+  tenantId,
+  { classKey, section, stream },
+) {
   const doc = await deps.classSetupStore?.get(tenantId);
   if (!doc) return;
+  if (stream && !resolveStreamSetup(doc).find((s) => s.key === stream)?.enabled)
+    throw new AppError("VALIDATION_ERROR", 400, "Some fields are invalid.", {
+      stream: "This stream is not run by the school",
+    });
   const c = resolveClassSetup(doc).find((x) => x.key === classKey);
   if (!c?.enabled)
     throw new AppError("VALIDATION_ERROR", 400, "Some fields are invalid.", {
@@ -336,10 +345,11 @@ export function studentsRouter(deps, authenticate) {
       if (!before) throw notFound("Student");
       checkRules({ ...before, ...data });
       // Only when the class or section is being changed: other edits never fail on an old class.
-      if ("classKey" in data || "section" in data)
+      if ("classKey" in data || "section" in data || "stream" in data)
         await assertClassAllowed(deps, req.user.tenantId, {
           classKey: data.classKey ?? before.classKey,
           section: "section" in data ? data.section : before.section,
+          stream: "stream" in data ? data.stream : before.stream,
         });
       // Clearing "inactive" also clears the reason.
       if (data.status === "active") {

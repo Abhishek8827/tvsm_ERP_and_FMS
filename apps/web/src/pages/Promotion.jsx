@@ -5,7 +5,12 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import { STREAMS, activeClasses, classLabel } from "@erp/shared";
+import {
+  activeClasses,
+  activeStreams,
+  classLabel,
+  streamLabel,
+} from "@erp/shared";
 import { api } from "../api/client";
 import { useAuth } from "../auth/AuthContext";
 import { YearConfirmDialog } from "../components/YearConfirmDialog";
@@ -34,9 +39,9 @@ import {
 } from "../lib/promotionRules";
 
 const LIMIT = 200;
-const STREAM_OPTIONS = [
+const streamOptions = () => [
   { value: "", label: "Choose stream" },
-  ...STREAMS.map((s) => ({ value: s, label: s[0] + s.slice(1).toLowerCase() })),
+  ...activeStreams().map((s) => ({ value: s.key, label: s.label })),
 ];
 
 export function Promotion() {
@@ -176,7 +181,7 @@ export function Promotion() {
       key: "class",
       header: "Class",
       render: (r) =>
-        `${classLabel(r.classKey)}${r.stream ? ` (${r.stream})` : ""}`,
+        `${classLabel(r.classKey)}${r.stream ? ` (${streamLabel(r.stream)})` : ""}`,
     },
     { key: "section", header: "Section", render: (r) => r.section ?? "" },
     {
@@ -210,7 +215,7 @@ export function Promotion() {
                 value={cur.toStream ?? ""}
                 onChange={(e) => setStream(r, e.target.value)}
               >
-                {STREAM_OPTIONS.map((o) => (
+                {streamOptions().map((o) => (
                   <option key={o.value} value={o.value}>
                     {o.label}
                   </option>

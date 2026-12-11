@@ -24,6 +24,9 @@ export function ClassSetupGate({ children }) {
       />
     );
   // Same value every render: safe to apply while drawing.
-  applyClassSetup({ classes: setup.data.classes });
+  applyClassSetup({
+    classes: setup.data.classes,
+    streams: setup.data.streams,
+  });
   return children;
 }

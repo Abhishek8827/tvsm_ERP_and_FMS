@@ -468,6 +468,65 @@ describe("one email, one account: the Owner and a school login can never share",
   });
 });
 
+describe("separate login for a school person who shares the Owner's account", () => {
+  const url = "/api/owner/schools/tvsm/users/admin/separate-login";
+  it("creates a new account, repoints the school record, never touches the Owner's account", async () => {
+    const { app, firebaseAuth, sharedUid, deps } = build();
+    sharedUid.v = "admin";
+    const r = await request(app)
+      .post(url)
+      .set(as("owner"))
+      .send({ email: "school.admin@x.com", password: "N3w-strong-pass" });
+    expect(r.status).toBe(200);
+    expect(r.body.email).toBe("school.admin@x.com");
+    expect(firebaseAuth.createUser).toHaveBeenCalledWith(
+      expect.objectContaining({ email: "school.admin@x.com" }),
+    );
+    expect(firebaseAuth.updateUser).not.toHaveBeenCalled();
+    expect(firebaseAuth.deleteUser).not.toHaveBeenCalled();
+    const row = await deps.userStore.findById("tvsm", "admin");
+    expect(row.firebaseUid).toBe("fb-1");
+    expect(row.email).toBe("school.admin@x.com");
+  });
+  it("refuses when the login is already separate", async () => {
+    const { app, firebaseAuth } = build();
+    const r = await request(app)
+      .post(url)
+      .set(as("owner"))
+      .send({ email: "school.admin@x.com", password: "N3w-strong-pass" });
+    expect(r.status).toBe(409);
+    expect(r.body.error.code).toBe("NOT_SHARED");
+    expect(firebaseAuth.createUser).not.toHaveBeenCalled();
+  });
+  it("refuses a weak password and an email already used in the school", async () => {
+    const { app, sharedUid } = build();
+    sharedUid.v = "admin";
+    expect(
+      (
+        await request(app)
+          .post(url)
+          .set(as("owner"))
+          .send({ email: "a@x.com", password: "weak" })
+      ).status,
+    ).toBe(400);
+    const dup = await request(app)
+      .post(url)
+      .set(as("owner"))
+      .send({ email: "cashier@x.com", password: "N3w-strong-pass" });
+    expect(dup.status).toBe(409);
+    expect(dup.body.error.code).toBe("DUPLICATE");
+  });
+  it("is Owner-only", async () => {
+    const { app, sharedUid } = build();
+    sharedUid.v = "admin";
+    const r = await request(app)
+      .post(url)
+      .set(as("admin"))
+      .send({ email: "a@x.com", password: "N3w-strong-pass" });
+    expect(r.status).toBe(403);
+  });
+});
+
 describe("Owner panel: one school's people", () => {
   const base = "/api/owner/schools/tvsm/users";
   it("lists the school users with last activity; school roles are refused", async () => {

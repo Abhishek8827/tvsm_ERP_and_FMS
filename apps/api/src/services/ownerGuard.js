@@ -17,7 +17,7 @@ export function ownerEmailProblem({ claims, schoolUser }) {
  */
 export function sharedAccountProblem({ claims, ownerUser, tenantId }) {
   if (ownerUser || claims?.role === "owner")
-    return "This sign-in account is also the Owner's login. Give the school login its own email first (Add user), then remove this one.";
+    return 'This sign-in account is also the Owner\'s login. Click "Separate login" on this person in the Owner panel to give the school login its own email and password.';
   if (claims?.tenantId && claims.tenantId !== tenantId)
     return "This sign-in account belongs to another school. It cannot be changed from here.";
   return null;

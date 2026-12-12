@@ -1,0 +1,94 @@
+# Test plan
+
+Last updated: 2026-12-12
+
+## 1. Levels
+
+| Level      | Tool                         | What it proves                              | Where it runs                           |
+| ---------- | ---------------------------- | ------------------------------------------- | --------------------------------------- |
+| Unit       | vitest                       | Pure logic: money, dates, allocation, rules | Local and CI                            |
+| Database   | vitest + MongoMemoryReplSet  | Store behaviour, transactions, counters     | CI only (local mongod may not download) |
+| Route      | vitest + supertest           | Each route, each role, each status code     | Local and CI                            |
+| Permission | vitest (table-driven)        | Every route against every role              | Local and CI                            |
+| Browser    | Manual, then automated later | Real screens, real sign-in                  | Staging on live URLs                    |
+| Load       | scripts/loadTest.js          | 50 concurrent staff, fee-day peak           | Staging before release                  |
+
+A green local run does not prove database behaviour. Check CI.
+
+## 2. Permission test table (required)
+
+For every route, one row per role:
+
+| Route                                 | Owner | Admin | Cashier | Accountant | Teacher | Principal |
+| ------------------------------------- | ----- | ----- | ------- | ---------- | ------- | --------- |
+| POST /receipts                        | 403   | 201   | 201     | 403        | 403     | 403       |
+| POST /receipts/:id/cancel             | 403   | 200   | 403     | 403        | 403     | 403       |
+| POST /receipt-cancellations (request) | 403   | 403   | 201     | 201        | 403     | 403       |
+| ...                                   |       |       |         |            |         |           |
+
+Fill the table from docs/ROLES.md. A route not in the table fails the build. (Target: add this check to CI.)
+
+Teacher scope tests:
+
+- Teacher reads a student in own class: 200.
+- Teacher reads a student in another class: 404 (not 403, so the existence of the student is not revealed).
+- Teacher PATCH with a locked field: 400 or 403, with a clear message. Database unchanged.
+- Teacher PATCH with allowed fields: 200, audit entry with old and new values.
+
+Money tests (must pass before release):
+
+- Allocation: oldest first, across months and carry-forward heads.
+- Mixed payment: lines sum to amount.
+- Receipt numbers: 50 parallel receipts, no gaps, no duplicates.
+- Idempotency: same key twice, one receipt.
+- Cancellation: approve, and cash and bank balances match.
+- Expense reversal: original visible, marked reversed, balances match.
+- Payroll: payment refused before approval.
+
+## 3. Manual test checklist (per release)
+
+Run on staging with fake school data. Mark each step pass or fail.
+
+Sign-in and roles
+
+- [ ] Admin signs in with School ID. Sees all menus.
+- [ ] Cashier sees no Cashbook, Expenses, Petty Cash, Bank & Cash.
+- [ ] Accountant sees Receipts (all), Expenses, Bank & Cash, Cashbook, Payroll (prepare only).
+- [ ] Teacher sees only own class students; no admissions, no transport.
+- [ ] Principal: no buttons that write; can download reports.
+- [ ] Owner panel not visible to school users.
+
+Fees
+
+- [ ] Collect a fee, mixed cash and UPI. Receipt printed. WhatsApp share works (once built).
+- [ ] Cancel request by Cashier. Admin sees it and approves. Receipt cancelled.
+- [ ] Admin cancels a receipt directly.
+- [ ] Rebate by Admin. Cashier cannot open it.
+
+Accounts
+
+- [ ] Accountant creates an expense, pays it, reverses it.
+- [ ] Deposit cash to bank. Cash in hand and bank balances move.
+- [ ] Cashbook totals match receipts and payments.
+
+Payroll
+
+- [ ] Accountant sends a run. Admin approves. Payment recorded. Before approval, payment is refused.
+
+Certificates
+
+- [ ] Issue TC. Number appears. Print. Reprint keeps the number.
+
+Sessions
+
+- [ ] Close a session. Writes to it are refused.
+
+## 4. Release gate
+
+A release goes to a school only when:
+
+1. All automated tests pass in CI.
+2. Permission table is complete.
+3. Manual checklist passed on staging.
+4. Backup and restore tested.
+5. Owner approved in writing.

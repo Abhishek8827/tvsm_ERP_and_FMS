@@ -85,3 +85,24 @@ See the Step 1 report for the list with the step each one blocks.
 - Classes now: Play Group to 10th. Class 11 and 12 (Arts, Commerce, Science) are added later when students are admitted; the 11th fee in the chart (1,800) is kept for then.
 - Receipt number: `FY2026-27/2054` style (4 digits). The next receipt is 2054; from 1 April 2027 it restarts as `FY2027-28/0001`.
 - Student Excel columns supplied: UNIQ. ID, STUDENT'S NAME, FATHER NAME, MOTHER NAME, CLASS, SEC, GENDER, D.O.B, AGE, CONTACT NO., ADDRESS, CATEGOURY, CAST, SAMAGRA, AADHAR, BANK, IFSC, FORM NO., STATUS, TRANSPORT, RTE, INACTIVE STATUS.
+
+## 2026-12-12: Roles, approvals, and accounts (owner decisions)
+
+- Roles: admin, cashier (front office), accountant, teacher, principal. Owner is a separate platform account.
+- One role per account. A person with two roles uses two accounts with two emails.
+- Receipt cancellation: Cashier and Accountant request, Admin approves or rejects. Admin cancels directly.
+- Expenses, cash entries, deposits, and expense reversals by Admin or Accountant go directly into the books. No approval.
+- Payroll: Accountant prepares and sends. Admin approves before any payment.
+- Cashier: no Cashbook, no Expenses, no Petty Cash, no Bank & Cash.
+- Accountant: sees every receipt. Accounts reports.
+- Teacher: own class only (class teacher). Edits name, father's and mother's names, phone, address, and photo. Cannot edit admission or scholar number, class, section, fees, or TC. No admissions, no transport. Sees class fee amounts (read-only).
+- Principal: view-only, can download reports.
+- Passwords: Accountant 8, Teacher 8. Cashier: OPEN.
+- Income-group report labels: "School fees" and "Transport".
+- Carry-forward dues shown as two heads: "School fees (all except transport)" and "Transport".
+- Receipts restart at 1 each financial year (April to March). Sessions run June to March.
+- Mid-year upgrade charge: remaining part of the higher package + ₹500.
+- Expired licence: read-only, no downloads.
+- Cheque: recorded as a payment method (number, bank, date). No cheque clearing status.
+- Attendance and exams: built later. Attendance comes from the attendance website via API (students and staff).
+- Hard reset: OPEN (recommend Owner-only).

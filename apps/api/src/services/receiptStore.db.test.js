@@ -2,6 +2,7 @@ import mongoose from "mongoose";
 import { MongoMemoryReplSet } from "mongodb-memory-server";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { Receipt } from "../models/Receipt.js";
+import { ReceiptCancellation } from "../models/ReceiptCancellation.js";
 import { Student } from "../models/Student.js";
 import { makeReceiptStore } from "./stores.js";
 
@@ -144,36 +145,21 @@ describe.skipIf(!haveDb)("receipt store on a real database", () => {
     );
   });
 
-  it("a cancelled receipt stops counting; a request can become the Admin cancellation; no double cancel", async () => {
+  it("a cancelled receipt stops counting; no double cancel", async () => {
     const sid = new mongoose.Types.ObjectId();
     const { receipt } = await issue(sid, "school", "k-cancel");
-    const user = { id: "u1", name: "Cashier" };
-    const asked = await store.requestCancel({
+    const user = { id: "a1", name: "Admin" };
+    expect(await store.listForStudent(T, sid, FY)).toHaveLength(1);
+    const done = await store.cancelDirect({
       tenantId: T,
       receipt,
       reason: "Wrong amount",
       user,
     });
-    expect(asked.status).toBe("requested");
-    expect(
-      await store.requestCancel({
-        tenantId: T,
-        receipt,
-        reason: "again",
-        user,
-      }),
-    ).toBeNull();
-    expect((await store.findById(T, receipt._id)).cancellation.status).toBe(
-      "requested",
-    );
-    expect(await store.listForStudent(T, sid, FY)).toHaveLength(1); // still counts until cancelled
-    const done = await store.cancelDirect({
-      tenantId: T,
-      receipt,
-      reason: "Wrong amount",
-      user: { id: "a1", name: "Admin" },
-    });
     expect(done.status).toBe("cancelled");
+    expect((await store.findById(T, receipt._id)).cancellation.status).toBe(
+      "cancelled",
+    );
     expect(
       await store.cancelDirect({ tenantId: T, receipt, reason: "again", user }),
     ).toBeNull();
@@ -189,45 +175,30 @@ describe.skipIf(!haveDb)("receipt store on a real database", () => {
     );
   });
 
-  it("a refused request is returned to the Cashier with the Principal note, and a new request replaces it", async () => {
+  it("an old 'requested' record from before approvals were removed does not hide the receipt, and the Admin can still cancel it", async () => {
     const sid = new mongoose.Types.ObjectId();
-    const { receipt } = await issue(sid, "school", "k-reject");
-    const user = { id: "u1", name: "Cashier" };
-    const asked = await store.requestCancel({
+    const { receipt } = await issue(sid, "school", "k-legacy");
+    await ReceiptCancellation.create({
       tenantId: T,
-      receipt,
-      reason: "Wrong student",
-      user,
+      receiptId: receipt._id,
+      studentId: sid,
+      receiptNumber: receipt.number,
+      status: "requested",
+      reason: "Old request",
+      requestedBy: "u1",
+      requestedByName: "Cashier",
     });
-    const refused = await store.decideCancellation({
-      tenantId: T,
-      id: asked._id,
-      decision: "reject",
-      note: "Amount is correct",
-      user: { id: "p1", name: "Principal" },
-    });
-    expect(refused.status).toBe("rejected");
     const one = await store.findById(T, receipt._id);
     expect(one.cancellation).toBeNull();
-    expect(one.rejection).toMatchObject({
-      decisionNote: "Amount is correct",
-      decidedByName: "Principal",
-    });
-    const listed = await store.list({
+    expect(await store.listForStudent(T, sid, FY)).toHaveLength(1);
+    const done = await store.cancelDirect({
       tenantId: T,
-      status: "valid",
-      page: 1,
-      pageSize: 100,
+      receipt,
+      reason: "Wrong amount",
+      user: { id: "a1", name: "Admin" },
     });
-    expect(
-      listed.rows.find((r) => String(r._id) === String(receipt._id)).rejection
-        .decisionNote,
-    ).toBe("Amount is correct");
-    // Asking again is allowed and hides the old refusal.
-    await store.requestCancel({ tenantId: T, receipt, reason: "Again", user });
-    const again = await store.findById(T, receipt._id);
-    expect(again.cancellation.status).toBe("requested");
-    expect(again.rejection).toBeNull();
+    expect(done.status).toBe("cancelled");
+    expect(await store.listForStudent(T, sid, FY)).toHaveLength(0);
   });
 
   it("searching by a student's CURRENT name finds the receipts written under the old name", async () => {

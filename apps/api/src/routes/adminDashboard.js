@@ -66,7 +66,7 @@ export function collectionFromGroups(groups) {
 }
 
 /**
- * Admin / Principal overview: funds, fees, class-wise students and dues, pending approvals.
+ * Admin / Principal overview: funds, fees, class-wise students and dues.
  * Every number is computed from the real records (nothing typed in). Transfer Certificates
  * are not on it because that module is not built yet - a zero would be a fake number.
  */
@@ -81,27 +81,24 @@ export function adminDashboardRouter(deps, authenticate) {
         const tenantId = req.user.tenantId;
         const fy = getFinancialYear(new Date());
         const today = todayIst();
-        const [funds, pending, rows, todayReceipts, cancellations, unlinked] =
-          await Promise.all([
-            deps.moneyStore.overview(tenantId),
-            deps.moneyStore.pendingCounts(tenantId),
-            buildFeeRows({
-              deps,
-              tenantId,
-              fy,
-              filters: { status: "active" },
-              asOf: today,
-            }),
-            deps.receiptStore.list({
-              tenantId,
-              from: today,
-              to: today,
-              page: 1,
-              pageSize: 1,
-            }),
-            deps.receiptStore.countPendingCancellations(tenantId),
-            deps.admissionStore?.countUnlinkedPaid(tenantId) ?? 0,
-          ]);
+        const [funds, rows, todayReceipts, unlinked] = await Promise.all([
+          deps.moneyStore.overview(tenantId),
+          buildFeeRows({
+            deps,
+            tenantId,
+            fy,
+            filters: { status: "active" },
+            asOf: today,
+          }),
+          deps.receiptStore.list({
+            tenantId,
+            from: today,
+            to: today,
+            page: 1,
+            pageSize: 1,
+          }),
+          deps.admissionStore?.countUnlinkedPaid(tenantId) ?? 0,
+        ]);
         const byClass = new Map();
         for (const r of rows) {
           const c = byClass.get(r.classKey) ?? {
@@ -125,7 +122,7 @@ export function adminDashboardRouter(deps, authenticate) {
           classes: CLASS_KEYS.filter((k) => byClass.has(k)).map((k) =>
             byClass.get(k),
           ),
-          pending: { ...pending, cancellations, unlinkedPayers: unlinked },
+          pending: { unlinkedPayers: unlinked },
           // The store returns groups (kind x mode); a total of only what still counts is summed here.
           today: {
             paise: todayReceipts.groups.reduce((n, g) => n + g.paise, 0),

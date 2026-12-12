@@ -159,8 +159,6 @@ export function StudentFeeDetails() {
                 : ""}
             </p>
           </div>
-        ) : r.status === "cancel_requested" ? (
-          <Badge tone="warning">Cancellation requested</Badge>
         ) : (
           <Badge tone="success">Valid</Badge>
         ),

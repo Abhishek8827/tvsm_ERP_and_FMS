@@ -25,13 +25,7 @@ import { printHtml } from "../../lib/printHtml";
 import { tcMessage, waLink } from "../../lib/whatsapp";
 import { errorText } from "../../lib/rupees";
 import { useDebouncedValue } from "../../lib/useDebouncedValue";
-import {
-  PreviewDialog,
-  askAndApprove,
-  money,
-  notifyIssued,
-  slText,
-} from "./shared";
+import { PreviewDialog, money, notifyIssued, slText } from "./shared";
 
 const TC_STATUS = {
   issued: ["success", "Issued"],
@@ -107,13 +101,11 @@ export function TcForm({ draft, student, onSent, onBack }) {
         "aparId",
       ])
         if (String(f[k] ?? "").trim()) body[k] = String(f[k]).trim();
-      return askAndApprove(
-        api("/api/certificate-requests/tc", {
-          method: "POST",
-          body,
-          idempotencyKey: keyRef.current,
-        }),
-      );
+      return api("/api/tc", {
+        method: "POST",
+        body,
+        idempotencyKey: keyRef.current,
+      });
     },
     onSuccess: (r) => {
       notifyIssued(notify, r);
@@ -208,12 +200,12 @@ export function TcForm({ draft, student, onSent, onBack }) {
             </table>
           )}
           <p className="mb-3 text-ink-muted">
-            A TC is normally given only after all dues are paid. To ask for it
-            anyway, write the reason. The Principal sees it, and it is saved on
-            the TC and in the audit log.
+            A TC is normally given only after all dues are paid. To issue it
+            anyway, write the reason. It is saved on the TC and in the audit
+            log.
           </p>
           <Input
-            label="Reason to ask for the TC with dues pending"
+            label="Reason to issue the TC with dues pending"
             value={f.duesOverrideReason}
             onChange={set("duesOverrideReason")}
             error={err("duesOverrideReason")}
@@ -221,7 +213,7 @@ export function TcForm({ draft, student, onSent, onBack }) {
         </div>
       ) : (
         <div className="rounded-card border border-success/40 bg-success/5 p-3 text-sm text-success">
-          No fee dues pending. This request can be sent.
+          No fee dues pending. The TC can be issued.
         </div>
       )}
 
@@ -425,7 +417,7 @@ export function TcForm({ draft, student, onSent, onBack }) {
   );
 }
 
-export function TcRequestForm({ student, onSent, onBack }) {
+export function TcIssueForm({ student, onSent, onBack }) {
   const draft = useQuery({
     queryKey: ["tc-draft", student.id],
     queryFn: () => api(`/api/tc/draft/${student.id}`),
@@ -435,7 +427,7 @@ export function TcRequestForm({ student, onSent, onBack }) {
     <div className="flex max-w-4xl flex-col gap-4">
       <div className="flex items-center justify-between">
         <h2 className="text-lg font-semibold text-ink">
-          Transfer Certificate request
+          Issue Transfer Certificate
         </h2>
         <Button variant="secondary" onClick={onBack}>
           Choose another student

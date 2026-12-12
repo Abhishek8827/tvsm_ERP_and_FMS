@@ -1,6 +1,6 @@
 import { CertificatePage } from "./certificates/CertificatePage";
 
-/** Transfer Certificates: requests, approvals and issued TCs. */
+/** Transfer Certificates: issue and issued list. */
 export function TransferCertificate() {
   return <CertificatePage kind="tc" title="Transfer Certificate" />;
 }

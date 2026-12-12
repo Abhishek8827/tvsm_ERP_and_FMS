@@ -116,11 +116,6 @@ const UsersSettings = lazy(() =>
     default: UsersSettings,
   })),
 );
-const Approvals = lazy(() =>
-  import("./pages/Approvals").then(({ Approvals }) => ({
-    default: Approvals,
-  })),
-);
 const DataImport = lazy(() =>
   import("./pages/DataImport").then(({ DataImport }) => ({
     default: DataImport,
@@ -353,7 +348,6 @@ export function App() {
                 i.key !== "audit-log" &&
                 i.key !== "transfer-certificate" &&
                 i.key !== "bonafide-certificate" &&
-                i.key !== "approvals" &&
                 i.key !== "users-settings" &&
                 i.key !== "system-settings" &&
                 i.key !== "new-admissions" &&
@@ -413,9 +407,6 @@ export function App() {
           )}
           {(role === "admin" || role === "principal") && (
             <Route path="/promotion" element={<Promotion />} />
-          )}
-          {role === "admin" && (
-            <Route path="/approvals" element={<Approvals />} />
           )}
           {role === "admin" && (
             <Route path="/users-settings" element={<UsersSettings />} />

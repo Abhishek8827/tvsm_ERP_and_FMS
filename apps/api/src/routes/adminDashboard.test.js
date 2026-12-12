@@ -37,7 +37,6 @@ function build(forFees = async () => [], charges = []) {
     auditStore: { append: async () => {} },
     moneyStore: {
       overview: async () => ({ cashPaise: 1, pettyPaise: 2, banks: [] }),
-      pendingCounts: async () => ({ vouchers: 3, reversals: 1 }),
     },
     studentStore: { forFees },
     feeStore: { get: async () => null },
@@ -51,7 +50,6 @@ function build(forFees = async () => [], charges = []) {
           { kind: "school", mode: "upi", paise: 300, count: 1 },
         ],
       }),
-      countPendingCancellations: async () => 4,
     },
     rebateStore: { activeForStudents: async () => [] },
     admissionStore: { countUnlinkedPaid: async () => 2 },
@@ -71,17 +69,12 @@ describe("dashboard overview", () => {
         (await request(app).get("/api/dashboard/overview").set(as(who))).status,
       ).toBe(200);
   });
-  it("always carries today's total and the pending counts", async () => {
+  it("always carries today's total and the unlinked payers count", async () => {
     const r = await request(build())
       .get("/api/dashboard/overview")
       .set(as("admin"));
     expect(r.body.today).toEqual({ paise: 1000, count: 3 });
-    expect(r.body.pending).toEqual({
-      vouchers: 3,
-      reversals: 1,
-      cancellations: 4,
-      unlinkedPayers: 2,
-    });
+    expect(r.body.pending).toEqual({ unlinkedPayers: 2 });
     expect(r.body.funds.cashPaise).toBe(1);
   });
 });

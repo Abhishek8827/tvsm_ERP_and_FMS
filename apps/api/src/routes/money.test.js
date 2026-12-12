@@ -35,7 +35,7 @@ const doc = {
   payments: [],
   reversals: [],
   adjustments: [],
-  status: "pending",
+  status: "approved",
   voucherId: ID,
   targetId: ID,
   kind: "payment",
@@ -52,7 +52,6 @@ function makeStore() {
       banks: [],
       unassignedReceiptsPaise: 0,
     })),
-    pendingCounts: async () => ({ vouchers: 0, reversals: 0 }),
     setOpening: async () => doc,
     listBanks: async () => [
       { _id: ID, name: "IDFC", last4: "1234", defaultForModes: ["upi"] },
@@ -78,7 +77,6 @@ function makeStore() {
     listVouchers: list,
     getVoucher: async () => doc,
     createVoucher: vi.fn(async () => ({ voucher: doc, replay: false })),
-    decideVoucher: vi.fn(async () => doc),
     addAdjustment: async () => doc,
     createPayment: vi.fn(async () => ({
       payment: { ...doc, seq: 1 },
@@ -86,8 +84,7 @@ function makeStore() {
     })),
     listPayments: list,
     listReversals: async () => [],
-    requestReversal: async () => doc,
-    decideReversal: async () => doc,
+    reverse: vi.fn(async () => doc),
     pettySummary: async () => ({ balancePaise: 4200, last: [] }),
     listPetty: list,
     createPetty: vi.fn(async () => ({
@@ -162,7 +159,6 @@ const petty = {
 // [method, path, body, who is allowed]
 const MATRIX = [
   ["get", "/money/overview", null, ["admin", "principal"]],
-  ["get", "/money/pending", null, ["admin", "principal"]],
   [
     "post",
     "/money/opening",
@@ -181,8 +177,6 @@ const MATRIX = [
   ["get", "/vouchers", null, ["admin", "principal"]],
   ["get", `/vouchers/${ID}`, null, ["admin", "principal"]],
   ["post", "/vouchers", voucher, ["admin"]],
-  ["post", `/vouchers/${ID}/approve`, {}, ["admin"]],
-  ["post", `/vouchers/${ID}/reject`, { reason: "Not needed" }, ["admin"]],
   [
     "post",
     `/vouchers/${ID}/adjustments`,
@@ -196,13 +190,6 @@ const MATRIX = [
     "post",
     "/expense-reversals",
     { kind: "payment", targetId: ID, reason: "Wrong payee" },
-    ["admin"],
-  ],
-  ["post", `/expense-reversals/${ID}/approve`, {}, ["admin"]],
-  [
-    "post",
-    `/expense-reversals/${ID}/reject`,
-    { reason: "Not valid" },
     ["admin"],
   ],
   ["get", "/petty/summary", null, ["admin", "principal"]],
@@ -250,7 +237,6 @@ describe("what the Cashier can and cannot see", () => {
       ["get", "/petty/summary"],
       ["get", "/petty"],
       ["get", "/money/overview"],
-      ["get", "/money/pending"],
       ["get", "/transfers"],
     ])
       expect((await send(app, method, path, "cashier")).status, path).toBe(403);
@@ -323,29 +309,30 @@ describe("input checks", () => {
     expect(ctx.moneyStore.createVoucher).not.toHaveBeenCalled();
   });
 
-  it("rejecting needs a reason", async () => {
-    expect(
-      (await send(ctx.app, "post", `/vouchers/${ID}/reject`, "admin", {}))
-        .status,
-    ).toBe(400);
+  it("a reversal needs a reason", async () => {
     expect(
       (
-        await send(ctx.app, "post", `/vouchers/${ID}/reject`, "admin", {
-          reason: "",
+        await send(ctx.app, "post", "/expense-reversals", "admin", {
+          kind: "payment",
+          targetId: ID,
         })
       ).status,
     ).toBe(400);
-    expect(
-      (
-        await send(
-          ctx.app,
-          "post",
-          `/expense-reversals/${ID}/reject`,
-          "admin",
-          {},
-        )
-      ).status,
-    ).toBe(400);
+    expect(ctx.moneyStore.reverse).not.toHaveBeenCalled();
+  });
+
+  it("there is no approve or reject step for vouchers or reversals", async () => {
+    for (const path of [
+      `/vouchers/${ID}/approve`,
+      `/vouchers/${ID}/reject`,
+      `/expense-reversals/${ID}/approve`,
+      `/expense-reversals/${ID}/reject`,
+      "/money/pending",
+    ])
+      expect(
+        (await send(ctx.app, "post", path, "admin", {})).status,
+        path,
+      ).toBe(404);
   });
 
   it("a rule refusal from the store becomes a 422 with the field; replay returns 200", async () => {
@@ -377,23 +364,17 @@ describe("input checks", () => {
     );
   });
 
-  it("approving a voucher that is not pending is a 409", async () => {
-    ctx.moneyStore.decideVoucher.mockResolvedValueOnce(null);
-    expect(
-      (await send(ctx.app, "post", `/vouchers/${ID2}/approve`, "admin", {}))
-        .status,
-    ).toBe(409);
-  });
-
-  it("approvals and creations are audited with who and what", async () => {
-    await send(ctx.app, "post", `/vouchers/${ID}/approve`, "admin", {});
+  it("a reversal is done at once by the Admin and audited", async () => {
+    const r = await send(ctx.app, "post", "/expense-reversals", "admin", {
+      kind: "payment",
+      targetId: ID,
+      reason: "Wrong payee",
+    });
+    expect(r.status).toBe(201);
+    const call = ctx.moneyStore.reverse.mock.calls[0][0];
+    expect(call).toMatchObject({ kind: "payment", reason: "Wrong payee" });
     // The fake store does not call the audit callback, so we only check that routes pass one.
-    expect(ctx.moneyStore.decideVoucher.mock.calls[0][0].audit).toBeTypeOf(
-      "function",
-    );
-    expect(ctx.moneyStore.decideVoucher.mock.calls[0][0].decision).toBe(
-      "approve",
-    );
+    expect(call.audit).toBeTypeOf("function");
   });
 });
 

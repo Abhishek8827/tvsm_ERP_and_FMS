@@ -793,20 +793,6 @@ async function cancelledReceiptIds(tenantId, extra = {}, session = null) {
   return rows.map((r) => r.receiptId);
 }
 
-/** The latest REJECTED cancellation request per receipt (what the Cashier must be able to see). */
-async function latestRejections(tenantId, receiptIds) {
-  if (receiptIds.length === 0) return new Map();
-  const rows = await ReceiptCancellation.find({
-    tenantId,
-    receiptId: { $in: receiptIds },
-    status: "rejected",
-  })
-    .sort({ decidedAt: 1 })
-    .lean();
-  // Sorted oldest first, so the last one written into the map is the newest.
-  return new Map(rows.map((r) => [String(r.receiptId), r]));
-}
-
 const isDuplicateKey = (err) => err?.code === 11000;
 const isRetryable = (err) =>
   isDuplicateKey(err) || err?.hasErrorLabel?.("TransientTransactionError");
@@ -1056,13 +1042,9 @@ export function makeReceiptStore() {
       const c = await ReceiptCancellation.findOne({
         tenantId,
         receiptId: id,
-        status: { $in: ["requested", "cancelled"] },
+        status: "cancelled",
       }).lean();
-      const rejection = c
-        ? null
-        : ((await latestRejections(tenantId, [receipt._id])).get(String(id)) ??
-          null);
-      return { ...receipt, cancellation: c ?? null, rejection };
+      return { ...receipt, cancellation: c ?? null };
     },
     // Only receipts that still count (cancelled ones are left out), used for dues and ledgers.
     async listForStudent(tenantId, studentId, fy) {
@@ -1095,18 +1077,14 @@ export function makeReceiptStore() {
       const marks = await ReceiptCancellation.find({
         tenantId,
         receiptId: { $in: rows.map((r) => r._id) },
-        status: { $in: ["requested", "cancelled"] },
+        status: "cancelled",
       }).lean();
       const byReceipt = new Map(marks.map((m) => [String(m.receiptId), m]));
       return rows.map((r) => {
         const c = byReceipt.get(String(r._id));
         return {
           ...r,
-          status: !c
-            ? "valid"
-            : c.status === "cancelled"
-              ? "cancelled"
-              : "cancel_requested",
+          status: c ? "cancelled" : "valid",
           cancellation: c ?? null,
         };
       });
@@ -1156,12 +1134,6 @@ export function makeReceiptStore() {
           match.$or.push({ studentId: { $in: now.map((x) => x._id) } });
       }
       const cancelled = await cancelledReceiptIds(tenantId);
-      const pendingRows = await ReceiptCancellation.find({
-        tenantId,
-        status: "requested",
-      })
-        .select("receiptId")
-        .lean();
       const rowMatch = { ...match };
       if (status === "cancelled") rowMatch._id = { $in: cancelled };
       else if (status === "valid") rowMatch._id = { $nin: cancelled };
@@ -1186,25 +1158,10 @@ export function makeReceiptStore() {
         ]),
       ]);
       const cancelledSet = new Set(cancelled.map(String));
-      const pendingSet = new Set(pendingRows.map((r) => String(r.receiptId)));
-      const rejections = await latestRejections(
-        tenantId,
-        rows
-          .map((r) => r._id)
-          .filter(
-            (id) =>
-              !cancelledSet.has(String(id)) && !pendingSet.has(String(id)),
-          ),
-      );
       return {
         rows: rows.map((r) => ({
           ...r,
-          rejection: rejections.get(String(r._id)) ?? null,
-          status: cancelledSet.has(String(r._id))
-            ? "cancelled"
-            : pendingSet.has(String(r._id))
-              ? "cancel_requested"
-              : "valid",
+          status: cancelledSet.has(String(r._id)) ? "cancelled" : "valid",
         })),
         total,
         groups: groups.map((g) => ({
@@ -1230,115 +1187,8 @@ export function makeReceiptStore() {
       return out.rows;
     },
     /**
-     * A Cashier asks for a receipt to be cancelled (waits for approval, built in Step 8).
-     * Returns null when the receipt is already cancelled or already has an open request.
-     */
-    async requestCancel({ tenantId, receipt, reason, user, audit }) {
-      const session = await mongoose.startSession();
-      try {
-        let result = null;
-        await session.withTransaction(async () => {
-          const live = await ReceiptCancellation.findOne({
-            tenantId,
-            receiptId: receipt._id,
-            status: { $in: ["requested", "cancelled"] },
-          })
-            .session(session)
-            .lean();
-          if (live) {
-            result = null;
-            return;
-          }
-          const [created] = await ReceiptCancellation.create(
-            [
-              {
-                tenantId,
-                receiptId: receipt._id,
-                studentId: receipt.studentId,
-                receiptNumber: receipt.number,
-                status: "requested",
-                reason,
-                requestedBy: user.id,
-                requestedByName: user.name,
-                requestedAt: new Date(),
-              },
-            ],
-            { session },
-          );
-          if (audit) await audit(created.toObject(), session);
-          result = created.toObject();
-        });
-        return result;
-      } finally {
-        await session.endSession();
-      }
-    },
-    /** Cancellation requests with the receipt's facts, newest first (Approvals screen). */
-    async listCancellations({ tenantId, status, page, pageSize }) {
-      const match = { tenantId, ...(status ? { status } : {}) };
-      const [rows, total] = await Promise.all([
-        ReceiptCancellation.find(match)
-          .sort({ createdAt: -1 })
-          .skip((page - 1) * pageSize)
-          .limit(pageSize)
-          .lean(),
-        ReceiptCancellation.countDocuments(match),
-      ]);
-      const receipts = rows.length
-        ? await Receipt.find({
-            tenantId,
-            _id: { $in: rows.map((r) => r.receiptId) },
-          })
-            .select(
-              "number kind mode payments totalPaise issuedAt student cashierName",
-            )
-            .lean()
-        : [];
-      const byId = new Map(receipts.map((r) => [String(r._id), r]));
-      return {
-        rows: rows.map((c) => ({
-          ...c,
-          receipt: byId.get(String(c.receiptId)) ?? null,
-        })),
-        total,
-      };
-    },
-    countPendingCancellations: (tenantId) =>
-      ReceiptCancellation.countDocuments({ tenantId, status: "requested" }),
-    /**
-     * The Principal decides a request. Only a still-"requested" record can be decided, so a
-     * double click or two tabs cannot decide it twice (returns null then).
-     */
-    async decideCancellation({ tenantId, id, decision, note, user, audit }) {
-      const session = await mongoose.startSession();
-      try {
-        let result = null;
-        await session.withTransaction(async () => {
-          const saved = await ReceiptCancellation.findOneAndUpdate(
-            { tenantId, _id: id, status: "requested" },
-            {
-              $set: {
-                status: decision === "approve" ? "cancelled" : "rejected",
-                decidedBy: String(user.id),
-                decidedByName: user.name,
-                decidedAt: new Date(),
-                ...(note ? { decisionNote: note } : {}),
-              },
-            },
-            { returnDocument: "after", session },
-          ).lean();
-          if (!saved) return;
-          if (audit) await audit(saved, session);
-          result = saved;
-        });
-        return result;
-      } finally {
-        await session.endSession();
-      }
-    },
-    /**
-     * The Admin cancels directly (no extra approval). If the Cashier had already asked, that
-     * request is the one that becomes "cancelled". Returns null if it is already cancelled.
+     * The Admin cancels a receipt (there is no approval step). An old "requested" record from before
+     * approvals were removed is the one that becomes "cancelled". Returns null if it is already cancelled.
      */
     async cancelDirect({ tenantId, receipt, reason, user, audit }) {
       const session = await mongoose.startSession();

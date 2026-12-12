@@ -79,15 +79,13 @@ export function buildCarry({ rows, toFy }) {
 
 /**
  * The pre-close checklist. Every item must be ok before the close button works.
- * input: { fy, today, sessions, backupAgeHours, pendingCancellations, pendingVouchers, hasNextStructure }
+ * input: { fy, today, sessions, backupAgeHours, hasNextStructure }
  */
 export function closeChecks({
   fy,
   today,
   openFys,
   backupAgeHours,
-  pendingCancellations,
-  pendingVouchers,
   hasNextStructure,
   carryConflicts,
 }) {
@@ -116,18 +114,6 @@ export function closeChecks({
           : backupAgeHours > 24
             ? "The last backup is older than 24 hours. Take a fresh one."
             : "",
-    },
-    {
-      key: "cancellations",
-      label: "No receipt cancellation is waiting for a decision",
-      ok: pendingCancellations === 0,
-      detail: pendingCancellations ? `${pendingCancellations} waiting.` : "",
-    },
-    {
-      key: "vouchers",
-      label: "No expense voucher is waiting for approval",
-      ok: pendingVouchers === 0,
-      detail: pendingVouchers ? `${pendingVouchers} waiting.` : "",
     },
     {
       key: "structure",

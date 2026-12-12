@@ -90,8 +90,6 @@ describe("pre-close checklist", () => {
     today: "2027-03-31",
     openFys: ["2026-27"],
     backupAgeHours: 2,
-    pendingCancellations: 0,
-    pendingVouchers: 0,
     hasNextStructure: true,
     carryConflicts: 0,
   };
@@ -107,9 +105,7 @@ describe("pre-close checklist", () => {
     expect(failing({ backupAgeHours: null })).toEqual(["backup"]);
     expect(failing({ backupAgeHours: 30 })).toEqual(["backup"]);
   });
-  it("blocks on pending cancellations, vouchers, a missing next structure", () => {
-    expect(failing({ pendingCancellations: 1 })).toEqual(["cancellations"]);
-    expect(failing({ pendingVouchers: 2 })).toEqual(["vouchers"]);
+  it("blocks on a missing next structure", () => {
     expect(failing({ hasNextStructure: false })).toEqual(["structure"]);
   });
   it("blocks when the next year already holds a hand-entered Old Fee for a carrying student", () => {

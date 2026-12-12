@@ -9,6 +9,7 @@
     "start": "node src/server.js",
     "test": "vitest run",
     "fees:seed": "node --env-file-if-exists=.env src/scripts/seedFeeStructure.js",
+    "approvals:settle": "node --env-file-if-exists=.env src/scripts/settleOldApprovals.js",
     "students:mark-old": "node --env-file-if-exists=.env src/scripts/markStudentsOld.js",
     "users:seed": "node --env-file-if-exists=.env src/scripts/seedUsers.js",
     "owner:seed": "node --env-file-if-exists=.env src/scripts/seedOwner.js",

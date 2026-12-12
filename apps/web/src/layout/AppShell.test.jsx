@@ -8,7 +8,7 @@ import { AppShell } from "./AppShell";
 
 const signOutMock = vi.fn();
 let role = "admin";
-let pending = { cancellations: 0, vouchers: 0, reversals: 0 };
+let pending = { unlinkedPayers: 0 };
 const searchBody = {
   students: [
     {
@@ -265,7 +265,6 @@ describe("Shell", () => {
     const top = [...nav.children].map((el) => el.textContent.trim());
     expect(top).toEqual([
       "Dashboard",
-      "Approvals",
       "Fee Management",
       "Admission Management",
       "Student Management",
@@ -278,28 +277,16 @@ describe("Shell", () => {
     ]);
   });
 
-  it("the bell opens Approvals and shows a red dot only when something is waiting (Admin only)", async () => {
-    pending = { cancellations: 0, vouchers: 0, reversals: 0 };
-    const view = at("/");
-    expect(
-      await screen.findByRole("link", { name: /nothing waiting/ }),
-    ).toHaveAttribute("href", "/approvals");
-    expect(screen.queryByTestId("bell-dot")).toBeNull();
-    view.unmount();
-    pending = { cancellations: 1, vouchers: 2, reversals: 0 };
+  it("the bell shows no red dot when nothing is waiting (Admin only)", async () => {
+    pending = { unlinkedPayers: 0 };
     at("/");
     expect(
-      await screen.findByRole("link", { name: /3 waiting for a decision/ }),
-    ).toBeInTheDocument();
-    expect(screen.getByTestId("bell-dot")).toBeInTheDocument();
+      await screen.findByRole("link", { name: /nothing waiting/ }),
+    ).toHaveAttribute("href", "/new-admissions");
+    expect(screen.queryByTestId("bell-dot")).toBeNull();
   });
   it("the bell also warns about new students who paid but are not linked to a student yet", async () => {
-    pending = {
-      cancellations: 0,
-      vouchers: 0,
-      reversals: 0,
-      unlinkedPayers: 2,
-    };
+    pending = { unlinkedPayers: 2 };
     at("/");
     const bell = await screen.findByRole("link", {
       name: /2 new students paid but not linked/,

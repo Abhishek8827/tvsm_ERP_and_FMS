@@ -72,7 +72,6 @@ function build(over = {}) {
     }),
     list: async () => [...new Set(['2026-27', ...state.closed])].map((fy) => ({ fy, status: state.closed.has(fy) ? 'closed' : 'open', summary: state.summary })), // prettier-ignore
     openFys: async () => ["2026-27"].filter((f) => !state.closed.has(f)),
-    pendingCounts: async () => ({ pendingCancellations: state.cancels ?? 0, pendingVouchers: state.vouchers ?? 0 }), // prettier-ignore
     isClosed: async (_t, fy) =>
       state.closed.has(fy) || state.closingFys?.has(fy) === true,
     beginClose: async ({ fy }) => {
@@ -198,16 +197,11 @@ describe("Session", () => {
     });
   });
 
-  it("the close is blocked before 31 March, without a fresh backup, with pending work or no new fee structure", async () => {
+  it("the close is blocked before 31 March, without a fresh backup, or no new fee structure", async () => {
     vi.setSystemTime(new Date("2027-03-30T10:00:00+05:30"));
     expect((await close()).body.error.code).toBe("CLOSE_NOT_READY");
     vi.setSystemTime(new Date("2027-03-31T10:00:00+05:30"));
-    for (const over of [
-      { backupAt: null },
-      { cancels: 1 },
-      { vouchers: 2 },
-      { noStructure: true },
-    ]) {
+    for (const over of [{ backupAt: null }, { noStructure: true }]) {
       build(over);
       const r = await close();
       expect(r.status, JSON.stringify(over)).toBe(409);

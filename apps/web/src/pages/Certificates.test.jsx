@@ -32,13 +32,6 @@ const entered = {
 }; // prettier-ignore
 const tc = (o = {}) => ({ id: 't1', fy: '2026-27', slNo: 143, bookNo: '7', studentId: 's1', snapshot, entered, duesOverride: null, status: 'issued', duplicateCount: 0, ...o }); // prettier-ignore
 const tcList = { rows: [tc()], total: 1, page: 1, pageSize: 25 };
-const req = (o = {}) => ({ id: 'r1', kind: 'tc', studentId: 's1', studentName: 'Aarav Sharma', admissionNo: '412', fy: '2026-27', status: 'pending', preview: { bookNo: '7', snapshot, entered }, duesOverride: null, requestedByName: 'Admin', decidedByName: null, rejectReason: null, certificateNumber: null, createdAt: '2026-10-13T06:00:00Z', ...o }); // prettier-ignore
-const reqList = (...rows) => ({
-  rows,
-  total: rows.length,
-  page: 1,
-  pageSize: 25,
-});
 const student = { id: 's1', name: 'Aarav Sharma', admissionNo: '412', classKey: '7', section: 'A', status: 'active' }; // prettier-ignore
 const draft = (o = {}) => ({
   fy: '2026-27', today: '2026-10-13', existingTc: null, student: { id: 's1', status: 'active' },
@@ -79,7 +72,7 @@ const fill = async (user, label, value) => {
 
 const openIssued = (user) =>
   user.click(screen.getByRole("tab", { name: "Issued" }));
-// Search for the student on the Requests page and choose them (no second search box).
+// Search for the student on the "Issue" tab and choose them (no second search box).
 const pickStudent = async (user) => {
   await user.type(await screen.findByLabelText(/Find student/), "Aarav");
   await user.click(await screen.findByRole("button", { name: /Aarav Sharma/ }));
@@ -91,22 +84,15 @@ describe("Certificate pages: Admin", () => {
     mockRole = "admin";
   });
 
-  it("Requests page: a working student search, the waiting count, and the requests table", async () => {
+  it("the Admin lands on the Issue tab with a working student search; there is no Requests tab", async () => {
     const user = userEvent.setup();
-    route({
-      "/api/certificate-requests?": reqList(req()),
-      "/api/students?": { rows: [student], total: 1 },
-    });
+    route({ "/api/students?": { rows: [student], total: 1 } });
     show();
     expect(
-      await screen.findByRole("tab", { name: "Requests (1 waiting)" }),
+      await screen.findByRole("tab", { name: "Issue Transfer Certificate" }),
     ).toBeInTheDocument();
-    const row = await screen.findByRole("row", { name: /Aarav/ });
-    expect(within(row).getByText("Waiting")).toBeInTheDocument();
-    expect(
-      screen.queryByRole("tab", { name: "Settings" }),
-    ).not.toBeInTheDocument(); // moved to System Settings
-    // the search at the top finds students and lets the Admin choose one
+    expect(screen.queryByRole("tab", { name: /Requests/ })).toBeNull();
+    expect(screen.queryByRole("tab", { name: "Settings" })).toBeNull();
     await user.type(screen.getByLabelText(/Find student/), "Aarav");
     expect(
       await screen.findByRole("button", { name: /Aarav Sharma/ }),
@@ -116,47 +102,10 @@ describe("Certificate pages: Admin", () => {
     );
   });
 
-  it("an approved request has a Print button that opens the Issued list for that student", async () => {
-    const user = userEvent.setup();
-    route({
-      "/api/certificate-requests?": reqList(
-        req({ status: "approved", certificateNumber: "0143" }),
-      ),
-      "/api/students?": { rows: [], total: 0 },
-      "/api/tc?": tcList,
-    });
-    show();
-    const row = await screen.findByRole("row", { name: /Aarav/ });
-    expect(within(row).getByText(/Approved · 0143/)).toBeInTheDocument();
-    await user.click(within(row).getByRole("button", { name: "Print" }));
-    expect(await screen.findByLabelText("Search issued TCs")).toHaveValue(
-      "412",
-    );
-    expect(
-      await screen.findByRole("button", { name: "Print original" }),
-    ).toBeInTheDocument();
-  });
-
-  it("a rejected request shows the Principal's reason", async () => {
-    route({
-      "/api/certificate-requests?": reqList(
-        req({
-          status: "rejected",
-          rejectReason: "Wrong class entered",
-          decidedByName: "Principal",
-        }),
-      ),
-      "/api/students?": { rows: [], total: 0 },
-    });
-    show();
-    expect(await screen.findByText(/Wrong class entered/)).toBeInTheDocument();
-  });
-
   it('Issued: first print is "Print original" (then a duplicate), with Cancel', async () => {
     const user = userEvent.setup();
     const calls = [];
     route({
-      "/api/certificate-requests?": reqList(),
       "/api/students?": { rows: [], total: 0 },
       "/api/tc?": {
         rows: [
@@ -200,21 +149,17 @@ describe("Certificate pages: Admin", () => {
     expect(calls).toEqual(["/api/tc/t1/print", "/api/tc/t2/print"]);
   });
 
-  it("with no dues: fills the form, validates, then sends ONE request with an Idempotency-Key", async () => {
+  it("with no dues: fills the form, validates, then issues ONE certificate with an Idempotency-Key", async () => {
     const user = userEvent.setup();
     const posts = [];
     route({
-      "/api/certificate-requests?": reqList(),
       "/api/students?": { rows: [student], total: 1 },
       "/api/tc/draft/s1": draft(),
-      "/api/certificate-requests/tc": (url, opts) => {
+      "/api/tc?": tcList,
+      "/api/tc": (url, opts) => {
         posts.push({ url, ...opts });
-        return req();
+        return tc();
       },
-      "/api/certificate-requests/r1/approve": req({
-        status: "approved",
-        certificateNumber: "0143",
-      }),
     });
     show();
     await pickStudent(user);
@@ -230,24 +175,25 @@ describe("Certificate pages: Admin", () => {
     await fill(user, /15\. Working days/, "220");
     await fill(user, /16\. Days present/, "198");
     await user.click(screen.getByRole("button", { name: "Issue certificate" }));
-    expect(await screen.findByText(/Done\./)).toBeInTheDocument();
+    expect(await screen.findByText(/Issued\./)).toBeInTheDocument();
     expect(posts).toHaveLength(1);
-    expect(posts[0].url).toBe("/api/certificate-requests/tc");
+    expect(posts[0].url).toBe("/api/tc");
     expect(posts[0].idempotencyKey).toBe("key-test-12345");
     expect(posts[0].body).toMatchObject({
       studentId: 's1', bookNo: '7', workingDays: 220, daysPresent: 198, conduct: 'Good', reason: 'Parent Request',
     }); // prettier-ignore
     expect(posts[0].body.duesOverrideReason).toBeUndefined();
-    // back on the Requests page; nothing was printed or numbered
-    expect(await screen.findByLabelText(/Find student/)).toBeInTheDocument();
+    // lands on the Issued list; nothing was printed yet
+    expect(
+      await screen.findByLabelText("Search issued TCs"),
+    ).toBeInTheDocument();
     expect(printHtml).not.toHaveBeenCalled();
   });
 
-  it("with dues pending: shows the amount and needs a reason before it will send", async () => {
+  it("with dues pending: shows the amount and needs a reason before it will issue", async () => {
     const user = userEvent.setup();
     const posts = [];
     route({
-      "/api/certificate-requests?": reqList(),
       "/api/students?": { rows: [student], total: 1 },
       '/api/tc/draft/s1': draft({
         pendingPaise: 150000,
@@ -255,14 +201,11 @@ describe("Certificate pages: Admin", () => {
           { period: '2026-04', dueDate: '2026-04-15', duePaise: 150000, lateFeePaise: 0, items: [{ head: 'tuition', duePaise: 150000 }] },
         ],
       }), // prettier-ignore
-      "/api/certificate-requests/tc": (url, opts) => {
+      "/api/tc?": tcList,
+      "/api/tc": (url, opts) => {
         posts.push(opts);
-        return req();
+        return tc();
       },
-      "/api/certificate-requests/r1/approve": req({
-        status: "approved",
-        certificateNumber: "0143",
-      }),
     });
     show();
     await pickStudent(user);
@@ -282,18 +225,17 @@ describe("Certificate pages: Admin", () => {
     expect(posts).toHaveLength(0);
     await fill(
       user,
-      /Reason to ask for the TC with dues pending/,
+      /Reason to issue the TC with dues pending/,
       "Principal allowed",
     );
     await user.click(screen.getByRole("button", { name: "Issue certificate" }));
-    await screen.findByText(/Done\./);
+    await screen.findByText(/Issued\./);
     expect(posts[0].body.duesOverrideReason).toBe("Principal allowed");
   });
 
   it("asks for details the record lacks", async () => {
     const user = userEvent.setup();
     route({
-      "/api/certificate-requests?": reqList(),
       "/api/students?": { rows: [student], total: 1 },
       "/api/tc/draft/s1": draft({
         snapshot: { ...snapshot, firstAdmissionDate: null },
@@ -315,17 +257,14 @@ describe("Certificate pages: Admin", () => {
     ).toBeInTheDocument();
   });
 
-  it("shows the server's refusal when the request is turned down (no success message)", async () => {
+  it("shows the server's refusal when the server refuses (no success message)", async () => {
     const user = userEvent.setup();
     route({
-      "/api/certificate-requests?": reqList(),
       "/api/students?": { rows: [student], total: 1 },
       "/api/tc/draft/s1": draft(),
-      "/api/certificate-requests/tc": () => {
+      "/api/tc": () => {
         throw Object.assign(
-          new Error(
-            "A request for this student is already waiting for approval.",
-          ),
+          new Error("A Transfer Certificate is already issued."),
           { status: 409 },
         );
       },
@@ -338,16 +277,13 @@ describe("Certificate pages: Admin", () => {
     await fill(user, /15\. Working days/, "220");
     await fill(user, /16\. Days present/, "198");
     await user.click(screen.getByRole("button", { name: "Issue certificate" }));
-    expect(
-      await screen.findByText(/already waiting for approval/),
-    ).toBeInTheDocument();
-    expect(screen.queryByText(/Done\./)).toBeNull();
+    expect(await screen.findByText(/already issued/)).toBeInTheDocument();
+    expect(screen.queryByText(/Issued\./)).toBeNull();
   });
 
   it("a student who already has a TC gets no form", async () => {
     const user = userEvent.setup();
     route({
-      "/api/certificate-requests?": reqList(),
       "/api/students?": { rows: [student], total: 1 },
       "/api/tc/draft/s1": draft({ existingTc: { id: "t1", slNo: 143 } }),
     });
@@ -359,21 +295,16 @@ describe("Certificate pages: Admin", () => {
     ).toBeNull();
   });
 
-  it("Bonafide: Admin asks only for active students, purpose required", async () => {
+  it("Bonafide: Admin issues only for active students, purpose required", async () => {
     const user = userEvent.setup();
     const posts = [];
     route({
-      "/api/certificate-requests?": reqList(),
       "/api/students?status=active": { rows: [student], total: 1 },
-      "/api/certificate-requests/bonafide": (url, opts) => {
+      "/api/bonafide?": { rows: [], total: 0 },
+      "/api/bonafide": (url, opts) => {
         posts.push(opts);
-        return req({ kind: "bonafide" });
+        return { id: "b1", number: "BON/FY2026-27/001" };
       },
-      "/api/certificate-requests/r1/approve": req({
-        kind: "bonafide",
-        status: "approved",
-        certificateNumber: "B-1",
-      }),
     });
     show("/", "bonafide");
     await pickStudent(user);
@@ -382,7 +313,7 @@ describe("Certificate pages: Admin", () => {
     expect(posts).toHaveLength(0);
     await user.type(screen.getByLabelText(/Purpose/), "Passport");
     await user.click(screen.getByRole("button", { name: "Issue certificate" }));
-    expect(await screen.findByText(/Done\./)).toBeInTheDocument();
+    expect(await screen.findByText(/Issued\./)).toBeInTheDocument();
     expect(posts[0].body).toMatchObject({
       studentId: "s1",
       purpose: "Passport",
@@ -398,7 +329,6 @@ describe("Certificate pages: Admin", () => {
       academicYear: '2026-27', purpose: 'Passport', dateOfIssue: '2026-10-13', status: 'issued', duplicateCount: 0,
     }; // prettier-ignore
     route({
-      "/api/certificate-requests?": reqList(),
       "/api/bonafide?": { rows: [bon], total: 1 },
       "/api/bonafide/b1/print": { ...bon, originalPrinted: true, copyNo: null },
     });
@@ -420,7 +350,6 @@ describe("Certificate pages: Admin", () => {
     }; // prettier-ignore
     const sent = [];
     route({
-      "/api/certificate-requests?": reqList(),
       "/api/bonafide?": {
         rows: [
           bon,
@@ -458,18 +387,18 @@ describe("Certificate pages: Admin", () => {
   });
 
   it("shows empty and error states (with retry)", async () => {
-    route({
-      "/api/certificate-requests?": reqList(),
-      "/api/students?": { rows: [], total: 0 },
-    });
+    const user = userEvent.setup();
+    route({ "/api/tc?": { rows: [], total: 0 } });
     const a = show();
+    await openIssued(user);
     expect(
-      await screen.findByText("No Transfer Certificate requests yet"),
+      await screen.findByText("No Transfer Certificates issued yet"),
     ).toBeInTheDocument();
     a.unmount();
     api.mockReset();
     api.mockRejectedValue(new Error("Server down"));
     show();
+    await openIssued(user);
     expect(await screen.findByText(/Server down/)).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Try again" }),
@@ -478,14 +407,10 @@ describe("Certificate pages: Admin", () => {
 });
 
 describe("Certificate pages: TC and Bonafide are separate pages", () => {
-  it("the Bonafide page lists bonafide requests only and has no TC tab", async () => {
+  it("the Bonafide page lists issued bonafides only and has no TC tab", async () => {
     mockRole = "principal";
     api.mockReset();
-    route({
-      "/api/certificate-requests?": reqList(
-        req({ kind: "bonafide", preview: { snapshot, purpose: "Passport" } }),
-      ),
-    });
+    route({ "/api/bonafide?": { rows: [], total: 0 } });
     show("/", "bonafide");
     expect(
       await screen.findByRole("heading", { name: "Bonafide Certificate" }),
@@ -493,116 +418,33 @@ describe("Certificate pages: TC and Bonafide are separate pages", () => {
     expect(
       screen.queryByRole("tab", { name: /Transfer Certificates/ }),
     ).toBeNull();
-    await screen.findByRole("row", { name: /Aarav/ });
-    expect(api).toHaveBeenCalledWith(expect.stringContaining("kind=bonafide"));
+    expect(
+      await screen.findByText("No Bonafide certificates issued yet"),
+    ).toBeInTheDocument();
   });
 });
 
-describe("Certificate pages: Admin decides a waiting request; Principal and Cashier only look", () => {
+describe("Certificate pages: Principal and Cashier only look", () => {
   beforeEach(() => {
     api.mockReset();
     printHtml.mockClear();
   });
-
-  it("Admin reviews a waiting request, sees the dues reason, and approves once", async () => {
-    mockRole = "admin";
-    const user = userEvent.setup();
-    const posts = [];
-    route({
-      "/api/certificate-requests?": reqList(
-        req({
-          duesOverride: {
-            reason: "Parent will pay on Monday",
-            duePaise: 150000,
-          },
-        }),
-      ),
-      "/api/certificate-requests/r1/approve": (url, opts) => {
-        posts.push({ url, ...opts });
-        return req({ status: "approved", certificateNumber: "0143" });
-      },
+  for (const who of ["principal", "cashier"])
+    it(`the ${who} sees the Issued list only: no issue tab, no print, no cancel`, async () => {
+      mockRole = who;
+      const user = userEvent.setup();
+      route({ "/api/tc?": tcList });
+      show();
+      expect(screen.queryByRole("tab", { name: /^Issue / })).toBeNull();
+      expect(screen.queryByLabelText(/Find student/)).toBeNull();
+      const issued = await screen.findByRole("row", { name: /Aarav/ });
+      for (const n of ["Print original", "Print duplicate", "Cancel"])
+        expect(within(issued).queryByRole("button", { name: n })).toBeNull();
+      await user.click(within(issued).getByRole("button", { name: "View" }));
+      expect(
+        await screen.findByTitle("Certificate preview"),
+      ).toBeInTheDocument();
     });
-    show();
-    await screen.findByRole("row", { name: /Aarav/ });
-    const row = await screen.findByRole("row", { name: /Aarav/ });
-    await user.click(within(row).getByRole("button", { name: "Review" }));
-    const frame = await screen.findByTitle("Certificate preview");
-    expect(frame.getAttribute("srcdoc")).toContain("On approval");
-    expect(frame.getAttribute("srcdoc")).toContain("PENDING APPROVAL");
-    expect(screen.getByText(/Fees are pending: ₹1,500/)).toBeInTheDocument();
-    expect(screen.getByText(/Parent will pay on Monday/)).toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: "Print / Save as PDF" }),
-    ).toBeNull();
-    await user.click(screen.getByRole("button", { name: "Approve" }));
-    expect(
-      await screen.findByText(/Approved\. Sl\. No\. 0143/),
-    ).toBeInTheDocument();
-    expect(posts).toHaveLength(1);
-  });
-
-  it("Admin rejects only with a reason, and it is sent to the server", async () => {
-    mockRole = "admin";
-    const user = userEvent.setup();
-    const posts = [];
-    route({
-      "/api/certificate-requests?": reqList(req()),
-      "/api/certificate-requests/r1/reject": (url, opts) => {
-        posts.push(opts);
-        return req({ status: "rejected" });
-      },
-    });
-    show();
-    await user.click(await screen.findByRole("button", { name: "Review" }));
-    await user.click(await screen.findByRole("button", { name: "Reject" }));
-    const confirm = await screen.findByRole("button", {
-      name: "Reject request",
-    });
-    expect(confirm).toBeDisabled(); // a reason is compulsory
-    await user.type(
-      screen.getByLabelText("Reason (required)"),
-      "Wrong class entered",
-    );
-    await user.click(confirm);
-    await vi.waitFor(() => expect(posts).toHaveLength(1));
-    expect(posts[0].body).toEqual({ reason: "Wrong class entered" });
-  });
-
-  it("the Principal is read-only: sees requests, but no Review-to-approve, Approve, Reject, ask-card or Settings", async () => {
-    mockRole = "principal";
-    const user = userEvent.setup();
-    route({ "/api/certificate-requests?": reqList(req()), "/api/tc?": tcList });
-    show();
-    const row = await screen.findByRole("row", { name: /Aarav/ });
-    expect(screen.queryByLabelText(/Find student/)).toBeNull();
-    expect(screen.queryByRole("tab", { name: "Settings" })).toBeNull();
-    await user.click(within(row).getByRole("button", { name: "View" }));
-    expect(await screen.findByTitle("Certificate preview")).toBeInTheDocument();
-    for (const n of ["Approve", "Reject", "Print / Save as PDF"])
-      expect(screen.queryByRole("button", { name: n })).toBeNull();
-  });
-
-  it("Cashier can only look: no ask-card, no Approve, Reject, Print or Settings", async () => {
-    mockRole = "cashier";
-    const user = userEvent.setup();
-    route({
-      "/api/certificate-requests?": reqList(req()),
-      "/api/tc?": tcList,
-    });
-    show();
-    const row = await screen.findByRole("row", { name: /Aarav/ });
-    expect(screen.queryByLabelText(/Find student/)).toBeNull();
-    expect(screen.queryByRole("tab", { name: "Settings" })).toBeNull();
-    await user.click(within(row).getByRole("button", { name: "View" }));
-    expect(await screen.findByTitle("Certificate preview")).toBeInTheDocument();
-    for (const n of ["Approve", "Reject", "Print / Save as PDF"])
-      expect(screen.queryByRole("button", { name: n })).toBeNull();
-    await user.click(screen.getByRole("button", { name: "Close" }));
-    await openIssued(user);
-    const issued = await screen.findByRole("row", { name: /Aarav/ });
-    for (const n of ["Print original", "Print duplicate", "Cancel"])
-      expect(within(issued).queryByRole("button", { name: n })).toBeNull();
-  });
 });
 
 describe("certificate print HTML", () => {
@@ -617,17 +459,6 @@ describe("certificate print HTML", () => {
     expect(html).toContain("Original copy");
     expect(html.match(/<img/g)).toHaveLength(1); // only the school logo, never a signature or seal
     expect(html).not.toContain("DUPLICATE");
-  });
-  it("a request that has no number yet says so and is marked not valid", () => {
-    const t = tcHtml({ ...tc(), slNo: null });
-    expect(t).toContain("Sl. No.: <b>On approval</b>");
-    expect(t).toContain("PENDING APPROVAL - NOT VALID");
-    const b = bonafideHtml({
-      number: null, academicYear: '2026-27', purpose: 'Passport', dateOfIssue: '2026-10-13',
-      snapshot: { admissionNo: '412', name: 'Aarav Sharma', fatherName: 'Rajesh', gender: 'MALE', classKey: '7', section: 'A', dob: '2014-03-14' },
-    }); // prettier-ignore
-    expect(b).toContain("No. <b>On approval</b>");
-    expect(b).toContain("PENDING APPROVAL - NOT VALID");
   });
   it("a duplicate is marked; a TC issued with dues does not claim they were cleared", () => {
     const html = tcHtml(tc({ duesOverride: { reason: "x", duePaise: 1 } }), {

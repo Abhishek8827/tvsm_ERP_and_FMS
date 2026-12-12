@@ -37,7 +37,6 @@ const ICONS = {
   "collect-fee": ReceiptIndianRupee,
   receipts: Receipt,
   "fees-receipts": Receipt,
-  approvals: BadgeCheck,
   students: GraduationCap,
   "fee-structure": TableProperties,
   "fees-database": Database,

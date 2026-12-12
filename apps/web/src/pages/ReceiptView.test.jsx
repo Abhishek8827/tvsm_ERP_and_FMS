@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -290,17 +290,22 @@ describe("Receipt view", () => {
     expect(screen.queryByText(/Khakner/)).not.toBeInTheDocument();
   });
 
-  it("cashier requests cancellation with a reason; admin cancels directly", async () => {
+  it("the Admin cancels with a reason straight away", async () => {
+    role = "admin";
     api.mockResolvedValue(receipt);
     show();
     await userEvent.click(
-      await screen.findByRole("button", { name: "Request cancellation" }),
+      await screen.findByRole("button", { name: "Cancel receipt" }),
     );
     await userEvent.type(screen.getByRole("textbox"), "Wrong student");
-    await userEvent.click(screen.getByRole("button", { name: "Send request" }));
+    await userEvent.click(
+      within(screen.getByRole("dialog")).getByRole("button", {
+        name: "Cancel receipt",
+      }),
+    );
     await vi.waitFor(() =>
       expect(api).toHaveBeenCalledWith(
-        "/api/receipts/r1/cancel-request",
+        "/api/receipts/r1/cancel",
         expect.objectContaining({
           method: "POST",
           body: { reason: "Wrong student" },
@@ -309,30 +314,12 @@ describe("Receipt view", () => {
     );
   });
 
-  it("a refused cancellation request shows the Principal and the reason to the Cashier", async () => {
+  it("the Cashier has no cancel or cancel-request button", async () => {
     role = "cashier";
-    api.mockResolvedValue({
-      ...receipt,
-      rejection: {
-        reason: "Amount is correct",
-        requestedReason: "Wrong amount",
-        decidedByName: "Principal",
-      },
-    });
+    api.mockResolvedValue(receipt);
     show();
-    expect(
-      await screen.findByText("Cancellation rejected"),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText("Principal: Amount is correct"),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText("Your request was: Wrong amount"),
-    ).toBeInTheDocument();
-    // The Cashier can ask again.
-    expect(
-      screen.getByRole("button", { name: "Request cancellation" }),
-    ).toBeInTheDocument();
+    await screen.findByText(/STUDENT COPY/);
+    expect(screen.queryByRole("button", { name: /cancel/i })).toBeNull();
   });
 
   it("a cancelled receipt shows the CANCELLED stamp and no cancel button", async () => {

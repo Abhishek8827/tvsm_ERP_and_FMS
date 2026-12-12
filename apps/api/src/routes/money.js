@@ -300,13 +300,6 @@ export function moneyRouter(deps, authenticate) {
       res.json(await store().overview(tenant(req)));
     }),
   );
-  router.get(
-    "/money/pending",
-    ...adminOrPrincipal,
-    wrap(async (req, res) => {
-      res.json(await store().pendingCounts(tenant(req)));
-    }),
-  );
   router.post(
     "/money/opening",
     ...adminOnly,
@@ -628,60 +621,6 @@ export function moneyRouter(deps, authenticate) {
     }),
   );
   router.post(
-    "/vouchers/:id/approve",
-    ...adminOnly,
-    wrap(async (req, res) => {
-      const id = objectId.parse(req.params.id);
-      const v = await store().decideVoucher({
-        tenantId: tenant(req),
-        id,
-        decision: "approve",
-        user: req.user,
-        audit: audit(req, (x) => ({
-          action: "approve",
-          entity: "expense_voucher",
-          entityId: String(x._id),
-          newValue: { number: x.number, amountPaise: x.amountPaise },
-        })),
-      });
-      if (!v)
-        throw new AppError(
-          "NOT_PENDING",
-          409,
-          "This voucher is not waiting for a decision.",
-        );
-      res.json(shapeVoucher(v));
-    }),
-  );
-  router.post(
-    "/vouchers/:id/reject",
-    ...adminOnly,
-    wrap(async (req, res) => {
-      const id = objectId.parse(req.params.id);
-      const { reason } = reasonBody.parse(req.body);
-      const v = await store().decideVoucher({
-        tenantId: tenant(req),
-        id,
-        decision: "reject",
-        reason,
-        user: req.user,
-        audit: audit(req, (x) => ({
-          action: "reject",
-          entity: "expense_voucher",
-          entityId: String(x._id),
-          reason,
-        })),
-      });
-      if (!v)
-        throw new AppError(
-          "NOT_PENDING",
-          409,
-          "This voucher is not waiting for a decision.",
-        );
-      res.json(shapeVoucher(v));
-    }),
-  );
-  router.post(
     "/vouchers/:id/adjustments",
     ...adminOnly,
     wrap(async (req, res) => {
@@ -757,7 +696,7 @@ export function moneyRouter(deps, authenticate) {
     }),
   );
 
-  // ----- reversals: Admin asks (reason compulsory) and approves -----
+  // ----- reversals: the Admin reverses directly (reason compulsory); there is no approval step -----
   router.get(
     "/expense-reversals",
     ...adminOrPrincipal,
@@ -786,7 +725,7 @@ export function moneyRouter(deps, authenticate) {
         })
         .parse(req.body);
       const row = notFoundIfNull(
-        await store().requestReversal({
+        await store().reverse({
           tenantId: tenant(req),
           ...body,
           user: req.user,
@@ -807,39 +746,6 @@ export function moneyRouter(deps, authenticate) {
       res.status(201).json(shapeReversal(row));
     }),
   );
-  for (const decision of ["approve", "reject"]) {
-    router.post(
-      `/expense-reversals/:id/${decision}`,
-      ...adminOnly,
-      wrap(async (req, res) => {
-        const { reason } =
-          decision === "reject"
-            ? reasonBody.parse(req.body)
-            : { reason: undefined };
-        const row = await store().decideReversal({
-          tenantId: tenant(req),
-          id: objectId.parse(req.params.id),
-          decision,
-          note: reason,
-          user: req.user,
-          audit: audit(req, (r) => ({
-            action: decision,
-            entity: "expense_reversal",
-            entityId: String(r._id),
-            reason,
-          })),
-        });
-        if (!row)
-          throw new AppError(
-            "NOT_PENDING",
-            409,
-            "This request is not waiting for a decision.",
-          );
-        res.json(shapeReversal(row));
-      }),
-    );
-  }
-
   // ----- petty cash -----
   router.get(
     "/petty/summary",

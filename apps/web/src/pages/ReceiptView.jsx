@@ -367,27 +367,14 @@ export function ReceiptView() {
 
   const cancelMutation = useMutation({
     mutationFn: () =>
-      api(
-        role === "admin"
-          ? `/api/receipts/${id}/cancel`
-          : `/api/receipts/${id}/cancel-request`,
-        {
-          method: "POST",
-          body: { reason },
-        },
-      ),
+      api(`/api/receipts/${id}/cancel`, { method: "POST", body: { reason } }),
     onSuccess: async () => {
       setCancelOpen(false);
       await queryClient.invalidateQueries({ queryKey: ["receipt", id] });
       await queryClient.invalidateQueries({ queryKey: ["receipts"] });
       await queryClient.invalidateQueries({ queryKey: ["fees-database"] });
       await queryClient.invalidateQueries({ queryKey: ["dashboard"] });
-      notify(
-        role === "admin"
-          ? "Receipt cancelled."
-          : "Cancellation request sent for approval.",
-        "success",
-      );
+      notify("Receipt cancelled.", "success");
     },
     onError: (e) =>
       notify(
@@ -488,9 +475,9 @@ export function ReceiptView() {
               Send on WhatsApp
             </Button>
           )}
-          {r.status === "valid" && (role === "admin" || role === "cashier") && (
+          {r.status === "valid" && role === "admin" && (
             <Button variant="danger" onClick={() => setCancelOpen(true)}>
-              {role === "admin" ? "Cancel receipt" : "Request cancellation"}
+              Cancel receipt
             </Button>
           )}
           {role === "cashier" && (
@@ -511,29 +498,6 @@ export function ReceiptView() {
             {r.cancellation?.decidedByName
               ? ` (by ${r.cancellation.decidedByName})`
               : ""}
-          </span>
-        </div>
-      )}
-      {r.status === "valid" && r.rejection && (
-        <div
-          role="status"
-          className="no-print rounded-card border border-line bg-surface p-3 text-sm"
-        >
-          <Badge tone="danger">Cancellation rejected</Badge>
-          <p className="mt-2 text-ink">
-            {r.rejection.decidedByName ? `${r.rejection.decidedByName}: ` : ""}
-            {r.rejection.reason || "No reason was written."}
-          </p>
-          <p className="text-ink-muted">
-            Your request was: {r.rejection.requestedReason}
-          </p>
-        </div>
-      )}
-      {r.status === "cancel_requested" && (
-        <div className="no-print flex items-center gap-2">
-          <Badge tone="warning">Cancellation requested</Badge>
-          <span className="text-sm text-ink-muted">
-            Waiting for approval: {r.cancellation?.reason}
           </span>
         </div>
       )}
@@ -562,15 +526,9 @@ export function ReceiptView() {
       <ConfirmDialog
         open={cancelOpen}
         tone="danger"
-        title={
-          role === "admin" ? "Cancel this receipt?" : "Request cancellation?"
-        }
-        description={
-          role === "admin"
-            ? "The receipt stays on record, marked CANCELLED, and its payments stop counting, so those fees become payable again. This is written to the audit log."
-            : "The receipt stays valid until it is approved. The reason is written to the audit log."
-        }
-        confirmLabel={role === "admin" ? "Cancel receipt" : "Send request"}
+        title="Cancel this receipt?"
+        description="The receipt stays on record, marked CANCELLED, and its payments stop counting, so those fees become payable again. This is written to the audit log."
+        confirmLabel="Cancel receipt"
         requireReason
         onReasonChange={setReason}
         loading={cancelMutation.isPending}

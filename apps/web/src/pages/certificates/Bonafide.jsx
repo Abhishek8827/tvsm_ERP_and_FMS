@@ -16,7 +16,7 @@ import {
 import { CERT_CSS, bonafideHtml } from "../../lib/certificateHtml";
 import { printHtml } from "../../lib/printHtml";
 import { errorText, todayInput } from "../../lib/rupees";
-import { PreviewDialog, askAndApprove, notifyIssued } from "./shared";
+import { PreviewDialog, notifyIssued } from "./shared";
 
 export function BonafideForm({ student, onSent, onBack }) {
   const { notify } = useToast();
@@ -29,18 +29,16 @@ export function BonafideForm({ student, onSent, onBack }) {
   const [errors, setErrors] = useState({});
   const ask = useMutation({
     mutationFn: () =>
-      askAndApprove(
-        api("/api/certificate-requests/bonafide", {
-          method: "POST",
-          body: {
-            studentId: student.id,
-            purpose: purpose.trim(),
-            academicYear,
-            dateOfIssue,
-          },
-          idempotencyKey: keyRef.current,
-        }),
-      ),
+      api("/api/bonafide", {
+        method: "POST",
+        body: {
+          studentId: student.id,
+          purpose: purpose.trim(),
+          academicYear,
+          dateOfIssue,
+        },
+        idempotencyKey: keyRef.current,
+      }),
     onSuccess: (r) => {
       notifyIssued(notify, r);
       onSent(r);
@@ -69,7 +67,7 @@ export function BonafideForm({ student, onSent, onBack }) {
     >
       <div className="flex items-center justify-between">
         <h2 className="text-lg font-semibold text-ink">
-          Bonafide Certificate request
+          Issue Bonafide Certificate
         </h2>
         <Button variant="secondary" onClick={onBack}>
           Choose another student

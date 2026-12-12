@@ -9,8 +9,8 @@ export const roleSchema = z.enum(ROLES);
 /**
  * Role-based navigation matches the Figma sidebars:
  *  Cashier:   Dashboard, Collect Fee, Receipts, Students (no Petty Cash, no Bank & Cash)
- *  Principal: read-only (no approvals since 2026-10-31): Dashboard, Rebates (view), Reports, Students, Expenses, Petty Cash, Bank & Cash, Audit Log
- *  Admin:     Dashboard, Approvals (Cashier cancellation requests), Students, Fee Structure, Fees & Receipts, Fees Database, Rebates, Expenses,
+ *  Principal: read-only: Dashboard, Rebates (view), Reports, Students, Expenses, Petty Cash, Bank & Cash, Audit Log
+ *  Admin:     Dashboard, Students, Fee Structure, Fees & Receipts, Fees Database, Rebates, Expenses,
  *             Petty Cash, Bank & Cash, Reports, TC & Bonafide, Data Import, Users & Settings, Audit Log
  * Server-side RBAC (Step 2) is the real enforcement; this only drives the UI.
  */
@@ -37,13 +37,6 @@ export const NAV_ITEMS = [
     path: "/promotion",
     roles: ["admin", "principal"],
     availableFromStep: 12,
-  },
-  {
-    key: "approvals",
-    label: "Approvals",
-    path: "/approvals",
-    roles: ["admin"], // Cashier cancellation requests; the Principal is read-only
-    availableFromStep: 8,
   },
   {
     key: "collect-fee",
@@ -296,7 +289,7 @@ export const NAV_ITEMS = [
     availableFromStep: 12,
   },
 ];
-/** Sidebar categories, in the order they appear. Items without a group (Dashboard, Approvals) stand alone. */
+/** Sidebar categories, in the order they appear. Items without a group (Dashboard) stand alone. */
 export const NAV_GROUPS = [
   { key: "fees", label: "Fee Management" },
   { key: "admissions", label: "Admission Management", alwaysCategory: true },

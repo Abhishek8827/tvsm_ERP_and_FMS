@@ -1,6 +1,4 @@
 import { randomUUID } from "node:crypto";
-import { ExpenseVoucher } from "../models/ExpenseVoucher.js";
-import { ReceiptCancellation } from "../models/ReceiptCancellation.js";
 import { SessionYear } from "../models/SessionYear.js";
 
 /** Data access for school sessions (financial years). */
@@ -29,14 +27,6 @@ export function makeSessionStore() {
         fy,
         $or: [{ status: "closed" }, { "closing.closeId": { $exists: true } }],
       }));
-    },
-    /** Counts that must be zero before a year can be closed. */
-    async pendingCounts(tenantId) {
-      const [pendingCancellations, pendingVouchers] = await Promise.all([
-        ReceiptCancellation.countDocuments({ tenantId, status: "requested" }),
-        ExpenseVoucher.countDocuments({ tenantId, status: "pending" }),
-      ]);
-      return { pendingCancellations, pendingVouchers };
     },
     /**
      * Starts (or resumes) the close operation. One closeId per operation; a retry after a failure

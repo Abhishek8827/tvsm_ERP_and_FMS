@@ -19,7 +19,7 @@ import { Icon, IconTile } from "../components/Icons";
 /**
  * Step 1 dashboard intentionally shows NO business numbers: there is no data yet, and rule 1
  * forbids placeholders. The only live information is the API/database health from /api/health.
- * Real dashboards (collection, dues, approvals) arrive with their steps.
+ * Real dashboards (collection, dues) arrive with their steps.
  */
 const money = (p) => formatINR(p ?? 0, { hideZeroPaise: true });
 
@@ -118,7 +118,7 @@ function ClassStrength() {
 /** One "waiting" row: big count, caption and a link to where the decision is made. */
 function WaitingRow({ icon, label, count, caption, to }) {
   const { role } = useAuth();
-  const Wrap = role === "admin" ? Link : "div"; // the Principal only looks: no Approvals page for them
+  const Wrap = role === "admin" ? Link : "div"; // the Principal only looks
   return (
     <Wrap
       {...(role === "admin" ? { to } : {})}
@@ -459,35 +459,14 @@ function Overview() {
       />
       <div className="grid items-start gap-4 lg:grid-cols-[24rem_minmax(0,1fr)]">
         <ClassStrength />
-        <Card title="Waiting for a decision" icon="doc">
+        <Card title="Needs attention" icon="doc">
           <div className="flex flex-col gap-3">
-            <WaitingRow
-              icon="receipt"
-              label="Receipt cancellations"
-              count={d.pending.cancellations}
-              caption="awaiting a decision"
-              to="/approvals"
-            />
-            <WaitingRow
-              icon="wallet"
-              label="Expense vouchers"
-              count={d.pending.vouchers}
-              caption="awaiting approval"
-              to="/approvals"
-            />
             <WaitingRow
               icon="cap"
               label="New students paid, not linked"
               count={d.pending.unlinkedPayers ?? 0}
               caption="admit them to link the receipt to a student"
               to="/new-admissions"
-            />
-            <WaitingRow
-              icon="refresh"
-              label="Reversal requests"
-              count={d.pending.reversals}
-              caption="awaiting a decision"
-              to="/approvals"
             />
           </div>
         </Card>

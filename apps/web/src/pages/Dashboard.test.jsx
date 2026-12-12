@@ -113,7 +113,7 @@ describe("Dashboard (Admin)", () => {
     noPlanStudents: 0,
     feePlan: null,
     classes: [],
-    pending: { cancellations: 0, vouchers: 0, reversals: 0 },
+    pending: { unlinkedPayers: 0 },
     today: { paise: 0, count: 0 },
   }; // prettier-ignore
   beforeEach(() => {

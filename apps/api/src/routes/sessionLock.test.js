@@ -42,7 +42,6 @@ const FINANCIAL = [
   ["post", "/api/receipts", "cashier"],
   ["post", "/api/receipts/preview", "cashier"],
   ["post", `/api/receipts/${ID}/cancel`, "admin"],
-  ["post", "/api/receipt-cancellations/" + ID + "/approve", "admin"],
   ["post", "/api/vouchers", "cashier"],
   ["post", "/api/expense-payments", "admin"],
   ["post", "/api/petty", "cashier"],

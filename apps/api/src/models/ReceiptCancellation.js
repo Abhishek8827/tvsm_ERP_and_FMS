@@ -7,9 +7,9 @@ registerGlobalPlugins();
 /**
  * Cancelling a receipt NEVER edits the receipt (rule 9). It is a separate record that points at
  * the receipt:
- *   requested  the Cashier asked for it (waits for approval, Step 8)
- *   cancelled  approved, or cancelled directly by the Admin. The receipt's payments stop counting.
- *   rejected   the request was refused
+ *   cancelled  the Admin cancelled it. The receipt's payments stop counting.
+ *   requested / rejected  only in old data from before approvals were removed; they are ignored
+ *              (a "requested" one becomes "cancelled" if the Admin cancels that receipt).
  * Only one live (requested / cancelled) record can exist per receipt.
  */
 const cancellationSchema = new mongoose.Schema(

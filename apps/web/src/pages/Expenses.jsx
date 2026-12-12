@@ -9,12 +9,10 @@ import { Link } from "react-router-dom";
 import { formatINR } from "@erp/shared";
 import { api, newIdempotencyKey } from "../api/client";
 import { useAuth } from "../auth/AuthContext";
-import { approveAfter } from "../lib/approveAfter";
 import { errorText, parseRupees, todayInput } from "../lib/rupees";
 import {
   Badge,
   Button,
-  ConfirmDialog,
   Dialog,
   FilterBar,
   Input,
@@ -36,8 +34,8 @@ const STATUS_TONE = {
   cancelled: "neutral",
 };
 const STATUS_LABEL = {
-  pending: "Awaiting approval",
-  approved: "Approved",
+  pending: "Pending (old)",
+  approved: "Active",
   rejected: "Rejected",
   cancelled: "Cancelled",
 };
@@ -100,27 +98,16 @@ function NewVoucherDialog({ open, onClose, onSaveAndPay }) {
             : { payeeName: f.payeeName }),
         },
       });
-      if (v.status !== "pending") return { voucher: v, approveError: null };
-      const { result, approveError } = await approveAfter(
-        v,
-        `/api/vouchers/${v.id}/approve`,
-      );
-      return { voucher: { ...v, ...result }, approveError };
+      return v;
     },
-    onSuccess: async ({ voucher: v, approveError }) => {
+    onSuccess: async (v) => {
       key.current = newIdempotencyKey();
       await queryClient.invalidateQueries({ queryKey: ["vouchers"] });
-      if (approveError)
-        notify(
-          `Voucher ${v.number} saved, but approving it failed: ${errorText(approveError)} Press Approve on it in the list.`,
-          "error",
-        );
-      else notify(`Voucher ${v.number} saved and approved.`, "success");
+      notify(`Voucher ${v.number} saved.`, "success");
       setF(blank);
       setErrors({});
       onClose();
-      if (payNext.current && !approveError && v.status === "approved")
-        onSaveAndPay?.(v);
+      if (payNext.current && v.status === "approved") onSaveAndPay?.(v);
       payNext.current = false;
     },
     onError: (e) => {
@@ -276,28 +263,6 @@ function VouchersTab({ isAdmin }) {
   const [headId, setHeadId] = useState("");
   const [creating, setCreating] = useState(false);
   const [paying, setPaying] = useState(null); // the voucher row being paid
-  const [deciding, setDeciding] = useState(null); // { row, kind: 'approve' | 'reject' }
-  const [reason, setReason] = useState("");
-  const { notify } = useToast();
-  const queryClient = useQueryClient();
-  // The Principal decides right from the list (no need to open the voucher first).
-  const decide = useMutation({
-    mutationFn: () =>
-      api(`/api/vouchers/${deciding.row.id}/${deciding.kind}`, {
-        method: "POST",
-        body: deciding.kind === "reject" ? { reason } : {},
-      }),
-    onSuccess: async () => {
-      for (const key of ["vouchers", "money", "voucher"])
-        await queryClient.invalidateQueries({ queryKey: [key] });
-      notify(
-        deciding.kind === "approve" ? "Voucher approved." : "Voucher rejected.",
-        "success",
-      );
-      setDeciding(null);
-    },
-    onError: (e) => notify(errorText(e), "error"),
-  });
   useEffect(() => {
     const t = window.setTimeout(() => {
       setQ(search.trim());
@@ -377,30 +342,7 @@ function VouchersTab({ isAdmin }) {
       render: (r) => (
         <div className="flex items-center gap-2">
           <StatusBadge status={r.status} />
-          {isAdmin && r.status === "pending" && (
-            <>
-              <Button
-                className="min-h-8 px-3 max-md:min-h-10"
-                onClick={() => {
-                  setReason("");
-                  setDeciding({ row: r, kind: "approve" });
-                }}
-              >
-                Approve
-              </Button>
-              <Button
-                variant="danger"
-                className="min-h-8 px-3 max-md:min-h-10"
-                onClick={() => {
-                  setReason("");
-                  setDeciding({ row: r, kind: "reject" });
-                }}
-              >
-                Reject
-              </Button>
-            </>
-          )}
-          {/* Only the Admin pays, only after approval, only while something is still due. */}
+          {/* Only the Admin pays, only while something is still due. */}
           {isAdmin && r.status === "approved" && r.balanceDuePaise > 0 && (
             <Button
               className="min-h-8 px-3 max-md:min-h-10"
@@ -422,12 +364,7 @@ function VouchersTab({ isAdmin }) {
     <div className="flex flex-col gap-4">
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         <StatCard
-          label="Awaiting approval"
-          value={money(d?.totals?.pending?.paise)}
-          caption={`${d?.totals?.pending?.count ?? 0} vouchers`}
-        />
-        <StatCard
-          label="Approved"
+          label="Vouchers"
           value={money(d?.totals?.approved?.paise)}
           caption={`${d?.totals?.approved?.count ?? 0} vouchers`}
         />
@@ -505,30 +442,6 @@ function VouchersTab({ isAdmin }) {
       {paying && (
         <PaymentDialog voucher={paying} open onClose={() => setPaying(null)} />
       )}
-      <ConfirmDialog
-        open={!!deciding}
-        title={
-          deciding?.kind === "reject"
-            ? "Reject this voucher?"
-            : "Approve this voucher?"
-        }
-        description={
-          deciding
-            ? `${deciding.row.number} · ${deciding.row.payeeName} · ${money(deciding.row.amountPaise)}. ${
-                deciding.kind === "reject"
-                  ? "The Admin will see your reason. A rejected voucher cannot be paid."
-                  : "After approval the Admin can pay it."
-              }`
-            : ""
-        }
-        confirmLabel={deciding?.kind === "reject" ? "Reject" : "Approve"}
-        tone={deciding?.kind === "reject" ? "danger" : "primary"}
-        requireReason={deciding?.kind === "reject"}
-        onReasonChange={setReason}
-        loading={decide.isPending}
-        onConfirm={() => decide.mutate()}
-        onCancel={() => setDeciding(null)}
-      />
     </div>
   );
 }
@@ -594,7 +507,7 @@ function PaymentsTab() {
       align: "right",
       render: (r) => money(r.amountPaise),
     },
-    { key: "by", header: "Approved by", render: (r) => r.approvedBy || "-" },
+    { key: "by", header: "Authorised by", render: (r) => r.approvedBy || "-" },
     {
       key: "remark",
       header: "Remark",
@@ -642,42 +555,12 @@ function PaymentsTab() {
   );
 }
 
-/** Reversal requests: the Admin asks and approves (reason compulsory to reject); the Principal only looks. */
-function RequestsTab({ isAdmin }) {
-  const { notify } = useToast();
-  const queryClient = useQueryClient();
-  const [acting, setActing] = useState(null); // { id, decision }
-  const [reason, setReason] = useState("");
+/** Reversals: every payment reversal and voucher cancellation, with the reason and who did it. */
+function RequestsTab() {
   const query = useQuery({
     queryKey: ["expense-reversals"],
     queryFn: () => api("/api/expense-reversals"),
   });
-  const decide = useMutation({
-    mutationFn: () =>
-      api(`/api/expense-reversals/${acting.id}/${acting.decision}`, {
-        method: "POST",
-        body: acting.decision === "reject" ? { reason } : {},
-      }),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["expense-reversals"] });
-      await queryClient.invalidateQueries({ queryKey: ["vouchers"] });
-      await queryClient.invalidateQueries({ queryKey: ["expense-payments"] });
-      await queryClient.invalidateQueries({ queryKey: ["money"] });
-      notify(
-        acting.decision === "approve"
-          ? "Reversal approved."
-          : "Reversal rejected.",
-        "success",
-      );
-      setActing(null);
-    },
-    onError: (e) => notify(errorText(e), "error"),
-  });
-  const tone = {
-    requested: "warning",
-    approved: "success",
-    rejected: "danger",
-  };
   const columns = [
     {
       key: "v",
@@ -704,80 +587,29 @@ function RequestsTab({ isAdmin }) {
       render: (r) => money(r.amountPaise),
     },
     { key: "reason", header: "Reason", render: (r) => r.reason },
-    { key: "by", header: "Asked by", render: (r) => r.requestedByName ?? "-" },
+    { key: "by", header: "Done by", render: (r) => r.requestedByName ?? "-" },
     {
       key: "status",
       header: "Status",
-      render: (r) => (
-        <Badge tone={tone[r.status]}>
-          {r.status === "requested"
-            ? "Waiting"
-            : r.status === "approved"
-              ? "Approved"
-              : "Rejected"}
-        </Badge>
-      ),
-    },
-    {
-      key: "act",
-      header: "",
       render: (r) =>
-        isAdmin && r.status === "requested" ? (
-          <div className="flex gap-2">
-            <Button
-              onClick={() => {
-                setReason("");
-                setActing({ id: r.id, decision: "approve" });
-              }}
-            >
-              Approve
-            </Button>
-            <Button
-              variant="secondary"
-              onClick={() => {
-                setReason("");
-                setActing({ id: r.id, decision: "reject" });
-              }}
-            >
-              Reject
-            </Button>
-          </div>
-        ) : null,
+        r.status === "approved" ? (
+          <Badge tone="success">Done</Badge>
+        ) : (
+          <Badge tone="neutral">Closed (old request)</Badge>
+        ),
     },
   ];
   return (
-    <>
-      <Table
-        columns={columns}
-        rows={query.data?.rows}
-        rowKey={(r) => r.id}
-        loading={query.isPending}
-        error={query.isError ? query.error.message : undefined}
-        onRetry={() => void query.refetch()}
-        emptyTitle="No reversal requests"
-        emptyDescription="A wrong payment or voucher is corrected by a request with a reason. The Principal decides."
-      />
-      <ConfirmDialog
-        open={!!acting}
-        title={
-          acting?.decision === "approve"
-            ? "Approve this reversal?"
-            : "Reject this reversal?"
-        }
-        description={
-          acting?.decision === "approve"
-            ? "The payment amount goes back to the account it was paid from. This cannot be undone."
-            : "The payment stays as it is."
-        }
-        confirmLabel={acting?.decision === "approve" ? "Approve" : "Reject"}
-        tone={acting?.decision === "approve" ? "primary" : "danger"}
-        requireReason={acting?.decision === "reject"}
-        onReasonChange={setReason}
-        loading={decide.isPending}
-        onConfirm={() => decide.mutate()}
-        onCancel={() => setActing(null)}
-      />
-    </>
+    <Table
+      columns={columns}
+      rows={query.data?.rows}
+      rowKey={(r) => r.id}
+      loading={query.isPending}
+      error={query.isError ? query.error.message : undefined}
+      onRetry={() => void query.refetch()}
+      emptyTitle="No reversals"
+      emptyDescription="A wrong payment or voucher is corrected from the voucher page, with a reason. It shows here."
+    />
   );
 }
 
@@ -865,22 +697,14 @@ export function ExpenseVouchers() {
   const { role } = useAuth();
   const isAdmin = role === "admin";
   const [tab, setTab] = useState("vouchers");
-  const pending = useQuery({
-    queryKey: ["money", "pending"],
-    queryFn: () => api("/api/money/pending"),
-    refetchInterval: 60_000,
-  });
   const tabs = [
     ["vouchers", "Vouchers"],
-    [
-      "requests",
-      `Reversal requests${pending.data?.reversals ? ` (${pending.data.reversals})` : ""}`,
-    ],
+    ["requests", "Reversals"],
   ];
   return (
     <div className="flex flex-col gap-4">
       <PageHeader title="Expense Vouchers">
-        Every expense voucher, and requests to reverse a paid voucher.
+        Every expense voucher, and the reversals made on them.
       </PageHeader>
       <div role="tablist" className="flex flex-wrap gap-2 border-b border-line">
         {tabs.map(([key, label]) => (
@@ -896,7 +720,7 @@ export function ExpenseVouchers() {
         ))}
       </div>
       {tab === "vouchers" && <VouchersTab isAdmin={isAdmin} />}
-      {tab === "requests" && <RequestsTab isAdmin={isAdmin} />}
+      {tab === "requests" && <RequestsTab />}
     </div>
   );
 }

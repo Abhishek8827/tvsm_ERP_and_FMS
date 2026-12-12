@@ -276,7 +276,6 @@ const WRITE_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 export const GUARDED_PREFIXES = [
   "/api/receipts",
   "/api/transport",
-  "/api/receipt-cancellations",
   "/api/vouchers",
   "/api/expense-payments",
   "/api/expense-reversals",

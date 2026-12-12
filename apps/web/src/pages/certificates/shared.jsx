@@ -4,7 +4,6 @@ import { classLabel, formatINR } from "@erp/shared";
 import { api } from "../../api/client";
 import { Button, Input } from "../../components/ui";
 import { CERT_CSS } from "../../lib/certificateHtml";
-import { approveAfter } from "../../lib/approveAfter";
 import { errorText } from "../../lib/rupees";
 import { useDebouncedValue } from "../../lib/useDebouncedValue";
 
@@ -123,28 +122,9 @@ export function PreviewDialog({
   );
 }
 
-/**
- * The Admin asks and the request is approved at once (the Principal is read-only). If the approval
- * step fails the request stays waiting and the Admin can approve it from the requests list.
- */
-export async function askAndApprove(asking) {
-  const created = await asking;
-  if (created.status !== "pending") return { ...created, approveError: null };
-  const { result, approveError } = await approveAfter(
-    created,
-    `/api/certificate-requests/${created.id}/approve`,
-  );
-  return { ...created, ...result, approveError };
-}
 export function notifyIssued(notify, r) {
-  if (r.approveError)
-    notify(
-      `Request saved, but approving it failed: ${errorText(r.approveError)} Approve it from the requests list.`,
-      "error",
-    );
-  else
-    notify(
-      `Done. ${r.certificateNumber ? `Number ${r.certificateNumber} is ` : ""}ready to print.`,
-      "success",
-    );
+  const number =
+    r.number ??
+    (r.slNo != null ? `Sl. No. ${String(r.slNo).padStart(4, "0")}` : "");
+  notify(`Issued. ${number ? `${number} is ` : ""}ready to print.`, "success");
 }

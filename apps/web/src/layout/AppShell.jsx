@@ -69,7 +69,7 @@ function Hamburger({ className = "", ...props }) {
  * App shell. A fixed light sidebar (never hides on desktop; can shrink to icons) and a separate white top bar with
  * its own shadow; the page sits below the bar. Sidebar = the school logo, then the menu: standalone links and collapsible
  * categories, the signed-in person and Sign out at the bottom. Top bar = phone menu button, greeting,
- * school name in the middle, Home, the Approvals bell (Admin) and the live IST clock. On phones the sidebar is a drawer.
+ * school name in the middle, Home, the alerts bell (Admin) and the live IST clock. On phones the sidebar is a drawer.
  */
 export function AppShell() {
   const { role, signOut } = useAuth();

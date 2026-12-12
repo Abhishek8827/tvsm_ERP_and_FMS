@@ -80,15 +80,12 @@ export function sessionRouter(deps, authenticate) {
 
   async function review(tenantId, fy) {
     const toFy = nextFy(fy);
-    const [openFys, pending, ageHours, nextStructure, rows] = await Promise.all(
-      [
-        deps.sessionStore.openFys(tenantId),
-        deps.sessionStore.pendingCounts(tenantId),
-        lastBackupAgeHours(tenantId),
-        deps.feeStore.get(tenantId, toFy),
-        buildFeeRows({ deps, tenantId, fy, filters: {}, asOf: fyEndDate(fy) }),
-      ],
-    );
+    const [openFys, ageHours, nextStructure, rows] = await Promise.all([
+      deps.sessionStore.openFys(tenantId),
+      lastBackupAgeHours(tenantId),
+      deps.feeStore.get(tenantId, toFy),
+      buildFeeRows({ deps, tenantId, fy, filters: {}, asOf: fyEndDate(fy) }),
+    ]);
     const carry = buildCarry({ rows, toFy });
     const conflicts = await deps.chargeStore.carryConflicts(
       tenantId,
@@ -100,8 +97,6 @@ export function sessionRouter(deps, authenticate) {
       today: todayIst(),
       openFys,
       backupAgeHours: ageHours,
-      pendingCancellations: pending.pendingCancellations,
-      pendingVouchers: pending.pendingVouchers,
       hasNextStructure: !!nextStructure,
       carryConflicts: conflicts,
     });

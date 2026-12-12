@@ -15,7 +15,7 @@ describe("navForRole", () => {
       expect(keys).not.toContain(forbidden);
     }
   });
-  it("principal is read-only: no approvals inbox and no data-entry screens", () => {
+  it("principal is read-only: no data-entry screens", () => {
     const keys = navForRole("principal").map((n) => n.key);
     expect(keys).not.toContain("approvals");
     expect(keys).toContain("fee-structure"); // view only
@@ -30,8 +30,9 @@ describe("navForRole", () => {
     for (const r of ["admin", "principal", "cashier"])
       expect(navForRole(r).map((n) => n.key)).toContain("transfer-certificate");
   });
-  it("the Admin has the approvals inbox (Cashier cancellation requests)", () => {
-    expect(navForRole("admin").map((n) => n.key)).toContain("approvals");
+  it("there is no approvals screen for anyone", () => {
+    for (const r of ["admin", "principal", "cashier"])
+      expect(navForRole(r).map((n) => n.key)).not.toContain("approvals");
   });
 });
 

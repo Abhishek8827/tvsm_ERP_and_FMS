@@ -642,7 +642,11 @@ export function makeMoneyStore() {
               particulars: input.particulars.trim(),
               amountPaise: input.amountPaise,
               ...(staff ? { staff } : {}),
-              status: "pending",
+              // No approval step: the voucher is ready to pay as soon as the Admin makes it.
+              status: "approved",
+              decidedBy: String(user.id),
+              decidedByName: user.name,
+              decidedAt: new Date(),
               idempotencyKey,
               ...byUser(user),
             },
@@ -652,29 +656,6 @@ export function makeMoneyStore() {
         const voucher = created.toObject();
         if (audit) await audit(voucher, session);
         return { voucher, replay: false };
-      });
-    },
-    /** Principal decision. Only a pending voucher can be decided, and only once. */
-    async decideVoucher({ tenantId, id, decision, reason, user, audit }) {
-      if (decision === "reject")
-        checkReason(reason, "Write the reason for rejecting.");
-      return runTxn(tenantId, async (session) => {
-        const voucher = await ExpenseVoucher.findOneAndUpdate(
-          { tenantId, _id: id, status: "pending" },
-          {
-            $set: {
-              status: decision === "approve" ? "approved" : "rejected",
-              decidedBy: String(user.id),
-              decidedByName: user.name,
-              decidedAt: new Date(),
-              ...(decision === "reject" && { rejectionReason: reason.trim() }),
-            },
-          },
-          { returnDocument: "after", session },
-        ).lean();
-        if (!voucher) return null;
-        if (audit) await audit(voucher, session);
-        return voucher;
       });
     },
     async addAdjustment({ tenantId, id, input, user, audit }) {
@@ -1008,8 +989,9 @@ export function makeMoneyStore() {
       return { rows, total };
     },
 
-    // ---------- reversals (Admin asks, Principal decides) ----------
-    async requestReversal({ tenantId, kind, targetId, reason, user, audit }) {
+    // ---------- reversals (the Admin reverses directly; there is no approval step) ----------
+    /** Reverses a payment or cancels a voucher at once: the reversing entry is written, nothing is edited. */
+    async reverse({ tenantId, kind, targetId, reason, user, audit }) {
       checkReason(reason, "Write the reason for the reversal.");
       return runTxn(tenantId, async (session) => {
         let voucherId;
@@ -1053,23 +1035,77 @@ export function makeMoneyStore() {
           .session(session)
           .lean();
         if (open)
-          fail(
-            "ALREADY_REQUESTED",
-            "A reversal request already exists for this entry.",
+          fail("ALREADY_REVERSED", "This entry already has a reversal.");
+        const reversal = {
+          tenantId,
+          kind,
+          targetId,
+          voucherId,
+          voucherNumber: voucherNumberText,
+          amountPaise,
+          reason: reason.trim(),
+          requestedBy: String(user.id),
+          requestedByName: user.name,
+        };
+        const req = reversal;
+        if (req.kind === "payment") {
+          const p = await ExpensePayment.findOneAndUpdate(
+            { tenantId, _id: req.targetId, status: "active" },
+            { $set: { status: "reversed" } },
+            { returnDocument: "after", session },
+          ).lean();
+          if (!p) fail("ALREADY_REVERSED", "This payment is already reversed.");
+          await LedgerEntry.create(
+            ledger(tenantId, user, [
+              {
+                account: p.mode === "bank" ? `bank:${p.bankId}` : "cash",
+                amountPaise: p.amountPaise,
+                type: "payment_reversal",
+                refId: String(p._id),
+                note: `Reversal of ${p.voucherNumber}`,
+              },
+              // The petty top-up goes back too. If petty cash was already spent it may go below zero.
+              ...((await isPettyHead(tenantId, p.headName))
+                ? [
+                    {
+                      account: "petty",
+                      amountPaise: -p.amountPaise,
+                      type: "petty_topup_reversal",
+                      refId: String(p._id),
+                      note: `Reversal of ${p.voucherNumber}`,
+                    },
+                  ]
+                : []),
+            ]),
+            { session, ordered: true },
           );
+        } else {
+          const active = await ExpensePayment.countDocuments({
+            tenantId,
+            voucherId: req.voucherId,
+            status: "active",
+          }).session(session);
+          if (active > 0)
+            fail(
+              "NOT_CANCELLABLE",
+              "The voucher has payments again. Reverse them first.",
+            );
+          const v = await ExpenseVoucher.findOneAndUpdate(
+            { tenantId, _id: req.targetId, status: "approved" },
+            { $set: { status: "cancelled" } },
+            { session },
+          );
+          if (!v)
+            fail("NOT_CANCELLABLE", "The voucher can no longer be cancelled.");
+        }
         const [created] = await ExpenseReversal.create(
           [
             {
-              tenantId,
-              kind,
-              targetId,
-              voucherId,
-              voucherNumber: voucherNumberText,
-              amountPaise,
-              status: "requested",
-              reason: reason.trim(),
-              requestedBy: String(user.id),
-              requestedByName: user.name,
+              ...reversal,
+              status: "approved",
+              decidedBy: String(user.id),
+              decidedByName: user.name,
+              decidedAt: new Date(),
             },
           ],
           { session },
@@ -1079,103 +1115,11 @@ export function makeMoneyStore() {
         return row;
       });
     },
-    async decideReversal({ tenantId, id, decision, note, user, audit }) {
-      if (decision === "reject")
-        checkReason(note, "Write the reason for rejecting.");
-      return runTxn(tenantId, async (session) => {
-        const req = await ExpenseReversal.findOne({
-          tenantId,
-          _id: id,
-          status: "requested",
-        })
-          .session(session)
-          .lean();
-        if (!req) return null;
-        if (decision === "approve") {
-          if (req.kind === "payment") {
-            const p = await ExpensePayment.findOneAndUpdate(
-              { tenantId, _id: req.targetId, status: "active" },
-              { $set: { status: "reversed" } },
-              { returnDocument: "after", session },
-            ).lean();
-            if (!p)
-              fail("ALREADY_REVERSED", "This payment is already reversed.");
-            await LedgerEntry.create(
-              ledger(tenantId, user, [
-                {
-                  account: p.mode === "bank" ? `bank:${p.bankId}` : "cash",
-                  amountPaise: p.amountPaise,
-                  type: "payment_reversal",
-                  refId: String(p._id),
-                  note: `Reversal of ${p.voucherNumber}`,
-                },
-                // The petty top-up goes back too. If petty cash was already spent it may go below zero.
-                ...((await isPettyHead(tenantId, p.headName))
-                  ? [
-                      {
-                        account: "petty",
-                        amountPaise: -p.amountPaise,
-                        type: "petty_topup_reversal",
-                        refId: String(p._id),
-                        note: `Reversal of ${p.voucherNumber}`,
-                      },
-                    ]
-                  : []),
-              ]),
-              { session, ordered: true },
-            );
-          } else {
-            const active = await ExpensePayment.countDocuments({
-              tenantId,
-              voucherId: req.voucherId,
-              status: "active",
-            }).session(session);
-            if (active > 0)
-              fail(
-                "NOT_CANCELLABLE",
-                "The voucher has payments again. Reverse them first.",
-              );
-            const v = await ExpenseVoucher.findOneAndUpdate(
-              { tenantId, _id: req.targetId, status: "approved" },
-              { $set: { status: "cancelled" } },
-              { session },
-            );
-            if (!v)
-              fail(
-                "NOT_CANCELLABLE",
-                "The voucher can no longer be cancelled.",
-              );
-          }
-        }
-        const saved = await ExpenseReversal.findOneAndUpdate(
-          { tenantId, _id: id },
-          {
-            $set: {
-              status: decision === "approve" ? "approved" : "rejected",
-              decidedBy: String(user.id),
-              decidedByName: user.name,
-              decidedAt: new Date(),
-              ...(note && { decisionNote: note.trim() }),
-            },
-          },
-          { returnDocument: "after", session },
-        ).lean();
-        if (audit) await audit(saved, session);
-        return saved;
-      });
-    },
     async listReversals({ tenantId, status }) {
       return ExpenseReversal.find({ tenantId, ...(status && { status }) })
         .sort({ createdAt: -1 })
         .limit(200)
         .lean();
-    },
-    async pendingCounts(tenantId) {
-      const [vouchers, reversals] = await Promise.all([
-        ExpenseVoucher.countDocuments({ tenantId, status: "pending" }),
-        ExpenseReversal.countDocuments({ tenantId, status: "requested" }),
-      ]);
-      return { vouchers, reversals };
     },
 
     // ---------- petty cash ----------

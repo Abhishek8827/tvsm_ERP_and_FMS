@@ -54,7 +54,6 @@ function build({ charges = [] } = {}) {
   }; // prettier-ignore
   const tcs = [];
   const bons = [];
-  const reqs = [];
   let sl = 0;
   const settings = { tcBookNo: "7", tcStartSl: 143 };
   const certificateStore = {
@@ -64,31 +63,6 @@ function build({ charges = [] } = {}) {
     activeTcForStudent: async (_t, id) => tcs.find((t) => t.studentId === id && t.status === 'issued'),
     findTcByKey: async (_t, k) => tcs.find((t) => t.idempotencyKey === k),
     findBonafideByKey: async (_t, k) => bons.find((t) => t.idempotencyKey === k),
-    findRequestByKey: async (_t, k) => reqs.find((r) => r.idempotencyKey === k),
-    pendingRequestFor: async (_t, studentId, kind) =>
-      reqs.find((r) => r.studentId === studentId && r.kind === kind && r.status === 'pending'),
-    async createRequest(doc) {
-      const r = { ...doc, _id: `${'2'.repeat(23)}${reqs.length + 1}`, status: 'pending', createdAt: new Date() };
-      reqs.push(r);
-      return { request: r, replay: false };
-    },
-    listRequests: async ({ kind, status }) => {
-      const rows = reqs.filter((r) => (!kind || r.kind === kind) && (!status || r.status === status));
-      return { rows, total: rows.length };
-    },
-    getRequest: async (_t, id) => reqs.find((r) => r._id === id),
-    markRequestApproved: async ({ id, certificateId, certificateNumber, user }) => {
-      const r = reqs.find((x) => x._id === id && x.status === 'pending');
-      if (!r) return null;
-      return Object.assign(r, { status: 'approved', certificateId: String(certificateId), certificateNumber, decidedByName: user.name });
-    },
-    async rejectRequest({ id, reason, user, audit: au }) {
-      const r = reqs.find((x) => x._id === id && x.status === 'pending');
-      if (!r) return null;
-      Object.assign(r, { status: 'rejected', rejectReason: reason, decidedByName: user.name });
-      await au(r);
-      return r;
-    },
     async issueTc({ studentId, fy, startSl, idempotencyKey, user, prepare, audit: au }) {
       const student = students[studentId];
       const { doc, studentPatch } = await prepare(student, tcs.some((t) => t.studentId === studentId && t.status === 'issued'));
@@ -181,7 +155,6 @@ function build({ charges = [] } = {}) {
     students,
     tcs,
     bons,
-    reqs,
     charges,
     settings,
   };
@@ -194,34 +167,21 @@ const dueCharge = [
     amountPaise: 70000,
   },
 ];
-// The Admin asks for a TC; the Principal decides.
+// The Admin issues a TC directly (no approval step).
 const ask = (app, key, b, who = "admin") =>
-  request(app)
-    .post("/api/certificate-requests/tc")
-    .set(as(who))
-    .set("Idempotency-Key", key)
-    .send(b);
-const approve = (app, id, who = "admin") =>
-  request(app).post(`/api/certificate-requests/${id}/approve`).set(as(who));
-const reject = (app, id, reason, who = "admin") =>
-  request(app)
-    .post(`/api/certificate-requests/${id}/reject`)
-    .set(as(who))
-    .send({ reason });
-/** Asks and approves in one go; returns the TC. */
-const issue = async (app, key = "key-12345678", b = body()) => {
-  const r = await ask(app, key, b);
-  return (await approve(app, r.body.id)).body.certificate;
-};
+  request(app).post("/api/tc").set(as(who)).set("Idempotency-Key", key).send(b);
+/** Issues a TC; returns the certificate. */
+const issue = async (app, key = "key-12345678", b = body()) =>
+  (await ask(app, key, b)).body;
 
 beforeEach(() =>
   vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-10-13T06:00:00Z") }),
 );
 afterEach(() => vi.useRealTimers());
 
-describe("TC request and approval", () => {
-  it("Admin asks and approves: Principal and Cashier may not (403)", async () => {
-    const { app } = build();
+describe("TC issuing", () => {
+  it("only the Admin issues, drafts, prints, cancels and saves settings (403 for Principal and Cashier)", async () => {
+    const { app, tcs } = build();
     for (const who of ["principal", "cashier"]) {
       expect((await ask(app, "key-12345678", body(), who)).status).toBe(403);
       expect(
@@ -251,53 +211,34 @@ describe("TC request and approval", () => {
         ).status,
       ).toBe(403);
     }
-    const r = await ask(app, "key-12345678", body());
-    for (const who of ["principal", "cashier"]) {
-      expect((await approve(app, r.body.id, who)).status).toBe(403);
-      expect((await reject(app, r.body.id, "not right", who)).status).toBe(403);
-    }
-  });
-
-  it("a request is only a request: no number, no TC, the student stays active", async () => {
-    const { app, students, tcs, audit } = build();
-    const r = await ask(app, "key-12345678", body());
-    expect(r.status).toBe(201);
-    expect(r.body).toMatchObject({
-      kind: "tc",
-      status: "pending",
-      studentName: "Aarav",
-    });
-    expect(r.body.preview.snapshot).toMatchObject({
-      name: "Aarav",
-      dob: "2014-03-14",
-    });
     expect(tcs).toHaveLength(0);
-    expect(students[A].status).toBe("active");
-    expect(
-      audit.some(
-        (a) => a.action === "create" && a.entity === "certificate_request",
-      ),
-    ).toBe(true);
   });
 
-  it("approval gives the first Sl. No., makes the student inactive and records both people", async () => {
-    const { app, students, audit, reqs } = build();
-    const r = await ask(app, "key-12345678", body());
-    const done = await approve(app, r.body.id);
-    expect(done.status).toBe(200);
+  it("there is no request or approval route any more", async () => {
+    const { app } = build();
+    for (const url of [
+      "/api/certificate-requests",
+      "/api/certificate-requests/tc",
+      "/api/certificate-requests/bonafide",
+    ])
+      expect(
+        (await request(app).post(url).set(as("admin")).send({})).status,
+      ).toBe(404);
+  });
+
+  it("issuing gives the first Sl. No., makes the student inactive and records who did it", async () => {
+    const { app, students, audit } = build();
+    const done = await ask(app, "key-12345678", body());
+    expect(done.status).toBe(201);
     expect(done.body).toMatchObject({
-      status: "approved",
-      certificateNumber: "0143",
-    });
-    expect(done.body.certificate).toMatchObject({
       slNo: 143,
       bookNo: "7",
       status: "issued",
       issuedByName: "admin",
-      approvedByName: "admin",
       originalPrinted: false,
+      replay: false,
     });
-    expect(done.body.certificate.snapshot).toMatchObject({
+    expect(done.body.snapshot).toMatchObject({
       dobInWords: "Fourteenth March Two Thousand Fourteen",
       lastClassInWords: "7 (Seventh)",
       firstAdmissionClass: "1st",
@@ -308,70 +249,28 @@ describe("TC request and approval", () => {
       status: "inactive",
       inactiveReason: "left_with_tc",
     });
-    expect(reqs[0].decidedByName).toBe("admin");
-    for (const action of ["approve", "issue"])
-      expect(audit.some((a) => a.action === action)).toBe(true);
+    expect(audit.some((a) => a.action === "issue")).toBe(true);
+    expect(audit.some((a) => a.action === "approve")).toBe(false);
   });
 
-  it("approving twice (double click) returns the same TC and uses no second number", async () => {
+  it("a retry with the same Idempotency-Key is safe; the header is required", async () => {
     const { app, tcs } = build();
-    const r = await ask(app, "key-12345678", body());
-    const one = await approve(app, r.body.id);
-    const two = await approve(app, r.body.id);
-    expect(two.status).toBe(200);
-    expect(two.body.certificate.id).toBe(one.body.certificate.id);
+    await ask(app, "key-12345678", body());
     expect(tcs).toHaveLength(1);
-  });
-
-  it("a rejected request takes no number; a new request can be made and gets the first number", async () => {
-    const { app, tcs, students } = build();
-    const r = await ask(app, "key-12345678", body());
-    expect((await reject(app, r.body.id, "x")).status).toBe(400); // reason needs 3 letters
-    const rej = await reject(app, r.body.id, "Wrong class entered");
-    expect(rej.body).toMatchObject({
-      status: "rejected",
-      rejectReason: "Wrong class entered",
-    });
-    expect(tcs).toHaveLength(0);
-    expect((await approve(app, r.body.id)).status).toBe(409);
-    expect((await reject(app, r.body.id, "again again")).status).toBe(409);
-    const again = await ask(app, "key-87654321", body());
-    expect(again.status).toBe(201);
-    expect((await approve(app, again.body.id)).body.certificate.slNo).toBe(143);
-    expect(students[A].status).toBe("inactive");
-  });
-
-  it("a retry with the same Idempotency-Key returns the same request; the header is required", async () => {
-    const { app, reqs } = build();
-    const one = await ask(app, "key-12345678", body());
-    const two = await ask(app, "key-12345678", body());
-    expect(two.status).toBe(200);
-    expect(two.body).toMatchObject({ id: one.body.id, replay: true });
-    expect(reqs).toHaveLength(1);
     expect(
-      (
-        await request(app)
-          .post("/api/certificate-requests/tc")
-          .set(as("admin"))
-          .send(body())
-      ).status,
+      (await request(app).post("/api/tc").set(as("admin")).send(body())).status,
     ).toBe(400);
   });
 
-  it("only one waiting request per student, and none once a valid TC exists", async () => {
+  it("a second TC for the same student is refused", async () => {
     const { app } = build();
-    await ask(app, "key-12345678", body());
-    const second = await ask(app, "key-87654321", body());
-    expect(second.status).toBe(409);
-    expect(JSON.stringify(second.body)).toContain("REQUEST_PENDING");
-    const { app: app2 } = build();
-    await issue(app2);
-    const after = await ask(app2, "key-87654321", body());
+    await issue(app);
+    const after = await ask(app, "key-87654321", body());
     expect(after.status).toBe(409);
     expect(JSON.stringify(after.body)).toContain("TC_EXISTS");
   });
 
-  it("blocks when fees are due; with a reason the Principal sees it, and approval is audited as an override", async () => {
+  it("blocks when fees are due; with a reason it issues and is audited as an override", async () => {
     const { app, audit } = build({ charges: dueCharge });
     const blocked = await ask(app, "key-12345678", body());
     expect(blocked.status).toBe(409);
@@ -388,25 +287,9 @@ describe("TC request and approval", () => {
     expect(r.status).toBe(201);
     expect(r.body.duesOverride).toMatchObject({ reason: "Principal allowed" });
     expect(r.body.duesOverride.duePaise).toBeGreaterThan(0);
-    const done = await approve(app, r.body.id);
-    expect(done.body.certificate.duesOverride).toMatchObject({
-      reason: "Principal allowed",
-    });
     expect(audit.find((a) => a.action === "override")?.reason).toBe(
       "Principal allowed",
     );
-  });
-
-  it("dues are checked again at approval: fees that became due since the request block it", async () => {
-    const { app, charges, tcs } = build();
-    const r = await ask(app, "key-12345678", body());
-    charges.push(...dueCharge);
-    const done = await approve(app, r.body.id);
-    expect(done.status).toBe(409);
-    expect(JSON.stringify(done.body)).toContain("DUES_PENDING");
-    expect(tcs).toHaveLength(0);
-    // the Admin can still reject it
-    expect((await reject(app, r.body.id, "Fees pending now")).status).toBe(200);
   });
 
   it("draft shows pending dues and the defaults; missing fields are listed", async () => {
@@ -437,13 +320,15 @@ describe("TC request and approval", () => {
     );
   });
 
-  it("refuses while details are missing; what the Admin typed is saved to the student only on approval", async () => {
-    const { app, students } = build();
+  it("refuses while details are missing; what the Admin typed is saved to the student when it is issued", async () => {
+    const { app, students, tcs } = build();
     const miss = await ask(app, "key-12345678", body({ studentId: B }));
     expect(miss.status).toBe(400);
     expect(
       Object.keys(miss.body.error?.fields ?? miss.body.fields ?? {}),
     ).toContain("fatherName");
+    expect(tcs).toHaveLength(0);
+    expect(students[B].fatherName).toBeUndefined();
     const filled = await ask(
       app,
       "key-11111111",
@@ -458,9 +343,7 @@ describe("TC request and approval", () => {
       }),
     );
     expect(filled.status).toBe(201);
-    expect(students[B].fatherName).toBeUndefined(); // nothing saved yet
-    const done = await approve(app, filled.body.id);
-    expect(done.body.certificate.snapshot).toMatchObject({
+    expect(filled.body.snapshot).toMatchObject({
       fatherName: "Ram",
       dob: "2013-05-01",
       nationality: "Indian",
@@ -470,12 +353,7 @@ describe("TC request and approval", () => {
       category: "OBC",
       status: "inactive",
     });
-    const r = await ask(
-      app,
-      "key-87654321",
-      body({ aparId: "1234-5678", pen: "P1" }),
-    );
-    await approve(app, r.body.id);
+    await ask(app, "key-87654321", body({ aparId: "1234-5678", pen: "P1" }));
     expect(students[A]).toMatchObject({ aparId: "1234-5678", pen: "P1" });
   });
 
@@ -492,31 +370,9 @@ describe("TC request and approval", () => {
     ).toBe(400);
   });
 
-  it("Principal and Cashier can list requests and TCs; status filter works", async () => {
+  it("Principal and Cashier can list and view TCs", async () => {
     const { app } = build();
-    const r = await ask(app, "key-12345678", body());
-    for (const who of ["principal", "cashier"]) {
-      const l = await request(app)
-        .get("/api/certificate-requests?status=pending")
-        .set(as(who));
-      expect(l.status).toBe(200);
-      expect(l.body.rows).toHaveLength(1);
-      expect(
-        (
-          await request(app)
-            .get(`/api/certificate-requests/${r.body.id}`)
-            .set(as(who))
-        ).status,
-      ).toBe(200);
-    }
-    await approve(app, r.body.id);
-    expect(
-      (
-        await request(app)
-          .get("/api/certificate-requests?status=pending")
-          .set(as("admin"))
-      ).body.total,
-    ).toBe(0);
+    await issue(app);
     for (const who of ["principal", "cashier"]) {
       expect(
         (await request(app).get("/api/tc").set(as(who))).body.rows,
@@ -581,85 +437,54 @@ describe("TC request and approval", () => {
       body({ studentId: "c".repeat(24) }),
     );
     expect(r.status).toBe(201);
-    expect((await approve(app, r.body.id)).status).toBe(200);
   });
 });
 
-describe("Bonafide request and approval", () => {
-  const askBon = (app, who, key, b) =>
+describe("Bonafide issuing", () => {
+  const issueBon = (app, who, key, b) =>
     request(app)
-      .post("/api/certificate-requests/bonafide")
+      .post("/api/bonafide")
       .set(as(who))
       .set("Idempotency-Key", key)
       .send(b);
-  it("Admin asks even with dues; the Principal approves and the number is BON/FY2026-27/001", async () => {
+  it("Admin issues even with dues; the number is BON/FY2026-27/001; Principal and Cashier cannot", async () => {
     const { app, bons } = build({ charges: dueCharge });
     for (const who of ["principal", "cashier"])
       expect(
         (
-          await askBon(app, who, "key-12345678", {
+          await issueBon(app, who, "key-12345678", {
             studentId: A,
             purpose: "Passport",
           })
         ).status,
       ).toBe(403);
-    const r = await askBon(app, "admin", "key-12345678", {
+    expect(bons).toHaveLength(0);
+    const r = await issueBon(app, "admin", "key-12345678", {
       studentId: A,
       purpose: "Passport",
     });
     expect(r.status).toBe(201);
-    expect(r.body).toMatchObject({ kind: "bonafide", status: "pending" });
-    expect(bons).toHaveLength(0);
-    const done = await approve(app, r.body.id);
-    expect(done.body.certificate).toMatchObject({
+    expect(r.body).toMatchObject({
       number: "BON/FY2026-27/001",
       academicYear: "2026-27",
       dateOfIssue: "2026-10-13",
-      approvedByName: "admin",
     });
-    expect(done.body.certificate.snapshot).toMatchObject({
+    expect(r.body.snapshot).toMatchObject({
       name: "Aarav",
       dob: "2014-03-14",
       gender: "MALE",
     });
-    const r2 = await askBon(app, "admin", "key-87654321", {
+    const r2 = await issueBon(app, "admin", "key-87654321", {
       studentId: A,
       purpose: "Bank",
     });
-    expect((await approve(app, r2.body.id)).body.certificate.number).toBe(
-      "BON/FY2026-27/002",
-    );
+    expect(r2.body.number).toBe("BON/FY2026-27/002");
   });
-  it("rejecting takes no number; the same student cannot have two waiting requests", async () => {
-    const { app } = build();
-    const r = await askBon(app, "admin", "key-12345678", {
-      studentId: A,
-      purpose: "Passport",
-    });
-    expect(
-      (
-        await askBon(app, "admin", "key-87654321", {
-          studentId: A,
-          purpose: "Bank",
-        })
-      ).status,
-    ).toBe(409);
-    expect((await reject(app, r.body.id, "Not needed")).body.status).toBe(
-      "rejected",
-    );
-    const next = await askBon(app, "admin", "key-11111111", {
-      studentId: A,
-      purpose: "Bank",
-    });
-    expect((await approve(app, next.body.id)).body.certificate.number).toBe(
-      "BON/FY2026-27/001",
-    );
-  });
-  it("only for active students; a purpose is required", async () => {
+  it("only for active students; a purpose and the Idempotency-Key are required", async () => {
     const { app } = build();
     expect(
       (
-        await askBon(app, "admin", "key-12345678", {
+        await issueBon(app, "admin", "key-12345678", {
           studentId: "c".repeat(24),
           purpose: "Passport",
         })
@@ -667,20 +492,29 @@ describe("Bonafide request and approval", () => {
     ).toBe(409);
     expect(
       (
-        await askBon(app, "admin", "key-12345679", {
+        await issueBon(app, "admin", "key-12345679", {
           studentId: A,
           purpose: "",
         })
       ).status,
     ).toBe(400);
+    expect(
+      (
+        await request(app)
+          .post("/api/bonafide")
+          .set(as("admin"))
+          .send({ studentId: A, purpose: "Passport" })
+      ).status,
+    ).toBe(400);
   });
   it("everyone can list; only the Admin prints: original first, then duplicates", async () => {
     const { app } = build();
-    const r = await askBon(app, "admin", "key-12345678", {
-      studentId: A,
-      purpose: "Passport",
-    });
-    const b = (await approve(app, r.body.id)).body.certificate;
+    const b = (
+      await issueBon(app, "admin", "key-12345678", {
+        studentId: A,
+        purpose: "Passport",
+      })
+    ).body;
     expect(
       (await request(app).get("/api/bonafide").set(as("cashier"))).body.total,
     ).toBe(1);
@@ -702,11 +536,12 @@ describe("Bonafide request and approval", () => {
   });
   it("only the Admin cancels a Bonafide, with a reason; it cannot be printed or cancelled again", async () => {
     const { app, audit } = build();
-    const r = await askBon(app, "admin", "key-12345678", {
-      studentId: A,
-      purpose: "Passport",
-    });
-    const b = (await approve(app, r.body.id)).body.certificate;
+    const b = (
+      await issueBon(app, "admin", "key-12345678", {
+        studentId: A,
+        purpose: "Passport",
+      })
+    ).body;
     const url = `/api/bonafide/${b.id}/cancel`;
     for (const who of ["principal", "cashier"])
       expect(

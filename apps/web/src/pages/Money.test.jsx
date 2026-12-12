@@ -59,7 +59,6 @@ beforeEach(() => {
 
 describe("Expenses register", () => {
   const lists = {
-    "/api/money/pending": { vouchers: 1, reversals: 0 },
     "/api/vouchers?": {
       rows: [voucher()],
       total: 1,
@@ -210,47 +209,16 @@ describe("Expenses register", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("Admin can approve or reject a voucher left waiting, right from the row", async () => {
-    route({
-      ...lists,
-      "/api/vouchers/v1/approve": voucher({ status: "approved" }),
-      "/api/vouchers/v1/reject": voucher({ status: "rejected" }),
-    });
-    show(<ExpenseVouchers />, "/expense-vouchers");
-    await screen.findByText("EXP-FY2026-27/0001");
-    await userEvent.click(screen.getByRole("button", { name: "Approve" }));
-    const dlg = within(await screen.findByRole("dialog"));
-    await userEvent.click(dlg.getByRole("button", { name: "Approve" }));
-    await vi.waitFor(() =>
-      expect(
-        api.mock.calls.some(
-          (c) => c[0] === "/api/vouchers/v1/approve" && c[1]?.method === "POST",
-        ),
-      ).toBe(true),
-    );
-    // Reject needs a reason.
-    await userEvent.click(screen.getByRole("button", { name: "Reject" }));
-    const rej = within(await screen.findByRole("dialog"));
-    expect(rej.getByRole("button", { name: "Reject" })).toBeDisabled();
-    await userEvent.type(rej.getByRole("textbox"), "Not needed");
-    await userEvent.click(rej.getByRole("button", { name: "Reject" }));
-    await vi.waitFor(() => {
-      const c = api.mock.calls.find((x) => x[0] === "/api/vouchers/v1/reject");
-      expect(c[1].body).toEqual({ reason: "Not needed" });
-    });
-  });
-
-  it("the Principal is read-only: no Approve or Reject on a pending voucher row", async () => {
-    role = "principal";
-    route(lists);
-    show(<ExpenseVouchers />, "/expense-vouchers");
-    await screen.findByText("EXP-FY2026-27/0001");
-    expect(
-      screen.queryByRole("button", { name: "Approve" }),
-    ).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: "Reject" }),
-    ).not.toBeInTheDocument();
+  it("there is no Approve or Reject button on a voucher row, for anyone", async () => {
+    for (const r of ["admin", "principal"]) {
+      role = r;
+      route(lists);
+      const view = show(<ExpenseVouchers />, "/expense-vouchers");
+      await screen.findByText("EXP-FY2026-27/0001");
+      expect(screen.queryByRole("button", { name: "Approve" })).toBeNull();
+      expect(screen.queryByRole("button", { name: "Reject" })).toBeNull();
+      view.unmount();
+    }
   });
 
   it("Admin makes a voucher: sends an Idempotency-Key and the amount in paise", async () => {
@@ -264,7 +232,6 @@ describe("Expenses register", () => {
         id: "v2",
         number: "EXP-FY2026-27/0002",
       }),
-      "/api/vouchers/v2/approve": voucher({ id: "v2", status: "approved" }),
     });
     show(<ExpenseVouchers />, "/expense-vouchers");
     await userEvent.click(
@@ -293,17 +260,13 @@ describe("Expenses register", () => {
       payeeName: "Sharma Stores",
       amountPaise: 900050,
     });
-    // The Admin asks and approves in one go (the Principal is read-only).
-    await vi.waitFor(() =>
-      expect(
-        api.mock.calls.some(
-          (c) => c[0] === "/api/vouchers/v2/approve" && c[1]?.method === "POST",
-        ),
-      ).toBe(true),
+    // There is no approval call after saving.
+    expect(api.mock.calls.some((c) => String(c[0]).includes("/approve"))).toBe(
+      false,
     );
   });
 
-  it("Save & pay saves, approves and opens the payment window for that voucher", async () => {
+  it("Save & pay saves and opens the payment window for that voucher", async () => {
     route({
       ...lists,
       "/api/expense-heads": {
@@ -315,7 +278,7 @@ describe("Expenses register", () => {
         status: "approved",
       }),
       "/api/vouchers": () => ({
-        ...voucher(),
+        ...voucher({ status: "approved" }),
         id: "v2",
         number: "EXP-FY2026-27/0002",
       }),
@@ -385,29 +348,7 @@ describe("Expenses register", () => {
 });
 
 describe("Voucher page", () => {
-  it("Admin can reject a voucher left waiting; rejecting needs a reason", async () => {
-    route({
-      "/api/vouchers/v1/reject": voucher({ status: "rejected" }),
-      "/api/vouchers/v1/approve": voucher({ status: "approved" }),
-      "/api/vouchers/v1": voucher(),
-    });
-    show(<ExpenseVoucher />, "/expense-vouchers/v1");
-    await userEvent.click(
-      await screen.findByRole("button", { name: "Reject" }),
-    );
-    const dlg = within(await screen.findByRole("dialog"));
-    expect(dlg.getByRole("button", { name: "Reject" })).toBeDisabled();
-    await userEvent.type(dlg.getByLabelText(/Reason/), "Not needed");
-    await userEvent.click(dlg.getByRole("button", { name: "Reject" }));
-    await vi.waitFor(() =>
-      expect(api).toHaveBeenCalledWith(
-        "/api/vouchers/v1/reject",
-        expect.objectContaining({ body: { reason: "Not needed" } }),
-      ),
-    );
-  });
-
-  it("the Principal cannot approve and nobody can pay a voucher that is not approved yet", async () => {
+  it("nobody can pay an old voucher that is still pending, and there is no Approve button", async () => {
     role = "principal";
     route({ "/api/vouchers/v1": voucher() });
     show(<ExpenseVoucher />, "/expense-vouchers/v1");
@@ -649,9 +590,8 @@ describe("Expense Vouchers and Payments pages (split)", () => {
     approvedBy: "Principal", status: "active", ...over,
   }); // prettier-ignore
 
-  it("Vouchers page has a Reversal requests section that shows the pending count", async () => {
+  it("Vouchers page has a Reversals section", async () => {
     route({
-      "/api/money/pending": { reversals: 3 },
       "/api/vouchers?": { rows: [], total: 0, totals: {} },
       "/api/expense-heads": { heads: [] },
       "/api/expense-reversals": { rows: [], total: 0 },
@@ -661,7 +601,7 @@ describe("Expense Vouchers and Payments pages (split)", () => {
       await screen.findByRole("heading", { name: "Expense Vouchers" }),
     ).toBeInTheDocument();
     expect(
-      await screen.findByRole("tab", { name: "Reversal requests (3)" }),
+      await screen.findByRole("tab", { name: "Reversals" }),
     ).toBeInTheDocument();
     // payments are no longer a tab here
     expect(screen.queryByRole("tab", { name: "Payments" })).toBeNull();
@@ -710,7 +650,6 @@ describe("Expense Vouchers and Payments pages (split)", () => {
   it("the Principal sees both pages read-only (no New voucher)", async () => {
     role = "principal";
     route({
-      "/api/money/pending": { reversals: 0 },
       "/api/vouchers?": { rows: [voucher()], total: 1, totals: {} },
       "/api/expense-heads": { heads: [] },
     });

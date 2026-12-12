@@ -1,4 +1,4 @@
-# UI / UX, Accessibility & Responsiveness Audit
+# UI / UX, Accessibility & Responsiveness Audit - TO UPDATE
 
 **Product:** Aksoftect ERP (TVSM School ERP & Fee Management). **Commit audited:** `cceda3d`. **Date:** 2 December 2026
 **Companion report:** `AUDIT_REPORT.md` covers code, security and operations. Shared IDs (B8, W15) refer to it.

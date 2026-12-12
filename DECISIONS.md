@@ -106,3 +106,23 @@ See the Step 1 report for the list with the step each one blocks.
 - Cheque: recorded as a payment method (number, bank, date). No cheque clearing status.
 - Attendance and exams: built later. Attendance comes from the attendance website via API (students and staff).
 - Hard reset: OPEN (recommend Owner-only).
+
+## Owner answers after the 2 Dec 2026 audit
+
+- Accountant can view Employees, New Admissions and Audit Trail. (Edit rights: OPEN.)
+- Concessions: Cashier enters, Admin approves. (Fee heads and printed signed form: OPEN.)
+- Rebate: added automatically to the last month's fee. Parents pay months 1 to 9 (meaning: OPEN). Given only after all of that session's dues are paid. If the session changes first, no rebate is applied.
+- Same-month fee order: set in school settings (default and options: OPEN).
+- Admission number change: Admin only, and only when the student has no entries (what counts as an entry: OPEN).
+- Passwords: 8 characters for all school roles, set by the role chosen at user creation. Owner: 12.
+- Hard reset: Owner only, off in production.
+- Language: JavaScript (MERN). No TypeScript.
+- Puppeteer: removed from the stack. Re-add only with owner approval.
+- TC and Bonafide: later (P12).
+- Build order: repo plan P0 to P12 only. The old brief (Cashier, then Principal, then Admin; "Principal is the only approver") is cancelled.
+- Principal: view and download only. Approves nothing.
+- Admin decides New Admissions.
+- Payroll: product records approval only. Payment is recorded outside the product.
+- Parents: no login. WhatsApp only (wa.me link now, WhatsApp Cloud API later).
+- Razorpay: not used.
+- Expenses: Admin and Accountant entries go straight to the books, with no approval (existing decision). Second-person control for reversals and large payments: OPEN (audit B7).

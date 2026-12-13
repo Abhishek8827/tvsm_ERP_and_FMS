@@ -10,9 +10,11 @@
 - `apps/web` (React 19 + Vite, about 50 screens)
 - `packages/shared` (business rules)
 
-**Method:** I read the high-risk code line by line, ran the automated checks, and ran live probes against the real code (see §8). **No application code was changed.** All line numbers refer to commit `cceda3d`.
+**Method:** I read the high-risk code line by line, ran the automated checks, and ran live probes against the real code (see §8). **No application code was changed.** Line numbers in §1 to §9 refer to commit `cceda3d`. §10 (Part 3) was re-checked against commit `1f27dbd` on 11 December 2026, and its line numbers refer to that commit.
 
 > **Updated 2 Dec 2026, Part 2.** A second, deeper pass added two more High blockers (**B7**, **B8**) and new findings W12–W15, S14, S15 and P7. See **§9 Part 2: Deep-Dive Addendum**. The UI, accessibility and responsiveness audit is a separate report, **`UI_AUDIT_REPORT.md`**. It is based on the real app rendered in a headless browser, with screenshots in **`audit-screenshots/`**.
+
+> **Updated 11 Dec 2026, Part 3.** A third pass went through the core fee, receipt, year-end and payroll logic and fuzz-tested the fee engine. It was then re-checked against the latest code (`1f27dbd`, after PRs #33 to #44). The arithmetic held up (0 errors in 31,929 random receipts and rebates in normal use). But new students are billed from June whenever they join (**B10**, Critical), and every money screen switches year on 1 April before the old year is closed (**B9**, Critical). Cancelling an old receipt rewrites past cashbooks (**B11**), and RTE children are billed like everyone else (**B12**). A fee cut on months already paid makes the extra money disappear (**W23**, new). **Blockers B1 to B6 are now fixed** (verified in the code); B7 and B8 are still open. New findings W16 to W23, S16 and P8 are added. **Current score: 5.5/10** (4.5/10 before the fixes). See **§10 Part 3: Core Logic Deep-Dive**, and **§10.8** for the status of every blocker.
 
 ---
 
@@ -456,13 +458,14 @@ For software sold to Indian schools, this is a real DPDP Act 2023 risk: it is ch
 
 ## 7. Severity Index
 
-| Severity     | Items                                                                                                                    |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------ |
-| **Critical** | B1                                                                                                                       |
-| **High**     | B2, B3, B4, B5, B6 (S1 to S3); **B7, B8** (Part 2)                                                                       |
-| **Medium**   | W3 to W6, W8 to W10; S4 to S8; P1 to P4; server error handling; ops items in §4.4; **W12 to W14, S14, S15, P7** (Part 2) |
-| **Low**      | S9 to S13; P5, P6; documentation drift; **W15** (Part 2)                                                                 |
-| **UI**       | U1 to U15, in `UI_AUDIT_REPORT.md`                                                                                       |
+| Severity                                    | Items                                                                                                                                               |
+| ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Critical**                                | **B9, B10** (Part 3)                                                                                                                                |
+| **High**                                    | **B7, B8** (Part 2); **B11, B12, W18, W23** (Part 3)                                                                                                |
+| **Medium**                                  | W3 to W6, W8 to W10; S4 to S8; P1 to P4; server error handling; ops items in §4.4; **W12 to W14, S14, S15, P7** (Part 2); **W19, W21, P8** (Part 3) |
+| **Low**                                     | S9 to S13; P5, P6; documentation drift; **W15** (Part 2); **W16, W17, W20, W22, S16** (Part 3)                                                      |
+| **Fixed** (verified 11 Dec 2026, `1f27dbd`) | B1 (was Critical) and W1; B2 to B6 (were High), including S1 to S3. See §10.8                                                                       |
+| **UI**                                      | U1 to U18, in `UI_AUDIT_REPORT.md`                                                                                                                  |
 
 ---
 
@@ -685,3 +688,259 @@ Each finding was verified in the code, and run where possible. Line numbers refe
 **Ran:** the spreadsheet-parser stress tests described in S14, using temporary files that were deleted afterwards.
 
 **Still a limit:** database-backed behaviour couldn't run (the MongoDB binary download is blocked in the sandbox), so transaction behaviour was verified by reading the code, not by executing it.
+
+## 10. Part 3: Core Logic Deep-Dive
+
+You asked for more core auditing. Parts 1 and 2 covered security, wiring, money going out (expenses), imports and backups. This pass went line by line through the **core of the product: how fees are billed, collected, cancelled, carried into the next year and reported**, plus the payroll maths:
+
+- the fee engine in `packages/shared` (dues, receipt and rebate rules, the school's own fee heads, mid-year fee changes);
+- who gets billed, and for which months: fee posting, new admissions, re-activation, the bus module;
+- receipts, cancellations, rebates and old-fee corrections, including their locks and transactions;
+- the year switch on 1 April, Session Close, and the TC dues check;
+- the cashbook, the balance sheet and fee receivables;
+- payroll deductions;
+- school separation (the tenant guard) at the database layer.
+
+I also **fuzz-tested the fee engine**. That means 31,929 random receipts and rebates were run through the real code and checked against nine money rules (§10.5). I reproduced every finding below with the app's own functions.
+
+**Re-checked on 11 December 2026 against commit `1f27dbd`** (the latest `main`, after PRs #33 to #44). All line numbers in this part refer to that commit. In the meantime the school removed late fees from the whole system (PR #39). So the late-fee parts of B9, B10, B12, W16, W17 and W20 no longer apply, and those findings are rewritten below. Everything else was confirmed on the new code. §10.8 lists what changed.
+
+### 10.1 Effect on the verdict
+
+- **Current score: 5.5/10** (an estimate, not a full re-audit). It was 4.5/10 when this part was first drafted on 2 December.
+  - Up: blockers B1 to B6 from Part 1 are now fixed and verified in the code (§10.8). CI now checks lint, formatting, tests, the build and a dependency audit.
+  - Still down: _who_ is billed, _for which months_ and _in which year_ is wrong in common situations. A cancellation rewrites past cashbooks, and a fee cut can make money already paid disappear (B9 to B12, W23). Money and data integrity stays at 6/10.
+  - The good news: the fee arithmetic is excellent. In normal use the fuzz test found **zero** errors.
+- **Launch blockers are now:** B9 and B10 (Critical); B7, B8, B11 and B12 (High).
+- **Verdict: still not ready for commercial launch,** but closer than on 2 December.
+- **Two dates matter:**
+  - next-session admissions (usually January to March) for B10;
+  - **1 April 2027**, the first year-end, for B9 and B11.
+- The fixes are still small: about 8 to 10 extra working days in total. About 8/10 is still reachable.
+
+### 10.2 New Critical Blockers
+
+#### B9 (Critical). On 1 April every money screen jumps to the new year, before the old year is closed
+
+**Where:**
+
+- The app takes "this year" from the calendar, `getFinancialYear(new Date())`, in 33 places across 16 route and service files. The ones that matter most:
+  - Collect Fee: `routes/receipts.js` L145;
+  - the TC dues check: `routes/certificates.js` L178–179 (request) and L332 (draft), which read only that year (`services/certificates.js` L16–36);
+  - the Admin dashboard (`routes/adminDashboard.js` L82), rebates (`routes/rebates.js` L413), and bus start and stop (`routes/transport.js` L133, L206).
+- The old year is carried forward only when someone runs Session Close. Its checklist opens on 31 March (`services/sessionClose.js` L104–109). It also needs a fresh backup, no pending approvals and next year's fee structure (L110–148; see B8). So there is always a gap of days or weeks.
+
+**What happens in the gap:**
+
+1. **Last year's unpaid fees can't be collected.** Collect Fee shows only the new year, where nothing is due until June apart from one-time fees.
+2. **The TC check is blind.** Reproduced with the real dues code on `1f27dbd`: a student who owes **Rs 3,600** for January to March 2027 asks for a TC on 5 April 2027. The check looks at 2027-28, sees Rs 0 and lets the TC through. The TC then marks the student inactive (`routes/certificates.js` L619–624), and at close the debt is carried forward for a student who has already left (`services/sessionClose.js` L32–78).
+3. Advance payments for the new year are accepted from families who still owe for last year. This breaks the oldest-first rule (`DECISIONS.md` L28).
+4. The dashboard's "pending" figure drops to almost zero on 1 April.
+
+**Why it blocks a launch:** it hits the first year-end (1 April 2027, under four months away) and every year after. April, right after the annual exams, is when most families ask for TCs.
+
+**Fix (2 to 3 days):**
+
+1. Make every dues check (TC, Collect Fee, dashboard) look at **every open year**, not only the calendar year. These are read-only changes.
+2. While an older year is still open, refuse new-year collections from a student who owes in it, with the message "Close 2026-27 first".
+3. Let the close checklist be completed in March (backup, approvals, next year's chart), so the close can run on the morning of 1 April. Later, consider carrying forward automatically on 1 April and locking the year after the audit.
+
+#### B10 (Critical). New students are billed from June, whatever day they join, including students admitted for next year
+
+**Where:**
+
+- `services/feePlan.js` L27–114 builds a student's charges from the first billing month of the current year (June by default). For tuition, the only date it looks at is today (L104–107). The bus fee already has a start month (L108–112); tuition has none.
+- The joining date, `firstAdmissionDate` (`models/Student.js` L33), is stored but never read by the fee code.
+- Add Student posts the plan straight away (`routes/students.js` L323–328).
+- "Admit" in New Admissions creates an **active** student (`services/admissionStore.js` L292–303). The monthly job then bills every active student for the current calendar year (`services/monthlyPlan.js` L41–47).
+- New Admissions has its own session setting (`routes/admissions.js` L170–172), so admitting in January to March for next year is the designed workflow. The Admit route (L499–544) never checks the session.
+
+**Reproduced with the real billing code on `1f27dbd`:**
+
+- **Joined 20 November 2026** (Rs 1,200 a month): on the first visit the family owes **Rs 7,200 of tuition for June to November**, all from before the child joined. Admission and form fees (Rs 3,100) come on top.
+- **Admitted on 15 March 2027 for 2027-28** (Rs 1,000 a month): billed all ten months of 2026-27, which is **Rs 10,000**. Session Close then carries the Rs 10,000 into the child's first real year as an "Old Fee" (`services/sessionClose.js` L32–78).
+
+**Why it blocks a launch:** every family affected gets a wrong bill on day one. Next-session admissions usually run from January to March, so this starts within weeks.
+
+**Fix (1 to 2 days):**
+
+1. Store the month a student's fees start from, defaulting to the joining month, and have `chargesForStudent` skip earlier months. If the school wants to charge the whole session anyway, make that an explicit setting.
+2. Never bill a student admitted for a future session in the current year. Start their fees from that session's first month, or keep them "upcoming" until 1 April.
+
+#### B11 (High). Cancelling an old receipt silently rewrites past cashbooks and acts as a refund with no record
+
+**Where:**
+
+- A receipt of **any age** in an open year can be cancelled:
+  - by the Admin directly (`routes/receipts.js` L649–650; `services/stores.js` L1343);
+  - by a Cashier's request plus the Admin's approval (`routes/receipts.js` L596–597; `routes/cancellations.js` L112–116; `services/stores.js` L1236, L1312).
+- A 3-letter reason is enough (`routes/receipts.js` L80–82). Neither the API nor the screen (`pages/ReceiptView.jsx` L368–388) limits how old the receipt can be.
+- The cashbook removes cancelled receipts from **every** day: the receipt's own day and every opening balance since (`services/cashbookStore.js` L17–22, L90–113). The day the cancellation is approved shows only a count, with no amount (L114–118; `services/cashbook.js` L34). The balance sheet does the same (`services/reportsStore.js` L24–31).
+- No file in the API records a refund, although `DECISIONS.md` L30 says refunds are Admin-only. Day Close (L40) isn't built (W14), so no day is ever frozen.
+
+**What it means:**
+
+- A cancellation is treated as if the receipt never existed, back-dated to its original day. Every printed cashbook since then stops matching the system.
+- The cash disappears from the books, with no record of who got it back. One Admin login can cancel a genuine cash receipt from weeks ago and take the same amount from the drawer. The cash count still balances.
+- The parent's payment also stops counting, so the family is asked to pay again.
+
+**Why it blocks a launch:** in accounting software a past day must never change; a correction is a new, dated entry. This is one of the first things an auditor checks.
+
+**Fix (2 to 3 days):**
+
+1. Let Cashiers cancel only same-day receipts.
+2. Turn any later cancellation into a **dated reversal**. It appears, with its amount, in the cashbook of the day it is approved, and past days stay as they were.
+3. When money goes back to the parent, record the refund (who received it, how much, cash or bank), as `DECISIONS.md` L30 requires.
+4. Build Day Close (L40), so a day that has been counted can't change.
+
+#### B12 (High). The RTE flag does nothing: RTE children are billed like everyone else
+
+**Where:**
+
+- `isRTE` is set from the Excel REMARK column (`services/studentImport.js` L233). It can be edited (`routes/students.js` L86) and shows as a badge (`pages/Students.jsx` L258, `pages/StudentProfile.jsx` L122).
+- No fee code reads it. Apart from those places, it appears only in the Fees Database rows and a student-list filter (`services/feesDatabase.js` L145, `services/stores.js` L382).
+- An "RTE" concession category exists (`packages/shared/src/rebateCategories.js` L10), but someone has to add it by hand for each child, every year.
+
+**Reproduced on `1f27dbd`:** an RTE child with no manual concession owes Rs 7,200 in tuition by 25 November 2026. That balance blocks the child's TC (`DUES_PENDING`) unless the Admin types an override reason, and Session Close carries it into the next year.
+
+**Why it matters:** under the RTE Act 2009 (Section 12(1)(c)), children admitted on the reserved seats must be taught free; the state reimburses the school. Billing them and holding back their TC is a legal and reputational risk. A flag that looks as if it works is worse than no flag.
+
+**Fix (half a day):**
+
+1. When `isRTE` is set, either skip the heads that are free under RTE in the fee plan, or create the RTE concession automatically. Confirm the exact heads with the school; transport is usually still charged.
+2. Show "RTE: free" on the dues screen.
+3. Add a report of RTE students who have any balance.
+
+### 10.3 New Sync & Wiring Issues
+
+| ID  | Severity | Problem                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | Where                                                                                                                                                                                                                                                                                                                                                                                                       | Fix                                                                                                                                                                                                                                                                                                                                                                      |
+| --- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| W16 | Low      | **Fees fall due 5 days earlier than the signed-off rule.** `DECISIONS.md` L81 says "due on the 15th", but every default in the code is the 10th. The seed script sets no due day, so a new or re-seeded fee chart gets the 10th. Since late fees were removed (PR #39), this costs nobody money: a month just shows as due from the 10th and overdue from the 21st, instead of the 15th and the 26th. It was High while late fees existed                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | `packages/shared/src/fees.js` L17–21 (`dueDay: 10` at L19); `models/FeeStructure.js` L94; `routes/feeStructure.js` L36 (`.default(10)`); `scripts/seedFeeStructure.js` (no `dueDay`)                                                                                                                                                                                                                        | Ask the school which day is right. Then change the three defaults or `DECISIONS.md`, and check the live chart in Settings → Due Date                                                                                                                                                                                                                                     |
+| W17 | Low      | **Moving the due day earlier makes the current month overdue at once.** The move updates every month whose stored due date is still ahead, setting it to the new day of the same month, even when that day has already passed. Example: changing the due day from 20 to 5 on 18 November moves November to the 5th, so every student who hasn't paid November shows as overdue the same day. With late fees gone, no money is charged; in the first draft this was a Rs 100 late fee                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | `services/stores.js` L557–578 (picks `dueDate > today` at L562, writes the new date at L572 without checking that it's still ahead); called from `routes/feeStructure.js` L389–439                                                                                                                                                                                                                          | Move only months whose new due date is still ahead. Before saving, show "N students will show as overdue today"                                                                                                                                                                                                                                                          |
+| W18 | High     | **Re-activating a student bills every month they were away.** Re-activation clears the leaving date, and the monthly job (every 6 hours) posts every month from June to today for every active student. It never looks at when they left. Cancelling a TC re-activates the student in the same way. Re-activation is also the only way to collect old dues from a leaver, because Collect Fee and the ledger refuse inactive students. Reproduced on `1f27dbd`: a student who left in August 2026 and is re-activated in January 2027 is billed September to January tuition (5 months, Rs 6,000 at Rs 1,200 a month) within 6 hours                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | `routes/students.js` L355–358; `services/certificateStore.js` L226–237; `services/monthlyPlan.js` L41–47; `services/feePlan.js` L104–107; `routes/receipts.js` L317–322; `routes/ledger.js` L59–61                                                                                                                                                                                                          | Let the cashier collect existing dues from an inactive student without re-activating them; no new months get posted. On re-activation, ask "bill from which month?" and store the answer, so the plan skips the gap                                                                                                                                                      |
+| W19 | Medium   | **After the first year close, the Balance Sheet counts every carried rupee of fees receivable twice, and the error grows each year.** The close copies each student's unpaid amount into the next year as a new Old Fee, but the original charges stay unpaid. The receivable query adds up the charges of every year. Mid-year fee changes (PR #39) are now added into the same single total                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | `services/reportsStore.js` L158–210 (L177 matches the charges of every year); `routes/session.js` L238–246 and `services/stores.js` L627–657 (the copy); shown at `services/reports.js` L178                                                                                                                                                                                                                | Leave out the charges of closed years, or count only the carried copy. Add a test: the receivable just before a close equals the receivable just after it                                                                                                                                                                                                                |
+| W20 | Low      | **Two `DECISIONS.md` rules differ from the code** (adds to W14): (1) L27 and L83 still describe a Rs 100 late fee, but the school removed late fees from the whole system on 6 December 2026 (PR #39); (2) L28 says the Admin may skip older dues with a reason, but oldest-first is enforced for everyone. That is stricter than agreed, not risky                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | `packages/shared/src/fees.js` L9–10 (no late fee); `packages/shared/src/collect.js` L127–145 (oldest first, for everyone)                                                                                                                                                                                                                                                                                   | Update `DECISIONS.md` (late fee removed, with the date). Confirm the skip rule in the W14 walkthrough                                                                                                                                                                                                                                                                    |
+| W21 | Medium   | **The salary cut for late coming (LC) is charged per late arrival, which is much harsher than the table looks.** The table reads "2 to 4 LCs: 0.5 day; 5 to 7 LCs: 1 day", but the code charges each LC its row's price and adds them up. On Rs 30,000 a month (October 2026): 4 late arrivals cost Rs 1,452 (Rs 484 if the table is a monthly total), 7 cost Rs 4,355 (vs Rs 968) and 10 cost Rs 8,710 (vs Rs 1,452). A test pins the per-LC reading as "the owner's table", but the rule book the code cites is missing from the repo. The payroll code changed only in formatting since the first draft, so these figures still hold                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | `packages/shared/src/payrollCalc.js` L191–196 (adds `lcDeductionDays(n)` once per LC); `packages/shared/src/payroll.js` L73–87 (the table); `payrollCalc.test.js` L65–70; rule book cited at `payrollCalc.js` L9–10 (`claude/Payroll_Rules_2026-11-12.md`, not in the repo)                                                                                                                                 | Get the owner's written confirmation, using a worked example. Ask the school's CA whether the cut is proportionate under wage law. Commit the rule book                                                                                                                                                                                                                  |
+| W22 | Low      | **Three money steps run outside the per-student lock:** (1) a receipt is checked against charges read before its transaction; only receipts and rebates are re-read inside it; (2) stopping the bus checks for payments and then deletes months, in separate unlocked steps; (3) advance months are posted before the receipt's checks and stay posted if the receipt is refused. With (1) or (2), a payment can land on a charge that was just lowered or deleted. The `Math.max` clamp then hides the over-credit, so that money counts nowhere                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | (1) `routes/receipts.js` L315, L352 vs `services/stores.js` L880–892; (2) `routes/transport.js` L229–258; (3) `routes/receipts.js` L326–337, `services/feePlan.js` L162–218; clamp at `packages/shared/src/fees.js` L182                                                                                                                                                                                    | Re-read charges inside `issue()`. Run the bus stop in a transaction under the student lock. Post advance months inside the receipt transaction                                                                                                                                                                                                                           |
+| W23 | High     | **New in PR #39: a fee cut on months that are already paid makes the extra money disappear.** When the Admin lowers a fee and applies it to posted months, the engine moves the overpaid part forward as an advance on the student's next month of the same fee. If no later month has room, the advance is shown nowhere. That happens when the family paid the whole year ahead, when it is March, or when the student leaves. It isn't on the student's page, isn't a refund to record, doesn't affect the TC check, and isn't carried by Session Close. The school-wide fee receivable takes it off as one total, so it also hides other families' real dues. Reproduced with the real code: a family pays Rs 10,000 for June to March in June, and in September tuition is cut from Rs 1,000 to Rs 800 for all posted months. Every screen then shows billed Rs 8,000, paid Rs 8,000, due Rs 0, so the extra Rs 2,000 is gone. With one other family owing Rs 2,000, the receivable report shows Rs 0. The fuzz test with random fee cuts found the same in 515 of 4,000 student-years. A rebate bigger than the reduced fee has the same netting effect. The preview tells the Admin only "N months, Rs X lower" | `packages/shared/src/fees.js` L150–181 (the advance is spent only on later months of the same fee; nothing is returned for what is left); `services/feeRevisions.js` L42–89 (the plan ignores payments); `services/sessionClose.js` L32–78 (carries only amounts above 0); `services/reportsStore.js` L158–210 (one total, clamped only at the end); `components/FeeRevisionPanel.jsx` L88–93 (the preview) | Until fixed, don't apply a fee cut after families have paid ahead. Then: in the preview, show "N families have already paid these months; Rs X will become credit". Keep any leftover as a visible student credit, or as a refund to record (`DECISIONS.md` L30). Carry credits at Session Close, and work out the receivable per student, with credits shown separately |
+
+### 10.4 New Security Finding
+
+#### S16 (Low). The tenant guard has two blind spots (no leak found today)
+
+The guard in `plugins/tenantScope.js` is strong (§10.5). Two gaps are worth closing before more schools join:
+
+- **Aggregations are checked only at their first step** (L69–75). A later `$lookup` or `$unionWith` step could read another school's data. The only `$lookup` today (`services/reportsStore.js` L164) joins by record ID, so it is safe.
+- **New records must have a school, but not necessarily the right one** (`required: true`, L47). A future bug that took the school from the request body instead of the login would not be caught.
+
+**Fix:** add a test or lint rule that every `$lookup` filters by school. On save, check that `tenantId` matches the signed-in user's school.
+
+### 10.4a New Performance Finding
+
+#### P8 (Medium, grows every year). The cashbook and money reports re-read the school's whole history on every view
+
+**Where:**
+
+- Each cashbook and money report loads the ID of **every cancelled receipt the school has ever had** and sends the whole list back to the database as an exclusion list (`services/cashbookStore.js` L17–22, L90–91; `services/reportsStore.js` L24–31).
+- The cashbook's opening balance adds up **every receipt since the first day**, on every view (`services/cashbookStore.js` L110–113). The balance sheet and the year-close snapshot work the same way.
+
+**Effect:** fast in year one, slower every year after. By year three, every cashbook view scans three years of receipts and carries thousands of IDs.
+
+**Fix:** store each day's closing balances when the day is closed (the Day Close in B11), and start from the last stored day. Filter out cancellations with a database join instead of a growing list of IDs.
+
+### 10.5 Verified Good in This Pass (keep it)
+
+- **The fee arithmetic held up under fuzz testing.** The test was re-run on `1f27dbd` with 4,000 random student-years. It used random fees, billing months, the school's own fee heads, bus fees, old dues, partial payments and rebates. That produced 15,450 receipts and 16,479 rebates through the real `planReceipt`, `planRebate` and `computeDues`. **None of nine rules was ever broken:**
+  - receipt lines add up to the total;
+  - no charge is paid beyond what it owed;
+  - the oldest month is paid first;
+  - no due goes negative;
+  - paid plus concession never exceeds the fee;
+  - outstanding = billed − concession − paid;
+  - the receipt's old dues plus new dues = total due;
+  - rebate lines add up to the rebate;
+  - every rupee received is counted as paid somewhere.
+
+  Bad inputs were refused with clear reasons (`OVER_PAYMENT`, `OLD_FEES_PENDING`, `EMPTY`). The only breaks came from mid-year fee **cuts** (W23). Fee **raises** behave as designed: a month that was already paid owes the difference, and the next payment goes to it first.
+
+- **Every money screen sees the same mid-year fee changes.** Every file that calls the fee engine (nine places) passes the revised amounts. The changes are insert-only and audited, and two Apply clicks at the same moment can't both land (`models/FeeRevision.js` L28–30, L40; `services/stores.js` L702, all or nothing).
+- **Rebates and old-fee corrections queue behind receipts.** They take the same per-student lock and transaction, and re-read fresh data (`services/rebateStore.js` L86–95, `services/oldFeeStore.js` L38–40). The rebate-against-receipt race I suspected doesn't exist.
+- **Receipts can't be back-dated.** The date always comes from the server clock (`models/Receipt.js` L91; `routes/receipts.js` L339), and the number is taken inside the transaction (`services/stores.js` L893–897).
+- **Closed years are locked at the database layer** on 12 money collections, now including fee changes (`services/sessionLock.js` L6–17, L33–45). A year freezes as soon as its close starts, so the carried amounts can't go stale.
+- **The close can't carry only part of the dues.** It only adds, counts what it wrote, and stops on a mismatch or on hand-entered Old Fees (`routes/session.js` L238–252, `services/stores.js` L663–678).
+- **School separation is enforced for every query type**, including aggregations and bulk writes, and no record can be moved to another school (`plugins/tenantScope.js` L13–102). The only bypasses (backup, data reset, the owner panel) filter by school themselves.
+- **Cancellation decisions happen once** (`services/stores.js` L1312–1341), and stopping the bus never deletes a paid or rebated month (`routes/transport.js` L229–249).
+- **Payroll money is exact.** Amounts are whole paise, rounding goes to the nearest rupee (halves up), and ESIC is 0.75% rounded up (`packages/shared/src/payrollCalc.js` L148–155).
+
+### 10.6 Roadmap Additions
+
+| When                                     | Add                                                                                                                     |
+| ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| Now, before next-session admissions open | B10 (bill from the joining month; never bill next year's admissions in the current year), B12 (RTE)                     |
+| Before the next mid-year fee cut         | W23 (show and keep the families' credit; until then, don't cut a fee after families have paid ahead)                    |
+| Before 1 April 2027                      | B9 (dues checks across all open years; close on 1 April), B11 (same-day cancellation, dated reversals, a refund record) |
+| Phase 1 (week 1)                         | W17, W18, W19, W22                                                                                                      |
+| Phase 2, with the school                 | W16, W20 and W21, in the `DECISIONS.md` walkthrough from W14                                                            |
+| Phase 3                                  | P8 (daily balance snapshots through Day Close), S16                                                                     |
+
+### 10.7 How Part 3 Was Done
+
+**Read line by line:**
+
+- the fee engine: `packages/shared/src/fees.js`, `collect.js`, `customHeads.js`, `classes.js` (stream fees), `financialYear.js`;
+- billing: `services/feePlan.js`, `services/feeRevisions.js`, `services/monthlyPlan.js`, `routes/students.js`, `routes/admissions.js`, `services/admissionStore.js`, `routes/transport.js`;
+- receipts and cancellations: `services/stores.js` (the fee, charge and receipt stores), `routes/receipts.js`, `routes/cancellations.js`, `services/receiptSplits.js`;
+- rebates and old fees: `services/rebateStore.js`, `services/oldFeeStore.js`, `routes/oldFeeAdjustments.js`;
+- year-end and TC: `services/sessionClose.js`, `routes/session.js`, `services/sessionLock.js`, `routes/certificates.js`, `services/certificates.js`, `services/certificateStore.js`;
+- the books: `services/cashbook.js`, `services/cashbookStore.js`, `services/reportsStore.js`, `routes/reports.js`;
+- payroll: `packages/shared/src/payrollCalc.js`, `payroll.js` and their tests;
+- school separation: `plugins/tenantScope.js` and every raw database call;
+- the fee rules in `DECISIONS.md`.
+
+**Ran:** temporary scripts, kept outside the repo, that import the app's real code:
+
+- the fuzz test in §10.5, with and without random fee changes;
+- reproductions of B9, B10, B12, W18, W21 and W23. For W17, the two database calls were replaced by an in-memory stand-in.
+
+**Re-check on 11 December 2026:** every file above was compared with its version in PRs #33 to #44. The fuzz test and the reproductions were re-run on `1f27dbd`, and every line number was mapped to the new code.
+
+**Limits:** as before, the database couldn't run in the sandbox, so locks and transactions were checked by reading the code. The RTE and wage-law points are things to check with the school's CA or lawyer, not legal advice.
+
+### 10.8 Status on 11 December 2026 (commit `1f27dbd`)
+
+> **Later on 11 December, `main` moved to `1aadbcf`.** It added a separate Owner-panel login and an attempt to fix the dependency audit (see the `pnpm audit` item below). None of the files cited in Part 3 changed, so every finding and line number above still holds.
+
+**What changed in the repo since 2 December:** nine merged PRs (#33 to #35, #38, #39, #41 to #44), touching about 215 app files (+11,800 / −4,900 lines):
+
+- sign-in across Vercel and Railway, passwords by role, encryption of Aadhaar, PAN and bank numbers, browser security headers, a crash screen;
+- the whole repo formatted with Prettier, with CI gates;
+- fee rules per school (billing months), mid-year fee changes, and **late fees removed**;
+- the school's own fee heads, and renaming or switching off the four standard heads;
+- classes and sections per school, streams and stream-wise fees.
+
+**Health check on `1f27dbd`:**
+
+- lint ✅, formatting ✅, build ✅;
+- tests: shared 178/178, web 503/503, API 792 passed. The 109 database tests were skipped only because the sandbox can't download MongoDB; CI now fails rather than skipping them.
+- `pnpm audit`: **3 new findings (1 critical, 1 high, 1 moderate)**, published 8 to 10 December. All three are in the `mongodb` driver 7.5.0 that comes with the test tool `mongodb-memory-server` 11.3.0. The live app is **not** affected: mongoose 9.13.2 uses the patched driver 7.9.1. Later on 11 December, commit `1ccf395` added an override for this driver to `package.json`, but not the matching `pnpm-lock.yaml` change. **Since then `pnpm install --frozen-lockfile`, the first CI step, fails on `main`** (`ERR_PNPM_LOCKFILE_CONFIG_MISMATCH`, reproduced here). The CI run and the Vercel deployment of `1aadbcf` both failed. PR #45 has the same `package.json` with the matching lockfile, and it passed CI, so committing that lockfile fixes it. An override of `^7.9.0` rather than `^7.8.0` would also rule out the moderate advisory.
+
+**Blockers (verified in the code):**
+
+| ID  | Was      | Now      | Evidence                                                                                                                                                                                                                                                                                                  |
+| --- | -------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| B1  | Critical | ✅ Fixed | `apps/api/src/app.js` L117–122 allows `X-School-Id`; a test covers the browser preflight. W1, which has the same cause, is fixed with it                                                                                                                                                                  |
+| B2  | High     | ✅ Fixed | `services/monthlyPlan.js` keeps one run summary per school; `routes/adminDashboard.js` L124 asks for the signed-in school's                                                                                                                                                                               |
+| B3  | High     | ✅ Fixed | `pages/StudentForm.jsx` L182–184 drops the cached record after a save; `StudentForm.test.jsx` L72 covers reopening Edit                                                                                                                                                                                   |
+| B4  | High     | ✅ Fixed | `config/env.js` L81–83 refuses the emulator setting in production                                                                                                                                                                                                                                         |
+| B5  | High     | ✅ Fixed | `.github/workflows/ci.yml` runs lint, the format check, tests, the build and `pnpm audit`; database tests fail in CI instead of skipping. CI is red on `main` again since `1ccf395`, at the install step, because the lockfile wasn't updated (see the `pnpm audit` item above)                           |
+| B6  | High     | ✅ Fixed | AES-256-GCM field encryption (`utils/fieldCrypto.js`, `utils/encryptedFields.js`) on students, admissions and employees; production refuses to start without the key (`config/env.js` L76); backups carry the encrypted values. The backup file itself is still not password-protected (owner's decision) |
+| B7  | High     | ❌ Open  | `routes/money.js` L273 (`adminOnly`) guards approve (L631), reject (L657) and reversal decisions (L812); `services/moneyStore.js` L658 (`decideVoucher`) never compares the approver with the creator                                                                                                     |
+| B8  | High     | ❌ Open  | `pages/FeeStructure.jsx` L62 still shows the `fees:seed` developer command; there is no year picker, and the Owner panel still creates no fee chart                                                                                                                                                       |
+| B9  | Critical | ❌ Open  | §10.2 (still 33 calendar-year lookups in 16 files)                                                                                                                                                                                                                                                        |
+| B10 | Critical | ❌ Open  | §10.2 (re-run on `1f27dbd`)                                                                                                                                                                                                                                                                               |
+| B11 | High     | ❌ Open  | §10.2 (the cancellation and cashbook logic changed only in formatting)                                                                                                                                                                                                                                    |
+| B12 | High     | ❌ Open  | §10.2 (`isRTE` is still read by no fee code)                                                                                                                                                                                                                                                              |
+
+**Part 3 findings:** W16 (High → Low) and W17 (Medium → Low) were downgraded because late fees were removed. W20 is now mostly a `DECISIONS.md` update. W18, W19, W21, W22, S16 and P8 were confirmed unchanged. W23 is new (High).
+
+**Not re-checked in this pass:** W2 to W15, S4 to S15, P1 to P7 and the UI report (U1 to U18). PR #35's description says it also fixes W3, W4, W6, W10 and S5.

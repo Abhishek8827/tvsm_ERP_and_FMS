@@ -85,3 +85,107 @@ See the Step 1 report for the list with the step each one blocks.
 - Classes now: Play Group to 10th. Class 11 and 12 (Arts, Commerce, Science) are added later when students are admitted; the 11th fee in the chart (1,800) is kept for then.
 - Receipt number: `FY2026-27/2054` style (4 digits). The next receipt is 2054; from 1 April 2027 it restarts as `FY2027-28/0001`.
 - Student Excel columns supplied: UNIQ. ID, STUDENT'S NAME, FATHER NAME, MOTHER NAME, CLASS, SEC, GENDER, D.O.B, AGE, CONTACT NO., ADDRESS, CATEGOURY, CAST, SAMAGRA, AADHAR, BANK, IFSC, FORM NO., STATUS, TRANSPORT, RTE, INACTIVE STATUS.
+
+## 2026-12-12: Roles, approvals, and accounts (owner decisions)
+
+- Roles: admin, cashier (front office), accountant, teacher, principal. Owner is a separate platform account.
+- One role per account. A person with two roles uses two accounts with two emails.
+- Receipt cancellation: Cashier and Accountant request, Admin approves or rejects. Admin cancels directly.
+- Expenses, cash entries, deposits, and expense reversals by Admin or Accountant go directly into the books. No approval.
+- Payroll: Accountant prepares and sends. Admin approves before any payment.
+- Cashier: no Cashbook, no Expenses, no Petty Cash, no Bank & Cash.
+- Accountant: sees every receipt. Accounts reports.
+- Teacher: own class only (class teacher). Edits name, father's and mother's names, phone, address, and photo. Cannot edit admission or scholar number, class, section, fees, or TC. No admissions, no transport. Sees class fee amounts (read-only).
+- Principal: view-only, can download reports.
+- Passwords: Accountant 8, Teacher 8. Cashier: OPEN.
+- Income-group report labels: "School fees" and "Transport".
+- Carry-forward dues shown as two heads: "School fees (all except transport)" and "Transport".
+- Receipts restart at 1 each financial year (April to March). Sessions run June to March.
+- Mid-year upgrade charge: remaining part of the higher package + ₹500.
+- Expired licence: read-only, no downloads.
+- Cheque: recorded as a payment method (number, bank, date). No cheque clearing status.
+- Attendance and exams: built later. Attendance comes from the attendance website via API (students and staff).
+- Hard reset: OPEN (recommend Owner-only).
+
+## Owner answers after the 2 Dec 2026 audit
+
+- Accountant can view Employees, New Admissions and Audit Trail. (Edit rights: OPEN.)
+- Concessions: Cashier enters, Admin approves. (Fee heads and printed signed form: OPEN.)
+- Rebate: added automatically to the last month's fee. Parents pay months 1 to 9 (meaning: OPEN). Given only after all of that session's dues are paid. If the session changes first, no rebate is applied.
+- Same-month fee order: set in school settings (default and options: OPEN).
+- Admission number change: Admin only, and only when the student has no entries (what counts as an entry: OPEN).
+- Passwords: 8 characters for all school roles, set by the role chosen at user creation. Owner: 12.
+- Hard reset: Owner only, off in production.
+- Language: JavaScript (MERN). No TypeScript.
+- Puppeteer: removed from the stack. Re-add only with owner approval.
+- TC and Bonafide: later (P12).
+- Build order: repo plan P0 to P12 only. The old brief (Cashier, then Principal, then Admin; "Principal is the only approver") is cancelled.
+- Principal: view and download only. Approves nothing.
+- Admin decides New Admissions.
+- Payroll: product records approval only. Payment is recorded outside the product.
+- Parents: no login. WhatsApp only (wa.me link now, WhatsApp Cloud API later).
+- Razorpay: not used.
+- Expenses: Admin and Accountant entries go straight to the books, with no approval (existing decision). Second-person control for reversals and large payments: OPEN (audit B7).
+
+## Owner answers, round 2 (after the 2 Dec 2026 audit)
+
+- Rebate: the March rebate applies only if June to February (months 1 to 9) are paid. If not, the rebate is cancelled and the remaining fees move to next year's old dues. This replaces the earlier "after all of the year's fees" rule. OPEN: does "sibling" mean only the sibling rebate? Is "paid" per month or total? Does March's own fee go to old dues?
+- Printed signed forms: admission, exam, school and transport. Each has the rules and regulations printed, and is signed by the parent and the admin office. The rule text comes from the school. Each form has a version number. OPEN: exact text per form; whether the signed scan is stored (P8).
+- Concessions (reading to confirm): concessions apply to the admission, exam, school and transport heads, and each one needs the printed signed form.
+- Admission number: locked once the student has any entry. Admin may change it only when the student has zero entries. Confirm.
+- Receipt start number: an Admin setting. The 2026-27 start value is OPEN (2054 or 0001). It locks after the first live receipt.
+- Same-month fee order: an Admin setting. Default and options OPEN.
+- Expenses: single-person entry, approve and pay is accepted by the owner (option A). Risk recorded. The audit trail is visible to Principal and Accountant.
+- Payroll: finalising is blocked if a paid salary voucher is above the new net. The paid voucher must be reversed first, then finalised.
+- Settings PIN: removed. Replacement for session close and promotion OPEN.
+- Backup downloads: encrypted with a passphrase. The owner keeps the passphrase safely outside the system.
+- MFA for Owner and Admin: later.
+- Accountant: view only on Employees, New Admissions and Audit Trail. Confirm.
+- Support contact: phone 8827587252, email 01abhishekwani@gmail.com (temporary; a company email is recommended). GitHub is not shown to schools.
+- DECISIONS.md walk-through: yes, to be scheduled.
+- Test run: the web suite is not green locally (44 failures). P0 starts with triage.
+
+## 2026-12-13: Owner rules (these replace any older entry they conflict with)
+
+### Replaced older entries
+
+- Late fee (2026-10-18, Rs 100 with grace; also the configurable late-fee idea of 2 December): **no late fees, ever.**
+- Cheques "Admin marks cleared/bounced": cheque is a payment method only (cheque number and bank recorded). No clearing or bounce workflow.
+- "Principal is the only approver", Principal approving expenses, petty cash or Day Close: Principal approves nothing.
+- Concessions without approval: Cashier enters, Admin approves (printed signed form; rule text written by the owner).
+- Rebate "added to the last month, months 1 to 9": the March rebate applies only if each month June to February is fully paid. If not, it is cancelled and the remaining fees move to next year's old dues. Timing and the bill line that carries it: **OPEN**.
+- Audit log "old and new values": it records what and when, never values.
+- Receipt series "continues from 2053": the start number is an Admin setting, value **OPEN** (item 3). It locks after the first live receipt. Numbers restart at 1 each financial year.
+
+### Receipts
+
+- School and transport fees use **one receipt series**, not separate series. Code today still counts S, T and A receipts separately and prints `2026-27/S-0054`; changing it needs its own approved phase. Printed format, and whether admission receipts join the same series: **OPEN**.
+
+### Fees and students
+
+- No fee structure change mid-session.
+- Parents pay any amount until session end. Oldest dues first. Same month: school fee first, then other heads; Admin can reorder.
+- Overpayment becomes advance credit. It is non-refundable.
+- Payment modes: cash, UPI, cheque or a mix. One receipt can hold several payment lines.
+- Unpaid amounts carry into the next session as two heads: "School fees (all except transport)" and "Transport".
+- Admission number is unique per school and locked once any entry exists. Admin can change it only at zero entries.
+- Students are set inactive, never deleted. Bulk delete is Admin only and audited.
+
+### People, roles and security
+
+- One role per account. Basic student edit by Teacher: own class only; photo after P8.
+- Accountant views Employees (edit: **OPEN**, item 5), New Admissions, Audit Trail, Bank account setup and Transport fee settings (the last to be confirmed in P1).
+- Employees who leave are marked left, not deleted. Aadhaar, PAN and bank account are encrypted.
+- Payroll: block re-finalising at a lower net when a paid salary voucher is above the new net. Reverse the paid voucher first. Payroll payment recording is not in the product.
+- Session close and promotion: Admin retypes own password (typed year: **OPEN**, item 4). Settings PIN is removed.
+- Expenses: single-person entry is accepted. The risk is documented (audit B7); no approval is added.
+- Passwords: Owner minimum 12; Admin, Cashier, Accountant, Teacher, Principal minimum 8.
+- Hard reset: Owner only, off in production by default.
+- Encrypted backups use a passphrase the owner keeps outside the system. Owner MFA: later.
+
+### Product
+
+- Licence: plan, student limit and expiry are stored. Expired means read-only, no download. Payment is outside the product.
+- Support contact shown to schools (temporary): 8827587252, 01abhishekwani@gmail.com. Do not show the GitHub link to schools.
+- No Razorpay. No Puppeteer. WhatsApp: wa.me now, Cloud API later. Parents have no login.
+- Later phases: marks, admit cards, results, time table, attendance, and "admissions" (New Admissions is already built and this is not online admission; exact scope **OPEN**).

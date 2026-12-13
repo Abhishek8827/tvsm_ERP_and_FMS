@@ -1,0 +1,156 @@
+# Workflows
+
+Each workflow lists who does it, the steps, and the checks the system must make. OPEN items are unanswered.
+Last updated: 2026-12-13
+
+## W1. Aksoftect creates a new school (Owner)
+
+1. Owner logs in to the Owner panel (separate from school logins).
+2. Owner creates the school: name, School ID (affiliation number), first Admin's name, email, and password.
+3. System creates the school, its profile, and the first Admin login. It refuses a duplicate School ID or email.
+4. Owner sets the licence plan, student limit, and expiry date.
+5. Owner gives the Admin the School ID, email, and password (by hand, not by chat).
+
+Checks: the Owner account is never changed by school actions. The Owner's school view shows counts and login activity only, never fee or student values.
+
+## W2. First-time school setup (Admin)
+
+1. Log in with School ID, email or username, and password.
+2. School profile: name, address, letterhead, receipt format.
+3. Create the financial year and the session (June to March).
+4. Set up bank accounts (one or more) and which account receives each payment mode.
+5. Classes, sections, and streams (11th and 12th).
+6. Assign a class teacher to each section (OPEN: confirm).
+7. Fee heads and fee structure per class (monthly, quarterly, yearly, as the school decides).
+8. Import students from the Excel template. Check counts and totals against the old records.
+9. Import old dues (carry-forward), split into "School fees" and "Transport".
+10. Set the receipt start number (Admin setting; value OPEN, item 3). It locks after the first live receipt.
+11. Create staff logins (W3).
+12. Run the checklist in docs/DEPLOYMENT.md before live use.
+
+## W3. Create a staff login (Admin)
+
+1. Students and Staff > Users > Add user.
+2. Enter name, email (unique across the platform), role, and password (minimum per role, see ROLES.md).
+3. For a teacher, link the login to the staff record (User.employeeId). OPEN: how the link is chosen.
+4. Save. The system writes an audit entry. The person signs in with School ID, email, and password.
+5. To give a second role, create a second account with a second email.
+
+## W4. Admit a student
+
+1. Admin or Cashier opens New Admission and enters it. Admin decides.
+2. Enters name, parents, class, section or stream, date of birth, contact, address, category, and photo (photo from P8).
+3. System checks duplicate admission number and required fields. The admission number locks once any entry exists; Admin can change it only at zero entries.
+4. Admission fee is charged once, as a fee head, only for new admissions.
+5. Student is saved as active. Audit entry written.
+
+## W5. Collect a fee (Cashier, Admin)
+
+1. Search the student (name, admission number, or phone).
+2. The screen shows dues per month and per head. Previous-session dues show as two heads.
+3. Enter the amount the parent pays, and split it into payment lines: cash, UPI, cheque (cheque number and bank), or a mix.
+4. The system allocates the payment to the oldest dues first. In the same month, school fee first, then other heads (Admin can reorder).
+5. Any amount is accepted until session end. More than the dues becomes advance credit, which is non-refundable. There is no late fee.
+6. Confirm. The system writes the receipt with the next number for the financial year, in one transaction, with an Idempotency-Key. Repeating the same request does not create a second receipt.
+7. Print the receipt. Optionally share a WhatsApp message to the parent (wa.me link now, Cloud API later).
+8. The receipt is immutable from here. Any correction is a cancellation or a reversal (W7 to W9).
+
+Checks: receipt total equals the sum of payment lines. Receipt numbers have no gaps. Cashier cannot change an issued receipt.
+
+## W6. Concessions and rebates
+
+Concession (admission, exam, school and transport heads):
+
+1. Cashier enters the request with the printed form, signed by the parent and the admin office. The rule text is written by the owner. Each form has a version number.
+2. Admin approves or rejects. It applies only after approval.
+
+Rebate (sibling and every rebate type):
+
+1. The March rebate applies only if each month June to February is fully paid.
+2. If not, the rebate is cancelled and the remaining fees move to next year's old dues.
+3. Rebate timing and the bill line that carries it: OPEN.
+
+## W7. Request a receipt cancellation (Cashier or Accountant)
+
+1. Open the receipt. Click "Request cancellation".
+2. Enter the reason (required).
+3. The request goes to the Admin's Approvals list. The receipt stays valid until approved.
+4. Cashier or Accountant sees the request status.
+
+## W8. Approve or reject a cancellation (Admin)
+
+1. Open Approvals. Read the reason and the receipt.
+2. Approve: the receipt is cancelled, and reversal entries are written in one transaction. The receipt number stays in the sequence, marked cancelled.
+3. Reject: the reason for rejection is required. The receipt stays valid.
+4. Both decisions are audited with who and when.
+
+## W9. Admin cancels a receipt directly
+
+1. Open the receipt. Click "Cancel receipt". Enter a reason.
+2. Same effects as W8, with no request step.
+
+## W10. Record an expense (Admin or Accountant)
+
+1. Expenses > New voucher. Pick the head, payee, amount, date, and mode (cash, bank, cheque).
+2. Save. The voucher is recorded directly. No approval.
+3. Pay it: choose the bank account or cash, and for a cheque, the cheque number. Payment is one transaction.
+4. The voucher and the payment are immutable. Corrections use W11.
+
+## W11. Reverse an expense (Admin or Accountant)
+
+1. Open the voucher or payment. Click "Reverse". Enter a reason.
+2. System writes a reversal entry and updates the books in one transaction. No approval.
+3. The original stays visible, marked reversed. Audit entry written.
+
+## W12. Deposit cash to bank (Admin or Accountant)
+
+1. Cash & Bank > Deposit to bank.
+2. Enter the date, amount, bank account, and deposit details (slip number, reference).
+3. System moves the amount from cash in hand to the bank. Cash-in-hand must not go negative (OPEN: allowed or blocked?).
+4. Audit entry written.
+
+## W13. Payroll: prepare and approve
+
+1. Accountant opens Payroll and prepares the monthly run (attendance from eTime PDF until the API is ready).
+2. Accountant checks the run and clicks "Send for approval".
+3. Admin reviews the run and approves, or rejects with a reason.
+4. The product records the approval only. Payroll payment is not recorded in the product.
+5. Re-finalising at a lower net is blocked while a paid salary voucher is above the new net. Reverse the paid voucher first.
+6. Changes after approval require a new run.
+
+## W14. Teacher edits a student's basic details
+
+1. Teacher opens Students. The list shows only their class (class teacher).
+2. Opens a student. Edits name, parents' names, phone, address, or photo.
+3. Clicks Save. Server checks the teacher's class and the field list. Locked fields are refused.
+4. Audit entry: what changed and when. Never the values.
+
+## W15. Issue a Transfer Certificate or Bonafide (Admin)
+
+1. Open Transfer Certificate (or Bonafide). Pick the student.
+2. Missing data is asked once and saved to the student (for example, nationality, first admission date).
+3. Issue: the TC number is taken from its counter. The certificate is immutable after issue.
+4. Print. Reprint does not change the number.
+5. Student with a TC is marked inactive with the reason.
+
+## W16. Promotion and session close (Admin)
+
+1. Session > Promotion. Review each class. Promote, hold back, or leave. Admin retypes own password to run it (typed year: OPEN, item 4). There is no settings PIN.
+2. Unpaid dues carry forward as the two heads (W2 step 9 rules).
+3. Close the session: no further writes to that session's financial records (read-only).
+
+## W17. Reset a password
+
+- School staff: Admin > Users > Reset password. The person signs in with the new password. Old sessions are signed out.
+- Admin of a school: Owner > school > Users > Reset password.
+- Shared login (same account as the Owner): use "Separate login" first. Owner's account is never changed.
+
+## W18. Renew or upgrade a licence (Owner)
+
+1. Owner records the new plan and expiry date.
+2. Mid-year upgrade charge = the remaining part of the higher package + ₹500. Invoice is issued outside the product.
+3. When the licence expires, the school is read-only.
+
+## W19. Hard reset
+
+Owner only. Off in production by default. See docs/SECURITY.md section 5.

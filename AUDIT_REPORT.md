@@ -1,5 +1,7 @@
 # System Health & Production Readiness Report
 
+> **Status:** Findings describe commit `cceda3d`. Owner decisions and phase plan are tracked in `docs/AUDIT_STATUS.md`.
+
 **Product:** Aksoftect ERP (TVSM School ERP & Fee Management System). Repo: `Abhishek8827/tvsm_ERP_and_FMS`
 **Commit audited:** `cceda3d` (`main`). **Audit date:** 2 December 2026
 **Scope:** the whole monorepo:

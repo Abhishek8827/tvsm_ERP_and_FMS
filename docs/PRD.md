@@ -1,7 +1,7 @@
 # Product requirements: Aksoftect ERP
 
 Status: reconstructed from chat decisions. Reconcile with PRD V1.2 and the TDD before relying on it.
-Last updated: 2026-12-12
+Last updated: 2026-12-13
 
 ## 1. What the product is
 
@@ -44,22 +44,24 @@ Full rules are in docs/ROLES.md.
 | Staff, salary, payroll                                      | Built, approval flow to be changed                              |
 | Attendance                                                  | Later, via API from the attendance website (students and staff) |
 | Examination: marks, admit cards, results, time table        | Later                                                           |
-| WhatsApp notifications                                      | Later (mechanism open)                                          |
+| WhatsApp notifications                                      | wa.me link now, Cloud API later                                 |
 | Parent and student portal                                   | Not planned (parents receive WhatsApp only)                     |
 
 ## 5. Key business rules (from owner decisions)
 
 - Fee heads, billing cycles (monthly, quarterly, yearly), and amounts are set by each school.
-- Parents can pay any amount at any time until session end. No late fees for now.
+- Parents can pay any amount at any time until session end. Oldest dues are cleared first. No late fees, ever.
+- Overpayment becomes advance credit, which is non-refundable.
 - Unpaid dues carry forward to the next session as two heads: "School fees (all except transport)" and "Transport".
 - No fee structure change mid-session.
-- Concessions and rebates are given by the Admin only. Rebate applies monthly (at month end) or yearly, as the school sets (exact rule: OPEN).
-- Payment modes: cash, UPI, cheque (recorded as a method with cheque number and bank), or a mix. One receipt can hold several payment lines.
+- Concessions: Cashier enters, Admin approves. March rebate only if June to February are each fully paid; otherwise cancelled and the dues carry forward (timing OPEN).
+- School and transport fees share one receipt series.
+- Payment modes: cash, UPI, cheque (a method only, with cheque number and bank; no clearing workflow), or a mix. One receipt can hold several payment lines.
 - Cash is "cash in hand". A "deposit to bank" entry moves cash to a bank account and records the deposit details.
 - A school can have one or more bank accounts. The school sets which account receives each payment mode (OPEN: see below).
 - Expenses and cash entries by Admin or Accountant go directly into the books. No approval.
 - Receipt cancellation: Cashier and Accountant request, Admin approves or rejects. Admin can cancel directly. Every step is logged.
-- Payroll: Accountant prepares and sends, Admin approves before any payment.
+- Payroll: Accountant prepares and sends, Admin approves. Payment recording is not in the product.
 - Reports: the income-group lines are labelled "School fees" and "Transport".
 
 ## 6. Pricing and licence (business rules)
@@ -79,9 +81,7 @@ Parent portal, mobile app, payroll tax filings, library, hostel, inventory, onli
 
 1. Final package list and price per tier.
 2. What happens when a school crosses its student limit: warning or block?
-3. Overpayment: advance credit or refund?
-4. Same-month fee order when several heads are due.
-5. Exact rebate rule (monthly at month end, or yearly).
-6. WhatsApp mechanism: `wa.me` link (manual) or WhatsApp Cloud API (templates needed).
-7. Razorpay: what is it used for?
-8. Which bank account receives each payment mode (school setting, one default per school, or one per mode)?
+3. Receipt start number value (item 3), printed receipt format, and whether admission receipts join the common series.
+4. Rebate timing and the bill line that carries it.
+5. Which bank account receives each payment mode (school setting, one default per school, or one per mode)?
+6. Scope of the "admissions" later phase.

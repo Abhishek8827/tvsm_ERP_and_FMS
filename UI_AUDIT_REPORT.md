@@ -1,4 +1,6 @@
-# UI / UX, Accessibility & Responsiveness Audit - TO UPDATE
+# UI / UX, Accessibility & Responsiveness Audit
+
+> **Status:** Findings describe commit `cceda3d`. Owner decisions and phase plan are tracked in `docs/AUDIT_STATUS.md`.
 
 **Product:** Aksoftect ERP (TVSM School ERP & Fee Management). **Commit audited:** `cceda3d`. **Date:** 2 December 2026
 **Companion report:** `AUDIT_REPORT.md` covers code, security and operations. Shared IDs (B8, W15) refer to it.

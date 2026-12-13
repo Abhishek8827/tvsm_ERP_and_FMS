@@ -2,9 +2,13 @@
 
 Status values: Not started / In progress / Built (not verified) / Verified / Done.
 Only "Done" means the phase is finished. A phase is Done when its Definition of Done is met (CLAUDE.md) and the owner approves.
-Last updated: 2026-12-12
+Last updated: 2026-12-13
 
 ## Current phase: P0 (verify baseline)
+
+Docs foundation: built on `docs/project-foundation`, waiting for the owner to merge.
+P0 is verify only. Fixes found in P0 need the owner's approval before they are made.
+Known before P0 starts: CI on `main` fails at `pnpm install --frozen-lockfile`. The owner reported 44 local web test failures; a Linux run on 2026-12-13 passed 504 of 504, so P0 must reproduce them on the owner's machine.
 
 ## Phases
 

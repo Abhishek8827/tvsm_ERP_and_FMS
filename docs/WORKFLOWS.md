@@ -1,7 +1,7 @@
 # Workflows
 
 Each workflow lists who does it, the steps, and the checks the system must make. OPEN items are unanswered.
-Last updated: 2026-12-12
+Last updated: 2026-12-13
 
 ## W1. Aksoftect creates a new school (Owner)
 
@@ -24,7 +24,7 @@ Checks: the Owner account is never changed by school actions. The Owner's school
 7. Fee heads and fee structure per class (monthly, quarterly, yearly, as the school decides).
 8. Import students from the Excel template. Check counts and totals against the old records.
 9. Import old dues (carry-forward), split into "School fees" and "Transport".
-10. Set the receipt number start for the financial year.
+10. Set the receipt start number (Admin setting; value OPEN, item 3). It locks after the first live receipt.
 11. Create staff logins (W3).
 12. Run the checklist in docs/DEPLOYMENT.md before live use.
 
@@ -38,9 +38,9 @@ Checks: the Owner account is never changed by school actions. The Owner's school
 
 ## W4. Admit a student
 
-1. Admin or Cashier opens New Admission (Cashier enters, Admin decides; OPEN: decision step).
-2. Enters name, parents, class, section or stream, date of birth, contact, address, category, and photo (OPEN: storage).
-3. System checks duplicate admission number and required fields.
+1. Admin or Cashier opens New Admission and enters it. Admin decides.
+2. Enters name, parents, class, section or stream, date of birth, contact, address, category, and photo (photo from P8).
+3. System checks duplicate admission number and required fields. The admission number locks once any entry exists; Admin can change it only at zero entries.
 4. Admission fee is charged once, as a fee head, only for new admissions.
 5. Student is saved as active. Audit entry written.
 
@@ -48,22 +48,27 @@ Checks: the Owner account is never changed by school actions. The Owner's school
 
 1. Search the student (name, admission number, or phone).
 2. The screen shows dues per month and per head. Previous-session dues show as two heads.
-3. Enter the amount the parent pays, and split it into payment lines: cash, UPI, cheque (cheque number, bank, date), or a mix.
-4. The system allocates the payment to the oldest dues first. Same-month order: OPEN.
-5. Any amount is accepted. More than the dues: OPEN (advance or refund).
+3. Enter the amount the parent pays, and split it into payment lines: cash, UPI, cheque (cheque number and bank), or a mix.
+4. The system allocates the payment to the oldest dues first. In the same month, school fee first, then other heads (Admin can reorder).
+5. Any amount is accepted until session end. More than the dues becomes advance credit, which is non-refundable. There is no late fee.
 6. Confirm. The system writes the receipt with the next number for the financial year, in one transaction, with an Idempotency-Key. Repeating the same request does not create a second receipt.
-7. Print the receipt. Optionally share a WhatsApp message to the parent (mechanism OPEN).
+7. Print the receipt. Optionally share a WhatsApp message to the parent (wa.me link now, Cloud API later).
 8. The receipt is immutable from here. Any correction is a cancellation or a reversal (W7 to W9).
 
 Checks: receipt total equals the sum of payment lines. Receipt numbers have no gaps. Cashier cannot change an issued receipt.
 
-## W6. Give a rebate or concession (Admin)
+## W6. Concessions and rebates
 
-1. Admin opens Rebates and selects the student, head, and amount or percentage.
-2. Enters the reason. System records the rebate with date and user.
-3. Rebate applies to the monthly or yearly cycle the school set (OPEN: exact rule).
-4. A signed printed form is kept with the record (OPEN: is the printed form still needed, since approvals were removed?).
-5. Cashier cannot create rebates.
+Concession (admission, exam, school and transport heads):
+
+1. Cashier enters the request with the printed form, signed by the parent and the admin office. The rule text is written by the owner. Each form has a version number.
+2. Admin approves or rejects. It applies only after approval.
+
+Rebate (sibling and every rebate type):
+
+1. The March rebate applies only if each month June to February is fully paid.
+2. If not, the rebate is cancelled and the remaining fees move to next year's old dues.
+3. Rebate timing and the bill line that carries it: OPEN.
 
 ## W7. Request a receipt cancellation (Cashier or Accountant)
 
@@ -104,13 +109,13 @@ Checks: receipt total equals the sum of payment lines. Receipt numbers have no g
 3. System moves the amount from cash in hand to the bank. Cash-in-hand must not go negative (OPEN: allowed or blocked?).
 4. Audit entry written.
 
-## W13. Payroll: prepare, approve, pay
+## W13. Payroll: prepare and approve
 
 1. Accountant opens Payroll and prepares the monthly run (attendance from eTime PDF until the API is ready).
 2. Accountant checks the run and clicks "Send for approval".
 3. Admin reviews the run and approves, or rejects with a reason.
-4. After approval, the payment is recorded (who records: OPEN; assumed Accountant).
-5. Payment cannot be recorded before approval. The system refuses it.
+4. The product records the approval only. Payroll payment is not recorded in the product.
+5. Re-finalising at a lower net is blocked while a paid salary voucher is above the new net. Reverse the paid voucher first.
 6. Changes after approval require a new run.
 
 ## W14. Teacher edits a student's basic details
@@ -118,7 +123,7 @@ Checks: receipt total equals the sum of payment lines. Receipt numbers have no g
 1. Teacher opens Students. The list shows only their class (class teacher).
 2. Opens a student. Edits name, parents' names, phone, address, or photo.
 3. Clicks Save. Server checks the teacher's class and the field list. Locked fields are refused.
-4. Audit entry with old and new values for the changed fields.
+4. Audit entry: what changed and when. Never the values.
 
 ## W15. Issue a Transfer Certificate or Bonafide (Admin)
 
@@ -130,7 +135,7 @@ Checks: receipt total equals the sum of payment lines. Receipt numbers have no g
 
 ## W16. Promotion and session close (Admin)
 
-1. Session > Promotion. Review each class. Promote, hold back, or leave.
+1. Session > Promotion. Review each class. Promote, hold back, or leave. Admin retypes own password to run it (typed year: OPEN, item 4). There is no settings PIN.
 2. Unpaid dues carry forward as the two heads (W2 step 9 rules).
 3. Close the session: no further writes to that session's financial records (read-only).
 
@@ -146,6 +151,6 @@ Checks: receipt total equals the sum of payment lines. Receipt numbers have no g
 2. Mid-year upgrade charge = the remaining part of the higher package + ₹500. Invoice is issued outside the product.
 3. When the licence expires, the school is read-only.
 
-## W19. Hard reset (only if kept)
+## W19. Hard reset
 
-OPEN. See docs/SECURITY.md section 5. Do not use in production until decided.
+Owner only. Off in production by default. See docs/SECURITY.md section 5.

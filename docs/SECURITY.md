@@ -1,7 +1,7 @@
 # Security
 
 Money, student data, and legal documents are in the system. Security is not optional.
-Last updated: 2026-12-12
+Last updated: 2026-12-13
 
 ## 1. Authentication
 
@@ -37,12 +37,14 @@ Last updated: 2026-12-12
 
 ## 5. Dangerous actions
 
-- Hard reset (erases school data): currently Admin-only, with key, security answer, password, fresh backup, and audit.
-  - Recommendation: Owner-only, disabled in production unless explicitly switched on, and never on a live school without a second confirmation.
-  - Decision: OPEN.
+- Hard reset (erases school data): Owner only, off in production by default. Today the code gives it to Admin (with key, security answer, password, fresh backup, and audit); to be changed in P6.
 - Receipt cancellation: request and approval (ROLES.md). Admin direct cancel is audited.
 - Owner "Separate login" repair: keep. Never change the Owner's account from a school action.
 - Bulk student delete: Admin only, audited before the delete.
+- Session close and promotion: Admin retypes own password. No settings PIN.
+- Accepted risk (audit B7): one person (Admin or Accountant) can enter, pay and reverse an expense with no second approval. The owner accepts this; the audit log is the only check.
+- Encrypted backups use a passphrase the owner keeps outside the system.
+- Owner MFA: later.
 
 ## 6. Rate limits
 
@@ -52,7 +54,7 @@ Last updated: 2026-12-12
 
 ## 7. Audit and logs
 
-- Audit log is append-only. Records who, what, when, and old and new values (not secrets).
+- Audit log is append-only. It records who, what and when, never values.
 - Owner sees what and when for school users, never the values inside.
 - Application logs must not contain tokens, passwords, Aadhaar, or bank numbers.
 
@@ -62,7 +64,7 @@ Last updated: 2026-12-12
 2. School creation: if the database fails halfway, the sign-in account is removed, but the school record may stay. Fix: clean up database records too.
 3. User edit: the sign-in email changes before the database record. If the database step fails, the two get out of sync. Fix: change database first, or roll back.
 4. The list of protected URL prefixes in the app is typed by hand and already incomplete (for example, ledger). Fix: generate it from the routers and test it.
-5. Hard reset is Admin-only (see section 5).
+5. Hard reset is Admin-only in code; the decision is Owner only (see section 5).
 6. Rate limit per IP (see section 6).
 
 ## 9. Before selling (pre-sale checklist)
@@ -71,7 +73,7 @@ Last updated: 2026-12-12
 - [ ] Teacher scope tested with a student outside the class (must return 404).
 - [ ] Principal write attempts refused on every write route.
 - [ ] Known weak points in section 8 fixed or accepted in writing.
-- [ ] Hard reset decided and tested in staging.
+- [ ] Hard reset moved to Owner only and tested in staging.
 - [ ] `FIELD_ENCRYPTION_KEY` set, key backed up outside the system, restore tested.
 - [ ] Daily backup on, restore tested on a copy.
 - [ ] No secrets in the repo (run a secret scan).

@@ -92,14 +92,14 @@ Printing works in the browser (print HTML is built in `lib/`). There is no serve
 
 ### Shared `packages/shared/src`
 
-| File                                                                                                                | Job                                                        |
-| ------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
-| `roles.js`                                                                                                          | The roles AND the sidebar list (`NAV_ITEMS`, `NAV_GROUPS`) |
-| `fees.js`                                                                                                           | Fee months (June to March), due day, late-fee maths        |
-| `collect.js`                                                                                                        | Receipt number format and payment splitting rules          |
-| `financialYear.js`                                                                                                  | Financial year April to March, IST dates                   |
-| `money.js`                                                                                                          | Paise and rupees                                           |
-| `certificates.js`, `classes.js`, `admissions.js`, `expenses.js`, `transport.js`, `rebateCategories.js`, `school.js` | Rules and lists for those features                         |
+| File                                                                                                                | Job                                                           |
+| ------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| `roles.js`                                                                                                          | The roles AND the sidebar list (`NAV_ITEMS`, `NAV_GROUPS`)    |
+| `fees.js`                                                                                                           | Fee months (June to March), due day, dues maths (no late fee) |
+| `collect.js`                                                                                                        | Receipt number format and payment splitting rules             |
+| `financialYear.js`                                                                                                  | Financial year April to March, IST dates                      |
+| `money.js`                                                                                                          | Paise and rupees                                              |
+| `certificates.js`, `classes.js`, `admissions.js`, `expenses.js`, `transport.js`, `rebateCategories.js`, `school.js` | Rules and lists for those features                            |
 
 **Roles today:** the code has three roles: `admin`, `principal`, `cashier` (`roles.js`). Planned: `accountant` and `teacher` (phases P1 and P2). The Owner is a separate platform account. It is not one of the school roles.
 
@@ -107,32 +107,32 @@ Printing works in the browser (print HTML is built in `lib/`). There is no serve
 
 ## 4. Screen → files table ("I want to change ...")
 
-| Screen (sidebar name)                                            | Web page                                                                                        | Server route                                             | Server service                                         |
-| ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- | -------------------------------------------------------- | ------------------------------------------------------ |
-| Dashboard                                                        | `pages/Dashboard.jsx`                                                                           | `routes/adminDashboard.js`                               | `services/feeSummary.js`                               |
-| Collect Fee                                                      | `pages/CollectFee.jsx`                                                                          | `routes/receipts.js`                                     | `services/stores.js`, `feePlan.js`, `receiptSplits.js` |
-| Receipts / print                                                 | `pages/Receipts.jsx`, `ReceiptView.jsx`                                                         | `routes/receipts.js`, `cancellations.js`                 | `stores.js`                                            |
-| Approvals                                                        | `pages/Approvals.jsx`, `CertificateApprovals.jsx`                                               | `routes/cancellations.js`, `certificates.js`, `money.js` | `stores.js`, `moneyStore.js`                           |
-| Fees Database                                                    | `pages/FeesDatabase.jsx`, `StudentFeeDetails.jsx`                                               | `routes/feesDatabase.js`                                 | `services/feesDatabase.js`                             |
-| Rebate and Concession                                            | `pages/Rebates.jsx`                                                                             | `routes/rebates.js`                                      | `services/rebateStore.js`, `rebates.js`                |
-| Transport Fees                                                   | `pages/Transport.jsx`                                                                           | `routes/transport.js`                                    | `services/stores.js`                                   |
-| Student Directory and profile                                    | `pages/Students.jsx`, `StudentProfile.jsx`, `StudentForm.jsx`                                   | `routes/students.js`                                     | `services/stores.js`                                   |
-| New Admissions                                                   | `pages/NewAdmissions.jsx`                                                                       | `routes/admissions.js`                                   | `services/admissionStore.js`                           |
-| Certificates (TC and Bonafide)                                   | `pages/TcBonafide.jsx` or `pages/certificates/*` (confirm the name, see section 3 of the reply) | `routes/certificates.js`                                 | `services/certificateStore.js`, `certificates.js`      |
-| Cashbook                                                         | `pages/Cashbook.jsx`                                                                            | `routes/cashbook.js`                                     | `services/cashbookStore.js`, `cashbook.js`             |
-| Expenses                                                         | `pages/Expenses.jsx`, `ExpenseVoucher.jsx`, `PayVoucherDialog.jsx`                              | `routes/money.js`                                        | `services/moneyStore.js`                               |
-| Petty Cash                                                       | `pages/PettyCash.jsx`                                                                           | `routes/money.js`                                        | `services/moneyStore.js`                               |
-| Bank and Cash                                                    | `pages/BankCash.jsx`                                                                            | `routes/money.js`                                        | `services/moneyStore.js`                               |
-| Reports and Analytics                                            | `pages/Reports.jsx`, `lib/reportsHtml.js`                                                       | `routes/reports.js`                                      | `services/reportsStore.js`, `reports.js`               |
-| Audit Trail                                                      | `pages/AuditLog.jsx`                                                                            | `routes/auditLog.js`                                     | `services/audit.js`, `auditRetention.js`               |
-| Fee Structure                                                    | `pages/FeeStructure.jsx`                                                                        | `routes/feeStructure.js`                                 | `services/stores.js`                                   |
-| Data Import                                                      | `pages/DataImport.jsx`, `ImportStudents.jsx`, `ImportOldFees.jsx`                               | `routes/studentImport.js`, `oldDuesImport.js`            | `services/studentImport.js`, `oldDuesImport.js`        |
-| Users and Permissions                                            | `pages/UsersSettings.jsx`                                                                       | `routes/users.js`                                        | (inside the route)                                     |
-| System Settings (backup, reset)                                  | `pages/SystemSettings.jsx`                                                                      | `routes/backup.js`, `hardReset.js`                       | `services/backup.js`, `dataReset.js`, `hardReset.js`   |
-| Session                                                          | `pages/Session.jsx` (confirm it exists, see section 3 of the reply)                             | `routes/session.js`                                      | `services/sessionClose.js`                             |
-| Owner panel (platform only)                                      | Find the file with `git ls-files apps/web/src/pages \| grep -i owner`                           | `routes/owner.js`                                        | (inside the route)                                     |
-| Login                                                            | `pages/Login.jsx`                                                                               | `routes/auth.js`                                         | `auth/`                                                |
-| Coming soon (marks, admit cards, results, attendance, timetable) | `pages/ComingSoon.jsx`                                                                          | none yet                                                 | none yet                                               |
+| Screen (sidebar name)                                            | Web page                                                                           | Server route                                             | Server service                                         |
+| ---------------------------------------------------------------- | ---------------------------------------------------------------------------------- | -------------------------------------------------------- | ------------------------------------------------------ |
+| Dashboard                                                        | `pages/Dashboard.jsx`                                                              | `routes/adminDashboard.js`                               | `services/feeSummary.js`                               |
+| Collect Fee                                                      | `pages/CollectFee.jsx`                                                             | `routes/receipts.js`                                     | `services/stores.js`, `feePlan.js`, `receiptSplits.js` |
+| Receipts / print                                                 | `pages/Receipts.jsx`, `ReceiptView.jsx`                                            | `routes/receipts.js`, `cancellations.js`                 | `stores.js`                                            |
+| Approvals                                                        | `pages/Approvals.jsx`, `CertificateApprovals.jsx`                                  | `routes/cancellations.js`, `certificates.js`, `money.js` | `stores.js`, `moneyStore.js`                           |
+| Fees Database                                                    | `pages/FeesDatabase.jsx`, `StudentFeeDetails.jsx`                                  | `routes/feesDatabase.js`                                 | `services/feesDatabase.js`                             |
+| Rebate and Concession                                            | `pages/Rebates.jsx`                                                                | `routes/rebates.js`                                      | `services/rebateStore.js`, `rebates.js`                |
+| Transport Fees                                                   | `pages/Transport.jsx`                                                              | `routes/transport.js`                                    | `services/stores.js`                                   |
+| Student Directory and profile                                    | `pages/Students.jsx`, `StudentProfile.jsx`, `StudentForm.jsx`                      | `routes/students.js`                                     | `services/stores.js`                                   |
+| New Admissions                                                   | `pages/NewAdmissions.jsx`                                                          | `routes/admissions.js`                                   | `services/admissionStore.js`                           |
+| Certificates (TC and Bonafide)                                   | `pages/TransferCertificate.jsx`, `BonafideCertificate.jsx`, `pages/certificates/*` | `routes/certificates.js`                                 | `services/certificateStore.js`, `certificates.js`      |
+| Cashbook                                                         | `pages/Cashbook.jsx`                                                               | `routes/cashbook.js`                                     | `services/cashbookStore.js`, `cashbook.js`             |
+| Expenses                                                         | `pages/Expenses.jsx`, `ExpenseVoucher.jsx`, `PayVoucherDialog.jsx`                 | `routes/money.js`                                        | `services/moneyStore.js`                               |
+| Petty Cash                                                       | `pages/PettyCash.jsx`                                                              | `routes/money.js`                                        | `services/moneyStore.js`                               |
+| Bank and Cash                                                    | `pages/BankCash.jsx`                                                               | `routes/money.js`                                        | `services/moneyStore.js`                               |
+| Reports and Analytics                                            | `pages/Reports.jsx`, `lib/reportsHtml.js`                                          | `routes/reports.js`                                      | `services/reportsStore.js`, `reports.js`               |
+| Audit Trail                                                      | `pages/AuditLog.jsx`                                                               | `routes/auditLog.js`                                     | `services/audit.js`, `auditRetention.js`               |
+| Fee Structure                                                    | `pages/FeeStructure.jsx`                                                           | `routes/feeStructure.js`                                 | `services/stores.js`                                   |
+| Data Import                                                      | `pages/DataImport.jsx`, `ImportStudents.jsx`, `ImportOldFees.jsx`                  | `routes/studentImport.js`, `oldDuesImport.js`            | `services/studentImport.js`, `oldDuesImport.js`        |
+| Users and Permissions                                            | `pages/UsersSettings.jsx`                                                          | `routes/users.js`                                        | (inside the route)                                     |
+| System Settings (backup, reset)                                  | `pages/SystemSettings.jsx`                                                         | `routes/backup.js`, `hardReset.js`                       | `services/backup.js`, `dataReset.js`, `hardReset.js`   |
+| Session                                                          | `pages/Session.jsx`                                                                | `routes/session.js`                                      | `services/sessionClose.js`                             |
+| Owner panel (platform only)                                      | `pages/OwnerSchools.jsx`, `OwnerSchoolUsers.jsx`                                   | `routes/owner.js`                                        | (inside the route)                                     |
+| Login                                                            | `pages/Login.jsx`                                                                  | `routes/auth.js`                                         | `auth/`                                                |
+| Coming soon (marks, admit cards, results, attendance, timetable) | `pages/ComingSoon.jsx`                                                             | none yet                                                 | none yet                                               |
 
 ---
 
@@ -183,7 +183,7 @@ Every place below must change together, and each change needs a test:
 
 ### Change the receipt number format
 
-`packages/shared/src/collect.js` → `receiptNumber()`. Old receipts keep their old numbers. **Do not change the start number** until the owner answers the receipt-number question (audit W13).
+`packages/shared/src/collect.js` → `receiptNumber()`. Old receipts keep their old numbers. **Do not change the start number** until the owner gives its value (item 3). The owner wants one series for school and transport; code still counts them separately.
 
 ### Change a printed certificate or receipt
 
@@ -206,9 +206,9 @@ Every place below must change together, and each change needs a test:
 - **Owner and school logins stay separate.** Never merge them.
 - **Hard reset** is Owner only and off in production. Never reset receipt counters.
 - **Principal** is view and download only. Principal approves nothing.
-- **Concessions:** Cashier requests, Admin approves (planned P4).
+- **Concessions:** Cashier requests, Admin approves.
 - **Admission number change:** Admin only, and only when the student has no entries.
-- **Rebate:** given only after all of that session's dues are paid. Not applied if the session changes first.
+- **Rebate:** March rebate only if June to February are each fully paid (timing OPEN).
 - **Never commit** `files.txt`, `log.txt`, `status.txt`, `.env` files, backups or repomix output.
 - **Never change TVSM's numbers.**
 - **Never write business rules** into code without the owner's answer. If it's not in DECISIONS.md, it's OPEN.
@@ -227,12 +227,14 @@ Every place below must change together, and each change needs a test:
 | `pnpm format:check` / `pnpm format`  | Checks or fixes code style (Prettier)                      |
 | `pnpm --filter @erp/web build`       | Builds the website like Vercel does                        |
 
-**Important:** GitHub CI does NOT run `format:check` yet (audit B5). It is being fixed in P0. Until then, run all three checks yourself before every commit:
+**Important:** CI runs lint, format check, tests, build and dependency audit. Run these yourself before every commit (tests one package at a time):
 
 ```
 pnpm lint
 pnpm format:check
-pnpm test
+pnpm --filter @erp/shared test
+pnpm --filter @erp/api test
+pnpm --filter @erp/web test
 ```
 
 Also note: local runs skip the database tests if MongoDB can't be downloaded. A green local run does not prove database behaviour. Check the CI result.
@@ -281,11 +283,11 @@ Never push directly to `main`. Never force-push `main`.
 
 The full list with status and phase is in `docs/AUDIT_STATUS.md`. The most important:
 
-- **B1:** sign-in can be blocked by CORS. Fix first (P0).
+- **CI on `main` is red:** `pnpm-lock.yaml` does not match the overrides in `package.json` (P0).
 - **B2:** one school can see another school's student names on the dashboard (P0).
 - **B3:** editing a student can revert an earlier edit (P0).
-- **B5:** CI is red, and database tests can skip silently (P0).
-- **B7:** one Admin can raise, approve, pay and reverse an expense. Owner decision needed.
+- **B5:** database tests can skip silently (P0).
+- **B7:** one Admin can raise, pay and reverse an expense. Accepted by the owner.
 - **B8:** a new year's fee structure needs a developer command. Needed before 1 April 2027.
 
 ---

@@ -1,6 +1,6 @@
 # Test plan
 
-Last updated: 2026-12-12
+Last updated: 2026-12-13
 
 ## 1. Levels
 
@@ -14,6 +14,14 @@ Last updated: 2026-12-12
 | Load       | scripts/loadTest.js          | 50 concurrent staff, fee-day peak           | Staging before release                  |
 
 A green local run does not prove database behaviour. Check CI.
+
+Run each package alone and report counts, failures and skips:
+
+```
+pnpm --filter @erp/shared test
+pnpm --filter @erp/api test
+pnpm --filter @erp/web test
+```
 
 ## 2. Permission test table (required)
 
@@ -33,7 +41,7 @@ Teacher scope tests:
 - Teacher reads a student in own class: 200.
 - Teacher reads a student in another class: 404 (not 403, so the existence of the student is not revealed).
 - Teacher PATCH with a locked field: 400 or 403, with a clear message. Database unchanged.
-- Teacher PATCH with allowed fields: 200, audit entry with old and new values.
+- Teacher PATCH with allowed fields: 200, audit entry with what and when, no values.
 
 Money tests (must pass before release):
 
@@ -43,7 +51,7 @@ Money tests (must pass before release):
 - Idempotency: same key twice, one receipt.
 - Cancellation: approve, and cash and bank balances match.
 - Expense reversal: original visible, marked reversed, balances match.
-- Payroll: payment refused before approval.
+- Payroll: re-finalise at a lower net is refused while a higher paid voucher exists.
 
 ## 3. Manual test checklist (per release)
 
@@ -63,7 +71,7 @@ Fees
 - [ ] Collect a fee, mixed cash and UPI. Receipt printed. WhatsApp share works (once built).
 - [ ] Cancel request by Cashier. Admin sees it and approves. Receipt cancelled.
 - [ ] Admin cancels a receipt directly.
-- [ ] Rebate by Admin. Cashier cannot open it.
+- [ ] Cashier requests a concession. Admin approves. It applies only after approval.
 
 Accounts
 
@@ -73,7 +81,7 @@ Accounts
 
 Payroll
 
-- [ ] Accountant sends a run. Admin approves. Payment recorded. Before approval, payment is refused.
+- [ ] Accountant sends a run. Admin approves.
 
 Certificates
 

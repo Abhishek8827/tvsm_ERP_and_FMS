@@ -1,7 +1,7 @@
 # Data model
 
 Every collection has `tenantId` (the school). Every query filters on it.
-Last updated: 2026-12-12
+Last updated: 2026-12-13
 
 ## 1. Existing main entities (from the repo file list)
 
@@ -16,7 +16,7 @@ Last updated: 2026-12-12
 | NewAdmission, AdmissionSettings                                                   | Admission forms and settings                                                     |                                                    |
 | FeeStructure, FeeRevision, Charge                                                 | Fee heads and structures per class                                               | No mid-session change                              |
 | OldFeeAdjustment                                                                  | Carry-forward dues                                                               | Two heads                                          |
-| Rebate, RebateHead                                                                | Rebates and concessions                                                          | Admin only                                         |
+| Rebate, RebateHead                                                                | Rebates and concessions                                                          | Cashier enters, Admin approves                     |
 | Receipt                                                                           | Receipt header and lines                                                         | Immutable                                          |
 | ReceiptCancellation                                                               | Cancellation requests and decisions                                              | Keep                                               |
 | Counter                                                                           | Atomic counters (receipts, TC, etc.)                                             | Per FY                                             |
@@ -41,9 +41,8 @@ Last updated: 2026-12-12
 | `User.employeeId` (optional, links to Employee)                                      | User                               | Teacher scope and staff link              |
 | `ClassSetup.sections[].classTeacherEmployeeId`                                       | ClassSetup                         | Teacher's own classes                     |
 | `Student.photo` (storage reference)                                                  | Student                            | Teacher photo edit. Storage decision open |
-| `PayrollRun.status`: draft, sent, approved, rejected, paid                           | PayrollRun                         | Approval before payment                   |
+| `PayrollRun.status`: draft, sent, approved, rejected                                 | PayrollRun                         | Approval                                  |
 | `PayrollRun.approvedBy`, `approvedAt`, `rejectReason`                                | PayrollRun                         | Audit of approval                         |
-| `PayrollPayment` (if separate from run)                                              | New                                | Record payment after approval (OPEN)      |
 | `Licence` (plan, student limit, expiry, history)                                     | School or new                      | Licence rules                             |
 | `ReceiptCancellation.requestedBy`, `decidedBy` (roles: cashier or accountant, admin) | ReceiptCancellation                | Request and decision audit                |
 

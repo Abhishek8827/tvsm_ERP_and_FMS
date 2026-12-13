@@ -1,7 +1,7 @@
 # Requirements
 
 Each requirement has an ID. Tests and PROGRESS.md refer to these IDs.
-Last updated: 2026-12-12
+Last updated: 2026-12-13
 
 ## A. Sign-in and accounts
 
@@ -35,7 +35,7 @@ Last updated: 2026-12-12
 | C-05 | Sensitive fields (Aadhaar, bank) encrypted and masked. | Only Admin sees full values. Principal sees masked. |
 | C-06 | Teacher edits basic details only (ROLES.md section 3). | Locked fields refused by the server.                |
 | C-07 | Teacher sees only own class students.                  | Enforced in the query. Other IDs return 404.        |
-| C-08 | Cashier data entry: add and edit students.             | No fee or status changes by Cashier.                |
+| C-08 | Cashier data entry: add and full edit of students.     | Admission and scholar number are Admin only.        |
 
 ## D. Fees and receipts
 
@@ -45,13 +45,16 @@ Last updated: 2026-12-12
 | D-02 | No fee structure change mid-session.                        | Refused after session start.                              |
 | D-03 | Payments accepted in any amount until session end.          | No late fee is charged.                                   |
 | D-04 | Mixed payment lines (cash, UPI, cheque).                    | Lines sum to the amount received.                         |
-| D-05 | Oldest dues cleared first.                                  | Allocation test covers multiple months and carry-forward. |
+| D-05 | Oldest dues cleared first; same month, school fee first.    | Allocation test covers months, carry-forward and reorder. |
 | D-06 | Receipt numbers per financial year, gap-free, restart at 1. | Concurrent receipts produce no gaps or duplicates.        |
 | D-07 | Receipt printed and shareable.                              | Print output matches the approved format.                 |
 | D-08 | Receipts immutable.                                         | Edit refused. Corrections only via W7 to W9.              |
 | D-09 | Carry-forward shows as two heads.                           | "School fees (all except transport)" and "Transport".     |
-| D-10 | Rebates and concessions by Admin only.                      | Cashier and others get 403.                               |
+| D-10 | Concession: Cashier requests, Admin approves.               | Not applied before approval.                              |
 | D-11 | Dues reports (defaulters, collection, outstanding).         | Totals reconcile with receipts.                           |
+| D-12 | Overpayment becomes advance credit.                         | Non-refundable. Used against later dues.                  |
+| D-13 | March rebate only if June to February are each fully paid.  | Else cancelled; dues carry forward. Timing OPEN.          |
+| D-14 | One receipt series for school and transport fees.           | Not built: code counts them separately today.             |
 
 ## E. Cancellations
 
@@ -75,12 +78,13 @@ Last updated: 2026-12-12
 
 ## G. Payroll
 
-| ID   | Requirement                                   | Acceptance                               |
-| ---- | --------------------------------------------- | ---------------------------------------- |
-| G-01 | Accountant prepares and sends the run.        | Status "sent for approval".              |
-| G-02 | Admin approves or rejects.                    | Payment refused before approval.         |
-| G-03 | Attendance from eTime PDF until API is ready. | Import works. Removed after API is live. |
-| G-04 | Salary and bank details: Admin only in full.  | Principal sees masked values.            |
+| ID   | Requirement                                   | Acceptance                                                 |
+| ---- | --------------------------------------------- | ---------------------------------------------------------- |
+| G-01 | Accountant prepares and sends the run.        | Status "sent for approval".                                |
+| G-02 | Admin approves or rejects.                    | Approval recorded. Payment is not recorded in the product. |
+| G-03 | Attendance from eTime PDF until API is ready. | Import works. Removed after API is live.                   |
+| G-04 | Salary and bank details: Admin only in full.  | Principal sees masked values.                              |
+| G-05 | No lower-net re-finalise over a paid voucher. | Blocked until the voucher is reversed.                     |
 
 ## H. Certificates
 
@@ -92,13 +96,13 @@ Last updated: 2026-12-12
 
 ## I. Reports and audit
 
-| ID   | Requirement                                        | Acceptance                      |
-| ---- | -------------------------------------------------- | ------------------------------- |
-| I-01 | Admin sees all reports.                            |                                 |
-| I-02 | Accountant sees accounts reports and all receipts. |                                 |
-| I-03 | Principal can download reports.                    | Download allowed; no writes.    |
-| I-04 | Audit trail is append-only.                        | No edit or delete route exists. |
-| I-05 | Audit records who, what, when, old and new values. | Secrets never recorded.         |
+| ID   | Requirement                                        | Acceptance                            |
+| ---- | -------------------------------------------------- | ------------------------------------- |
+| I-01 | Admin sees all reports.                            |                                       |
+| I-02 | Accountant sees accounts reports and all receipts. |                                       |
+| I-03 | Principal can download reports.                    | Download allowed; no writes.          |
+| I-04 | Audit trail is append-only.                        | No edit or delete route exists.       |
+| I-05 | Audit records who, what, when.                     | Never values. Secrets never recorded. |
 
 ## J. Licence and product
 

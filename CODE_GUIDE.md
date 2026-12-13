@@ -283,10 +283,7 @@ Never push directly to `main`. Never force-push `main`.
 
 The full list with status and phase is in `docs/AUDIT_STATUS.md`. The most important:
 
-- **CI on `main` is red:** `pnpm-lock.yaml` does not match the overrides in `package.json` (P0).
-- **B2:** one school can see another school's student names on the dashboard (P0).
-- **B3:** editing a student can revert an earlier edit (P0).
-- **B5:** database tests can skip silently (P0).
+- **B6:** check in Railway that the encryption key is set and the data encryption run was done.
 - **B7:** one Admin can raise, pay and reverse an expense. Accepted by the owner.
 - **B8:** a new year's fee structure needs a developer command. Needed before 1 April 2027.
 

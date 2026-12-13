@@ -206,7 +206,7 @@ export function makeRebateStore() {
             reversedByName: user.name,
           },
         },
-        { new: true },
+        { returnDocument: "after" },
       ).lean(),
   };
 }

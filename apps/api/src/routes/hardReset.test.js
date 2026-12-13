@@ -46,7 +46,9 @@ let backupAt;
 let passwordOk;
 let wiped;
 let app;
-const build = (hardReset = CFG) => {
+// `schoolRoles` is never set by the server (the Owner action comes in P6). These tests set it to
+// keep every lock proven until then; "as deployed" below runs without it.
+const build = (hardReset = { ...CFG, schoolRoles: ["admin"] }) => {
   app = createApp(loadEnv(base), createLogger("silent"), {
     verifyToken: async (t) => ({ uid: t, role: t, tenantId: T }),
     sessionStore: { isClosed: async () => false }, // closed-session guard asks this on every write
@@ -85,7 +87,7 @@ beforeEach(() => {
 
 describe("hard reset", () => {
   it("is off by default: status says so and the erase is refused", async () => {
-    build({ enabled: false });
+    build({ enabled: false, schoolRoles: ["admin"] });
     expect(
       (await request(app).get("/api/system/hard-reset/status").set(as("admin")))
         .body,
@@ -93,6 +95,17 @@ describe("hard reset", () => {
     const r = await go("admin");
     expect(r.status).toBe(403);
     expect(r.body.error.code).toBe("HARD_RESET_DISABLED");
+    expect(wiped).toHaveLength(0);
+  });
+  it("as deployed, no school role can run it, even when switched on", async () => {
+    build(CFG);
+    for (const who of ["admin", "principal", "cashier"])
+      expect((await go(who)).status).toBe(403);
+    expect((await go("admin")).body.error.code).toBe("OWNER_ONLY");
+    expect(
+      (await request(app).get("/api/system/hard-reset/status").set(as("admin")))
+        .body,
+    ).toEqual({ enabled: false });
     expect(wiped).toHaveLength(0);
   });
   it("Admin only", async () => {

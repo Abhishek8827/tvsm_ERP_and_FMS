@@ -84,7 +84,7 @@ describe.skipIf(!haveDb)("encrypted fields on a real database", () => {
     const up = await Student.findOneAndUpdate(
       { tenantId: "t1", _id: made._id },
       { $set: { aadhaar: "444455556666" } },
-      { new: true },
+      { returnDocument: "after" },
     ).lean();
     expect(up.aadhaar).toBe("444455556666");
     expect(isEncrypted((await raw(Student, { _id: made._id })).aadhaar)).toBe(

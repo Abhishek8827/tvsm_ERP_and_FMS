@@ -76,7 +76,7 @@ export function makeCashbookStore() {
             },
           },
         },
-        { upsert: true, new: true },
+        { upsert: true, returnDocument: "after" },
       ).lean();
     },
     /**

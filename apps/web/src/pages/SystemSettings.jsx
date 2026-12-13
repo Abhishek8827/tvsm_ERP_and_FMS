@@ -306,8 +306,8 @@ function HardResetCard() {
       )}
       {s && !s.enabled && (
         <p className="text-sm text-ink-muted">
-          Hard reset is switched off on this server. It can only be turned on by
-          whoever manages the server settings.
+          Hard reset is switched off. Schools cannot erase all data; contact
+          support if it is needed.
         </p>
       )}
       {s?.enabled && (

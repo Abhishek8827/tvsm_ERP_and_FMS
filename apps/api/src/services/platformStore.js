@@ -51,7 +51,7 @@ export function makePlatformStore() {
       return School.findOneAndUpdate(
         { tenantId },
         { $setOnInsert: { tenantId, schoolId, name, status: "active" } },
-        { upsert: true, new: true },
+        { upsert: true, returnDocument: "after" },
       ).lean();
     },
 
@@ -115,7 +115,7 @@ export function makePlatformStore() {
             ? { $unset: { suspendedReason: 1, suspendedAt: 1 } }
             : {}),
         },
-        { new: true },
+        { returnDocument: "after" },
       ).lean();
       forget(tenantId);
       return doc;

@@ -73,7 +73,7 @@ export function makeSessionStore() {
             },
           },
         },
-        { new: true },
+        { returnDocument: "after" },
       ).lean();
       return won
         ? { state: "started", closeId, resumed: !!cur.closing?.closeId }
@@ -108,7 +108,7 @@ export function makeSessionStore() {
             summary,
           },
         },
-        { new: true },
+        { returnDocument: "after" },
       ).lean();
     },
   };

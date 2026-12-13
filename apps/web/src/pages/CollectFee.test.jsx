@@ -118,6 +118,18 @@ describe("Collect Fee", () => {
     expect(await screen.findByLabelText(/Tuition fees/)).toBeInTheDocument();
     expect(screen.queryByLabelText("Search student")).toBeNull();
   });
+  it("does not say 'Loading banks' when UPI is not ticked (U5)", async () => {
+    api.mockImplementation(async (url) => {
+      if (url === "/api/students/s1") return student;
+      if (String(url).includes("/dues")) return dues();
+      return {};
+    });
+    show("/?student=s1");
+    expect(await screen.findByLabelText(/Tuition fees/)).toBeInTheDocument();
+    expect(screen.queryByText(/Loading banks/)).toBeNull();
+    expect(api).not.toHaveBeenCalledWith("/api/banks/options");
+  });
+
   it("does not preselect an inactive student", async () => {
     api.mockImplementation(async (url) => {
       if (url === "/api/students/s1") return { ...student, status: "inactive" };

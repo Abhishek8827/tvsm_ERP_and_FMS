@@ -141,7 +141,7 @@ export function makePromotionStore() {
           $or: [{ status: "failed" }, { updatedAt: { $lt: stale } }],
         },
         { $set: { status: "applying", updatedAt: now, error: null } },
-        { new: true },
+        { returnDocument: "after" },
       ).lean();
       return won
         ? { state: "started", runId: cur.runId, resumed: true }

@@ -181,7 +181,7 @@ export function AuthProvider({ service, idleMs = IDLE_TIMEOUT_MS, children }) {
 
   const signOut = useCallback(
     async (event = "logout") => {
-      await sessionEvent(event); // while the token is still valid
+      if (event) await sessionEvent(event); // while the token is still valid
       clearActive();
       clearAlive();
       await service.signOut();

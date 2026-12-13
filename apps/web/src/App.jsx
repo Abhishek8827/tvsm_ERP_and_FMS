@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { lazy, useEffect } from "react";
+import { lazy, useEffect, useState } from "react";
 import {
   Navigate,
   Route,
@@ -7,10 +7,10 @@ import {
   useNavigate,
   useParams,
 } from "react-router-dom";
-import { navForRole } from "@erp/shared";
+import { SOFTWARE, navForRole } from "@erp/shared";
 import { useAuth } from "./auth/AuthContext";
 import { ClassSetupGate } from "./components/ClassSetupGate";
-import { ErrorState } from "./components/ui";
+import { Button, ErrorState } from "./components/ui";
 import { AppShell } from "./layout/AppShell";
 import { ComingSoon } from "./pages/ComingSoon";
 import { Login } from "./pages/Login";
@@ -205,11 +205,20 @@ function WelcomeSplash({ role, onDone }) {
   );
 }
 
+/** After this long on the start screen, show the buttons and the support contact. */
+const SLOW_START_MS = 10_000;
+
 /**
  * The first screen while the app starts and checks whether someone is already signed in:
  * a full white loading screen with the school logo, instead of a small spinner in a corner.
  */
-function StartScreen({ reconnecting = false }) {
+function StartScreen({ reconnecting = false, onRetry, onSignOut }) {
+  // A request that never answers would leave only a spinner, so offer the way out after a while.
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setSlow(true), SLOW_START_MS);
+    return () => clearTimeout(timer);
+  }, []);
   return (
     <div
       role="status"
@@ -226,6 +235,19 @@ function StartScreen({ reconnecting = false }) {
         className="h-8 w-8 animate-spin rounded-full border-[3px] border-line border-t-brand"
       />
       <p className="text-sm text-ink-muted">Getting things ready…</p>
+      {slow && (
+        <div className="flex max-w-xs flex-col items-center gap-3 text-center">
+          <div className="flex flex-wrap justify-center gap-2">
+            <Button onClick={onRetry}>Try again</Button>
+            <Button variant="secondary" onClick={onSignOut}>
+              Sign out
+            </Button>
+          </div>
+          <p className="text-xs text-ink-muted">
+            Still stuck? Call {SOFTWARE.phone} or write to {SOFTWARE.email}.
+          </p>
+        </div>
+      )}
       {reconnecting && (
         <div
           role="status"
@@ -276,6 +298,7 @@ export function App() {
     reconnecting,
     welcome,
     dismissWelcome,
+    signOut,
   } = useAuth();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
@@ -296,7 +319,15 @@ export function App() {
       </FullPage>
     );
   }
-  if (status === "loading") return <StartScreen reconnecting={reconnecting} />;
+  if (status === "loading")
+    return (
+      <StartScreen
+        reconnecting={reconnecting}
+        onRetry={retry}
+        // No audit call first: the server is the thing that is not answering.
+        onSignOut={() => void signOut(null)}
+      />
+    );
   if (status === "error") {
     return (
       <FullPage>

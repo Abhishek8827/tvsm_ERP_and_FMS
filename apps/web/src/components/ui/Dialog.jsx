@@ -1,7 +1,27 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { Button } from "./Button";
 import { Input } from "./Field";
-/** Accessible modal: Escape closes, focus moves in, backdrop click closes. */
+const FOCUSABLE =
+  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+/** Keeps Tab and Shift+Tab on the controls of the dialog. */
+function trapTab(e, panel) {
+  if (!panel) return;
+  const items = [...panel.querySelectorAll(FOCUSABLE)];
+  const first = items[0] ?? panel;
+  const last = items.at(-1) ?? panel;
+  const at = document.activeElement;
+  const outside = !panel.contains(at) || at === panel;
+  if (e.shiftKey && (outside || at === first)) {
+    e.preventDefault();
+    last.focus();
+  } else if (!e.shiftKey && (at === last || !panel.contains(at))) {
+    e.preventDefault();
+    first.focus();
+  }
+}
+
+/** Accessible modal: Escape closes, focus moves in and stays in, then returns to the opener. */
 export function Dialog({ open, title, onClose, children, footer }) {
   const titleId = useId();
   const panelRef = useRef(null);
@@ -13,10 +33,17 @@ export function Dialog({ open, title, onClose, children, footer }) {
   });
   useEffect(() => {
     if (!open) return;
-    const onKey = (e) => e.key === "Escape" && onCloseRef.current();
+    const opener = document.activeElement;
+    const onKey = (e) => {
+      if (e.key === "Escape") onCloseRef.current();
+      else if (e.key === "Tab") trapTab(e, panelRef.current);
+    };
     document.addEventListener("keydown", onKey);
     panelRef.current?.focus();
-    return () => document.removeEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
+    };
   }, [open]);
   if (!open) return null;
   return (

@@ -106,6 +106,14 @@ html.dark .bg-white\/80,
 html.dark .bg-white\/95 {
   background-color: rgb(var(--bg-surface) / 0.85);
 }
+/* White text on the lighter dark-mode blue fails contrast, so filled buttons stay blue-600. */
+html.dark .bg-brand {
+  background-color: rgb(37 99 235);
+}
+/* The same for filled red buttons: white on the light dark-mode red is only 2.8:1. */
+html.dark .bg-danger {
+  background-color: rgb(185 28 28);
+}
 html.dark .bg-blue-50,
 html.dark .bg-blue-100 {
   background-color: rgb(59 130 246 / 0.14);

@@ -883,7 +883,7 @@ export function FeesDatabase() {
         columns={columns}
         rows={rows}
         rowKey={(r) => r.id}
-        loading={query.isPending}
+        loading={query.isLoading}
         error={query.isError ? errorText(query.error) : null}
         onRetry={() => void query.refetch()}
         emptyTitle="No students match"

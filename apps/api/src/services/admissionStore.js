@@ -57,7 +57,7 @@ export function makeAdmissionStore() {
       AdmissionSettings.findOneAndUpdate(
         { tenantId },
         { $set: { session, updatedByName: user.name } },
-        { new: true, upsert: true, setDefaultsOnInsert: true },
+        { returnDocument: "after", upsert: true, setDefaultsOnInsert: true },
       ).lean(),
 
     /**
@@ -197,7 +197,7 @@ export function makeAdmissionStore() {
             ...(data.name ? { nameLower: data.name.toLowerCase() } : {}),
           },
         },
-        { new: true, runValidators: true },
+        { returnDocument: "after", runValidators: true },
       ).lean(),
 
     /** Pending <-> Cancelled. (Admitted only happens through `admit`.) */
@@ -213,7 +213,7 @@ export function makeAdmissionStore() {
             history: { at: new Date(), byName: user.name, from, to, reason },
           },
         },
-        { new: true },
+        { returnDocument: "after" },
       ).lean(),
 
     /** Students and other forms that look like this child (warning only, never blocks). */
@@ -329,7 +329,7 @@ export function makeAdmissionStore() {
                   },
                 },
               },
-              { new: true, session: s },
+              { returnDocument: "after", session: s },
             ).lean();
             if (!done)
               throw new AppError(

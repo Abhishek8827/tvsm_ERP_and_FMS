@@ -189,3 +189,14 @@ See the Step 1 report for the list with the step each one blocks.
 - Support contact shown to schools (temporary): 8827587252, 01abhishekwani@gmail.com. Do not show the GitHub link to schools.
 - No Razorpay. No Puppeteer. WhatsApp: wa.me now, Cloud API later. Parents have no login.
 - Later phases: marks, admit cards, results, time table, attendance, and "admissions" (New Admissions is already built and this is not online admission; exact scope **OPEN**).
+
+## 2026-12-13: P0 answers from the owner
+
+- **One receipt series** for School, Transport **and Admission**. This closes the OPEN question above about admission receipts. The printed format is still **OPEN**. Not part of P0; it needs its own plan.
+- Cashier password minimum 8 and hard reset Owner-only: done in P0. School roles are refused; the Owner's screen for hard reset comes in P6.
+- Dialog focus (audit U11) was added to P0.
+- **B10:** a student who joins mid-session pays fees from the joining month. A next-year admission gets next year's fees only.
+- **B9:** when the year changes, all unpaid dues become old fees. A TC is issued only after all dues are clear.
+- Order after P0: **B10 first, then B9.**
+- Aksoftect sells this ERP; TVSM is the first school it was sold to.
+- `.env.example` may keep safe default values.

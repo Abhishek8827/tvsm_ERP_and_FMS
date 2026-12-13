@@ -8,7 +8,7 @@ export function makeClassSetupStore() {
       ClassSetup.findOneAndUpdate(
         { tenantId },
         { $set: { classes, streams, updatedByName: userName } },
-        { upsert: true, new: true, setDefaultsOnInsert: true },
+        { upsert: true, returnDocument: "after", setDefaultsOnInsert: true },
       ).lean(),
     /** Active students per class and per class + section: [{ classKey, section, count }]. */
     async usage(tenantId) {

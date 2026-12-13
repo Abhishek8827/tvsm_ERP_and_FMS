@@ -77,13 +77,13 @@ async function printOnce(Model, tenantId, id) {
   const first = await Model.findOneAndUpdate(
     { tenantId, _id: id, status: "issued", originalPrintedAt: null },
     { $set: { originalPrintedAt: new Date() } },
-    { new: true },
+    { returnDocument: "after" },
   ).lean();
   if (first) return { cert: first, copyNo: null };
   const dup = await Model.findOneAndUpdate(
     { tenantId, _id: id, status: "issued" },
     { $inc: { duplicateCount: 1 } },
-    { new: true },
+    { returnDocument: "after" },
   ).lean();
   return dup ? { cert: dup, copyNo: dup.duplicateCount } : null;
 }
@@ -112,7 +112,7 @@ export function makeCertificateStore() {
             history: { at: new Date(), byName: user.name, tcBookNo, tcStartSl },
           },
         },
-        { upsert: true, new: true },
+        { upsert: true, returnDocument: "after" },
       ).lean(),
     countTcInFy: (tenantId, fy) =>
       TransferCertificate.countDocuments({ tenantId, fy }),
@@ -220,7 +220,7 @@ export function makeCertificateStore() {
                 cancelledByName: user.name,
               },
             },
-            { new: true, session },
+            { returnDocument: "after", session },
           ).lean();
           if (!tc) return null;
           await Student.updateOne(
@@ -256,7 +256,7 @@ export function makeCertificateStore() {
                 cancelledByName: user.name,
               },
             },
-            { new: true, session },
+            { returnDocument: "after", session },
           ).lean();
           if (!b) return null;
           if (audit) await audit(b, session);
@@ -401,7 +401,7 @@ export function makeCertificateStore() {
             decidedAt: new Date(),
           },
         },
-        { new: true, session },
+        { returnDocument: "after", session },
       ).lean(),
     async rejectRequest({ tenantId, id, reason, user, audit }) {
       return inTxn(
@@ -417,7 +417,7 @@ export function makeCertificateStore() {
                 decidedAt: new Date(),
               },
             },
-            { new: true, session },
+            { returnDocument: "after", session },
           ).lean();
           if (!r) return null;
           if (audit) await audit(r, session);

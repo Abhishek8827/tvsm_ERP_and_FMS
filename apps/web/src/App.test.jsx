@@ -144,6 +144,29 @@ describe("sign-in", () => {
     expect(screen.queryByText("Checking sign-in")).toBeNull();
   });
 
+  it("offers Try again, Sign out and the support contact when starting takes too long (U10)", () => {
+    vi.useFakeTimers();
+    try {
+      mockApi();
+      const service = {
+        ...fakeService(),
+        onChange: vi.fn(() => () => {}),
+        signOut: vi.fn(async () => {}),
+      };
+      renderApp(service);
+      expect(screen.queryByRole("button", { name: "Sign out" })).toBeNull();
+      act(() => vi.advanceTimersByTime(10_000));
+      expect(screen.getByText(/8827587252/)).toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
+      expect(service.signOut).toHaveBeenCalledTimes(1);
+      const before = service.onChange.mock.calls.length;
+      fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+      expect(service.onChange.mock.calls.length).toBeGreaterThan(before);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("shows the login screen when signed out and validates empty fields", async () => {
     mockApi();
     renderApp(fakeService());

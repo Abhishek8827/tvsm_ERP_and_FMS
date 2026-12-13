@@ -5,12 +5,12 @@
   --bg-sidebar: 30 58 138; /* blue-900 #1e3a8a sidebar */
   --brand: 37 99 235; /* blue-600 #2563eb */
   --brand-dark: 30 64 175; /* blue-800 #1e40af */
-  --success: 22 163 74; /* green-600 #16a34a */
+  --success: 21 128 61; /* green-700 #15803d */
   --warning: 180 83 9; /* amber-700 #b45309 (amber-500 is too light for text) */
-  --danger: 220 38 38; /* red-600 #dc2626 */
+  --danger: 185 28 28; /* red-700 #b91c1c */
   --info: 79 70 229; /* indigo-600 #4f46e5 */
   --text: 15 23 42; /* slate-900 #0f172a */
-  --text-muted: 100 116 139; /* slate-600 #64748b */
+  --text-muted: 71 85 105; /* slate-600 #475569 */
   --border: 226 232 240; /* slate-300 #e2e8f0 */
 }
 

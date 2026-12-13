@@ -4,29 +4,30 @@ Status values: Not started / In progress / Built (not verified) / Verified / Don
 Only "Done" means the phase is finished. A phase is Done when its Definition of Done is met (CLAUDE.md) and the owner approves.
 Last updated: 2026-12-13
 
-## Current phase: P0 (verify baseline)
+## Current phase: P0 (baseline and stop-the-line)
 
-Docs foundation: built on `docs/project-foundation`, waiting for the owner to merge.
-P0 is verify only. Fixes found in P0 need the owner's approval before they are made.
-Known before P0 starts: CI on `main` fails at `pnpm install --frozen-lockfile`. The owner reported 44 local web test failures; a Linux run on 2026-12-13 passed 504 of 504, so P0 must reproduce them on the owner's machine.
+Built on `fix/p0-baseline`, waiting for the owner to check and merge. Docs foundation (#50) and the lockfile fix (#51) are merged.
+Fixed or closed: B1 to B5, U1, U3, U4, U5/W15, U10, U11 (see `docs/AUDIT_STATUS.md`). Cashier password minimum 8. School roles can no longer run hard reset.
+Not verified: the live sign-in on Vercel and Railway (owner click check). The 44 web test failures reported from the owner's PC could not be reproduced on Linux or CI.
+Next, on the owner's command: B10, then B9.
 
 ## Phases
 
-| Phase                                | Scope                                                                                                                                               | Status      |
-| ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- |
-| P0. Verify baseline                  | Check PR #45, #46, #49 state. Confirm `main` works in a real browser. Confirm the live sign-in works on Vercel and Railway.                         | Not started |
-| P1. Roles and permission map         | Add `accountant` and `teacher` roles. Build the permission map. Explicit password minimums. Remove Cashbook from Cashier. Permission test table.    | Not started |
-| P2. Teacher scope                    | Class teacher per section. User to Employee link. Own-class list and detail. Basic edit with locked fields.                                         | Not started |
-| P3. Accountant screens               | Expenses, reversal, deposit to bank, receipts (all), accounts reports. Confirm direct entry rules.                                                  | Not started |
-| P4. Cancellation requests            | Cashier and Accountant request. Admin approve or reject. Admin direct cancel. Verify existing code (kept from main).                                | Not started |
-| P5. Payroll approval                 | Accountant prepares and sends. Admin approves. Payment only after approval.                                                                         | Not started |
-| P6. Security hardening               | Known weak points (SECURITY.md section 8). Per-user rate limits. Import size limit. Hard reset decision and change. Generated protected-route list. | Not started |
-| P7. Licence and limits               | Plan, student limit, expiry, read-only when expired.                                                                                                | Not started |
-| P8. Photos and documents             | Storage decision. Student photo.                                                                                                                    | Not started |
-| P9. WhatsApp sharing                 | Mechanism decided. Receipt share. Due reminders.                                                                                                    | Not started |
-| P10. Examination                     | Marks (MP Board, percentage, grades by class and exam), admit cards, results, time table.                                                           | Not started |
-| P11. Attendance API                  | Connect the attendance website (students and staff). Remove eTime PDF import after it is live.                                                      | Not started |
-| P12. Certificates, ID cards, reports | TC and Bonafide refinements, ID cards, remaining reports.                                                                                           | Not started |
+| Phase                                | Scope                                                                                                                                               | Status               |
+| ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------- |
+| P0. Verify baseline                  | Stop-the-line fixes (audit B1 to B5, W15, U1, U3, U4, U5, U10, U11), warnings, second-school isolation test.                                        | Built (not verified) |
+| P1. Roles and permission map         | Add `accountant` and `teacher` roles. Build the permission map. Explicit password minimums. Remove Cashbook from Cashier. Permission test table.    | Not started          |
+| P2. Teacher scope                    | Class teacher per section. User to Employee link. Own-class list and detail. Basic edit with locked fields.                                         | Not started          |
+| P3. Accountant screens               | Expenses, reversal, deposit to bank, receipts (all), accounts reports. Confirm direct entry rules.                                                  | Not started          |
+| P4. Cancellation requests            | Cashier and Accountant request. Admin approve or reject. Admin direct cancel. Verify existing code (kept from main).                                | Not started          |
+| P5. Payroll approval                 | Accountant prepares and sends. Admin approves. Payment only after approval.                                                                         | Not started          |
+| P6. Security hardening               | Known weak points (SECURITY.md section 8). Per-user rate limits. Import size limit. Hard reset decision and change. Generated protected-route list. | Not started          |
+| P7. Licence and limits               | Plan, student limit, expiry, read-only when expired.                                                                                                | Not started          |
+| P8. Photos and documents             | Storage decision. Student photo.                                                                                                                    | Not started          |
+| P9. WhatsApp sharing                 | Mechanism decided. Receipt share. Due reminders.                                                                                                    | Not started          |
+| P10. Examination                     | Marks (MP Board, percentage, grades by class and exam), admit cards, results, time table.                                                           | Not started          |
+| P11. Attendance API                  | Connect the attendance website (students and staff). Remove eTime PDF import after it is live.                                                      | Not started          |
+| P12. Certificates, ID cards, reports | TC and Bonafide refinements, ID cards, remaining reports.                                                                                           | Not started          |
 
 ## Existing work (from repo review, 2026-12-12)
 
@@ -39,7 +40,7 @@ Known before P0 starts: CI on `main` fails at `pnpm install --frozen-lockfile`. 
 | Payroll                                  | Built (approval to change)                              |                                 |
 | Students, import, promotion              | Built (not verified)                                    |                                 |
 | Owner panel, school users                | Built. "Separate login" in PR #46 (verify merged)       |                                 |
-| Hard reset                               | Built                                                   | Decision needed                 |
+| Hard reset                               | School roles refused (P0)                               | Owner screen in P6              |
 | TC and Bonafide                          | Built (not verified)                                    |                                 |
 | Field encryption                         | Built. Key setup and data encryption run status unknown | Check Railway                   |
 | Dependency audit                         | PR #45 on `main`                                        |                                 |
@@ -48,11 +49,11 @@ Known before P0 starts: CI on `main` fails at `pnpm install --frozen-lockfile`. 
 
 ## Open pull requests and branches
 
-| PR  | Status           | Action                                                                              |
-| --- | ---------------- | ----------------------------------------------------------------------------------- |
-| #45 | On `main`        | Done                                                                                |
-| #46 | Verify on GitHub | If not merged, merge after checking                                                 |
-| #49 | Not on `main`    | Do not merge as is. Close, or rebase after P1 keeping receipt cancellation requests |
+| PR  | Status             | Action                                                                     |
+| --- | ------------------ | -------------------------------------------------------------------------- |
+| #45 | Closed             | Dependency fix is on `main`                                                |
+| #46 | Closed, not merged | The "Separate login" repair is on `main`                                   |
+| #49 | Open               | Do not merge. It removes receipt cancellation requests. Recommended: close |
 
 ## Blocked or waiting
 

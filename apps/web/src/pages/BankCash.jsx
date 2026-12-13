@@ -73,7 +73,7 @@ function Balances({ data }) {
             <Icon name="layers" size={26} />
           </span>
           <div className="min-w-0">
-            <p className="text-sm font-medium text-white/90">School funds</p>
+            <p className="text-sm font-medium text-white">School funds</p>
             <p className="text-3xl font-bold leading-tight">
               {money(data.cashPaise + bankTotal)}
             </p>

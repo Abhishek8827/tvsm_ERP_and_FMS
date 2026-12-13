@@ -185,7 +185,7 @@ function CashOnlineTotal({ label, t, testId }) {
       data-testid={testId}
     >
       <p className="mb-2 text-sm font-semibold text-ink">{label}</p>
-      <div className="grid grid-cols-3 gap-2">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] gap-2">
         <StatCard label="Cash" value={money(t.cashPaise)} />
         <StatCard label="Online" value={money(t.onlinePaise)} />
         <StatCard label="Total" value={money(t.totalPaise)} />
@@ -217,7 +217,7 @@ function CollectionCard() {
       )}
       {q.data && (
         <div className="flex flex-col gap-3" data-testid="collection-card">
-          <div className="grid gap-3 md:grid-cols-2">
+          <div className="grid gap-3 xl:grid-cols-2">
             <CashOnlineTotal
               label="School Fees"
               t={q.data.school}
@@ -370,7 +370,7 @@ function FeeTotalsCard() {
 function FundTile({ icon, label, value, extra }) {
   return (
     <div
-      className={`flex min-w-40 flex-1 items-center gap-3 px-3 py-2 ${extra ? "border-l border-line" : ""}`}
+      className={`flex max-w-full min-w-40 flex-auto shrink-0 items-center gap-3 px-3 py-2 ${extra ? "border-l border-line" : ""}`}
     >
       <IconTile name={icon} box="h-9 w-9" size={18} />
       <div className="min-w-0">
@@ -404,7 +404,7 @@ function Overview() {
     <>
       <Card title="Funds" subtitle="ACCOUNTS & BALANCES">
         <div
-          className="grid items-stretch gap-4 xl:grid-cols-[minmax(0,1fr)_14rem]"
+          className="grid items-stretch gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(14rem,max-content)]"
           data-testid="funds-total"
         >
           <div className="flex flex-wrap items-center rounded-md border border-line bg-white p-1">
@@ -434,7 +434,7 @@ function Overview() {
               <Icon name="layers" size={18} />
             </span>
             <div className="min-w-0">
-              <p className="text-xs font-medium text-white/90">Total funds</p>
+              <p className="text-xs font-medium text-white">Total funds</p>
               <p className="text-xl font-semibold leading-tight">
                 {money(cashTotal + bankTotal)}
               </p>

@@ -27,7 +27,7 @@ const body = z.object({
 });
 
 /**
- * Hard reset: erases all school data from the Admin screen. Off by default (see services/hardReset.js
+ * Hard reset: erases all school data. Closed to every school role; off by default (see services/hardReset.js
  * for every lock). `deps.hardReset` = { enabled, key, question, answer, webApiKey } from the
  * server's environment; tests pass their own checkers.
  */
@@ -35,6 +35,9 @@ export function hardResetRouter(deps, authenticate) {
   const router = Router();
   const admin = [authenticate, requireRole("admin")];
   const cfg = () => deps.hardReset ?? { enabled: false };
+  // Owner's decision: no school role may erase a school. The server never sets `schoolRoles`, so
+  // this is empty in production; the lock tests set it until the Owner action exists (phase P6).
+  const mayRun = (role) => (cfg().schoolRoles ?? []).includes(role);
   const verifyPassword = deps.verifyPassword ?? verifyPasswordWithFirebase;
   const wipe = deps.runWipe ?? runWipe;
   const wrap = (fn) => async (req, res, next) => {
@@ -60,7 +63,8 @@ export function hardResetRouter(deps, authenticate) {
     ...admin,
     wrap(async (req, res) => {
       const c = cfg();
-      if (!c.enabled) return res.json({ enabled: false });
+      if (!c.enabled || !mayRun(req.user.role))
+        return res.json({ enabled: false });
       const at = await lastBackupAt(req.user.tenantId);
       res.json({
         enabled: true,
@@ -83,6 +87,12 @@ export function hardResetRouter(deps, authenticate) {
     ...admin,
     wrap(async (req, res) => {
       const c = cfg();
+      if (!mayRun(req.user.role))
+        throw new AppError(
+          "OWNER_ONLY",
+          403,
+          "Only the platform Owner can erase school data.",
+        );
       if (!c.enabled)
         throw new AppError(
           "HARD_RESET_DISABLED",

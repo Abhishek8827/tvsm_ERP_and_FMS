@@ -80,14 +80,14 @@ Owner only, and off in production by default.
 
 ## 5. Passwords by role (minimum length)
 
-| Role       | Min length | Note                |
-| ---------- | ---------- | ------------------- |
-| Owner      | 12         | Decided 2026-12-03  |
-| Admin      | 8          |                     |
-| Principal  | 8          |                     |
-| Accountant | 8          | Owner agreed        |
-| Teacher    | 8          | Owner agreed        |
-| Cashier    | 8          | Code today allows 6 |
+| Role       | Min length | Note               |
+| ---------- | ---------- | ------------------ |
+| Owner      | 12         | Decided 2026-12-03 |
+| Admin      | 8          |                    |
+| Principal  | 8          |                    |
+| Accountant | 8          | Owner agreed       |
+| Teacher    | 8          | Owner agreed       |
+| Cashier    | 8          | In code since P0   |
 
 Existing shorter passwords keep working until changed. Every role must be listed explicitly in code. An unknown role must fail, not fall back to Admin's length.
 

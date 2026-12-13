@@ -801,7 +801,7 @@ function CollectForm({ student, kind }) {
   const bankOptions = [
     {
       value: "",
-      label: banks.isPending
+      label: banks.isLoading
         ? "Loading banks..."
         : bankList.length
           ? "Choose a bank"
@@ -1016,7 +1016,7 @@ function CollectForm({ student, kind }) {
           <div className="mt-1.5 flex flex-col gap-1">
             <div className="flex items-center justify-between gap-2">
               <h3 className="text-sm font-bold text-ink">Fee Details</h3>
-              <p className="rounded-md bg-blue-100 px-2 py-1 text-sm font-bold text-brand">
+              <p className="rounded-md bg-blue-100 px-2 py-1 text-sm font-bold text-brand-dark">
                 Total to collect:{" "}
                 {total === null
                   ? "-"
@@ -1602,7 +1602,7 @@ export function WalkInCollect({ onBack }) {
                   </label>
                   {useUpi && (
                     <>
-                      {banks.isPending && <Spinner label="Loading banks" />}
+                      {banks.isLoading && <Spinner label="Loading banks" />}
                       <Select
                         label="Bank account"
                         options={[

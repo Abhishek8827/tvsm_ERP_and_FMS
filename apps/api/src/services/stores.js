@@ -65,7 +65,7 @@ export function makeUserStore() {
       User.findOneAndUpdate(
         { tenantId, _id: id },
         { $set: data },
-        { new: true },
+        { returnDocument: "after" },
       ).lean(),
     countActiveAdmins: (tenantId) =>
       User.countDocuments({ tenantId, role: "admin", isActive: true }),
@@ -498,7 +498,7 @@ export function makeStudentStore() {
             ...(Object.keys(unset).length ? { $unset: unset } : {}),
           };
         })(),
-        { new: true, runValidators: true },
+        { returnDocument: "after", runValidators: true },
       ).lean(),
   };
 }
@@ -511,14 +511,14 @@ export function makeFeeStore() {
       FeeStructure.findOneAndUpdate(
         { tenantId, fy },
         { $set: { dueDay } },
-        { new: true },
+        { returnDocument: "after" },
       ).lean(),
     save: (tenantId, fy, data) =>
       FeeStructure.findOneAndUpdate(
         { tenantId, fy },
         { $set: { ...data, fy } },
         {
-          new: true,
+          returnDocument: "after",
           upsert: true,
           runValidators: true,
           setDefaultsOnInsert: true,

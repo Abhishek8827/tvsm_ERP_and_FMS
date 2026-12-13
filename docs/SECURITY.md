@@ -37,7 +37,7 @@ Last updated: 2026-12-13
 
 ## 5. Dangerous actions
 
-- Hard reset (erases school data): Owner only, off in production by default. Today the code gives it to Admin (with key, security answer, password, fresh backup, and audit); to be changed in P6.
+- Hard reset (erases school data): Owner only, off in production by default. Since P0 no school role can run it (the server answers 403 `OWNER_ONLY`). The Owner's screen for it is not built yet (P6); the reset code and its locks (key, security answer, password, fresh backup, audit) are kept for that.
 - Receipt cancellation: request and approval (ROLES.md). Admin direct cancel is audited.
 - Owner "Separate login" repair: keep. Never change the Owner's account from a school action.
 - Bulk student delete: Admin only, audited before the delete.
@@ -64,7 +64,7 @@ Last updated: 2026-12-13
 2. School creation: if the database fails halfway, the sign-in account is removed, but the school record may stay. Fix: clean up database records too.
 3. User edit: the sign-in email changes before the database record. If the database step fails, the two get out of sync. Fix: change database first, or roll back.
 4. The list of protected URL prefixes in the app is typed by hand and already incomplete (for example, ledger). Fix: generate it from the routers and test it.
-5. Hard reset is Admin-only in code; the decision is Owner only (see section 5).
+5. Hard reset: school roles are refused since P0. The Owner's own screen is still to be built (P6).
 6. Rate limit per IP (see section 6).
 
 ## 9. Before selling (pre-sale checklist)
@@ -73,7 +73,7 @@ Last updated: 2026-12-13
 - [ ] Teacher scope tested with a student outside the class (must return 404).
 - [ ] Principal write attempts refused on every write route.
 - [ ] Known weak points in section 8 fixed or accepted in writing.
-- [ ] Hard reset moved to Owner only and tested in staging.
+- [ ] Hard reset: Owner's screen built (school roles already refused) and tested in staging.
 - [ ] `FIELD_ENCRYPTION_KEY` set, key backed up outside the system, restore tested.
 - [ ] Daily backup on, restore tested on a copy.
 - [ ] No secrets in the repo (run a secret scan).

@@ -126,3 +126,21 @@ See the Step 1 report for the list with the step each one blocks.
 - Parents: no login. WhatsApp only (wa.me link now, WhatsApp Cloud API later).
 - Razorpay: not used.
 - Expenses: Admin and Accountant entries go straight to the books, with no approval (existing decision). Second-person control for reversals and large payments: OPEN (audit B7).
+
+## Owner answers, round 2 (after the 2 Dec 2026 audit)
+
+- Rebate: the March rebate applies only if June to February (months 1 to 9) are paid. If not, the rebate is cancelled and the remaining fees move to next year's old dues. This replaces the earlier "after all of the year's fees" rule. OPEN: does "sibling" mean only the sibling rebate? Is "paid" per month or total? Does March's own fee go to old dues?
+- Printed signed forms: admission, exam, school and transport. Each has the rules and regulations printed, and is signed by the parent and the admin office. The rule text comes from the school. Each form has a version number. OPEN: exact text per form; whether the signed scan is stored (P8).
+- Concessions (reading to confirm): concessions apply to the admission, exam, school and transport heads, and each one needs the printed signed form.
+- Admission number: locked once the student has any entry. Admin may change it only when the student has zero entries. Confirm.
+- Receipt start number: an Admin setting. The 2026-27 start value is OPEN (2054 or 0001). It locks after the first live receipt.
+- Same-month fee order: an Admin setting. Default and options OPEN.
+- Expenses: single-person entry, approve and pay is accepted by the owner (option A). Risk recorded. The audit trail is visible to Principal and Accountant.
+- Payroll: finalising is blocked if a paid salary voucher is above the new net. The paid voucher must be reversed first, then finalised.
+- Settings PIN: removed. Replacement for session close and promotion OPEN.
+- Backup downloads: encrypted with a passphrase. The owner keeps the passphrase safely outside the system.
+- MFA for Owner and Admin: later.
+- Accountant: view only on Employees, New Admissions and Audit Trail. Confirm.
+- Support contact: phone 8827587252, email 01abhishekwani@gmail.com (temporary; a company email is recommended). GitHub is not shown to schools.
+- DECISIONS.md walk-through: yes, to be scheduled.
+- Test run: the web suite is not green locally (44 failures). P0 starts with triage.

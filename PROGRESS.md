@@ -49,11 +49,11 @@ Next, on the owner's command: B10, then B9.
 
 ## Open pull requests and branches
 
-| PR  | Status             | Action                                                                     |
-| --- | ------------------ | -------------------------------------------------------------------------- |
-| #45 | Closed             | Dependency fix is on `main`                                                |
-| #46 | Closed, not merged | The "Separate login" repair is on `main`                                   |
-| #49 | Open               | Do not merge. It removes receipt cancellation requests. Recommended: close |
+| PR  | Status             | Action                                                                          |
+| --- | ------------------ | ------------------------------------------------------------------------------- |
+| #45 | Closed             | Dependency fix is on `main`                                                     |
+| #46 | Closed, not merged | The "Separate login" repair is on `main`                                        |
+| #49 | Closed, not merged | Owner asked to close it on 2026-12-13. It removed receipt cancellation requests |
 
 ## Blocked or waiting
 

@@ -200,3 +200,5 @@ See the Step 1 report for the list with the step each one blocks.
 - Order after P0: **B10 first, then B9.**
 - Aksoftect sells this ERP; TVSM is the first school it was sold to.
 - `.env.example` may keep safe default values.
+- The software name is "Aksoftech School Management System".
+- PR #49 (remove approvals) is closed without merging.

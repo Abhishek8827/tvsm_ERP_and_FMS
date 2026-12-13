@@ -11,7 +11,7 @@ export const SCHOOL = {
 };
 
 export const SOFTWARE = {
-  name: "TVSM School ERP & Fee Management",
+  name: "Aksoftech School Management System",
   madeBy: "Abhishek Wani",
   phone: "+91 8827587252",
   email: "01abhishekwani@gmail.com",

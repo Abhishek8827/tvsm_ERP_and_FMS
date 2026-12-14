@@ -75,12 +75,16 @@ describe.skipIf(!haveDb)("next-year admissions on a real database", () => {
     ]);
     expect(await move(s._id, next)).toBe(2);
     expect(await count(s._id)).toBe(0);
-    expect((await Student.findById(s._id).lean()).feeStartSession).toBe(next);
+    expect(
+      (await Student.findOne({ tenantId: T, _id: s._id }).lean())
+        .feeStartSession,
+    ).toBe(next);
     // Editing only the fee start leaves nothing else to save: the plain update must cope.
     expect((await students.update(T, String(s._id), {})).name).toBe(s.name);
     expect(await move(s._id, null)).toBe(0);
     expect(
-      (await Student.findById(s._id).lean()).feeStartSession,
+      (await Student.findOne({ tenantId: T, _id: s._id }).lean())
+        .feeStartSession,
     ).toBeUndefined();
   });
 
@@ -98,7 +102,7 @@ describe.skipIf(!haveDb)("next-year admissions on a real database", () => {
     });
     expect(await count(s._id)).toBe(before);
     expect(
-      (await Student.findById(s._id).lean()).feeStartSession,
+      (await Student.findOne({ tenantId: T, _id: s._id }).lean()).feeStartSession,
     ).toBeUndefined();
   }); // prettier-ignore
 

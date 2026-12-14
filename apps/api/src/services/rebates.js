@@ -1,6 +1,7 @@
 import {
   REBATE_CATEGORIES,
   ReceiptRuleError,
+  customHeadsFor,
   planRebate,
   rupeesToPaise,
   todayIst,
@@ -24,7 +25,11 @@ export const REBATE_TYPES = {
     heads: ["transport_old", "transport"],
     label: "Transport fees",
   },
-  admission: { kind: "school", heads: ["admission"], label: "Admission fees" },
+  admission: {
+    kind: "school",
+    heads: ["admission", "form"],
+    label: "Admission and form fees",
+  },
 };
 export const REBATE_TYPE_KEYS = Object.keys(REBATE_TYPES);
 
@@ -153,6 +158,13 @@ export async function giveRebate({
     );
   const chart = await deps.feeStore.get(tenantId, fy);
 
+  // The school's own extra heads on this receipt can be rebated too: a TC is given only after all
+  // dues are clear, so every fee needs a way to be taken off when it cannot be collected.
+  const heads =
+    type === "admission"
+      ? def.heads
+      : [...def.heads, ...customHeadsFor(chart, def.kind).map((h) => h.key)];
+
   return deps.rebateStore.create({
     tenantId,
     studentId: student._id,
@@ -182,7 +194,7 @@ export async function giveRebate({
           asOf: todayIst(),
           config: chart ?? undefined,
           amountPaise,
-          heads: def.heads,
+          heads,
           // 'all' lowers every month oldest-first; the whole year is posted by now.
           order: order === "last" ? "last" : "oldest",
         }),

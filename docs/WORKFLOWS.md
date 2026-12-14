@@ -3,7 +3,7 @@
 Each workflow lists who does it, the steps, and the checks the system must make. OPEN items are unanswered.
 Last updated: 2026-12-13
 
-## W1. Aksoftect creates a new school (Owner)
+## W1. Aksoftech creates a new school (Owner)
 
 1. Owner logs in to the Owner panel (separate from school logins).
 2. Owner creates the school: name, School ID (affiliation number), first Admin's name, email, and password.
@@ -131,15 +131,17 @@ Rebate (sibling and every rebate type):
 
 1. Open Transfer Certificate (or Bonafide). Pick the student.
 2. Missing data is asked once and saved to the student (for example, nationality, first admission date).
-3. Issue: the TC number is taken from its counter. The certificate is immutable after issue.
-4. Print. Reprint does not change the number.
-5. Student with a TC is marked inactive with the reason.
+3. All dues due till today must be clear (there is no override). An amount that cannot be collected is rebated first. If an older year is unpaid and not closed, close it first.
+4. Issue: the TC number is taken from its counter. The certificate is immutable after issue.
+5. Print. Reprint does not change the number.
+6. Student with a TC is marked inactive with the reason.
 
 ## W16. Promotion and session close (Admin)
 
 1. Session > Promotion. Review each class. Promote, hold back, or leave. Admin retypes own password to run it (typed year: OPEN, item 4). There is no settings PIN.
 2. Unpaid dues carry forward as the two heads (W2 step 9 rules).
 3. Close the session: no further writes to that session's financial records (read-only).
+4. The Admin closes by hand, on or after 31 March. Until then, a student who owes for the old year cannot pay or get a TC, and the dashboard warns. Closing on 31 March stops money entries for the rest of that day.
 
 ## W17. Reset a password
 

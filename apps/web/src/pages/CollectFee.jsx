@@ -735,6 +735,24 @@ function CollectForm({ student, kind }) {
       <ErrorState message={dues.error.message} onRetry={() => dues.refetch()} />
     );
 
+  // B9: the server refuses a payment while an older year with dues is still open.
+  if (d?.olderDues?.length)
+    return (
+      <Card title="Close the old year first" center>
+        <p role="alert" className="text-sm text-danger">
+          {d.olderDues
+            .map(
+              (o) =>
+                `${formatINR(o.duePaise, { hideZeroPaise: true })} of ${o.fy}`,
+            )
+            .join(", ")}{" "}
+          is unpaid and that year is not closed. Nothing can be collected from
+          this student until the Admin closes it (Session page). The unpaid
+          amount then shows here as Old Fees.
+        </p>
+      </Card>
+    );
+
   if (d && d.planPosted === false)
     return (
       <Card title="Fees not posted yet" center>

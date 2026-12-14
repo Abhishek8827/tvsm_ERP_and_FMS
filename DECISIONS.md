@@ -198,7 +198,7 @@ See the Step 1 report for the list with the step each one blocks.
 - **B10:** a student who joins mid-session pays fees from the joining month. A next-year admission gets next year's fees only.
 - **B9:** when the year changes, all unpaid dues become old fees. A TC is issued only after all dues are clear.
 - Order after P0: **B10 first, then B9.**
-- Aksoftect sells this ERP; TVSM is the first school it was sold to.
+- Aksoftech sells this ERP; TVSM is the first school it was sold to.
 - `.env.example` may keep safe default values.
 - The software name is "Aksoftech School Management System".
 - PR #49 (remove approvals) is closed without merging.
@@ -209,3 +209,12 @@ See the Step 1 report for the list with the step each one blocks.
 - Admission and form fees of a mid-year joiner stay due from June.
 - A **next-year admission** pays nothing for this year, is billed from June of that year, and is not part of this year's promotion.
 - Admin can correct the "Fees start from" session only while the student has no receipt, rebate or old fee.
+
+## 2026-12-14: B9, year change and dues
+
+- A TC is given **only after all dues are clear**. There is **no override**. An amount that cannot be collected is taken off with an Admin rebate first.
+- So that nothing stays stuck, rebates now cover **form fees** (with admission) and the school's **own extra fee heads** (with school or bus fees).
+- While an older year is not closed, a student who still owes for it **cannot pay fees or get a TC**.
+- "All dues" for a mid-year TC means the months **due up to that day**.
+- Session close stays **manual**.
+- Company name spelling: **Aksoftech**. The browser tab and installed-app icons are the AK mark.

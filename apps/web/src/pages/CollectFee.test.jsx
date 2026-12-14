@@ -140,6 +140,18 @@ describe("Collect Fee", () => {
     expect(screen.getByLabelText("Search student")).toBeInTheDocument();
   });
 
+  it("B9: says to close the old year and offers nothing to collect", async () => {
+    api.mockImplementation(async (url) => {
+      if (url === "/api/students/s1") return student;
+      if (String(url).startsWith("/api/students/s1/dues"))
+        return dues({ olderDues: [{ fy: "2025-26", duePaise: 360000 }] });
+      return { rows: [], banks: [] };
+    });
+    show("/?student=s1");
+    expect(await screen.findByText(/₹3,600 of 2025-26/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Collect/ })).toBeNull();
+  });
+
   it("finds a student, collects, sends an Idempotency-Key and opens the receipt", async () => {
     api.mockImplementation(async (url, opts) => {
       if (String(url).startsWith("/api/students?")) return { rows: [student] };

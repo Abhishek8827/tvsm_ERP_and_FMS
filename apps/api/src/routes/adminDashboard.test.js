@@ -29,7 +29,7 @@ const as = (t) => ({ Authorization: `Bearer ${t}` });
 function build(forFees = async () => [], charges = []) {
   const deps = {
     verifyToken: async (t) => ({ uid: t, role: t, tenantId: TENANT }),
-    sessionStore: { isClosed: async () => false }, // closed-session guard asks this on every write
+    sessionStore: { isClosed: async () => false, list: async () => [] }, // guard + B9
     userStore: {
       findByFirebaseUid: async (_t, uid) => users[uid],
       touchLogin: async () => {},
@@ -41,7 +41,10 @@ function build(forFees = async () => [], charges = []) {
     },
     studentStore: { forFees },
     feeStore: { get: async () => null },
-    chargeStore: { listForStudents: async () => charges },
+    chargeStore: {
+      listForStudents: async () => charges,
+      years: async () => ["2025-26", "2026-27"],
+    },
     receiptStore: {
       linesForStudents: async () => [],
       // Same shape as the real store: groups of kind x mode, not "totals".
@@ -71,6 +74,13 @@ describe("dashboard overview", () => {
         (await request(app).get("/api/dashboard/overview").set(as(who))).status,
       ).toBe(200);
   });
+  it("B9: names the older years that still hold fees and are not closed", async () => {
+    const r = await request(build())
+      .get("/api/dashboard/overview")
+      .set(as("admin"));
+    expect(r.body.unclosedYears).toEqual(["2025-26"]);
+  });
+
   it("always carries today's total and the pending counts", async () => {
     const r = await request(build())
       .get("/api/dashboard/overview")

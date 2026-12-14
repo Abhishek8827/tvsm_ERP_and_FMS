@@ -1,4 +1,4 @@
-# TVSM School ERP (Aksoftect ERP) - Code Guide
+# TVSM School ERP (Aksoftech ERP) - Code Guide
 
 Read this before changing anything. Written for Abhishek, in plain words.
 Version 2, updated after owner decisions.

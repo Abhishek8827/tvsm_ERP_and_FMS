@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { z } from "zod";
 import { CLASS_KEYS, getFinancialYear, todayIst } from "@erp/shared";
+import { unclosedYears } from "../services/openDues.js";
 import { requireRole } from "../middleware/requireRole.js";
 import {
   buildFeeRows,
@@ -113,8 +114,16 @@ export function adminDashboardRouter(deps, authenticate) {
           c.dueNowPaise += r.dueNowPaise;
           byClass.set(r.classKey, c);
         }
+        // B9: older years that still hold fees and are not closed (the screen warns about them).
+        const unclosed = await unclosedYears(
+          deps,
+          tenantId,
+          await deps.chargeStore.years(tenantId),
+          fy,
+        );
         res.json({
           fy,
+          unclosedYears: unclosed,
           funds,
           fees: totalsOf(rows),
           // School and Bus apart: billed - collected - rebate = due, so the two rows add up.

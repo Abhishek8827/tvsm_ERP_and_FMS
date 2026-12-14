@@ -116,10 +116,10 @@ describe("Rebates screen", () => {
     expect(dlg.getByText("Raj")).toBeInTheDocument();
     expect(dlg.queryByLabelText("School fees rebate (₹)")).toBeNull();
     await userEvent.click(dlg.getByLabelText("School fees"));
-    await userEvent.click(dlg.getByLabelText("Admission fees"));
+    await userEvent.click(dlg.getByLabelText("Admission and form fees"));
     await userEvent.type(dlg.getByLabelText("School fees rebate (₹)"), "500");
     await userEvent.type(
-      dlg.getByLabelText("Admission fees rebate (₹)"),
+      dlg.getByLabelText("Admission and form fees rebate (₹)"),
       "1500.50",
     );
     await userEvent.selectOptions(

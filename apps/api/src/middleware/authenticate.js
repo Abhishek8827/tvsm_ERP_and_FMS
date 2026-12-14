@@ -100,7 +100,7 @@ export function createAuthenticate(deps) {
         throw new AppError(
           "SCHOOL_SUSPENDED",
           403,
-          "This school's access is switched off. Please contact Aksoftect support.",
+          "This school's access is switched off. Please contact Aksoftech support.",
         );
       }
       if (decoded.role !== user.role || tenantId !== user.tenantId) {

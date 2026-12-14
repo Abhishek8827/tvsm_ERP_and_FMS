@@ -1,4 +1,4 @@
-# Aksoftect ERP: working rules
+# Aksoftech ERP: working rules
 
 Read this file first, then the docs it lists. If a request in chat conflicts with a rule here, stop and ask.
 
@@ -6,7 +6,7 @@ Last updated: 2026-12-13
 
 ## Product
 
-- Aksoftect ERP: a multi-school SaaS school ERP and finance system (FMS).
+- Aksoftech ERP: a multi-school SaaS school ERP and finance system (FMS).
 - Customer #1: TVSM School, Nepanagar, MP (about 1,500 students, 50+ staff). This is real production data.
 - Owner: Abhishek Wani.
 - Never change TVSM numbers, receipts or records without owner approval.

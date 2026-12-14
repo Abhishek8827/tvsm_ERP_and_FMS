@@ -45,7 +45,8 @@ const body = (o = {}) => ({
   reason: 'Parent Request', ...o,
 }); // prettier-ignore
 
-function build({ charges = [] } = {}) {
+// `older` = charges of an earlier year (2025-26); `closed` = that year is closed.
+function build({ charges = [], older = [], closed = false } = {}) {
   const audit = [];
   const students = {
     [A]: { _id: A, name: 'Aarav', admissionNo: '412', classKey: '7', section: 'A', status: 'active', gender: 'MALE', ...full },
@@ -149,7 +150,10 @@ function build({ charges = [] } = {}) {
   }; // prettier-ignore
   const auth = {
     verifyToken: async (t) => ({ uid: t, role: t, tenantId: TENANT }),
-    sessionStore: { isClosed: async () => false }, // closed-session guard asks this on every write
+    sessionStore: {
+      isClosed: async () => false, // closed-session guard asks this on every write
+      list: async () => (closed ? [{ fy: "2025-26", status: "closed" }] : []),
+    },
     userStore: {
       findByFirebaseUid: async (_t, uid) => users[uid],
       touchLogin: async () => {},
@@ -159,8 +163,12 @@ function build({ charges = [] } = {}) {
     feeStore: { get: async () => chart },
     receiptStore: { listForStudent: async () => [] },
     chargeStore: {
-      listForStudent: async () =>
-        charges.map((c, i) => ({ ...c, _id: `c${i}` })),
+      listForStudent: async (_t, _id, fy) =>
+        fy === "2025-26"
+          ? older.map((c, i) => ({ ...c, _id: `o${i}` }))
+          : charges.map((c, i) => ({ ...c, _id: `c${i}` })),
+      yearsForStudent: async () =>
+        older.length ? ["2025-26", "2026-27"] : ["2026-27"],
     },
     rebateStore: {
       listForStudent: async () => [
@@ -371,30 +379,45 @@ describe("TC request and approval", () => {
     expect(JSON.stringify(after.body)).toContain("TC_EXISTS");
   });
 
-  it("blocks when fees are due; with a reason the Principal sees it, and approval is audited as an override", async () => {
+  it("blocks when fees are due; a reason does not override it", async () => {
     const { app, audit } = build({ charges: dueCharge });
     const blocked = await ask(app, "key-12345678", body());
     expect(blocked.status).toBe(409);
     expect(JSON.stringify(blocked.body)).toContain("DUES_PENDING");
-    expect(
-      (await ask(app, "key-22222222", body({ duesOverrideReason: "ok" })))
-        .status,
-    ).toBe(400);
-    const r = await ask(
+    const forced = await ask(
       app,
       "key-33333333",
       body({ duesOverrideReason: "Principal allowed" }),
     );
-    expect(r.status).toBe(201);
-    expect(r.body.duesOverride).toMatchObject({ reason: "Principal allowed" });
-    expect(r.body.duesOverride.duePaise).toBeGreaterThan(0);
-    const done = await approve(app, r.body.id);
-    expect(done.body.certificate.duesOverride).toMatchObject({
-      reason: "Principal allowed",
-    });
-    expect(audit.find((a) => a.action === "override")?.reason).toBe(
-      "Principal allowed",
-    );
+    expect(forced.status).toBe(409);
+    expect(JSON.stringify(forced.body)).toContain("DUES_PENDING");
+    expect(
+      audit.filter((a) => a.entity === "certificate_request"),
+    ).toHaveLength(0);
+  });
+
+  const oldDue = [
+    {
+      head: "tuition",
+      period: "2026-03",
+      dueDate: "2026-03-15",
+      amountPaise: 360000,
+    },
+  ];
+
+  it("B9: unpaid fees of an older year that is not closed block the TC", async () => {
+    const { app } = build({ older: oldDue });
+    const r = await ask(app, "key-12345678", body());
+    expect(r.status).toBe(409);
+    expect(JSON.stringify(r.body)).toContain("OLD_YEAR_OPEN");
+    expect(r.body.error.message).toContain("Close 2025-26 first");
+    const d = await request(app).get(`/api/tc/draft/${A}`).set(as("admin"));
+    expect(d.body.olderDues).toEqual([{ fy: "2025-26", duePaise: 360000 }]);
+  });
+
+  it("B9: a closed older year is not counted again (its dues were carried)", async () => {
+    const { app } = build({ older: oldDue, closed: true });
+    expect((await ask(app, "key-12345678", body())).status).toBe(201);
   });
 
   it("dues are checked again at approval: fees that became due since the request block it", async () => {

@@ -1,4 +1,4 @@
-# Aksoftect ERP: School ERP and Financial Management System
+# Aksoftech ERP: School ERP and Financial Management System
 
 Built for schools; TVSM School is customer #1. MERN app in plain JavaScript: `apps/api` (Express + Mongoose), `apps/web` (React + Vite + Tailwind), `packages/shared` (money, financial year, roles). Read `DECISIONS.md` for every confirmed business rule.
 

@@ -41,7 +41,7 @@ function Field({ label, error, trailing, ...input }) {
 }
 
 /**
- * Login screen: Aksoftect (the company) and one sign-in card. No school details here, because the School ID
+ * Login screen: Aksoftech (the company) and one sign-in card. No school details here, because the School ID
  * typed below decides which school the person enters. Field errors and the server / Firebase
  * message are shown in plain words. Built with Tailwind like every other screen.
  */
@@ -93,12 +93,12 @@ export function Login() {
           <div className="flex items-center gap-3 lg:flex-col lg:items-start lg:gap-5">
             <img
               src="/ak.jpg"
-              alt="Aksoftect logo"
+              alt="Aksoftech logo"
               className="h-10 w-10 shrink-0 object-contain mix-blend-multiply lg:h-20 lg:w-20"
             />
             <div>
               <h1 className="text-lg font-extrabold leading-tight tracking-tight text-[#1e3a8a] lg:text-3xl">
-                Aksoftect ERP
+                Aksoftech ERP
               </h1>
               <p className="text-xs text-[#475569] lg:mt-2 lg:text-base">
                 School ERP &amp; fee management
@@ -231,12 +231,12 @@ export function Login() {
           </form>
           <p className="mt-3 text-center text-[11px] leading-relaxed text-[#64748b] lg:hidden">
             {SOFTWARE.madeBy} · {SOFTWARE.phone}
-            <br />© {SOFTWARE.year} Aksoftect · All rights reserved.
+            <br />© {SOFTWARE.year} Aksoftech · All rights reserved.
           </p>
         </div>
       </div>
       <p className="mt-4 hidden text-xs text-[#475569] lg:block">
-        © {SOFTWARE.year} Aksoftect · All rights reserved.
+        © {SOFTWARE.year} Aksoftech · All rights reserved.
       </p>
     </main>
   );

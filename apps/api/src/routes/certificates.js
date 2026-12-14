@@ -24,6 +24,7 @@ import {
   shapeTc,
   studentDues,
 } from "../services/certificates.js";
+import { olderOpenDues, oldYearOpenError } from "../services/openDues.js";
 import { AppError, notFound } from "../utils/errors.js";
 
 const objectId = z.string().regex(/^[a-f\d]{24}$/i, "Bad id");
@@ -79,7 +80,6 @@ const tcBody = z
     reason: z.enum(TC_REASONS), // 22
     reasonNote: text(1, 150).optional(),
     remarks: text(1, 200).default("None"), // 23
-    duesOverrideReason: text(3, 300).optional(),
   })
   .refine((b) => b.daysPresent <= b.workingDays, {
     message: "Days present cannot be more than working days",
@@ -158,7 +158,7 @@ export function certificatesRouter(deps, authenticate) {
    * Checks everything a TC needs and works out what goes on it. Used when the Admin asks (so a
    * mistake is caught at once) and again when it is approved (dues may have changed).
    */
-  const buildTcDoc = async (tenantId, requesterName, body) => {
+  const buildTcDoc = async (tenantId, body) => {
     const student = await loadStudent(tenantId, body.studentId);
     const patch = pickPatch(body);
     const merged = mergeStudent(
@@ -183,12 +183,21 @@ export function certificatesRouter(deps, authenticate) {
       fy,
       asOf: todayIst(),
     });
-    const due = pendingPaise(dues);
-    if (due > 0 && !body.duesOverrideReason)
+    const older = await olderOpenDues({
+      deps,
+      tenantId,
+      student,
+      currentFy: fy,
+      asOf: todayIst(),
+    });
+    if (older.length) throw oldYearOpenError(older);
+    // Owner's rule: a TC is given only after dues are clear. An amount that cannot be collected
+    // is first taken off with an Admin rebate. There is no override.
+    if (pendingPaise(dues) > 0)
       throw new AppError(
         "DUES_PENDING",
         409,
-        "Fees are still due. Clear them, or give a reason to ask for the TC anyway.",
+        "Fees are still due. Collect them, or add a rebate for an amount that cannot be collected.",
       );
     const concession = await concessionText({ deps, tenantId, student, fy });
     const settings = await settingsOf(tenantId);
@@ -210,23 +219,13 @@ export function certificatesRouter(deps, authenticate) {
         : body.reason,
       remarks: body.remarks,
     };
-    const override =
-      due > 0
-        ? {
-            reason: body.duesOverrideReason,
-            byName: requesterName,
-            duePaise: due,
-          }
-        : undefined;
     return {
       student,
       patch,
       fy,
-      due,
       settings,
       snapshot,
       entered,
-      override,
       bookNo: body.bookNo ?? settings.tcBookNo,
     };
   };
@@ -342,6 +341,13 @@ export function certificatesRouter(deps, authenticate) {
         settingsOf(tenantId),
         deps.feeStore.get(tenantId, fy),
       ]);
+      const olderDues = await olderOpenDues({
+        deps,
+        tenantId,
+        student,
+        currentFy: fy,
+        asOf: today,
+      });
       const snapshot = buildSnapshot({
         student: withDefault,
         dues,
@@ -359,6 +365,7 @@ export function certificatesRouter(deps, authenticate) {
         aparId: student.aparId ?? "",
         missing: missingTcFields(withDefault),
         pendingPaise: pendingPaise(dues),
+        olderDues, // unpaid in an older year that is not closed yet: blocks the TC
         // Why the dues are what they are: the same numbers as the student's fee ledger.
         dueNowPaise: dues.totals.dueNow,
         unpaid: dues.instalments
@@ -414,7 +421,7 @@ export function certificatesRouter(deps, authenticate) {
           409,
           "A request for this student is already waiting for approval.",
         );
-      const b = await buildTcDoc(tenantId, req.user.name, body);
+      const b = await buildTcDoc(tenantId, body);
       const { request, replay } = await saveRequest({
         tenantId,
         kind: "tc",
@@ -425,11 +432,9 @@ export function certificatesRouter(deps, authenticate) {
           bookNo: b.bookNo,
           snapshot: b.snapshot,
           entered: b.entered,
-          ...(b.override ? { duesOverride: b.override } : {}),
         },
         studentName: b.snapshot.name,
         admissionNo: b.snapshot.admissionNo,
-        ...(b.override ? { duesOverride: b.override } : {}),
         idempotencyKey: key,
         requestedBy: String(req.user.id),
         requestedByName: req.user.name,
@@ -444,7 +449,6 @@ export function certificatesRouter(deps, authenticate) {
             admissionNo: b.snapshot.admissionNo,
             name: b.snapshot.name,
           },
-          ...(b.override ? { reason: b.override.reason } : {}),
         });
       res.status(replay ? 200 : 201).json({ ...shapeRequest(request), replay });
     }),
@@ -592,7 +596,7 @@ export function certificatesRouter(deps, authenticate) {
       };
       let cert;
       if (r.kind === "tc") {
-        const b = await buildTcDoc(tenantId, r.requestedByName, r.payload);
+        const b = await buildTcDoc(tenantId, r.payload);
         const out = await store.issueTc({
           tenantId,
           studentId: String(r.studentId),
@@ -613,7 +617,6 @@ export function certificatesRouter(deps, authenticate) {
                 bookNo: b.bookNo,
                 snapshot: b.snapshot,
                 entered: b.entered,
-                ...(b.override ? { duesOverride: b.override } : {}),
                 ...stamp,
               },
               studentPatch: {
@@ -643,19 +646,6 @@ export function certificatesRouter(deps, authenticate) {
               },
               { critical: true, session },
             );
-            if (b.override)
-              await recordAudit(
-                deps,
-                req,
-                {
-                  action: "override",
-                  entity: "tc_dues",
-                  entityId: String(made._id),
-                  newValue: { duePaise: b.override.duePaise },
-                  reason: b.override.reason,
-                },
-                { critical: true, session },
-              );
           },
         });
         cert = shapeTc(out.tc);

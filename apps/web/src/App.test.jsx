@@ -140,7 +140,7 @@ describe("sign-in", () => {
     expect(screen.getByRole("status")).not.toHaveTextContent(
       /MEMORIAL SCHOOL/i,
     );
-    expect(screen.getByAltText("Aksoftect ERP")).toBeInTheDocument();
+    expect(screen.getByAltText("Aksoftech ERP")).toBeInTheDocument();
     expect(screen.queryByText("Checking sign-in")).toBeNull();
   });
 
@@ -653,7 +653,7 @@ describe("the platform Owner", () => {
     expect(
       await screen.findByRole("heading", { name: "Schools" }),
     ).toBeInTheDocument();
-    expect(screen.getByText("Aksoftect ERP")).toBeInTheDocument();
+    expect(screen.getByText("Aksoftech ERP")).toBeInTheDocument();
     expect(screen.queryByRole("navigation", { name: "Main" })).toBeNull();
     expect(screen.getByRole("button", { name: "Logout" })).toBeInTheDocument();
     const urls = calls.map((c) => c.url);

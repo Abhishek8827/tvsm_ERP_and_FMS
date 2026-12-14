@@ -94,6 +94,8 @@ Last updated: 2026-12-13
 | H-01 | TC and Bonafide issued by Admin.               | Number from counter, immutable after issue. |
 | H-02 | Missing data asked once, saved to the student. | Second TC does not ask again.               |
 | H-03 | Reprint does not change the number.            | Same number on every print.                 |
+| H-04 | No TC while any due is unpaid; no override.    | Refused at request and at approval.         |
+| H-05 | Unclosed older year with dues blocks payment.  | 409 until the year is closed.               |
 
 ## I. Reports and audit
 

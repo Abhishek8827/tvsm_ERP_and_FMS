@@ -243,7 +243,7 @@ describe("Certificate pages: Admin", () => {
     expect(printHtml).not.toHaveBeenCalled();
   });
 
-  it("with dues pending: shows the amount and needs a reason before it will send", async () => {
+  it("with dues pending: shows the amount and cannot be sent (no override)", async () => {
     const user = userEvent.setup();
     const posts = [];
     route({
@@ -277,17 +277,13 @@ describe("Certificate pages: Admin", () => {
     await fill(user, /11\. Subjects/, "English");
     await fill(user, /15\. Working days/, "220");
     await fill(user, /16\. Days present/, "198");
-    await user.click(screen.getByRole("button", { name: "Issue certificate" }));
-    expect(await screen.findByText(/Write the reason/)).toBeInTheDocument();
+    // no override: the button is off and there is no reason box
+    expect(
+      screen.getByRole("button", { name: "Issue certificate" }),
+    ).toBeDisabled();
+    expect(screen.queryByLabelText(/Reason to ask/)).not.toBeInTheDocument();
+    expect(screen.getByText(/adds a rebate/)).toBeInTheDocument();
     expect(posts).toHaveLength(0);
-    await fill(
-      user,
-      /Reason to ask for the TC with dues pending/,
-      "Principal allowed",
-    );
-    await user.click(screen.getByRole("button", { name: "Issue certificate" }));
-    await screen.findByText(/Done\./);
-    expect(posts[0].body.duesOverrideReason).toBe("Principal allowed");
   });
 
   it("asks for details the record lacks", async () => {

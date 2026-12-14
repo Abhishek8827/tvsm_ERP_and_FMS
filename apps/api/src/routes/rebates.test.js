@@ -263,6 +263,41 @@ describe("Give rebate", () => {
     expect(rebates[0].lines.every((l) => l.head === "tuition")).toBe(true);
     expect(audit.filter((a) => a.entity === "rebate")).toHaveLength(2);
   });
+  it("form fees and the school's own heads can be rebated (nothing stays stuck for a TC)", async () => {
+    const extra = (head, amountPaise) => ({
+      _id: head,
+      studentId: ID,
+      head,
+      period: "once",
+      dueDate: "2026-06-15",
+      amountPaise,
+    });
+    const { app, rebates } = build({
+      charges: [extra("form", 10000), extra("x_lab", 50000)],
+      chart: {
+        customHeads: [
+          { key: "x_lab", label: "Lab fee", receipt: "school", active: true },
+        ],
+      },
+    });
+    const res = await request(app)
+      .post("/api/rebates")
+      .set(as("admin"))
+      .send(
+        body({
+          items: [
+            { type: "admission", amountPaise: 10000 },
+            { type: "school", amountPaise: 50000 },
+          ],
+        }),
+      );
+    expect(res.status).toBe(201);
+    expect(rebates.map((r) => r.lines.map((l) => l.head))).toEqual([
+      ["form"],
+      ["x_lab"],
+    ]);
+  });
+
   it("is never more than what is unpaid, and the same rebate is not saved twice", async () => {
     const { app } = build();
     const big = await request(app)

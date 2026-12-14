@@ -157,7 +157,7 @@ export function OwnerSchools() {
           <Button onClick={() => setDialog({ type: "add" })}>Add school</Button>
         }
       >
-        Every school using Aksoftect ERP. You see counts only, never a school's
+        Every school using Aksoftech ERP. You see counts only, never a school's
         fees, students or salaries.
       </PageHeader>
       <Table

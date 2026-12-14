@@ -39,7 +39,7 @@ const money = (p) => formatINR(p ?? 0, { hideZeroPaise: true });
 const TYPES = [
   { value: "school", label: "School fees" },
   { value: "transport", label: "Transport fees" },
-  { value: "admission", label: "Admission fees" },
+  { value: "admission", label: "Admission and form fees" },
 ];
 const TYPE_LABEL = {
   ...Object.fromEntries(TYPES.map((t) => [t.value, t.label])),
@@ -686,8 +686,8 @@ function GiveDialog({ onClose }) {
         />
         <p className="text-xs text-ink-muted">
           A rebate can never be more than the fee of the months it covers that
-          is still unpaid. Admission rebate always lowers the admission fee. It
-          is recorded with your reason and can be reversed later.
+          is still unpaid. An admission rebate lowers only the admission and
+          form fees. It is recorded with your reason and can be reversed later.
         </p>
       </div>
     </Dialog>

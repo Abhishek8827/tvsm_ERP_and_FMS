@@ -34,6 +34,7 @@ function build({
   chart = null,
   postedUntil = null,
   customFees = [],
+  olderDuePaise = 0, // unpaid in 2025-26, a year that is not closed
 } = {}) {
   const audit = [];
   const receipts = [];
@@ -78,7 +79,7 @@ function build({
     .map((c, i) => ({ ...c, _id: `c${i}`, amountPaise: c.amount }));
   const auth = {
     verifyToken: async (t) => ({ uid: t, role: t, tenantId: TENANT }),
-    sessionStore: { isClosed: async () => false }, // closed-session guard asks this on every write
+    sessionStore: { isClosed: async () => false, list: async () => [] }, // guard + B9
     userStore: {
       findByFirebaseUid: async (_t, uid) => users[uid],
       touchLogin: async () => {},
@@ -86,7 +87,22 @@ function build({
     auditStore: { append: async (e) => audit.push(e) },
     studentStore: { findById: async (_t, id) => students[id] ?? null },
     feeStore: { get: async () => chart },
-    chargeStore: { listForStudent: async () => charges },
+    chargeStore: {
+      listForStudent: async (_t, _id, fy) =>
+        fy === "2025-26"
+          ? [
+              {
+                _id: "old1",
+                head: "tuition",
+                period: "2026-03",
+                dueDate: "2026-03-15",
+                amountPaise: olderDuePaise,
+              },
+            ]
+          : charges,
+      yearsForStudent: async () =>
+        olderDuePaise ? ["2025-26", "2026-27"] : ["2026-27"],
+    },
     // Only the bank lookup is needed here: the bank "b1" is active, anything else is unknown.
     moneyStore: {
       findActiveBank: async (_t, id) =>
@@ -247,6 +263,18 @@ describe("collecting fees", () => {
     const a = await collect(app, { input: { newPaise: rs(1000) } }, "admin");
     expect(a.status).toBe(201);
     expect(receipts).toHaveLength(1);
+  });
+
+  it("B9: nothing is collected while an older year with dues is not closed", async () => {
+    const { app, receipts } = build({ olderDuePaise: rs(3600) });
+    const r = await collect(app, { input: { newPaise: rs(1000) } });
+    expect(r.status).toBe(409);
+    expect(JSON.stringify(r.body)).toContain("OLD_YEAR_OPEN");
+    expect(receipts).toHaveLength(0);
+    const d = await request(app)
+      .get(`/api/students/${S1}/dues?kind=transport`)
+      .set(as("cashier"));
+    expect(d.body.olderDues).toEqual([{ fy: "2025-26", duePaise: rs(3600) }]);
   });
 
   it("needs an Idempotency-Key header", async () => {

@@ -28,6 +28,7 @@ import {
   resolvePayments,
   splitsOf,
 } from "../services/receiptSplits.js";
+import { olderOpenDues, oldYearOpenError } from "../services/openDues.js";
 import { AppError, notFound } from "../utils/errors.js";
 
 const objectId = z.string().regex(/^[a-f\d]{24}$/i, "Invalid id");
@@ -233,6 +234,13 @@ export function receiptsRouter(deps, authenticate) {
       const { student, fy, chart, receipts, charges } =
         await loadStudentAndLedger(deps, tenantId, req.params.id);
       const asOf = todayIst();
+      const olderDues = await olderOpenDues({
+        deps,
+        tenantId,
+        student,
+        currentFy: fy,
+        asOf,
+      });
       const nextReceiptNumber = await deps.receiptStore.nextNumber(
         tenantId,
         kind,
@@ -267,6 +275,7 @@ export function receiptsRouter(deps, authenticate) {
           usesTransport: !!student.usesTransport,
           status: student.status,
         },
+        olderDues, // unpaid in an older year that is not closed yet: nothing can be collected
         nextReceiptNumber, // preview only; the final number is given when the receipt is made
         planPosted: charges.length > 0, // false: nothing posted yet, so nothing can be collected
         remaining, // still unpaid per head, for the posted months
@@ -321,9 +330,18 @@ export function receiptsRouter(deps, authenticate) {
             "Fees cannot be collected for an inactive student.",
           );
 
+        // B9: nothing is collected into the new year while an older year with dues is still open.
+        const older = await olderOpenDues({
+          deps,
+          tenantId,
+          student,
+          currentFy: fy,
+          asOf: todayIst(),
+        });
+
         // Future months are not posted yet. If more than the posted fee is being paid (advance),
         // post the months it needs first, then read the charges again.
-        if ((body.input.newPaise ?? 0) > 0) {
+        if (!older.length && (body.input.newPaise ?? 0) > 0) {
           const added = await postAdvanceMonths({
             deps,
             tenantId,
@@ -345,6 +363,8 @@ export function receiptsRouter(deps, authenticate) {
           idempotencyKey: key,
           // Runs inside the transaction on freshly re-read receipts (see makeReceiptStore.issue).
           build: async (prior) => {
+            // Here, not before issue(): a retry of an already made receipt must still replay.
+            if (older.length) throw oldYearOpenError(older);
             let plan;
             try {
               plan = planReceipt({

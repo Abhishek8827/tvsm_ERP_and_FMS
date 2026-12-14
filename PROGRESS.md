@@ -2,14 +2,19 @@
 
 Status values: Not started / In progress / Built (not verified) / Verified / Done.
 Only "Done" means the phase is finished. A phase is Done when its Definition of Done is met (CLAUDE.md) and the owner approves.
-Last updated: 2026-12-13
+Last updated: 2026-12-14
 
-## Current phase: B10 (next-year admissions)
+## Current phase: B9 (year change and dues)
+
+B9 is built on `fix/b9-year-close`, stacked on the B10 branch. Merge B10 (#53) first, then B9.
+Not verified: a browser click-through on the live site. Not handled: a credit left after a fee is reduced does not seem to carry over at year close (found by reading the code, not tested).
+Next, on the owner's command: P1.
+
+## Earlier: B10 (next-year admissions)
 
 P0 is merged (#52). B10 is built on `fix/b10-joining-month`, waiting for the owner to check and merge.
 Mid-session joiners stay billed June to March (owner, 2026-12-13); only next-year admissions changed.
 Not verified: a browser click-through on the live site. Children admitted for next year before this change must be corrected by hand on Edit student.
-Next, on the owner's command: B9.
 
 ## Phases
 

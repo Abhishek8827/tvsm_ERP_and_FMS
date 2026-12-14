@@ -151,6 +151,19 @@ describe("Dashboard (Admin)", () => {
       return {};
     });
   });
+  it("B9: warns while an older year is not closed", async () => {
+    const usual = api.getMockImplementation();
+    api.mockImplementation(async (url) =>
+      url === "/api/dashboard/overview"
+        ? { ...overview, unclosedYears: ["2025-26"] }
+        : usual(url),
+    );
+    show(<Dashboard />);
+    expect(
+      await screen.findByText(/2025-26 is not closed/),
+    ).toBeInTheDocument();
+  });
+
   it("the AK mark is the page background now (see the shell), not a tile on the Dashboard", async () => {
     show(<Dashboard />);
     await screen.findByText("Funds");

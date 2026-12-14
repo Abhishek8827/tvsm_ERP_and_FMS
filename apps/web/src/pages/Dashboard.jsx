@@ -449,6 +449,18 @@ function Overview() {
           </p>
         </div>
       </Card>
+      {d.unclosedYears?.length > 0 && (
+        <div
+          role="alert"
+          className="rounded-card border border-red-200 bg-red-50 p-3 text-sm text-danger"
+        >
+          {d.unclosedYears.join(", ")} is not closed. Students who still owe for
+          it cannot pay fees or get a TC until the Admin closes it.{" "}
+          <Link className="underline" to="/session">
+            Open Session
+          </Link>
+        </div>
+      )}
       <CollectionCard />
       <FeesCard
         fy={d.fy}

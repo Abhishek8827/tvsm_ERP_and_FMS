@@ -68,11 +68,12 @@ export function TcForm({ draft, student, onSent, onBack }) {
     reason: "Parent Request",
     reasonNote: "",
     remarks: d.remarks,
-    duesOverrideReason: "",
   });
   const [errors, setErrors] = useState({});
   const set = (k) => (e) => setF((p) => ({ ...p, [k]: e.target.value }));
   const due = draft.pendingPaise;
+  const older = draft.olderDues ?? [];
+  const blocked = due > 0 || older.length > 0; // the server refuses these too
 
   const issue = useMutation({
     mutationFn: () => {
@@ -94,7 +95,6 @@ export function TcForm({ draft, student, onSent, onBack }) {
         remarks: f.remarks.trim() || "None",
       };
       if (f.reasonNote.trim()) body.reasonNote = f.reasonNote.trim();
-      if (due > 0) body.duesOverrideReason = f.duesOverrideReason.trim();
       for (const k of [
         "fatherName",
         "motherName",
@@ -130,6 +130,7 @@ export function TcForm({ draft, student, onSent, onBack }) {
 
   const submit = (e) => {
     e.preventDefault();
+    if (blocked) return;
     const local = {};
     const need = (k, label) =>
       !String(f[k] ?? "").trim() && (local[k] = `${label} is required`);
@@ -141,8 +142,6 @@ export function TcForm({ draft, student, onSent, onBack }) {
     need("daysPresent", "Days present");
     need("bookNo", "Book No.");
     for (const m of draft.missing) need(m.key, m.label);
-    if (due > 0 && f.duesOverrideReason.trim().length < 3)
-      local.duesOverrideReason = "Write the reason (at least 3 letters)";
     if (Number(f.daysPresent) > Number(f.workingDays))
       local.daysPresent = "Days present cannot be more than working days";
     setErrors(local);
@@ -177,6 +176,17 @@ export function TcForm({ draft, student, onSent, onBack }) {
         </dl>
       </Card>
 
+      {older.length > 0 && (
+        <div
+          role="alert"
+          className="rounded-card border border-red-200 bg-red-50 p-4 text-sm text-danger"
+        >
+          {older.map((o) => `${money(o.duePaise)} of ${o.fy}`).join(", ")} is
+          unpaid and that year is not closed. Close {older[0].fy} first (Session
+          page).
+        </div>
+      )}
+
       {due > 0 ? (
         <div
           role="alert"
@@ -207,19 +217,12 @@ export function TcForm({ draft, student, onSent, onBack }) {
               </tbody>
             </table>
           )}
-          <p className="mb-3 text-ink-muted">
-            A TC is normally given only after all dues are paid. To ask for it
-            anyway, write the reason. The Principal sees it, and it is saved on
-            the TC and in the audit log.
+          <p className="text-ink-muted">
+            A TC is given only after all dues are paid. If an amount cannot be
+            collected, the Admin adds a rebate for it (Rebates screen).
           </p>
-          <Input
-            label="Reason to ask for the TC with dues pending"
-            value={f.duesOverrideReason}
-            onChange={set("duesOverrideReason")}
-            error={err("duesOverrideReason")}
-          />
         </div>
-      ) : (
+      ) : older.length > 0 ? null : (
         <div className="rounded-card border border-success/40 bg-success/5 p-3 text-sm text-success">
           No fee dues pending. This request can be sent.
         </div>
@@ -414,7 +417,7 @@ export function TcForm({ draft, student, onSent, onBack }) {
         inactive, no more fees are posted, and you can print the certificate.
       </p>
       <div className="flex gap-2">
-        <Button type="submit" loading={issue.isPending}>
+        <Button type="submit" loading={issue.isPending} disabled={blocked}>
           Issue certificate
         </Button>
         <Button variant="secondary" onClick={onBack} disabled={issue.isPending}>

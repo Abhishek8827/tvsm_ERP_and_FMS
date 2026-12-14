@@ -227,7 +227,7 @@ function StartScreen({ reconnecting = false, onRetry, onSignOut }) {
     >
       <img
         src="/ak.jpg"
-        alt="Aksoftect ERP"
+        alt="Aksoftech ERP"
         className="h-24 w-24 object-contain"
       />
       <span

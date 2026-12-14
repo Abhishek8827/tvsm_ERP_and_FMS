@@ -634,6 +634,11 @@ export function makeChargeStore() {
       await Charge.bulkWrite(ops, { ordered: false });
       return ops.length;
     },
+    // The years this student has any fee in (B9: finds older years that are not closed yet).
+    yearsForStudent: (tenantId, studentId) =>
+      Charge.distinct("fy", { tenantId, studentId }),
+    // The years the school has any fee in.
+    years: (tenantId) => Charge.distinct("fy", { tenantId }),
     // Used only when students are permanently deleted: their unpaid fee plan goes with them.
     deleteForStudents: (tenantId, studentIds) =>
       Charge.deleteMany({ tenantId, studentId: { $in: studentIds } }),

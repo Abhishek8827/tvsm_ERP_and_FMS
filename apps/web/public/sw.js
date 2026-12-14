@@ -5,7 +5,7 @@
  * - Icons and other static files: show the cached copy, refresh it in the background.
  * - A new version waits until the user taps "Update" (the page sends SKIP_WAITING).
  */
-const VERSION = "v1";
+const VERSION = "v2"; // v2: new icons
 const SHELL = "tvsm-shell-" + VERSION;
 const ASSETS = "tvsm-assets-" + VERSION;
 const PRECACHE = [

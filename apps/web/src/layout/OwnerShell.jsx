@@ -16,7 +16,7 @@ export function OwnerShell() {
       <header className="bar flex h-14 shrink-0 items-center justify-between gap-3 px-4 text-ink">
         <div className="flex min-w-0 items-baseline gap-2">
           <span className="text-base font-bold tracking-wide text-brand-dark">
-            Aksoftect ERP
+            Aksoftech ERP
           </span>
           <span className="text-xs font-medium uppercase tracking-wide text-ink-muted">
             Owner

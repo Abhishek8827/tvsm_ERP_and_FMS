@@ -1,11 +1,11 @@
-# Product requirements: Aksoftect ERP
+# Product requirements: Aksoftech ERP
 
 Status: reconstructed from chat decisions. Reconcile with PRD V1.2 and the TDD before relying on it.
 Last updated: 2026-12-13
 
 ## 1. What the product is
 
-A school ERP and finance system sold to many schools. Each school has its own data and its own logins, on one shared platform. Aksoftect hosts it.
+A school ERP and finance system sold to many schools. Each school has its own data and its own logins, on one shared platform. Aksoftech hosts it.
 
 ## 2. Customers
 
@@ -16,7 +16,7 @@ A school ERP and finance system sold to many schools. Each school has its own da
 
 | Role       | Who                              | Summary                                                                                                                 |
 | ---------- | -------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| Owner      | Aksoftect (product owner)        | Creates schools, manages school logins, sees who did what. Separate account. Never sees school money or student values. |
+| Owner      | Aksoftech (product owner)        | Creates schools, manages school logins, sees who did what. Separate account. Never sees school money or student values. |
 | Admin      | School head/owner                | Does everything inside the school.                                                                                      |
 | Cashier    | Front office                     | Collects fees, prints receipts, data entry for students.                                                                |
 | Accountant | School accounts                  | Expenses, cash, bank, payroll preparation, accounts reports.                                                            |

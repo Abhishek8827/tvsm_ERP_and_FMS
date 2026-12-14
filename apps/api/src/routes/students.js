@@ -6,6 +6,7 @@ import {
   STREAMS,
   STREAM_CLASSES,
   getFinancialYear,
+  nextFy,
   resolveClassSetup,
   resolveStreamSetup,
 } from "@erp/shared";
@@ -84,6 +85,11 @@ const studentFields = z.object({
   formNo: text(30).optional(),
   isNewAdmission: z.boolean().default(false),
   isRTE: z.boolean().default(false),
+  // Next-year admission: the session the fees start from. Empty = this session.
+  feeStartSession: z
+    .string()
+    .regex(/^\d{4}-\d{2}$/)
+    .nullish(),
   status: z.enum(["active", "inactive"]).default("active"),
   inactiveReason: z
     .enum(["left_with_tc", "left_without_tc", "passed_out"])
@@ -119,6 +125,15 @@ export async function assertClassAllowed(
     throw new AppError("VALIDATION_ERROR", 400, "Some fields are invalid.", {
       section: `Choose one of: ${c.sections.join(", ")}`,
     });
+}
+
+/** Null = billed from this session; else the next session. Nothing further ahead is accepted. */
+function feeStartFor(value, fy) {
+  if (!value || value <= fy) return null;
+  if (value === nextFy(fy)) return value;
+  throw new AppError("VALIDATION_ERROR", 400, "Some fields are invalid.", {
+    feeStartSession: `Choose ${fy} or ${nextFy(fy)}`,
+  });
 }
 
 // Cross-field rules shared by create and update.
@@ -168,6 +183,7 @@ export function shapeStudent(s, role) {
     formNo: s.formNo ?? null,
     isNewAdmission: !!s.isNewAdmission,
     isRTE: !!s.isRTE,
+    feeStartSession: s.feeStartSession ?? null,
     usesTransport: !!s.usesTransport,
     village: s.village ?? null,
     status: s.status,
@@ -292,6 +308,12 @@ export function studentsRouter(deps, authenticate) {
     try {
       const data = studentFields.parse(req.body);
       checkRules(data);
+      const start = feeStartFor(
+        data.feeStartSession,
+        getFinancialYear(new Date()),
+      );
+      if (start) data.feeStartSession = start;
+      else delete data.feeStartSession;
       await assertClassAllowed(deps, req.user.tenantId, data);
       let created;
       try {
@@ -351,6 +373,16 @@ export function studentsRouter(deps, authenticate) {
           section: "section" in data ? data.section : before.section,
           stream: "stream" in data ? data.stream : before.stream,
         });
+      // The fee start is changed by its own guarded step, never by the plain update below.
+      const fy = getFinancialYear(new Date());
+      let start; // undefined = not changed
+      if ("feeStartSession" in data) {
+        const next = feeStartFor(data.feeStartSession, fy);
+        const current =
+          before.feeStartSession > fy ? before.feeStartSession : null;
+        if (next !== current) start = next;
+        delete data.feeStartSession;
+      }
       // Clearing "inactive" also clears the reason.
       if (data.status === "active") {
         data.inactiveReason = null;
@@ -361,11 +393,41 @@ export function studentsRouter(deps, authenticate) {
         data.leftAt = now;
         data.leftFy = getFinancialYear(now);
       }
-      const updated = await deps.studentStore.update(
+      let removedCharges = 0;
+      if (start !== undefined)
+        removedCharges = await deps.studentStore.setFeeStart({
+          tenantId: req.user.tenantId,
+          id: req.params.id,
+          feeStartSession: start,
+          fy,
+        });
+      let updated = await deps.studentStore.update(
         req.user.tenantId,
         req.params.id,
         data,
       );
+      // Back to this session: post this year's fees again, as when a student is added.
+      if (start === null)
+        await postPlans({
+          deps,
+          tenantId: req.user.tenantId,
+          students: [updated],
+          fy,
+        });
+      if (start !== undefined) {
+        await recordAudit(
+          deps,
+          req,
+          {
+            action: "update",
+            entity: "student_fee_start",
+            entityId: req.params.id,
+            oldValue: { feeStartSession: before.feeStartSession ?? null },
+            newValue: { feeStartSession: start, removedCharges },
+          },
+          { critical: true },
+        );
+      }
       // Audit stores only which fields changed (no Aadhaar/bank numbers in the log).
       const changed = Object.keys(data).filter(
         (k) => !["aadhaar", "bankAccount"].includes(k),

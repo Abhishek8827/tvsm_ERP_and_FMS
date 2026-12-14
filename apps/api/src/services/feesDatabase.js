@@ -3,6 +3,7 @@ import {
   CLASS_KEYS,
   computeDues,
   creditsFromReceipts,
+  feesStartAfter,
   moduleDues,
 } from "@erp/shared";
 
@@ -145,6 +146,7 @@ export async function buildFeeRows({ deps, tenantId, fy, filters, asOf }) {
       isRTE: !!s.isRTE,
       status: s.status,
       planPosted: charges.length > 0,
+      startsLater: feesStartAfter(s, fy), // next-year admission: no fees expected yet
       billedPaise: all.totals.billed,
       paidPaise: all.totals.paid,
       rebatePaise: all.totals.concession,
@@ -213,7 +215,7 @@ export async function buildFeeRows({ deps, tenantId, fy, filters, asOf }) {
 }
 
 const FEE_STATUS = {
-  noplan: (r) => !r.planPosted,
+  noplan: (r) => !r.planPosted && !r.startsLater,
   overdue: (r) => r.overduePaise > 0,
   pending: (r) => r.dueNowPaise > 0,
   clear: (r) => r.planPosted && r.dueNowPaise === 0,

@@ -8,14 +8,9 @@
  * The unpaid LATE FEE is not carried (owner's decision): it stays on the closed year and is only
  * reported as a number.
  */
+import { nextFy } from "@erp/shared";
 
-/** "2026-27" -> "2027-28". */
-export function nextFy(fy) {
-  const m = /^(\d{4})-(\d{2})$/.exec(fy);
-  if (!m) throw new Error(`Invalid financial year: ${fy}`);
-  const start = Number(m[1]) + 1;
-  return `${start}-${String((start + 1) % 100).padStart(2, "0")}`;
-}
+export { nextFy };
 
 export const fyStartYear = (fy) => Number(fy.slice(0, 4));
 /** Last day of the year: 31 March, as an IST date string. */

@@ -1,7 +1,9 @@
+import { getFinancialYear, nextFy } from "@erp/shared";
 import request from "supertest";
 import { describe, expect, it } from "vitest";
 import { createApp } from "../app.js";
 import { loadEnv } from "../config/env.js";
+import { AppError } from "../utils/errors.js";
 import { createLogger } from "../utils/logger.js";
 
 const TENANT = "tvsm";
@@ -31,7 +33,16 @@ function build() {
   let lastList = {};
   const removedCharges = [];
   const withRecords = new Map(); // studentId -> record names, filled by a test
+  const feeStartCalls = [];
+  let feeStartLocked = false;
   const studentStore = {
+    setFeeStart: async ({ id, feeStartSession }) => {
+      if (feeStartLocked)
+        throw new AppError("FEE_START_LOCKED", 409, "Fees already in use.");
+      feeStartCalls.push(feeStartSession);
+      db.find((s) => s._id === id).feeStartSession = feeStartSession;
+      return feeStartSession ? 3 : 0;
+    },
     list: async ({ page, pageSize, sort, dir, status, leftFy }) => {
       lastList = { sort, dir, status, leftFy };
       return {
@@ -96,6 +107,10 @@ function build() {
     removedCharges,
     withRecords,
     lastList: () => lastList,
+    feeStartCalls,
+    lockFeeStart: () => {
+      feeStartLocked = true;
+    },
   };
 }
 const as = (t) => ({ Authorization: `Bearer ${t}` });
@@ -403,5 +418,56 @@ describe("students API", () => {
           .send({ ids, reason: "again" })
       ).status,
     ).toBe(404);
+  });
+});
+
+describe("students API: next-year admission", () => {
+  const fy = getFinancialYear(new Date());
+  const next = nextFy(fy);
+  const add = (app, extra) =>
+    request(app)
+      .post("/api/students")
+      .set(as("admin"))
+      .send({ ...valid, ...extra });
+  const patch = (app, body) =>
+    request(app).patch("/api/students/s1").set(as("admin")).send(body);
+
+  it("stores only the next session; this session is not stored; others are refused", async () => {
+    const { app, db } = build();
+    const ok = await add(app, { feeStartSession: next });
+    expect(ok.status).toBe(201);
+    expect(ok.body.feeStartSession).toBe(next);
+    await add(app, { admissionNo: "2", feeStartSession: fy });
+    expect("feeStartSession" in db[1]).toBe(false);
+    const far = await add(app, {
+      admissionNo: "3",
+      feeStartSession: nextFy(next),
+    });
+    expect(far.status).toBe(400);
+    expect(db).toHaveLength(2);
+  });
+
+  it("a change goes through the guarded step and is audited; no change does not", async () => {
+    const { app, audit, feeStartCalls } = build();
+    await add(app, {});
+    await patch(app, { name: "Aarav S", feeStartSession: null });
+    expect(feeStartCalls).toEqual([]);
+    const moved = await patch(app, { feeStartSession: next });
+    expect(moved.status).toBe(200);
+    expect(moved.body.feeStartSession).toBe(next);
+    expect(audit.map((a) => a.entity)).toContain("student_fee_start");
+    await patch(app, { feeStartSession: next });
+    expect(feeStartCalls).toEqual([next]);
+    await patch(app, { feeStartSession: null });
+    expect(feeStartCalls).toEqual([next, null]);
+  });
+
+  it("when fees are already in use nothing at all is saved", async () => {
+    const { app, db, lockFeeStart } = build();
+    await add(app, {});
+    lockFeeStart();
+    const res = await patch(app, { name: "Changed", feeStartSession: next });
+    expect(res.status).toBe(409);
+    expect(db[0].name).toBe("Aarav Sharma");
   });
 });

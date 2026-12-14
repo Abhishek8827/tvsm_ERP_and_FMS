@@ -43,6 +43,8 @@ Checks: the Owner account is never changed by school actions. The Owner's school
 3. System checks duplicate admission number and required fields. The admission number locks once any entry exists; Admin can change it only at zero entries.
 4. Admission fee is charged once, as a fee head, only for new admissions.
 5. Student is saved as active. Audit entry written.
+6. A mid-session joiner is billed June to March; relaxation is a rebate by Admin.
+7. A next-year admission (New Admissions session later than the current year, or "Fees start from: next session" on Add Student) is charged nothing this year, is billed from June of that year and is left out of this year's promotion. Admin can change it only while there is no receipt, rebate or old fee.
 
 ## W5. Collect a fee (Cashier, Admin)
 

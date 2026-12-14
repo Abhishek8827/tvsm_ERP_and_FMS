@@ -257,3 +257,34 @@ describe("New Admissions screen", () => {
     });
   });
 });
+
+describe("Admitting for a later session", () => {
+  const open = async (session) => {
+    const user = userEvent.setup();
+    rows = [row({ session })];
+    handlers["/api/admissions/next-scholar-no"] = () => ({ scholarNo: "9" });
+    setup();
+    await screen.findByText("NEW/2026-27/001");
+    await user.click(
+      screen.getByRole("button", { name: /More actions for NEW/ }),
+    );
+    await user.click(screen.getByRole("menuitem", { name: "Status" }));
+    await user.selectOptions(
+      screen.getByLabelText("Admission status"),
+      "admitted",
+    );
+    await screen.findByTestId("scholar-no");
+  };
+
+  it("says that nothing is charged for this session", async () => {
+    await open("2099-00");
+    expect(
+      screen.getByText(/Admission for 2099-00: school fees start from that/),
+    ).toBeInTheDocument();
+  });
+
+  it("says nothing extra for a current or past session", async () => {
+    await open("2020-21");
+    expect(screen.queryByText(/school fees start from that/)).toBeNull();
+  });
+});

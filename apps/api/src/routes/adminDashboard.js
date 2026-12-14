@@ -119,7 +119,8 @@ export function adminDashboardRouter(deps, authenticate) {
           fees: totalsOf(rows),
           // School and Bus apart: billed - collected - rebate = due, so the two rows add up.
           feesByKind: totalsByKind(rows),
-          noPlanStudents: rows.filter((r) => !r.planPosted).length,
+          noPlanStudents: rows.filter((r) => !r.planPosted && !r.startsLater)
+            .length,
           // Students the automatic monthly posting could not price (grouped by reason), or null.
           feePlan: lastPlanRun(req.user.tenantId),
           classes: CLASS_KEYS.filter((k) => byClass.has(k)).map((k) =>
@@ -177,7 +178,8 @@ export function adminDashboardRouter(deps, authenticate) {
         res.json({
           fy,
           feesByKind: totalsByKind(rows),
-          noPlanStudents: rows.filter((r) => !r.planPosted).length,
+          noPlanStudents: rows.filter((r) => !r.planPosted && !r.startsLater)
+            .length,
         });
       } catch (err) {
         next(err);

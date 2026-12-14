@@ -7,6 +7,8 @@ import {
   STUDENT_CLEARABLE,
   activeClasses,
   activeStreams,
+  getFinancialYear,
+  nextFy,
   sectionsFor,
   streamLabel,
 } from "@erp/shared";
@@ -47,6 +49,7 @@ const EMPTY = {
   aparId: "",
   isNewAdmission: false,
   isRTE: false,
+  feeStartSession: "",
   status: "active",
   inactiveReason: "",
 };
@@ -78,6 +81,7 @@ function toPayload(form, editing) {
   }
   // Editing: fields cleared by the Admin must be sent as empty so they are really cleared.
   if (editing && !form.stream) out.stream = null;
+  if (editing && !form.feeStartSession) out.feeStartSession = null;
   return out;
 }
 
@@ -118,6 +122,11 @@ export function StudentForm() {
         firstAdmissionDate: s.firstAdmissionDate
           ? s.firstAdmissionDate.slice(0, 10)
           : "",
+        // A start that has already arrived is the same as "this session".
+        feeStartSession:
+          s.feeStartSession > getFinancialYear(new Date())
+            ? s.feeStartSession
+            : "",
       });
     }
   }
@@ -137,6 +146,7 @@ export function StudentForm() {
     setForm((f) => ({ ...f, [key]: v }));
   };
   const err = (k) => errors[k];
+  const fy = getFinancialYear(new Date());
   // The school's own classes. A student already in a class the school no longer runs keeps it in the
   // list, so opening his form never blanks his class.
   const own = activeClasses().map((c) => ({ value: c.key, label: c.label }));
@@ -391,6 +401,16 @@ export function StudentForm() {
             />
             RTE student
           </label>
+          <Select
+            label="Fees start from"
+            options={[
+              { value: "", label: `This session (${fy})` },
+              { value: nextFy(fy), label: `Next session (${nextFy(fy)})` },
+            ]}
+            value={form.feeStartSession}
+            onChange={set("feeStartSession")}
+            error={err("feeStartSession")}
+          />
           <p className="text-xs text-ink-muted sm:col-span-2">
             School bus: enter the student in the Transport module (village comes
             from the address).

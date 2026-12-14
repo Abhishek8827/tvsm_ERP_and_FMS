@@ -33,6 +33,8 @@ Last updated: 2026-12-13
 | AuditLog                                                                          | Append-only audit                                                                |                                                    |
 | SettingsLock                                                                      | Locks school settings after use                                                  |                                                    |
 
+`Student.feeStartSession` (for example `2027-28`) is set only for a next-year admission. Empty means billed as usual, so old records need no migration.
+
 ## 2. Proposed changes (not built yet)
 
 | Change                                                                               | Where                              | Why                                       |

@@ -242,6 +242,64 @@ export function onBusFilter(onBus) {
 
 export function makeStudentStore() {
   return {
+    /**
+     * Changes the session a student's fees start from. Allowed only while nothing has been paid
+     * or given: no receipt, no rebate, no fee of an earlier year and no old fee. Moving the start
+     * forward removes this year's posted fees. One transaction, with the same per-student lock
+     * that receipts take, so a payment cannot slip in between. Returns how many were removed.
+     */
+    async setFeeStart({ tenantId, id, feeStartSession, fy }) {
+      const session = await mongoose.startSession();
+      try {
+        let removed = 0;
+        await session.withTransaction(async () => {
+          removed = 0;
+          await Counter.updateOne(
+            { tenantId, key: `lock:${id}` },
+            { $inc: { seq: 1 } },
+            { upsert: true, session },
+          );
+          const used =
+            (await Receipt.exists({ tenantId, studentId: id }).session(
+              session,
+            )) ||
+            (await Rebate.exists({ tenantId, studentId: id }).session(
+              session,
+            )) ||
+            (await Charge.exists({
+              tenantId,
+              studentId: id,
+              $or: [
+                { fy: { $lt: fy } },
+                { head: { $in: ["old_fees", "transport_old"] } },
+              ],
+            }).session(session));
+          if (used)
+            throw new AppError(
+              "FEE_START_LOCKED",
+              409,
+              "Fees of this student are already in use (a receipt, a rebate or old fees), so the fee start cannot be changed.",
+            );
+          await Student.updateOne(
+            { tenantId, _id: id },
+            feeStartSession
+              ? { $set: { feeStartSession } }
+              : { $unset: { feeStartSession: 1 } },
+            { session },
+          );
+          if (feeStartSession)
+            removed = (
+              await Charge.deleteMany(
+                { tenantId, studentId: id, fy },
+                { session },
+              )
+            ).deletedCount;
+        });
+        return removed;
+      } finally {
+        await session.endSession();
+      }
+    },
     // Search: exact admission number, or name starting with the text (uses the nameLower index).
     async list({
       tenantId,

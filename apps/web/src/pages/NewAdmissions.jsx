@@ -11,6 +11,7 @@ import {
   activeStreams,
   classLabel,
   formatINR,
+  getFinancialYear,
 } from "@erp/shared";
 import { api, newIdempotencyKey } from "../api/client";
 import { useAuth } from "../auth/AuthContext";
@@ -822,6 +823,12 @@ function StatusDialog({ row, onClose }) {
                   After you confirm, the child moves to Students with this
                   number.
                 </p>
+                {row.session > getFinancialYear(new Date()) && (
+                  <p className="mt-2 font-medium text-ink">
+                    Admission for {row.session}: school fees start from that
+                    session. Nothing is charged for this one.
+                  </p>
+                )}
               </>
             )}
           </div>

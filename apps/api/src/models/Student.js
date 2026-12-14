@@ -50,6 +50,9 @@ const studentSchema = new mongoose.Schema(
     // Admin enters him in the Transport module.
     transportFrom: { type: String, match: /^\d{4}-\d{2}$/ },
     transportUntil: { type: String, match: /^\d{4}-\d{2}$/ },
+    // Set only for a next-year admission ("2027-28"): no fee is charged for any earlier session,
+    // and this year's promotion leaves the child where he is. Empty = billed as usual.
+    feeStartSession: { type: String, match: /^\d{4}-\d{2}$/ },
     status: { type: String, enum: ["active", "inactive"], default: "active" },
     // Only when inactive: took a Transfer Certificate, left without one, or passed out of class 12.
     inactiveReason: {

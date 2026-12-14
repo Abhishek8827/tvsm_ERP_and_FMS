@@ -3,7 +3,12 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { applyClassSetup, resetClassSetup } from "@erp/shared";
+import {
+  applyClassSetup,
+  getFinancialYear,
+  nextFy,
+  resetClassSetup,
+} from "@erp/shared";
 import { ToastProvider } from "../components/ui";
 import { StudentForm } from "./StudentForm";
 
@@ -165,4 +170,29 @@ describe("StudentForm with the school's own classes", () => {
     await userEvent.selectOptions(cls, "2");
     expect(screen.getByLabelText("Section").tagName).toBe("INPUT");
   }); // prettier-ignore
+});
+
+describe("StudentForm: next-year admission", () => {
+  const next = nextFy(getFinancialYear(new Date()));
+
+  it("sends the next session when chosen, and nothing for this session", async () => {
+    api.mockReset();
+    api.mockResolvedValue({ id: "s9" });
+    show("/students/new");
+    await userEvent.type(await screen.findByLabelText(/Admission no/), "77");
+    await userEvent.type(screen.getByLabelText(/Student name/), "Riya");
+    await userEvent.selectOptions(
+      screen.getByLabelText("Fees start from"),
+      next,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Add student" }));
+    await vi.waitFor(() =>
+      expect(api).toHaveBeenCalledWith(
+        "/api/students",
+        expect.objectContaining({
+          body: expect.objectContaining({ feeStartSession: next }),
+        }),
+      ),
+    );
+  });
 });

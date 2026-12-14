@@ -1,5 +1,9 @@
 import mongoose from "mongoose";
-import { ADMISSION_STUDENT_FIELDS, formNumber } from "@erp/shared";
+import {
+  ADMISSION_STUDENT_FIELDS,
+  formNumber,
+  getFinancialYear,
+} from "@erp/shared";
 import { AdmissionSettings } from "../models/AdmissionSettings.js";
 import { Counter } from "../models/Counter.js";
 import { NewAdmission } from "../models/NewAdmission.js";
@@ -300,6 +304,10 @@ export function makeAdmissionStore() {
                   isNewAdmission: false, // its fees were handled on the admission form
                   firstAdmissionDate: new Date(),
                   firstAdmissionClass: adm.classKey,
+                  // Admitted ahead for a later session: no fees until that session.
+                  ...(adm.session > getFinancialYear(new Date())
+                    ? { feeStartSession: adm.session }
+                    : {}),
                   status: "active",
                 },
               ],

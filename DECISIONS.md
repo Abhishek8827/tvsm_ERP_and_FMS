@@ -202,3 +202,10 @@ See the Step 1 report for the list with the step each one blocks.
 - `.env.example` may keep safe default values.
 - The software name is "Aksoftech School Management System".
 - PR #49 (remove approvals) is closed without merging.
+
+## 2026-12-13: B10, next-year admissions
+
+- A student who joins **mid-session is billed for the whole session, June to March**. If management wants to relax the fee, Admin adds a rebate. This **replaces** the line above that says a mid-session joiner pays from the joining month.
+- Admission and form fees of a mid-year joiner stay due from June.
+- A **next-year admission** pays nothing for this year, is billed from June of that year, and is not part of this year's promotion.
+- Admin can correct the "Fees start from" session only while the student has no receipt, rebate or old fee.

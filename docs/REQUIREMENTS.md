@@ -54,6 +54,7 @@ Last updated: 2026-12-13
 | D-11 | Dues reports (defaulters, collection, outstanding).         | Totals reconcile with receipts.                           |
 | D-12 | Overpayment becomes advance credit.                         | Non-refundable. Used against later dues.                  |
 | D-13 | March rebate only if June to February are each fully paid.  | Else cancelled; dues carry forward. Timing OPEN.          |
+| D-15 | Next-year admission owes nothing in the current year.       | No charges posted; not promoted at this year change.      |
 | D-14 | One receipt series for school and transport fees.           | Not built: code counts them separately today.             |
 
 ## E. Cancellations

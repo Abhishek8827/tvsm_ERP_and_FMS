@@ -390,3 +390,65 @@ describe("stream-wise fees (11th and 12th)", () => {
     expect(amount(chargesForStudent({ student, chart: sChart, fy: "2026-27", kinds: ["school"], asOf: "2026-06-30" }), "tuition")).toBe(100000); // prettier-ignore
   });
 });
+
+describe("next-year admission (fees start in 2027-28)", () => {
+  const full = {
+    ...chart,
+    classFees: [
+      { classKey: "1", monthlyTuitionPaise: 100000, admissionPaise: 300000 },
+    ],
+    formFeePaise: 10000,
+  };
+  const child = {
+    ...student,
+    isNewAdmission: true,
+    feeStartSession: "2027-28",
+  };
+  const depsWith = () => {
+    const f = fakeDeps();
+    f.deps.feeStore = { get: async () => full };
+    return f;
+  };
+
+  it("owes nothing this year, by any way of posting fees", async () => {
+    const { deps, charges } = depsWith();
+    const args = { deps, tenantId: "t", student: child, fy: "2026-27" };
+    expect(
+      chargesForStudent({ student: child, chart: full, fy: "2026-27" }),
+    ).toEqual([]);
+    await postPlans({ ...args, students: [child] });
+    await postAdvanceMonths({ ...args, kind: "school", wantPaise: 500000 });
+    await postLastMonth({ ...args, kind: "school" });
+    await postFullYear({ ...args, kind: "school" });
+    expect(charges).toEqual([]);
+  });
+
+  it("is billed from June of the next year, with the one-time fees", () => {
+    const list = chargesForStudent({
+      student: child,
+      chart: full,
+      fy: "2027-28",
+      asOf: null,
+    });
+    const tuition = list.filter((c) => c.head === "tuition");
+    expect(tuition).toHaveLength(10);
+    expect(tuition[0].period).toBe("2027-06");
+    expect(list.filter((c) => c.period === "once").map((c) => c.head)).toEqual([
+      "admission",
+      "form",
+    ]);
+  });
+
+  it("a student without the field is billed exactly as before", () => {
+    const list = chargesForStudent({
+      student,
+      chart: full,
+      fy: "2026-27",
+    });
+    expect(list.map((c) => c.period)).toEqual([
+      "2026-06",
+      "2026-07",
+      "2026-08",
+    ]);
+  });
+});

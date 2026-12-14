@@ -143,6 +143,9 @@ export function StudentProfile() {
           <Row label="Category" value={s.category} />
           <Row label="Samagra ID" value={s.samagraId} />
           <Row label="Form no" value={s.formNo} />
+          {s.feeStartSession && (
+            <Row label="Fees start from session" value={s.feeStartSession} />
+          )}
           <Row label="Nationality" value={s.nationality} />
           <Row
             label="First admission"

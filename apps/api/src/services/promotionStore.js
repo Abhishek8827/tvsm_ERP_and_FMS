@@ -55,8 +55,13 @@ const updateFor = (a, fromFy) => ({
 export function makePromotionStore() {
   return {
     /** Every ACTIVE student (a TC student is already inactive and not part of this). */
-    activeStudents(tenantId) {
-      return Student.find({ tenantId, status: "active" })
+    activeStudents(tenantId, fromFy) {
+      return Student.find({
+        tenantId,
+        status: "active",
+        // A child admitted for a later session is not part of this year's promotion.
+        ...(fromFy ? { feeStartSession: { $not: { $gt: fromFy } } } : {}),
+      })
         .select(
           "admissionNo name classKey section stream status inactiveReason isNewAdmission",
         )

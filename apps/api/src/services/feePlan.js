@@ -2,6 +2,7 @@ import {
   buildCharges,
   customAmountForClass,
   customHeadsFor,
+  feesStartAfter,
   isCustomHead,
   isHeadOff,
   moduleDues,
@@ -31,6 +32,9 @@ export function chargesForStudent({
   kinds = ["school", "transport"],
   asOf = todayIst(),
 }) {
+  // A next-year admission owes nothing for this year, not even the one-time fees. Every way of
+  // posting fees (monthly job, advance, rebate) comes through here.
+  if (feesStartAfter(student, fy)) return [];
   if (!chart)
     throw new AppError(
       "NO_FEE_STRUCTURE",

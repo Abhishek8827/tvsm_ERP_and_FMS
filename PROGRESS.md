@@ -4,12 +4,12 @@ Status values: Not started / In progress / Built (not verified) / Verified / Don
 Only "Done" means the phase is finished. A phase is Done when its Definition of Done is met (CLAUDE.md) and the owner approves.
 Last updated: 2026-12-13
 
-## Current phase: P0 (baseline and stop-the-line)
+## Current phase: B10 (next-year admissions)
 
-Built on `fix/p0-baseline`, waiting for the owner to check and merge. Docs foundation (#50) and the lockfile fix (#51) are merged.
-Fixed or closed: B1 to B5, U1, U3, U4, U5/W15, U10, U11 (see `docs/AUDIT_STATUS.md`). Cashier password minimum 8. School roles can no longer run hard reset.
-Not verified: the live sign-in on Vercel and Railway (owner click check). The 44 web test failures reported from the owner's PC could not be reproduced on Linux or CI.
-Next, on the owner's command: B10, then B9.
+P0 is merged (#52). B10 is built on `fix/b10-joining-month`, waiting for the owner to check and merge.
+Mid-session joiners stay billed June to March (owner, 2026-12-13); only next-year admissions changed.
+Not verified: a browser click-through on the live site. Children admitted for next year before this change must be corrected by hand on Edit student.
+Next, on the owner's command: B9.
 
 ## Phases
 

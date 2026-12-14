@@ -74,3 +74,18 @@ export function daysBetween(from, to) {
   };
   return Math.round((t(to) - t(from)) / 86_400_000);
 }
+
+/** "2026-27" -> "2027-28". */
+export function nextFy(fy) {
+  const m = /^(\d{4})-(\d{2})$/.exec(fy);
+  if (!m) throw new Error(`Invalid financial year: ${fy}`);
+  const start = Number(m[1]) + 1;
+  return `${start}-${String((start + 1) % 100).padStart(2, "0")}`;
+}
+
+/**
+ * True when this student's fees start in a LATER session than `fy` (a next-year admission):
+ * nothing is charged for `fy`. No `feeStartSession` = billed as usual.
+ */
+export const feesStartAfter = (student, fy) =>
+  (student?.feeStartSession ?? "") > fy;

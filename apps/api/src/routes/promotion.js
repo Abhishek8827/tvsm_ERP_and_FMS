@@ -72,7 +72,7 @@ export function promotionRouter(deps, authenticate) {
     const toFy = nextFy(fy);
     const [active, decisions, run, sessions, logged, setup] = await Promise.all(
       [
-        deps.promotionStore.activeStudents(tenantId),
+        deps.promotionStore.activeStudents(tenantId, fy),
         deps.promotionStore.decisions(tenantId, fy),
         deps.promotionStore.getRun(tenantId, fy),
         deps.sessionStore.list(tenantId),
@@ -163,7 +163,10 @@ export function promotionRouter(deps, authenticate) {
       const run = await deps.promotionStore.getRun(tenantId, body.fy);
       if (run && run.status !== 'failed')
         throw new AppError('PROMOTION_STARTED', 409, `${body.fy} is already promoted or being promoted. Outcomes cannot change.`); // prettier-ignore
-      const students = await deps.promotionStore.activeStudents(tenantId);
+      const students = await deps.promotionStore.activeStudents(
+        tenantId,
+        body.fy,
+      );
       const setup = await deps.classSetupStore?.get(tenantId);
       const byId = new Map(students.map((s) => [String(s._id), s]));
       const save = [];

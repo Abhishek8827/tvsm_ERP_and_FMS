@@ -4,6 +4,8 @@ import {
   getFinancialYear,
   istDateString,
   istStartOfDay,
+  nextFy,
+  feesStartAfter,
 } from "./financialYear.js";
 describe("getFinancialYear (April-March, IST)", () => {
   it("rolls over at 00:00 IST on 1 April, not at UTC midnight", () => {
@@ -42,5 +44,21 @@ describe("IST day helpers", () => {
     expect(start.toISOString()).toBe("2026-03-31T18:30:00.000Z");
     expect(end.toISOString()).toBe("2027-03-31T18:29:59.999Z");
     expect(() => financialYearRange("2026-28")).toThrow();
+  });
+});
+
+describe("next-year admissions", () => {
+  it("knows the following year", () => {
+    expect(nextFy("2026-27")).toBe("2027-28");
+    expect(nextFy("2099-00")).toBe("2100-01");
+    expect(() => nextFy("2026")).toThrow(/Invalid/);
+  });
+  it("fees start later only for a session after the one asked about", () => {
+    const child = { feeStartSession: "2027-28" };
+    expect(feesStartAfter(child, "2026-27")).toBe(true);
+    expect(feesStartAfter(child, "2027-28")).toBe(false);
+    expect(feesStartAfter(child, "2028-29")).toBe(false);
+    expect(feesStartAfter({}, "2026-27")).toBe(false);
+    expect(feesStartAfter({ feeStartSession: null }, "2026-27")).toBe(false);
   });
 });

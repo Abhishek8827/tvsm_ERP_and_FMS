@@ -36,7 +36,10 @@ function show() {
       }
     >
       <ToastProvider>
-        <FeeRevisionPanel fy="2026-27" />
+        <FeeRevisionPanel
+          fy="2026-27"
+          periods={["2026-06", "2026-07", "2026-08"]}
+        />
       </ToastProvider>
     </QueryClientProvider>,
   );
@@ -70,6 +73,7 @@ describe("Fee revision panel", () => {
     const [url, opts] = api.mock.calls[1];
     expect(url).toBe("/api/fee-structure/2026-27/revision/apply");
     expect(opts.body).toMatchObject({
+      fromPeriod: expect.stringMatching(/^2026-0\d$/),
       reason: "Fee raised for 2026-27",
       expect: { months: 2, upPaise: 20000, downPaise: 0 },
     });

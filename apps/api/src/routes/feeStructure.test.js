@@ -573,7 +573,7 @@ describe("draft, finalize and copy", () => {
   });
 });
 
-describe("changing locked fees (whole year, paid months too)", () => {
+describe("changing locked fees (from a chosen month forward)", () => {
   // One student: two tuition months, form fee and the school's lab fee already posted.
   function buildPosted() {
     const audit = [];
@@ -677,7 +677,10 @@ describe("changing locked fees (whole year, paid months too)", () => {
 
   it("preview covers every fee head and saves nothing", async () => {
     const { app, revisions, chartNow } = buildPosted();
-    const r = await send(app, "preview", { chart: newChart }).expect(200);
+    const r = await send(app, "preview", {
+      chart: newChart,
+      fromPeriod: "2026-06",
+    }).expect(200);
     expect(r.body.summary).toEqual({
       students: 1,
       months: 5,
@@ -688,11 +691,43 @@ describe("changing locked fees (whole year, paid months too)", () => {
     expect(chartNow().formFeePaise).toBe(10000);
   });
 
+  it("a change from July leaves June, and the one-time fees, as billed", async () => {
+    const { app, revisions } = buildPosted();
+    const r = await send(app, "preview", {
+      chart: newChart,
+      fromPeriod: "2026-07",
+    }).expect(200);
+    // only July tuition is later than the start month (the lab fee is posted for June only)
+    expect(r.body.summary).toEqual({
+      students: 1,
+      months: 1,
+      upPaise: 10000,
+      downPaise: 0,
+    });
+    expect(r.body.rows.map((x) => [x.head, x.period])).toEqual([
+      ["tuition", "2026-07"],
+    ]);
+    const ok = await send(app, "apply", {
+      chart: newChart,
+      fromPeriod: "2026-07",
+      reason: "From July",
+      batchId: "batch-0002",
+      expect: r.body.summary,
+    }).expect(200);
+    expect(ok.body.applied).toBe(1);
+    expect(revisions.map((x) => x.period)).toEqual(["2026-07"]);
+  });
+  it("a start month is required", async () => {
+    const { app } = buildPosted();
+    expect((await send(app, "preview", { chart: newChart })).status).toBe(400);
+  });
+
   it("apply needs a reason and the same picture, then saves and recalculates", async () => {
     const { app, revisions, chartNow, audit } = buildPosted();
     const expectSummary = { months: 5, upPaise: 73000, downPaise: 0 };
     const input = {
       chart: newChart,
+      fromPeriod: "2026-06",
       batchId: "batch-0001",
       expect: expectSummary,
     };

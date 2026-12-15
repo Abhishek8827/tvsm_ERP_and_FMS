@@ -45,7 +45,7 @@ export function applyFeeRevisions(charges, revisions) {
  * chart cannot price are listed in `skipped` with the reason, never guessed.
  * Pure given the loaded data, so preview and apply always agree.
  */
-export function planRevision({ students, charges, chart, fy }) {
+export function planRevision({ students, charges, chart, fy, fromPeriod }) {
   const byStudent = new Map();
   for (const c of charges) {
     const k = String(c.studentId);
@@ -72,7 +72,18 @@ export function planRevision({ students, charges, chart, fy }) {
     const want = new Map(
       expected.map((e) => [`${e.head}|${e.period}`, e.amount]),
     );
-    for (const c of mine) {
+    // Months before `fromPeriod` stay as billed and paid. A one-time fee (admission, form) belongs to
+    // the start of the year, so it changes only when the change starts from the first month.
+    const firstMonth = expected
+      .map((e) => e.period)
+      .filter((p) => p !== "once")
+      .sort()[0];
+    const inScope = (c) =>
+      !fromPeriod ||
+      (c.period === "once"
+        ? firstMonth === undefined || fromPeriod <= firstMonth
+        : c.period >= fromPeriod);
+    for (const c of mine.filter(inScope)) {
       const target = want.get(`${c.head}|${c.period}`);
       // a posted month the chart no longer prices (e.g. months were changed) is left alone
       if (target === undefined || target === c.amountPaise) continue;
@@ -107,7 +118,13 @@ export function summarise(items) {
 }
 
 /** Loads everything and works out the change; used by both Preview and Apply so they cannot differ. */
-export async function loadRevisionPlan({ deps, tenantId, fy, proposed }) {
+export async function loadRevisionPlan({
+  deps,
+  tenantId,
+  fy,
+  proposed,
+  fromPeriod,
+}) {
   // `proposed` = a changed chart that is not saved yet (preview before Apply).
   const chart = proposed ?? (await deps.feeStore.get(tenantId, fy));
   if (!chart)
@@ -120,7 +137,13 @@ export async function loadRevisionPlan({ deps, tenantId, fy, proposed }) {
     deps.studentStore.activeForPlan(tenantId, {}),
     deps.chargeStore.feeChargesForYear(tenantId, fy),
   ]);
-  const { items, skipped } = planRevision({ students, charges, chart, fy });
+  const { items, skipped } = planRevision({
+    students,
+    charges,
+    chart,
+    fy,
+    fromPeriod,
+  });
   const summary = summarise(items);
   return { items, skipped, summary };
 }

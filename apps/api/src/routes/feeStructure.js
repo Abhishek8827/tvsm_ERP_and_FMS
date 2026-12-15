@@ -122,9 +122,12 @@ const reasonText = z
   .trim()
   .min(5, "Write the reason (at least 5 letters)")
   .max(300);
-const changeBody = z.object({ chart: body });
+// The month a fee change starts from (YYYY-MM). Earlier months stay as billed and paid.
+const fromMonth = z.string().regex(/^\d{4}-\d{2}$/);
+const changeBody = z.object({ chart: body, fromPeriod: fromMonth });
 const changeApplyBody = z.object({
   chart: body,
+  fromPeriod: fromMonth,
   reason: reasonText,
   batchId: z.string().min(8).max(100),
   expect: z.object({
@@ -462,7 +465,7 @@ export function feeStructureRouter(deps, authenticate) {
       entity: "fee_revision",
       entityId: input.batchId,
       reason: input.reason,
-      newValue: { fy, ...plan.summary, saved },
+      newValue: { fy, fromPeriod: input.fromPeriod, ...plan.summary, saved },
     });
     return saved;
   };
@@ -559,6 +562,7 @@ export function feeStructureRouter(deps, authenticate) {
 
   // ---- Mid-year fee change: bring posted months in line with the fee chart as it is now. ----
   const revisionBody = z.object({
+    fromPeriod: fromMonth,
     reason: z
       .string()
       .trim()
@@ -679,9 +683,9 @@ export function feeStructureRouter(deps, authenticate) {
     },
   );
 
-  // Changing LOCKED fees: preview who is affected, then apply with a reason. It applies to the
-  // whole year, months already paid included (owner's rule).
-  const planChange = async (tenantId, fy, input) => {
+  // Changing LOCKED fees: preview who is affected, then apply with a reason. The change starts from
+  // the month the Admin chooses; earlier months stay as billed and paid (owner's rule, 2026-12-15).
+  const planChange = async (tenantId, fy, input, fromPeriod) => {
     const before = await deps.feeStore.get(tenantId, fy);
     if (!before)
       throw new AppError(
@@ -702,6 +706,7 @@ export function feeStructureRouter(deps, authenticate) {
       tenantId,
       fy,
       proposed: { ...before, ...data, fy },
+      fromPeriod,
     });
     return { before, data, plan };
   };
@@ -713,8 +718,13 @@ export function feeStructureRouter(deps, authenticate) {
     async (req, res, next) => {
       try {
         const fy = fyParam.parse(req.params.fy);
-        const { chart } = changeBody.parse(req.body);
-        const { plan } = await planChange(req.user.tenantId, fy, chart);
+        const { chart, fromPeriod } = changeBody.parse(req.body);
+        const { plan } = await planChange(
+          req.user.tenantId,
+          fy,
+          chart,
+          fromPeriod,
+        );
         res.json(previewOf(fy, plan));
       } catch (err) {
         next(err);
@@ -735,6 +745,7 @@ export function feeStructureRouter(deps, authenticate) {
           tenantId,
           fy,
           input.chart,
+          input.fromPeriod,
         );
         sameAsPreview(plan.summary, input.expect);
         const saved = await deps.feeStore.save(tenantId, fy, data);
@@ -766,10 +777,14 @@ export function feeStructureRouter(deps, authenticate) {
     async (req, res, next) => {
       try {
         const fy = fyParam.parse(req.params.fy);
+        const { fromPeriod } = z
+          .object({ fromPeriod: fromMonth })
+          .parse(req.body);
         const plan = await loadRevisionPlan({
           deps,
           tenantId: req.user.tenantId,
           fy,
+          fromPeriod,
         });
         res.json(previewOf(fy, plan));
       } catch (err) {
@@ -791,6 +806,7 @@ export function feeStructureRouter(deps, authenticate) {
           deps,
           tenantId,
           fy,
+          fromPeriod: input.fromPeriod,
         });
         sameAsPreview(plan.summary, input.expect);
         const s = plan.summary;

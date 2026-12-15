@@ -102,7 +102,7 @@ const preview = (app, as_ = "admin") =>
   request(app)
     .post("/api/fee-structure/2026-27/revision/preview")
     .set(as(as_))
-    .send({});
+    .send({ fromPeriod: "2026-06" });
 
 describe("mid-year fee change API", () => {
   it("preview shows the totals and changes nothing", async () => {
@@ -142,11 +142,22 @@ describe("mid-year fee change API", () => {
         .post("/api/fee-structure/2026-27/revision/apply")
         .set(as("admin"))
         .send(body);
-    expect((await send({ expect: p, batchId: "batch-0001" })).status).toBe(400); // no reason
     expect(
-      (await send({ reason: "xx", expect: p, batchId: "batch-0001" })).status,
+      (await send({ fromPeriod: "2026-06", expect: p, batchId: "batch-0001" }))
+        .status,
+    ).toBe(400); // no reason
+    expect(
+      (
+        await send({
+          fromPeriod: "2026-06",
+          reason: "xx",
+          expect: p,
+          batchId: "batch-0001",
+        })
+      ).status,
     ).toBe(400);
     const stale = await send({
+      fromPeriod: "2026-06",
       reason: "Fee raised from July",
       expect: { ...p, upPaise: 1 },
       batchId: "batch-0001",
@@ -160,6 +171,7 @@ describe("mid-year fee change API", () => {
     const { app, revisions, audit } = build();
     const p = (await preview(app)).body.summary;
     const body = {
+      fromPeriod: "2026-06",
       reason: "Fee raised from July",
       expect: p,
       batchId: "batch-0001",
@@ -198,6 +210,7 @@ describe("mid-year fee change API", () => {
         .post("/api/fee-structure/2026-27/revision/apply")
         .set(as(role))
         .send({
+          fromPeriod: "2026-06",
           reason: "Fee raised",
           expect: { months: 0, upPaise: 0, downPaise: 0 },
           batchId: "batch-0001",
@@ -211,7 +224,7 @@ describe("mid-year fee change API", () => {
     const res = await request(app)
       .post("/api/fee-structure/2030-31/revision/preview")
       .set(as("admin"))
-      .send({});
+      .send({ fromPeriod: "2026-06" });
     expect(res.status).toBe(409);
     expect(res.body.error.code).toBe("NO_FEE_STRUCTURE");
   });

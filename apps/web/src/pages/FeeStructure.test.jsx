@@ -469,6 +469,10 @@ describe("Fee structure: draft, finalize and change", () => {
     expect(tuition).toBeDisabled();
     await userEvent.click(screen.getByRole("button", { name: "Change fees" }));
     expect(tuition).toBeEnabled();
+    await userEvent.selectOptions(
+      screen.getByLabelText("Apply the change from"),
+      "2026-09",
+    );
     await userEvent.click(
       screen.getByRole("button", { name: "See what changes" }),
     );
@@ -476,7 +480,9 @@ describe("Fee structure: draft, finalize and change", () => {
     await userEvent.click(
       screen.getByRole("button", { name: "Apply and lock" }),
     );
-    expect(screen.getByText(/months already paid\./)).toBeInTheDocument();
+    expect(
+      screen.getByText(/Earlier months are not changed\./),
+    ).toBeInTheDocument();
     await userEvent.type(
       screen.getByLabelText("Reason (required)"),
       "Management decision",
@@ -489,5 +495,10 @@ describe("Fee structure: draft, finalize and change", () => {
     const body = api.mock.calls.find((c) => c[0].endsWith("/change/apply"))[1]
       .body;
     expect(body.expect).toEqual({ months: 1, upPaise: 10000, downPaise: 0 });
+    expect(body.fromPeriod).toBe("2026-09");
+    const asked = api.mock.calls.find((c) =>
+      c[0].endsWith("/change/preview"),
+    )[1].body;
+    expect(asked.fromPeriod).toBe("2026-09");
   });
 });

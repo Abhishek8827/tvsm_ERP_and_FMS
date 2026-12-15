@@ -7,7 +7,7 @@ Last updated: 2026-12-14
 ## Current phase: B8 (fee structure draft, finalize, change)
 
 On `fix/b8-fee-structure`. Not verified: a browser click-through.
-Next: mid-year change from a chosen month, then late fee, then advance carry-forward (see DECISIONS.md, 2026-12-15).
+Done in this PR: custom heads (start month, ticked months, switch on again) and the fee change from a chosen month. Next: late fee, then advance carry-forward (see DECISIONS.md, 2026-12-15).
 
 ## Earlier: B9 (year change and dues)
 

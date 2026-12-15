@@ -4,6 +4,8 @@ import {
   classLabel,
   activeClasses,
   instalmentSchedule,
+  monthYearLabel,
+  todayIst,
   getFinancialYear,
   nextFy,
   prevFy,
@@ -26,6 +28,7 @@ import {
   EmptyState,
   ErrorState,
   Input,
+  Select,
   Spinner,
   useToast,
 } from "../components/ui";
@@ -135,7 +138,12 @@ function FeeYear({ fy }) {
         saved={!!chart.data}
       />
       {isAdmin && chart.data && !chart.data.draft && (
-        <FeeRevisionPanel fy={fy} />
+        <FeeRevisionPanel
+          fy={fy}
+          periods={instalmentSchedule(fy, data.dueDay, data.billingMonths).map(
+            (i) => i.period,
+          )}
+        />
       )}
     </>
   );
@@ -244,6 +252,14 @@ function FeeForm({ fy, initial, saved }) {
   const [errors, setErrors] = useState({});
   const [form, setFormState] = useState(() => toForm(initial));
   const [dirty, setDirty] = useState(false);
+  // The month a fee change starts from: this month unless the Admin picks another.
+  const periods = instalmentSchedule(fy, form.dueDay, form.billingMonths).map(
+    (i) => i.period,
+  );
+  const [startMonth, setStartMonth] = useState("");
+  const fromPeriod =
+    startMonth ||
+    (periods.find((p) => p >= todayIst().slice(0, 7)) ?? periods.at(-1));
   // Any edit makes the preview stale.
   const setForm = (next) => {
     setDirty(true);
@@ -279,11 +295,11 @@ function FeeForm({ fy, initial, saved }) {
     mutationFn: (body) =>
       api(`/api/fee-structure/${fy}/change/preview`, {
         method: "POST",
-        body: { chart: body },
+        body: { chart: body, fromPeriod },
       }),
     // one id per preview: a double click or retry of Apply can never apply twice
     onSuccess: (data, body) =>
-      setPreview({ ...data, body, batchId: crypto.randomUUID() }),
+      setPreview({ ...data, body, fromPeriod, batchId: crypto.randomUUID() }),
     onError: (e) => notify(errorText(e), "error"),
   });
   const apply = useMutation({
@@ -292,6 +308,7 @@ function FeeForm({ fy, initial, saved }) {
         method: "POST",
         body: {
           chart: preview.body,
+          fromPeriod: preview.fromPeriod,
           reason: reason.current.trim(),
           batchId: preview.batchId,
           expect: {
@@ -458,7 +475,7 @@ function FeeForm({ fy, initial, saved }) {
         {!isAdmin && "View only. Only the Admin can change the fee structure. "}
         {draft
           ? "A draft charges nobody. Save it, check it, then Finalize. Set next year's fees before closing this year."
-          : "These fees are locked. A change applies to the whole year, months already paid included, and is recorded in the audit log."}
+          : "These fees are locked. A change starts from the month you choose; earlier months stay as billed and paid. It is recorded in the audit log."}
       </p>
       {changing && (
         <p
@@ -466,9 +483,23 @@ function FeeForm({ fy, initial, saved }) {
           className="rounded-card border border-line bg-surface p-3 text-sm"
         >
           A fee set to 0 or switched off does not remove amounts already charged
-          (use a rebate for those). A new fee head is charged from this month
-          only.
+          (use a rebate for those). Months before the start month are not
+          changed.
         </p>
+      )}
+      {changing && (
+        <Select
+          label="Apply the change from"
+          value={fromPeriod}
+          onChange={(e) => {
+            setPreview(null);
+            setStartMonth(e.target.value);
+          }}
+          options={periods.map((p) => ({
+            value: p,
+            label: monthYearLabel(p),
+          }))}
+        />
       )}
       {preview && (
         <ChangePreview preview={preview} onApply={() => setConfirm("apply")} />
@@ -687,7 +718,7 @@ function FeeForm({ fy, initial, saved }) {
       <ConfirmDialog
         open={confirm === "apply"}
         title="Apply this fee change?"
-        description="Students' dues will change as shown, including months already paid. Parents who paid will owe an increase. Write at least 5 letters as the reason."
+        description="Students' dues will change as shown, from the chosen month on. Earlier months are not changed. Write at least 5 letters as the reason."
         confirmLabel="Apply and lock"
         requireReason
         onReasonChange={(v) => (reason.current = v)}

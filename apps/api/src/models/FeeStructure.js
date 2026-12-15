@@ -43,6 +43,7 @@ const customHeadSchema = new mongoose.Schema(
     receipt: { type: String, enum: CUSTOM_HEAD_RECEIPTS, required: true },
     active: { type: Boolean, default: true },
     fromPeriod: { type: String, match: /^\d{4}-\d{2}$/ }, // first month billed
+    months: { type: [String], default: undefined }, // only these months; missing/empty = all
     classAmounts: [
       new mongoose.Schema(
         {

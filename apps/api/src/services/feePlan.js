@@ -78,6 +78,7 @@ export function chargesForStudent({
         streamAmount(chart, student.classKey, student.stream, h.key) ??
         customAmountForClass(h, student.classKey),
       fromPeriod: h.fromPeriod,
+      months: h.months,
     })),
   );
   // A built-in head the school switched off is not charged any more (charges already posted stay).

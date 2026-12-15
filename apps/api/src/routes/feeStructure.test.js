@@ -278,6 +278,55 @@ describe("the school's own monthly fee heads", () => {
     expect(res.body.customHeads[0].fromPeriod).toMatch(/^\d{4}-\d{2}$/);
     expect(audit.at(-1).newValue.customHeads).toHaveLength(1);
   });
+  it("the Admin picks the start month and the months a new head is billed in", async () => {
+    const { app } = build();
+    const res = await put(app, [
+      { ...lab, fromPeriod: "2026-09", months: ["2026-09", "2026-12"] },
+    ]);
+    expect(res.status).toBe(200);
+    expect(res.body.customHeads[0]).toMatchObject({
+      fromPeriod: "2026-09",
+      months: ["2026-09", "2026-12"],
+    });
+  });
+  it("refuses a start month or a ticked month outside the year", async () => {
+    const { app } = build();
+    for (const bad of [
+      { fromPeriod: "2025-09" },
+      { fromPeriod: "2027-04" },
+      { months: ["2026-05"] },
+    ])
+      expect((await put(app, [{ ...lab, ...bad }])).status).toBe(400);
+  });
+  it("ticking every month means no limit", async () => {
+    const { app } = build();
+    const all = Array.from({ length: 10 }, (_, i) =>
+      i < 7 ? `2026-${String(i + 6).padStart(2, "0")}` : `2027-0${i - 6}`,
+    );
+    const res = await put(app, [{ ...lab, months: all }]);
+    expect(res.body.customHeads[0].months).toEqual([]);
+  });
+  it("switching a head on again needs a start month, and only then is it moved", async () => {
+    const { app } = build();
+    const saved = await put(app, [{ ...lab, fromPeriod: "2026-08" }]);
+    const key = saved.body.customHeads[0].key;
+    const off = { ...lab, key, active: false };
+    expect((await put(app, [off])).body.customHeads[0].fromPeriod).toBe(
+      "2026-08",
+    );
+    const noMonth = await put(app, [{ ...off, active: true }]);
+    expect(noMonth.status).toBe(400);
+    const on = await put(app, [
+      { ...off, active: true, fromPeriod: "2026-11" },
+    ]);
+    expect(on.body.customHeads[0]).toMatchObject({
+      active: true,
+      fromPeriod: "2026-11",
+    });
+    // A head that stays on ignores any start month sent with it.
+    const stays = await put(app, [{ ...lab, key, fromPeriod: "2026-06" }]);
+    expect(stays.body.customHeads[0].fromPeriod).toBe("2026-11");
+  });
   it("saving the chart without the list keeps the heads as they were", async () => {
     const { app } = build();
     await put(app, [lab]);

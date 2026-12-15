@@ -10,6 +10,7 @@ import {
   STREAM_CLASSES,
   builtinHeadLabel,
   getFinancialYear,
+  instalmentSchedule,
   makeHeadKey,
   nextFy,
   prevFy,
@@ -46,6 +47,16 @@ const body = z.object({
         label: z.string().trim().min(2).max(30),
         receipt: z.enum(CUSTOM_HEAD_RECEIPTS),
         active: z.boolean().default(true),
+        // First month billed (YYYY-MM). New head and switching a head on again: the Admin chooses.
+        fromPeriod: z
+          .string()
+          .regex(/^\d{4}-\d{2}$/)
+          .optional(),
+        // Only these months are billed (empty or missing = every month from fromPeriod).
+        months: z
+          .array(z.string().regex(/^\d{4}-\d{2}$/))
+          .max(12)
+          .optional(),
         classAmounts: z
           .array(
             z.object({ classKey: z.enum(CLASS_KEYS), monthlyPaise: paise }),
@@ -155,6 +166,7 @@ const shape = (f) => ({
     receipt: h.receipt,
     active: h.active !== false,
     fromPeriod: h.fromPeriod ?? null,
+    months: h.months ?? [],
     classAmounts: (h.classAmounts ?? []).map((c) => ({
       classKey: c.classKey,
       monthlyPaise: c.monthlyPaise,
@@ -273,7 +285,14 @@ const RESERVED_LABELS = [
  * never removed; a head that already has charges stays on the same receipt. New heads get their key
  * here and start billing from the current month (never back-dated).
  */
-async function checkCustomHeads({ deps, tenantId, fy, incoming, before }) {
+async function checkCustomHeads({
+  deps,
+  tenantId,
+  fy,
+  incoming,
+  before,
+  periods,
+}) {
   const fail = (message) => {
     throw new AppError("VALIDATION_ERROR", 400, message, {
       customHeads: message,
@@ -284,6 +303,22 @@ async function checkCustomHeads({ deps, tenantId, fy, incoming, before }) {
   const seen = new Set();
   const names = new Set();
   const out = [];
+  const inYear = new Set(periods);
+  const today = todayIst().slice(0, 7);
+  // Default start: this month, but never before the year starts or after it ends.
+  const defaultFrom = periods.find((p) => p >= today) ?? periods.at(-1);
+  const checkFrom = (h, from) => {
+    if (!inYear.has(from))
+      fail(`"${h.label}": choose a start month inside ${fy}.`);
+    return from;
+  };
+  const monthsOf = (h) => {
+    const list = [...new Set(h.months ?? [])].sort();
+    for (const m of list)
+      if (!inYear.has(m))
+        fail(`"${h.label}": ${m} is not a fee month of ${fy}.`);
+    return list.length === periods.length ? [] : list; // all months = no limit
+  };
   for (const h of incoming) {
     if (h.key && !oldByKey.has(h.key))
       fail("One of the fee heads is unknown. Reload the page and try again.");
@@ -306,15 +341,28 @@ async function checkCustomHeads({ deps, tenantId, fy, incoming, before }) {
         fail(
           `"${was.label}" already has fees posted, so it cannot move to the other receipt.`,
         );
-      out.push({ ...h, fromPeriod: was.fromPeriod });
+      // Switching a head on again needs a start month; nothing else may move it.
+      const switchedOn = was.active === false && h.active !== false;
+      if (switchedOn && !h.fromPeriod)
+        fail(`"${h.label}": choose the month it starts from.`);
+      out.push({
+        ...h,
+        fromPeriod: switchedOn ? checkFrom(h, h.fromPeriod) : was.fromPeriod,
+        months: monthsOf(h),
+      });
     } else {
       const key = makeHeadKey(h.label, [
         ...old.map((x) => x.key),
         ...out.map((x) => x.key),
       ]);
       if (!key) fail(`"${h.label}" needs letters or numbers in its name.`);
-      // A head added now bills from this month on, so parents are never charged for past months.
-      out.push({ ...h, key, fromPeriod: todayIst().slice(0, 7) });
+      // A new head bills from the month the Admin chose (default: this month).
+      out.push({
+        ...h,
+        key,
+        fromPeriod: checkFrom(h, h.fromPeriod ?? defaultFrom),
+        months: monthsOf(h),
+      });
     }
   }
   for (const was of old)
@@ -360,6 +408,11 @@ async function prepare({ deps, tenantId, fy, input, before, midYear = false }) {
       fy,
       incoming: data.customHeads,
       before,
+      periods: instalmentSchedule(
+        fy,
+        before?.dueDay,
+        months ?? before?.billingMonths,
+      ).map((i) => i.period),
     });
   else delete data.customHeads;
   if (data.streamFees)
@@ -565,6 +618,14 @@ export function feeStructureRouter(deps, authenticate) {
             .filter((k) => old[k] !== undefined)
             .map((k) => [k, old[k]]),
         );
+        // A copied head starts at the beginning of the new year; its ticked months move one year on.
+        const oneYear = (p) => `${Number(p.slice(0, 4)) + 1}${p.slice(4)}`;
+        if (data.customHeads)
+          data.customHeads = data.customHeads.map((h) => ({
+            ...h,
+            fromPeriod: undefined,
+            months: (h.months ?? []).map(oneYear),
+          }));
         const saved = await deps.feeStore.save(tenantId, fy, {
           ...data,
           draft: true,

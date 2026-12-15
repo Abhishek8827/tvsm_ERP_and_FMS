@@ -182,9 +182,55 @@ describe("Fee structure: extra fee heads", () => {
         label: "Lab Fee",
         receipt: "school",
         active: true,
+        months: [],
         classAmounts: [{ classKey: "1", monthlyPaise: 20000 }],
       },
     ]);
+  });
+
+  it("a new head can start from a chosen month and bill only ticked months", async () => {
+    api.mockResolvedValue(chart);
+    show();
+    await screen.findByLabelText(/monthly tuition/);
+    await userEvent.click(
+      screen.getByRole("button", { name: "Add a fee head" }),
+    );
+    await userEvent.type(screen.getByLabelText("Name"), "Lab Fee");
+    await userEvent.selectOptions(
+      screen.getByLabelText("Start billing from"),
+      "2026-09",
+    );
+    await userEvent.click(screen.getByLabelText("July 2026"));
+    await userEvent.click(screen.getByRole("button", { name: "Save draft" }));
+    await waitFor(() => expect(put()).toBeDefined());
+    const head = put().customHeads[0];
+    expect(head.fromPeriod).toBe("2026-09");
+    expect(head.months).not.toContain("2026-07");
+    expect(head.months).toContain("2026-06");
+  });
+
+  it("switching a saved head on again needs a start month", async () => {
+    api.mockResolvedValue({
+      ...chart,
+      customHeads: [
+        {
+          key: "x_lab",
+          label: "Lab Fee",
+          receipt: "school",
+          active: false,
+          fromPeriod: "2026-08",
+          classAmounts: [{ classKey: "1", monthlyPaise: 20000 }],
+        },
+      ],
+    });
+    show();
+    await screen.findByLabelText(/monthly tuition/);
+    await userEvent.click(screen.getByLabelText(/Billing is on/));
+    await userEvent.click(screen.getByRole("button", { name: "Save draft" }));
+    expect(
+      await screen.findByText("Choose the month this head starts from"),
+    ).toBeInTheDocument();
+    expect(put()).toBeUndefined();
   });
 
   it("will not save a head with no name", async () => {

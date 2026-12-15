@@ -3,6 +3,7 @@ import { useRef, useState } from "react";
 import {
   classLabel,
   activeClasses,
+  instalmentSchedule,
   getFinancialYear,
   nextFy,
   prevFy,
@@ -215,6 +216,9 @@ function toForm(d) {
       receipt: h.receipt,
       active: h.active,
       fromPeriod: h.fromPeriod,
+      months: h.months ?? [],
+      wasActive: h.active,
+      startFrom: "", // the month the Admin picks for a new head, or when switching a head on again
       allAmount: "",
       amounts: Object.fromEntries(
         h.classAmounts.map((c) => [
@@ -362,6 +366,8 @@ function FeeForm({ fy, initial, saved }) {
         label: h.label.trim(),
         receipt: h.receipt,
         active: h.active,
+        ...(h.startFrom ? { fromPeriod: h.startFrom } : {}),
+        months: h.months,
         classAmounts: form.classFees.flatMap((c) => {
           const text = (h.amounts[c.classKey] ?? "").trim();
           if (!text) return [];
@@ -390,6 +396,8 @@ function FeeForm({ fy, initial, saved }) {
     form.customHeads.forEach((h, i) => {
       if (h.label.trim().length < 2)
         bad[`h${i}`] = "Write a name (2 letters or more)";
+      if (h.key && h.wasActive === false && h.active && !h.startFrom)
+        bad[`h${i}`] = "Choose the month this head starts from";
     });
     setErrors(bad);
     if (Object.keys(bad).length === 0) (draft ? save : look).mutate(body);
@@ -596,6 +604,9 @@ function FeeForm({ fy, initial, saved }) {
         <CustomHeadsCard
           heads={form.customHeads}
           setHeads={(customHeads) => setForm((f) => ({ ...f, customHeads }))}
+          periods={instalmentSchedule(fy, form.dueDay, form.billingMonths).map(
+            (i) => i.period,
+          )}
           classKeys={form.classFees.map((c) => c.classKey)}
           errors={errors}
           readOnly={readOnly}

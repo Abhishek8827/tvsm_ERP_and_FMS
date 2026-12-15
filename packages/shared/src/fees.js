@@ -89,7 +89,11 @@ export function buildCharges({
       });
     for (const c of customFees)
       // fromPeriod: a head added mid-year bills only from its first month, never back-dated.
-      if (c.monthlyPaise > 0 && (!c.fromPeriod || period >= c.fromPeriod))
+      if (
+        c.monthlyPaise > 0 &&
+        (!c.fromPeriod || period >= c.fromPeriod) &&
+        (!c.months?.length || c.months.includes(period))
+      )
         charges.push({
           head: c.key,
           period,

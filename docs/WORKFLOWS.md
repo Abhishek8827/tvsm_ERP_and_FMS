@@ -21,7 +21,7 @@ Checks: the Owner account is never changed by school actions. The Owner's school
 4. Set up bank accounts (one or more) and which account receives each payment mode.
 5. Classes, sections, and streams (11th and 12th).
 6. Assign a class teacher to each section (OPEN: confirm).
-7. Fee heads and fee structure per class (monthly, quarterly, yearly, as the school decides).
+7. Fee heads and fee structure per class (monthly, quarterly, yearly, as the school decides). Save a draft, then Finalize to lock it. Later changes: Admin only, with a preview and a reason.
 8. Import students from the Excel template. Check counts and totals against the old records.
 9. Import old dues (carry-forward), split into "School fees" and "Transport".
 10. Set the receipt start number (Admin setting; value OPEN, item 3). It locks after the first live receipt.

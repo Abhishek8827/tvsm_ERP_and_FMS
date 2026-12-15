@@ -17,6 +17,7 @@ export function CustomHeadsCard({
   heads,
   setHeads,
   classKeys,
+  periods,
   errors,
   readOnly,
 }) {
@@ -38,6 +39,8 @@ export function CustomHeadsCard({
         receipt: "school",
         active: true,
         amounts: {},
+        months: [],
+        startFrom: "",
         allAmount: "",
       },
     ]);
@@ -89,6 +92,57 @@ export function CustomHeadsCard({
                   options={RECEIPTS}
                 />
               </div>
+              <div className="flex flex-col gap-1">
+                <span className="text-sm font-medium text-ink">
+                  Billed in these months
+                </span>
+                <div className="flex flex-wrap gap-3">
+                  {periods.map((p) => {
+                    const ticked = h.months.length ? h.months : periods;
+                    return (
+                      <label
+                        key={p}
+                        className="flex items-center gap-1 text-sm"
+                      >
+                        <input
+                          type="checkbox"
+                          checked={ticked.includes(p)}
+                          disabled={readOnly}
+                          onChange={(e) => {
+                            const next = e.target.checked
+                              ? [...ticked, p]
+                              : ticked.filter((x) => x !== p);
+                            // keep at least one month ticked
+                            if (next.length)
+                              change(i, {
+                                months: periods.filter((x) => next.includes(x)),
+                              });
+                          }}
+                        />
+                        {monthYearLabel(p)}
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+              {(!saved || (h.wasActive === false && h.active)) && (
+                <Select
+                  label="Start billing from"
+                  value={h.startFrom ?? ""}
+                  disabled={readOnly}
+                  onChange={(e) => change(i, { startFrom: e.target.value })}
+                  options={[
+                    {
+                      value: "",
+                      label: saved ? "Choose a month" : "This month (default)",
+                    },
+                    ...periods.map((p) => ({
+                      value: p,
+                      label: monthYearLabel(p),
+                    })),
+                  ]}
+                />
+              )}
               {saved && h.fromPeriod && (
                 <p className="text-sm text-ink-muted">
                   Billed from {monthYearLabel(h.fromPeriod)}.

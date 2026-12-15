@@ -163,7 +163,7 @@ See the Step 1 report for the list with the step each one blocks.
 
 ### Fees and students
 
-- No fee structure change mid-session.
+- ~~No fee structure change mid-session.~~ Replaced on 2026-12-14 (see B8 below).
 - Parents pay any amount until session end. Oldest dues first. Same month: school fee first, then other heads; Admin can reorder.
 - Overpayment becomes advance credit. It is non-refundable.
 - Payment modes: cash, UPI, cheque or a mix. One receipt can hold several payment lines.
@@ -218,3 +218,20 @@ See the Step 1 report for the list with the step each one blocks.
 - "All dues" for a mid-year TC means the months **due up to that day**.
 - Session close stays **manual**.
 - Company name spelling: **Aksoftech**. The browser tab and installed-app icons are the AK mark.
+
+## 2026-12-14: B8, fee structure
+
+- The Admin prepares **this year or next year**: **copy last year's fees** or **start blank**. No developer command.
+- A new chart is a **draft**: it charges nobody. **Finalize** locks it. Closing a year needs next year's fees finalized; schools should set them before closing.
+- A locked fee is changed **only by the Admin**, with a reason, after a preview. (First answer: whole year, paid months included. **Replaced on 2026-12-15:** it applies from a chosen month forward.) This replaces "No fee structure change mid-session".
+- **OPEN (owner to confirm, this is how it works now):** a fee set to 0 or switched off does not remove amounts already charged (use a rebate); a new fee head is charged from the month it is added.
+- Unused advance **carries to the next year** and reduces the same type of fee, oldest dues first (to be built next).
+- The data online on 2026-12-14 is **test data**.
+
+## 2026-12-15: custom fee heads, mid-year change, late fee (owner answers)
+
+- **Custom head:** the Admin ticks the months it is billed in and chooses the month it starts from (default: this month). Built.
+- **Switch off / on:** a head is switched off, never deleted; history stays. Switching it on again asks for a start month. Built. (This settles the open question above: a new head starts from the chosen month.)
+- **Mid-year change (replaces "whole year, paid months too"):** a fee change applies **from a chosen month forward**; earlier months stay as billed and paid. Changing the past is a separate adjustment (rebate or correction). Built: the Admin picks the "Apply the change from" month (default this month); a one-time fee (admission, form) changes only when the change starts from the first month.
+- **Late fee (replaces "no late fees ever"):** ₹50 (editable by the Admin) for each month a student stays unpaid, per student, starting after the due day. Cashier requests a waiver, Admin approves or rejects. Shown on the receipt. Carries to next year. Not built yet.
+- **Advance carry-forward:** carried to next year, same fee type, oldest dues first, shown as "Advance adjusted" (not "Paid"); extra from a reduced admission or form fee also reduces other dues. Not built yet.

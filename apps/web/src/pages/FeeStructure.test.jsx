@@ -12,6 +12,7 @@ import { api } from "../api/client";
 let mockRole = "admin";
 
 const chart = {
+  draft: true,
   classFees: [
     { classKey: "1", monthlyTuitionPaise: 100000, admissionPaise: 200000 },
   ],
@@ -49,7 +50,7 @@ describe("Fee structure screen", () => {
     expect(tuition).toHaveValue("1000.00");
     await userEvent.clear(tuition);
     await userEvent.type(tuition, "1100.50");
-    await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    await userEvent.click(screen.getByRole("button", { name: "Save draft" }));
     await waitFor(() =>
       expect(api.mock.calls.some((c) => c[1]?.method === "PUT")).toBe(true),
     );
@@ -67,7 +68,7 @@ describe("Fee structure screen", () => {
     const tuition = await screen.findByLabelText(/monthly tuition/);
     await userEvent.clear(tuition);
     await userEvent.type(tuition, "abc");
-    await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    await userEvent.click(screen.getByRole("button", { name: "Save draft" }));
     expect(await screen.findByText("Enter a valid amount")).toBeInTheDocument();
     expect(api.mock.calls.some((c) => c[1]?.method === "PUT")).toBe(false);
   });
@@ -103,7 +104,7 @@ describe("Fee structure screen", () => {
     show();
     const tuition = await screen.findByLabelText(/monthly tuition/);
     expect(tuition).toBeDisabled();
-    expect(screen.queryByRole("button", { name: "Save changes" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Save draft" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Add village" })).toBeNull();
     expect(screen.getByText(/View only/)).toBeInTheDocument();
   });
@@ -114,7 +115,7 @@ describe("Fee structure screen", () => {
     await screen.findByLabelText(/monthly tuition/);
     expect(screen.getByLabelText("Jun")).toBeChecked();
     expect(screen.getByLabelText("Apr")).not.toBeChecked();
-    await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    await userEvent.click(screen.getByRole("button", { name: "Save draft" }));
     await waitFor(() =>
       expect(api.mock.calls.some((c) => c[1]?.method === "PUT")).toBe(true),
     );
@@ -129,7 +130,7 @@ describe("Fee structure screen", () => {
     await screen.findByLabelText(/monthly tuition/);
     expect(screen.queryByLabelText(/late fee/i)).toBeNull();
     await userEvent.click(screen.getByLabelText("Apr"));
-    await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    await userEvent.click(screen.getByRole("button", { name: "Save draft" }));
     await waitFor(() =>
       expect(api.mock.calls.some((c) => c[1]?.method === "PUT")).toBe(true),
     );
@@ -143,7 +144,7 @@ describe("Fee structure screen", () => {
     show();
     await screen.findByLabelText(/monthly tuition/);
     await userEvent.click(screen.getByLabelText("Jun"));
-    await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    await userEvent.click(screen.getByRole("button", { name: "Save draft" }));
     expect(
       await screen.findByText("Choose at least one month"),
     ).toBeInTheDocument();
@@ -174,16 +175,62 @@ describe("Fee structure: extra fee heads", () => {
     await userEvent.click(
       screen.getByRole("button", { name: "Fill all classes" }),
     );
-    await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    await userEvent.click(screen.getByRole("button", { name: "Save draft" }));
     await waitFor(() => expect(put()).toBeDefined());
     expect(put().customHeads).toEqual([
       {
         label: "Lab Fee",
         receipt: "school",
         active: true,
+        months: [],
         classAmounts: [{ classKey: "1", monthlyPaise: 20000 }],
       },
     ]);
+  });
+
+  it("a new head can start from a chosen month and bill only ticked months", async () => {
+    api.mockResolvedValue(chart);
+    show();
+    await screen.findByLabelText(/monthly tuition/);
+    await userEvent.click(
+      screen.getByRole("button", { name: "Add a fee head" }),
+    );
+    await userEvent.type(screen.getByLabelText("Name"), "Lab Fee");
+    await userEvent.selectOptions(
+      screen.getByLabelText("Start billing from"),
+      "2026-09",
+    );
+    await userEvent.click(screen.getByLabelText("July 2026"));
+    await userEvent.click(screen.getByRole("button", { name: "Save draft" }));
+    await waitFor(() => expect(put()).toBeDefined());
+    const head = put().customHeads[0];
+    expect(head.fromPeriod).toBe("2026-09");
+    expect(head.months).not.toContain("2026-07");
+    expect(head.months).toContain("2026-06");
+  });
+
+  it("switching a saved head on again needs a start month", async () => {
+    api.mockResolvedValue({
+      ...chart,
+      customHeads: [
+        {
+          key: "x_lab",
+          label: "Lab Fee",
+          receipt: "school",
+          active: false,
+          fromPeriod: "2026-08",
+          classAmounts: [{ classKey: "1", monthlyPaise: 20000 }],
+        },
+      ],
+    });
+    show();
+    await screen.findByLabelText(/monthly tuition/);
+    await userEvent.click(screen.getByLabelText(/Billing is on/));
+    await userEvent.click(screen.getByRole("button", { name: "Save draft" }));
+    expect(
+      await screen.findByText("Choose the month this head starts from"),
+    ).toBeInTheDocument();
+    expect(put()).toBeUndefined();
   });
 
   it("will not save a head with no name", async () => {
@@ -193,7 +240,7 @@ describe("Fee structure: extra fee heads", () => {
     await userEvent.click(
       screen.getByRole("button", { name: "Add a fee head" }),
     );
-    await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    await userEvent.click(screen.getByRole("button", { name: "Save draft" }));
     expect(await screen.findByText(/Write a name/)).toBeInTheDocument();
     expect(put()).toBeUndefined();
   });
@@ -222,7 +269,7 @@ describe("Fee structure: extra fee heads", () => {
       screen.queryByRole("button", { name: /Remove this new head/ }),
     ).toBeNull();
     await userEvent.click(screen.getByLabelText(/Billing is on/));
-    await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    await userEvent.click(screen.getByRole("button", { name: "Save draft" }));
     await waitFor(() => expect(put()).toBeDefined());
     expect(put().customHeads[0]).toMatchObject({
       key: "x_lab",
@@ -264,7 +311,7 @@ describe("Fee structure: standard fee heads", () => {
     await userEvent.clear(name);
     await userEvent.type(name, "Monthly Fee");
     await userEvent.click(screen.getByLabelText("Form Fees is on"));
-    await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    await userEvent.click(screen.getByRole("button", { name: "Save draft" }));
     await waitFor(() => expect(put()).toBeDefined());
     expect(put().headSettings).toEqual({
       tuition: { label: "Monthly Fee", active: true },
@@ -278,7 +325,7 @@ describe("Fee structure: standard fee heads", () => {
     show();
     const name = await screen.findByLabelText("Tuition Fees - name");
     await userEvent.clear(name);
-    await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    await userEvent.click(screen.getByRole("button", { name: "Save draft" }));
     expect(await screen.findByText(/Write a name/)).toBeInTheDocument();
     expect(put()).toBeUndefined();
   });
@@ -318,7 +365,7 @@ describe("Fee structure: fees by stream", () => {
     expect(sci).toHaveValue("1500.00");
     const exam = screen.getByLabelText("11th Science Exam Fee (₹)");
     await userEvent.type(exam, "250");
-    await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    await userEvent.click(screen.getByRole("button", { name: "Save draft" }));
     await waitFor(() => expect(put()).toBeDefined());
     expect(put().streamFees).toEqual(
       expect.arrayContaining([
@@ -332,7 +379,7 @@ describe("Fee structure: fees by stream", () => {
     api.mockResolvedValue({ ...withStreams, streamFees: [] });
     show();
     await screen.findByLabelText("11th Arts Monthly tuition (₹)");
-    await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    await userEvent.click(screen.getByRole("button", { name: "Save draft" }));
     await waitFor(() => expect(put()).toBeDefined());
     expect(put().streamFees).toEqual([]);
   });
@@ -349,5 +396,109 @@ describe("Fee structure: fees by stream", () => {
     expect(
       await screen.findByLabelText("11th Arts Monthly tuition (₹)"),
     ).toBeDisabled();
+  });
+});
+
+describe("Fee structure: draft, finalize and change", () => {
+  beforeEach(() => {
+    api.mockReset();
+    mockRole = "admin";
+  });
+  const posts = () =>
+    api.mock.calls.filter((c) => c[1]?.method === "POST").map((c) => c[0]);
+  const missing = async (_url, opts) => {
+    if (opts?.method === "POST") return chart;
+    const e = new Error("not found");
+    e.status = 404;
+    throw e;
+  };
+
+  it("offers to copy last year or start blank, with no developer command", async () => {
+    api.mockImplementation(missing);
+    show();
+    const copy = await screen.findByRole("button", { name: /Copy from/ });
+    expect(document.body.textContent).not.toMatch(/pnpm|fees:seed/);
+    await userEvent.click(copy);
+    await waitFor(() => expect(posts()[0]).toMatch(/\/copy$/));
+  });
+
+  it("starts a blank draft that cannot be finalized before it is saved", async () => {
+    api.mockImplementation(missing);
+    show();
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Start blank" }),
+    );
+    expect(screen.getByText("Draft")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Finalize" })).toBeDisabled();
+  });
+
+  it("finalizes a saved draft, but not while there are unsaved edits", async () => {
+    api.mockImplementation(async () => chart);
+    show();
+    const tuition = await screen.findByLabelText(/monthly tuition/);
+    const finalize = screen.getByRole("button", { name: "Finalize" });
+    expect(finalize).toBeEnabled();
+    await userEvent.type(tuition, "1");
+    expect(finalize).toBeDisabled();
+  });
+
+  it("locked fees: change, see who is affected, give a reason, apply", async () => {
+    api.mockImplementation(async (url) => {
+      if (url.endsWith("/change/preview"))
+        return {
+          summary: { students: 1, months: 1, upPaise: 10000, downPaise: 0 },
+          skipped: [],
+          skippedCount: 0,
+          rowsShown: 1,
+          rows: [
+            {
+              admissionNo: "7",
+              name: "Asha",
+              head: "form",
+              period: "once",
+              previousPaise: 10000,
+              newPaise: 20000,
+            },
+          ],
+        };
+      if (url.endsWith("/change/apply")) return { applied: 1 };
+      return { ...chart, draft: false };
+    });
+    show();
+    const tuition = await screen.findByLabelText(/monthly tuition/);
+    expect(tuition).toBeDisabled();
+    await userEvent.click(screen.getByRole("button", { name: "Change fees" }));
+    expect(tuition).toBeEnabled();
+    await userEvent.selectOptions(
+      screen.getByLabelText("Apply the change from"),
+      "2026-09",
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: "See what changes" }),
+    );
+    expect(await screen.findByText("Asha (7)")).toBeInTheDocument();
+    await userEvent.click(
+      screen.getByRole("button", { name: "Apply and lock" }),
+    );
+    expect(
+      screen.getByText(/Earlier months are not changed\./),
+    ).toBeInTheDocument();
+    await userEvent.type(
+      screen.getByLabelText("Reason (required)"),
+      "Management decision",
+    );
+    const buttons = screen.getAllByRole("button", { name: "Apply and lock" });
+    await userEvent.click(buttons.at(-1));
+    await waitFor(() =>
+      expect(posts().some((u) => u.endsWith("/change/apply"))).toBe(true),
+    );
+    const body = api.mock.calls.find((c) => c[0].endsWith("/change/apply"))[1]
+      .body;
+    expect(body.expect).toEqual({ months: 1, upPaise: 10000, downPaise: 0 });
+    expect(body.fromPeriod).toBe("2026-09");
+    const asked = api.mock.calls.find((c) =>
+      c[0].endsWith("/change/preview"),
+    )[1].body;
+    expect(asked.fromPeriod).toBe("2026-09");
   });
 });

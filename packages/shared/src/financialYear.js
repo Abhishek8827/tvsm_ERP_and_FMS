@@ -76,6 +76,11 @@ export function daysBetween(from, to) {
 }
 
 /** "2026-27" -> "2027-28". */
+export function prevFy(fy) {
+  const start = Number(fy.slice(0, 4)) - 1;
+  return `${start}-${String(start + 1).slice(2)}`;
+}
+
 export function nextFy(fy) {
   const m = /^(\d{4})-(\d{2})$/.exec(fy);
   if (!m) throw new Error(`Invalid financial year: ${fy}`);

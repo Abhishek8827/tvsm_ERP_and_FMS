@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { CUSTOM_HEAD_KEY } from "@erp/shared";
 import { registerGlobalPlugins } from "../db.js";
 import { makeImmutable } from "./Immutable.js";
 import { sessionLockPlugin } from "../services/sessionLock.js";
@@ -18,8 +19,18 @@ const schema = new mongoose.Schema(
   {
     studentId: { type: mongoose.Schema.Types.ObjectId, required: true },
     fy: { type: String, required: true },
-    head: { type: String, enum: ["tuition", "transport"], required: true },
-    period: { type: String, required: true }, // '2026-07'
+    // tuition, transport, admission, form or one of the school's own heads
+    head: {
+      type: String,
+      required: true,
+      validate: {
+        validator: (h) =>
+          ["tuition", "transport", "admission", "form"].includes(h) ||
+          CUSTOM_HEAD_KEY.test(h),
+        message: "Unknown fee head",
+      },
+    },
+    period: { type: String, required: true }, // '2026-07', or 'once' (admission, form)
     chargeId: { type: mongoose.Schema.Types.ObjectId, required: true },
     dueDate: { type: String, required: true }, // the charge's own (original) due date
     previousPaise: { type: Number, required: true, min: 1 }, // effective fee before this change

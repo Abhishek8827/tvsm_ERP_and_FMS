@@ -2,7 +2,9 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 const ToastContext = createContext(null);
@@ -17,13 +19,20 @@ const toneClass = {
  */
 export function ToastProvider({ children }) {
   const [items, setItems] = useState([]);
+  const timers = useRef(new Set());
+  // Clear any pending timer when the provider goes away, so none fires on a torn-down page.
+  useEffect(() => {
+    const pending = timers.current;
+    return () => pending.forEach((t) => window.clearTimeout(t));
+  }, []);
   const notify = useCallback((message, tone = "info") => {
     const id = Date.now() + Math.random();
     setItems((cur) => [...cur, { id, tone, message }]);
-    window.setTimeout(
-      () => setItems((cur) => cur.filter((t) => t.id !== id)),
-      5000,
-    );
+    const timer = window.setTimeout(() => {
+      timers.current.delete(timer);
+      setItems((cur) => cur.filter((t) => t.id !== id));
+    }, 5000);
+    timers.current.add(timer);
   }, []);
   const api = useMemo(() => ({ notify }), [notify]);
   return (

@@ -563,7 +563,11 @@ export function makeStudentStore() {
 
 export function makeFeeStore() {
   return {
-    get: (tenantId, fy) => FeeStructure.findOne({ tenantId, fy }).lean(),
+    // The FINAL chart only: every billing path uses this, so a draft can never charge anyone.
+    get: (tenantId, fy) =>
+      FeeStructure.findOne({ tenantId, fy, draft: { $ne: true } }).lean(),
+    // Draft or final: only the Fee Structure screen's own routes use this.
+    getAny: (tenantId, fy) => FeeStructure.findOne({ tenantId, fy }).lean(),
     // Only the due day changes; everything else in the chart is left alone.
     setDueDay: (tenantId, fy, dueDay) =>
       FeeStructure.findOneAndUpdate(
@@ -749,13 +753,13 @@ export function makeChargeStore() {
     async headHasCharges(tenantId, fy, head) {
       return Boolean(await Charge.exists({ tenantId, fy, head }));
     },
-    // Every posted MONTHLY charge of the year with earlier fee changes applied (used by Fee Settings).
-    async monthlyForYear(tenantId, fy) {
+    // Every posted fee of the year that the chart prices (not carried-forward old fees), with
+    // earlier fee changes applied. Used when a locked fee is changed.
+    async feeChargesForYear(tenantId, fy) {
       const rows = await Charge.find({
         tenantId,
         fy,
-        head: { $in: ["tuition", "transport"] },
-        period: /^\d{4}-\d{2}$/,
+        head: { $nin: ["old_fees", "transport_old"] },
       }).lean();
       const ids = [...new Set(rows.map((r) => r.studentId))];
       return applyFeeRevisions(rows, await revisionsFor(tenantId, fy, ids));

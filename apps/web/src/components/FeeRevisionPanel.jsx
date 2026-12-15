@@ -1,8 +1,9 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
-import { paiseToRupeesString } from "@erp/shared";
+import { monthYearLabel, paiseToRupeesString, todayIst } from "@erp/shared";
 import { api } from "../api/client";
-import { Button, Card, ConfirmDialog, useToast } from "./ui";
+import { Button, Card, ConfirmDialog, Select, useToast } from "./ui";
+import { headName } from "./ChangePreview";
 import { errorText } from "../lib/rupees";
 
 const rs = (p) => `₹${paiseToRupeesString(Math.abs(p))}`;
@@ -12,12 +13,16 @@ const signed = (p) => `${p < 0 ? "−" : "+"}${rs(p)}`;
  * Admin: after the chart is saved, push the new fee onto months that are already posted.
  * Always preview first. The server recomputes and refuses if anything changed since the preview.
  */
-export function FeeRevisionPanel({ fy }) {
+export function FeeRevisionPanel({ fy, periods }) {
   const { notify } = useToast();
   const queryClient = useQueryClient();
   const [preview, setPreview] = useState(null);
   const [confirming, setConfirming] = useState(false);
   const reason = useRef("");
+  const [startMonth, setStartMonth] = useState("");
+  const fromPeriod =
+    startMonth ||
+    (periods.find((p) => p >= todayIst().slice(0, 7)) ?? periods.at(-1));
   // One id per preview: a double click or retry of "Apply" can never apply twice.
   const batchId = useRef("");
 
@@ -25,11 +30,11 @@ export function FeeRevisionPanel({ fy }) {
     mutationFn: () =>
       api(`/api/fee-structure/${fy}/revision/preview`, {
         method: "POST",
-        body: {},
+        body: { fromPeriod },
       }),
     onSuccess: (data) => {
       batchId.current = crypto.randomUUID();
-      setPreview(data);
+      setPreview({ ...data, fromPeriod });
     },
     onError: (e) => notify(errorText(e), "error"),
   });
@@ -39,6 +44,7 @@ export function FeeRevisionPanel({ fy }) {
       api(`/api/fee-structure/${fy}/revision/apply`, {
         method: "POST",
         body: {
+          fromPeriod: preview.fromPeriod,
           reason: reason.current.trim(),
           batchId: batchId.current,
           expect: {
@@ -65,10 +71,22 @@ export function FeeRevisionPanel({ fy }) {
   const s = preview?.summary;
   return (
     <Card
-      title="Apply fee change to months already posted"
-      subtitle="Saving the chart above only affects months posted from now on. Use this to also change months already posted. Receipts already issued are never touched."
+      title="Apply fee change to posted fees"
+      subtitle="Use this if posted fees do not match the locked chart (for example, an Apply that stopped half way). Receipts already issued are never touched."
     >
       <div className="flex flex-col gap-3 text-sm">
+        <Select
+          label="From month"
+          value={fromPeriod}
+          onChange={(e) => {
+            setPreview(null);
+            setStartMonth(e.target.value);
+          }}
+          options={periods.map((p) => ({
+            value: p,
+            label: monthYearLabel(p),
+          }))}
+        />
         <div>
           <Button
             variant="secondary"
@@ -80,7 +98,8 @@ export function FeeRevisionPanel({ fy }) {
         </div>
         {preview && s.months === 0 && (
           <p role="status" className="text-ink-muted">
-            Nothing to change: every posted month already matches the fee chart.
+            Nothing to change: every posted month from this month on already
+            matches the fee chart.
           </p>
         )}
         {preview && s.months > 0 && (
@@ -118,10 +137,10 @@ export function FeeRevisionPanel({ fy }) {
                       <td className="py-1 pr-3">
                         {r.name} ({r.admissionNo})
                       </td>
+                      <td className="pr-3">{headName(r.head)}</td>
                       <td className="pr-3">
-                        {r.head === "transport" ? "Bus" : "Tuition"}
+                        {r.period === "once" ? "One time" : r.period}
                       </td>
-                      <td className="pr-3">{r.period}</td>
                       <td className="pr-3 text-right">{rs(r.previousPaise)}</td>
                       <td className="pr-3 text-right">{rs(r.newPaise)}</td>
                     </tr>

@@ -1,3 +1,4 @@
+import { getFinancialYear, nextFy } from "@erp/shared";
 import request from "supertest";
 import { describe, expect, it } from "vitest";
 import { createApp } from "../app.js";
@@ -38,7 +39,9 @@ function build() {
     },
     auditStore: { append: async (e) => audit.push(e) },
     feeStore: {
-      get: async (_t, fy) => saved[fy] ?? null,
+      // like the real store: get = final only, getAny = draft too
+      get: async (_t, fy) => (saved[fy]?.draft ? null : (saved[fy] ?? null)),
+      getAny: async (_t, fy) => saved[fy] ?? null,
       save: async (_t, fy, d) => (saved[fy] = { ...saved[fy], fy, ...d }), // like the real $set: untouched fields stay
       setDueDay: async (_t, fy, dueDay) =>
         (saved[fy] = { ...saved[fy], dueDay }),
@@ -107,10 +110,15 @@ describe("fee structure API", () => {
       action: "create",
       entity: "fee_structure",
     });
-    expect(
-      (await request(app).get("/api/fee-structure/2026-27").set(as("cashier")))
-        .status,
-    ).toBe(200);
+    expect(res.body.draft).toBe(true);
+    const read = () =>
+      request(app).get("/api/fee-structure/2026-27").set(as("cashier"));
+    expect((await read()).status).toBe(404); // a draft is not a fee yet
+    await request(app)
+      .post("/api/fee-structure/2026-27/finalize")
+      .set(as("admin"))
+      .expect(200);
+    expect((await read()).status).toBe(200);
   });
   it("rejects rupee decimals (money must be whole paise)", async () => {
     const { app } = build();
@@ -269,6 +277,55 @@ describe("the school's own monthly fee heads", () => {
     });
     expect(res.body.customHeads[0].fromPeriod).toMatch(/^\d{4}-\d{2}$/);
     expect(audit.at(-1).newValue.customHeads).toHaveLength(1);
+  });
+  it("the Admin picks the start month and the months a new head is billed in", async () => {
+    const { app } = build();
+    const res = await put(app, [
+      { ...lab, fromPeriod: "2026-09", months: ["2026-09", "2026-12"] },
+    ]);
+    expect(res.status).toBe(200);
+    expect(res.body.customHeads[0]).toMatchObject({
+      fromPeriod: "2026-09",
+      months: ["2026-09", "2026-12"],
+    });
+  });
+  it("refuses a start month or a ticked month outside the year", async () => {
+    const { app } = build();
+    for (const bad of [
+      { fromPeriod: "2025-09" },
+      { fromPeriod: "2027-04" },
+      { months: ["2026-05"] },
+    ])
+      expect((await put(app, [{ ...lab, ...bad }])).status).toBe(400);
+  });
+  it("ticking every month means no limit", async () => {
+    const { app } = build();
+    const all = Array.from({ length: 10 }, (_, i) =>
+      i < 7 ? `2026-${String(i + 6).padStart(2, "0")}` : `2027-0${i - 6}`,
+    );
+    const res = await put(app, [{ ...lab, months: all }]);
+    expect(res.body.customHeads[0].months).toEqual([]);
+  });
+  it("switching a head on again needs a start month, and only then is it moved", async () => {
+    const { app } = build();
+    const saved = await put(app, [{ ...lab, fromPeriod: "2026-08" }]);
+    const key = saved.body.customHeads[0].key;
+    const off = { ...lab, key, active: false };
+    expect((await put(app, [off])).body.customHeads[0].fromPeriod).toBe(
+      "2026-08",
+    );
+    const noMonth = await put(app, [{ ...off, active: true }]);
+    expect(noMonth.status).toBe(400);
+    const on = await put(app, [
+      { ...off, active: true, fromPeriod: "2026-11" },
+    ]);
+    expect(on.body.customHeads[0]).toMatchObject({
+      active: true,
+      fromPeriod: "2026-11",
+    });
+    // A head that stays on ignores any start month sent with it.
+    const stays = await put(app, [{ ...lab, key, fromPeriod: "2026-06" }]);
+    expect(stays.body.customHeads[0].fromPeriod).toBe("2026-11");
   });
   it("saving the chart without the list keeps the heads as they were", async () => {
     const { app } = build();
@@ -456,5 +513,249 @@ describe("stream-wise fees", () => {
       .set(as("admin"))
       .send(chart);
     expect(res.body.streamFees).toEqual(sf());
+  });
+});
+
+describe("draft, finalize and copy", () => {
+  const thisFy = getFinancialYear(new Date());
+  const next = nextFy(thisFy);
+  const url = (fy, path = "") => `/api/fee-structure/${fy}${path}`;
+  const put = (app, fy, data = chart) =>
+    request(app).put(url(fy)).set(as("admin")).send(data);
+  const post = (app, path, who = "admin", data = {}) =>
+    request(app).post(path).set(as(who)).send(data);
+
+  it("a draft can be edited; once final it is locked", async () => {
+    const { app, saved } = build();
+    await put(app, next).expect(200);
+    await put(app, next, { ...chart, formFeePaise: 20000 }).expect(200);
+    const done = await post(app, url(next, "/finalize")).expect(200);
+    expect(done.body).toMatchObject({
+      draft: false,
+      finalizedByName: "admin",
+    });
+    const locked = await put(app, next, { ...chart, formFeePaise: 1 });
+    expect(locked.status).toBe(409);
+    expect(locked.body.error.code).toBe("FEES_LOCKED");
+    expect(saved[next].formFeePaise).toBe(20000);
+    expect((await post(app, url(next, "/finalize"))).status).toBe(409);
+  });
+
+  it("copies last year's fees as a draft and never overwrites", async () => {
+    const { app, saved } = build();
+    saved[thisFy] = { fy: thisFy, ...chart, dueDay: 12, graceDays: 5 };
+    const r = await post(app, url(next, "/copy")).expect(201);
+    expect(r.body).toMatchObject({ fy: next, draft: true, dueDay: 12 });
+    expect(r.body.classFees).toEqual(chart.classFees);
+    const again = await post(app, url(next, "/copy"));
+    expect(again.body.error.code).toBe("ALREADY_EXISTS");
+  });
+
+  it("copy needs a finalized last year, and only this or next year", async () => {
+    const { app, saved } = build();
+    saved[thisFy] = { fy: thisFy, ...chart, draft: true };
+    const r = await post(app, url(next, "/copy"));
+    expect(r.body.error.code).toBe("NOTHING_TO_COPY");
+    const far = await post(app, url(nextFy(next), "/copy"));
+    expect(far.body.error.code).toBe("YEAR_NOT_ALLOWED");
+  });
+
+  it("only the Admin copies, finalizes or changes fees", async () => {
+    const { app } = build();
+    for (const who of ["principal", "cashier"])
+      for (const path of [
+        "/copy",
+        "/finalize",
+        "/change/preview",
+        "/change/apply",
+      ])
+        expect((await post(app, url(next, path), who)).status).toBe(403);
+  });
+});
+
+describe("changing locked fees (from a chosen month forward)", () => {
+  // One student: two tuition months, form fee and the school's lab fee already posted.
+  function buildPosted() {
+    const audit = [];
+    const revisions = [];
+    let chartNow = {
+      fy: "2026-27",
+      classFees: [
+        { classKey: "5", monthlyTuitionPaise: 100000, admissionPaise: 200000 },
+      ],
+      formFeePaise: 10000,
+      villages: [],
+      dueDay: 10,
+      graceDays: 10,
+      customHeads: [
+        {
+          key: "x_lab",
+          label: "Lab fee",
+          receipt: "school",
+          active: true,
+          classAmounts: [{ classKey: "5", monthlyPaise: 5000 }],
+        },
+      ],
+    };
+    const charge = (id, head, period, amountPaise) => ({
+      _id: id,
+      studentId: "s1",
+      head,
+      period,
+      dueDate: "2026-06-10",
+      amountPaise,
+    });
+    const rows = [
+      charge("c1", "tuition", "2026-06", 100000),
+      charge("c2", "tuition", "2026-07", 100000),
+      charge("c3", "admission", "once", 200000),
+      charge("c4", "form", "once", 10000),
+      charge("c5", "x_lab", "2026-06", 5000),
+    ];
+    const deps = {
+      sessionStore: { isClosed: async () => false },
+      verifyToken: async (t) => ({ uid: t, role: t, tenantId: TENANT }),
+      userStore: {
+        findByFirebaseUid: async (_t, uid) => users[uid],
+        touchLogin: async () => {},
+      },
+      auditStore: { append: async (e) => audit.push(e) },
+      feeStore: {
+        get: async () => chartNow,
+        getAny: async () => chartNow,
+        save: async (_t, _fy, d) => (chartNow = { ...chartNow, ...d }),
+      },
+      studentStore: {
+        activeForPlan: async () => [
+          {
+            _id: "s1",
+            name: "A",
+            admissionNo: "1",
+            classKey: "5",
+            isNewAdmission: true,
+          },
+        ],
+      },
+      chargeStore: {
+        hasMonthlyCharges: async () => true,
+        headHasCharges: async () => true,
+        feeChargesForYear: async () => rows,
+        saveRevisions: async (_t, docs) => {
+          revisions.push(...docs);
+          return docs.length;
+        },
+      },
+    };
+    return {
+      app: createApp(env, createLogger("silent"), deps),
+      audit,
+      revisions,
+      chartNow: () => chartNow,
+    };
+  }
+  const newChart = {
+    classFees: [
+      { classKey: "5", monthlyTuitionPaise: 110000, admissionPaise: 250000 },
+    ],
+    formFeePaise: 12000,
+    villages: [],
+    customHeads: [
+      {
+        key: "x_lab",
+        label: "Lab fee",
+        receipt: "school",
+        active: true,
+        classAmounts: [{ classKey: "5", monthlyPaise: 6000 }],
+      },
+    ],
+  };
+  const send = (app, path, data) =>
+    request(app)
+      .post(`/api/fee-structure/2026-27/change/${path}`)
+      .set(as("admin"))
+      .send(data);
+
+  it("preview covers every fee head and saves nothing", async () => {
+    const { app, revisions, chartNow } = buildPosted();
+    const r = await send(app, "preview", {
+      chart: newChart,
+      fromPeriod: "2026-06",
+    }).expect(200);
+    expect(r.body.summary).toEqual({
+      students: 1,
+      months: 5,
+      upPaise: 10000 + 10000 + 50000 + 2000 + 1000,
+      downPaise: 0,
+    });
+    expect(revisions).toHaveLength(0);
+    expect(chartNow().formFeePaise).toBe(10000);
+  });
+
+  it("a change from July leaves June, and the one-time fees, as billed", async () => {
+    const { app, revisions } = buildPosted();
+    const r = await send(app, "preview", {
+      chart: newChart,
+      fromPeriod: "2026-07",
+    }).expect(200);
+    // only July tuition is later than the start month (the lab fee is posted for June only)
+    expect(r.body.summary).toEqual({
+      students: 1,
+      months: 1,
+      upPaise: 10000,
+      downPaise: 0,
+    });
+    expect(r.body.rows.map((x) => [x.head, x.period])).toEqual([
+      ["tuition", "2026-07"],
+    ]);
+    const ok = await send(app, "apply", {
+      chart: newChart,
+      fromPeriod: "2026-07",
+      reason: "From July",
+      batchId: "batch-0002",
+      expect: r.body.summary,
+    }).expect(200);
+    expect(ok.body.applied).toBe(1);
+    expect(revisions.map((x) => x.period)).toEqual(["2026-07"]);
+  });
+  it("a start month is required", async () => {
+    const { app } = buildPosted();
+    expect((await send(app, "preview", { chart: newChart })).status).toBe(400);
+  });
+
+  it("apply needs a reason and the same picture, then saves and recalculates", async () => {
+    const { app, revisions, chartNow, audit } = buildPosted();
+    const expectSummary = { months: 5, upPaise: 73000, downPaise: 0 };
+    const input = {
+      chart: newChart,
+      fromPeriod: "2026-06",
+      batchId: "batch-0001",
+      expect: expectSummary,
+    };
+    expect((await send(app, "apply", input)).status).toBe(400); // no reason
+    const stale = await send(app, "apply", {
+      ...input,
+      reason: "Management decision",
+      expect: { ...expectSummary, upPaise: 1 },
+    });
+    expect(stale.body.error.code).toBe("REVISION_CHANGED");
+    expect(chartNow().formFeePaise).toBe(10000);
+
+    const ok = await send(app, "apply", {
+      ...input,
+      reason: "Management decision",
+    }).expect(200);
+    expect(ok.body).toMatchObject({ applied: 5, draft: false });
+    expect(chartNow().formFeePaise).toBe(12000);
+    expect(revisions.map((x) => x.head).sort()).toEqual([
+      "admission",
+      "form",
+      "tuition",
+      "tuition",
+      "x_lab",
+    ]);
+    expect(audit.map((a) => a.entity)).toEqual([
+      "fee_structure",
+      "fee_revision",
+    ]);
   });
 });

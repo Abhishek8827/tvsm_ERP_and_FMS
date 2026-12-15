@@ -126,11 +126,11 @@ export function closeChecks({
     },
     {
       key: "structure",
-      label: `The fee structure for ${nextFy(fy)} is ready`,
+      label: `The fee structure for ${nextFy(fy)} is finalized`,
       ok: hasNextStructure,
       detail: hasNextStructure
         ? ""
-        : `Set up the ${nextFy(fy)} fee structure first.`,
+        : `Set up and finalize the ${nextFy(fy)} fee structure first.`,
     },
     {
       key: "conflicts",

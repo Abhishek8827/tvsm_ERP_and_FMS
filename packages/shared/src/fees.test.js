@@ -266,3 +266,25 @@ describe("mid-year fee change: reduced fee after payment", () => {
     expect(r.instalments[1].due).toBe(75_000);
   });
 });
+
+describe("custom head months", () => {
+  const base = {
+    fy: "2026-27",
+    classFee: { tuition: 0, admission: 0, form: 0 },
+  };
+  const heads = (fee) =>
+    buildCharges({ ...base, customFees: [fee] }).map((c) => c.period);
+  it("bills only the ticked months, from the start month", () => {
+    expect(
+      heads({
+        key: "x_a",
+        monthlyPaise: 100,
+        fromPeriod: "2026-08",
+        months: ["2026-06", "2026-09", "2026-12"],
+      }),
+    ).toEqual(["2026-09", "2026-12"]);
+  });
+  it("no months listed means every month", () => {
+    expect(heads({ key: "x_a", monthlyPaise: 100 })).toHaveLength(10);
+  });
+});

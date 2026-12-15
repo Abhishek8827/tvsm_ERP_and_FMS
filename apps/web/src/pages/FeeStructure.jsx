@@ -1,37 +1,75 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   classLabel,
   activeClasses,
+  instalmentSchedule,
+  monthYearLabel,
+  todayIst,
   getFinancialYear,
+  nextFy,
+  prevFy,
   sessionMonths,
   paiseToRupeesString,
   rupeesToPaise,
 } from "@erp/shared";
 import { api } from "../api/client";
 import { CustomHeadsCard } from "../components/CustomHeadsCard";
+import { ChangePreview } from "../components/ChangePreview";
 import { StandardHeadsCard } from "../components/StandardHeadsCard";
 import { StreamFeesCard } from "../components/StreamFeesCard";
 import { FeeRevisionPanel } from "../components/FeeRevisionPanel";
 import { useAuth } from "../auth/AuthContext";
 import {
+  Badge,
   Button,
   Card,
+  ConfirmDialog,
   EmptyState,
   ErrorState,
   Input,
+  Select,
   Spinner,
   useToast,
 } from "../components/ui";
+import { errorText } from "../lib/rupees";
 
 /**
- * Admin: edit the fee chart of the current financial year.
- * Amounts are typed in rupees and sent as integer paise (rule 1). Changing the chart does NOT
- * change fees already posted to students: charges copy the amount when they are posted.
+ * The fee chart of this year and of next year.
+ * A new chart is a DRAFT (copied from last year or started blank): it bills nobody and can be
+ * edited freely. Finalize locks it. A locked chart is changed only through "Change fees", which
+ * shows who is affected and needs a reason.
+ * Amounts are typed in rupees and sent as integer paise (rule 1).
  */
 export function FeeStructure() {
-  const fy = getFinancialYear(new Date());
+  const current = getFinancialYear(new Date());
+  const years = [current, nextFy(current)];
+  const [fy, setFy] = useState(current);
+  return (
+    <div className="flex max-w-4xl flex-col gap-4">
+      <div role="group" aria-label="Year" className="flex gap-2">
+        {years.map((y) => (
+          <Button
+            key={y}
+            type="button"
+            variant={y === fy ? "primary" : "secondary"}
+            aria-pressed={y === fy}
+            onClick={() => setFy(y)}
+          >
+            {y === current ? `This year ${y}` : `Next year ${y}`}
+          </Button>
+        ))}
+      </div>
+      <FeeYear key={fy} fy={fy} />
+    </div>
+  );
+}
+
+function FeeYear({ fy }) {
   const isAdmin = useAuth().role === "admin";
+  const { notify } = useToast();
+  const queryClient = useQueryClient();
+  const [blank, setBlank] = useState(false);
   const chart = useQuery({
     queryKey: ["fee-structure", fy],
     // 404 only means "not set up yet": that is a normal state, not an error.
@@ -45,6 +83,15 @@ export function FeeStructure() {
     },
     retry: false,
   });
+  const copy = useMutation({
+    mutationFn: () =>
+      api(`/api/fee-structure/${fy}/copy`, { method: "POST", body: {} }),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["fee-structure"] });
+      notify("Copied. Check the amounts, then finalize.", "success");
+    },
+    onError: (e) => notify(errorText(e), "error"),
+  });
 
   if (chart.isPending) return <Spinner label="Loading fee structure" />;
   if (chart.isError) {
@@ -55,22 +102,65 @@ export function FeeStructure() {
       />
     );
   }
-  if (chart.data === null) {
+  if (chart.data === null && !blank) {
     return (
       <EmptyState
         title={`No fee structure for ${fy} yet`}
-        description="Run the fee seed once (pnpm --filter @erp/api fees:seed) to load the school's fee chart, then reload this page."
+        description={
+          isAdmin
+            ? `Copy the ${prevFy(fy)} fees and change what you need, or start with an empty chart.`
+            : "The Admin has not finalized the fees for this year."
+        }
+        action={
+          isAdmin && (
+            <div className="flex flex-wrap justify-center gap-2">
+              <Button onClick={() => copy.mutate()} loading={copy.isPending}>
+                Copy from {prevFy(fy)}
+              </Button>
+              <Button variant="secondary" onClick={() => setBlank(true)}>
+                Start blank
+              </Button>
+            </div>
+          )
+        }
       />
     );
   }
 
+  const data = chart.data ?? emptyChart();
   return (
-    <div className="flex flex-col gap-4">
-      <FeeForm fy={fy} initial={chart.data} />
-      {isAdmin && <FeeRevisionPanel fy={fy} />}
-    </div>
+    <>
+      <FeeForm
+        // a different saved chart = a fresh form
+        key={JSON.stringify(chart.data)}
+        fy={fy}
+        initial={data}
+        saved={!!chart.data}
+      />
+      {isAdmin && chart.data && !chart.data.draft && (
+        <FeeRevisionPanel
+          fy={fy}
+          periods={instalmentSchedule(fy, data.dueDay, data.billingMonths).map(
+            (i) => i.period,
+          )}
+        />
+      )}
+    </>
   );
 }
+
+const emptyChart = () => ({
+  draft: true,
+  classFees: activeClasses().map((c) => ({
+    classKey: c.key,
+    monthlyTuitionPaise: 0,
+    admissionPaise: 0,
+  })),
+  formFeePaise: 0,
+  villages: [],
+  dueDay: 10,
+  graceDays: 10,
+});
 
 // Session order: April first, March last.
 const MONTH_CHOICES = [
@@ -134,6 +224,9 @@ function toForm(d) {
       receipt: h.receipt,
       active: h.active,
       fromPeriod: h.fromPeriod,
+      months: h.months ?? [],
+      wasActive: h.active,
+      startFrom: "", // the month the Admin picks for a new head, or when switching a head on again
       allAmount: "",
       amounts: Object.fromEntries(
         h.classAmounts.map((c) => [
@@ -145,13 +238,34 @@ function toForm(d) {
   };
 }
 
-function FeeForm({ fy, initial }) {
-  // Cashier sees the chart but cannot change it (the server also refuses: Admin only).
-  const readOnly = useAuth().role !== "admin";
+function FeeForm({ fy, initial, saved }) {
+  // Cashier and Principal only look (the server also refuses: Admin only).
+  const isAdmin = useAuth().role === "admin";
+  const draft = !saved || !!initial.draft;
+  const [changing, setChanging] = useState(false); // editing a locked chart
+  const [preview, setPreview] = useState(null); // { body, batchId, ...server preview }
+  const [confirm, setConfirm] = useState(null); // "finalize" | "apply"
+  const reason = useRef("");
+  const readOnly = !isAdmin || (!draft && !changing);
   const { notify } = useToast();
   const queryClient = useQueryClient();
   const [errors, setErrors] = useState({});
-  const [form, setForm] = useState(() => toForm(initial));
+  const [form, setFormState] = useState(() => toForm(initial));
+  const [dirty, setDirty] = useState(false);
+  // The month a fee change starts from: this month unless the Admin picks another.
+  const periods = instalmentSchedule(fy, form.dueDay, form.billingMonths).map(
+    (i) => i.period,
+  );
+  const [startMonth, setStartMonth] = useState("");
+  const fromPeriod =
+    startMonth ||
+    (periods.find((p) => p >= todayIst().slice(0, 7)) ?? periods.at(-1));
+  // Any edit makes the preview stale.
+  const setForm = (next) => {
+    setDirty(true);
+    setPreview(null);
+    setFormState(next);
+  };
   // Only the classes this school runs (a switched-off class that still has a fee stays visible).
   const runs = new Set(activeClasses().map((c) => c.key));
   const save = useMutation({
@@ -159,14 +273,70 @@ function FeeForm({ fy, initial }) {
       api(`/api/fee-structure/${fy}`, { method: "PUT", body }),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ["fee-structure"] });
-      notify("Fee structure saved.", "success");
+      setDirty(false);
+      notify("Draft saved.", "success");
     },
-    onError: (e) =>
-      notify(
-        `${e.message}${e.requestId ? ` (ref ${e.requestId})` : ""}`,
-        "error",
-      ),
+    onError: (e) => notify(errorText(e), "error"),
   });
+  const finalize = useMutation({
+    mutationFn: () =>
+      api(`/api/fee-structure/${fy}/finalize`, { method: "POST", body: {} }),
+    onSuccess: async () => {
+      setConfirm(null);
+      await queryClient.invalidateQueries();
+      notify(`Fees of ${fy} are final and locked.`, "success");
+    },
+    onError: (e) => {
+      setConfirm(null);
+      notify(errorText(e), "error");
+    },
+  });
+  const look = useMutation({
+    mutationFn: (body) =>
+      api(`/api/fee-structure/${fy}/change/preview`, {
+        method: "POST",
+        body: { chart: body, fromPeriod },
+      }),
+    // one id per preview: a double click or retry of Apply can never apply twice
+    onSuccess: (data, body) =>
+      setPreview({ ...data, body, fromPeriod, batchId: crypto.randomUUID() }),
+    onError: (e) => notify(errorText(e), "error"),
+  });
+  const apply = useMutation({
+    mutationFn: () =>
+      api(`/api/fee-structure/${fy}/change/apply`, {
+        method: "POST",
+        body: {
+          chart: preview.body,
+          fromPeriod: preview.fromPeriod,
+          reason: reason.current.trim(),
+          batchId: preview.batchId,
+          expect: {
+            months: preview.summary.months,
+            upPaise: preview.summary.upPaise,
+            downPaise: preview.summary.downPaise,
+          },
+        },
+      }),
+    onSuccess: async (r) => {
+      setConfirm(null);
+      setPreview(null);
+      setChanging(false);
+      await queryClient.invalidateQueries();
+      notify(`Fees changed. ${r.applied} posted fee(s) updated.`, "success");
+    },
+    onError: (e) => {
+      setConfirm(null);
+      if (e.code === "REVISION_CHANGED") setPreview(null);
+      notify(errorText(e), "error");
+    },
+  });
+  const cancelChange = () => {
+    setFormState(toForm(initial));
+    setErrors({});
+    setPreview(null);
+    setChanging(false);
+  };
 
   function setRow(list, i, patch) {
     setForm((f) => ({
@@ -213,6 +383,8 @@ function FeeForm({ fy, initial }) {
         label: h.label.trim(),
         receipt: h.receipt,
         active: h.active,
+        ...(h.startFrom ? { fromPeriod: h.startFrom } : {}),
+        months: h.months,
         classAmounts: form.classFees.flatMap((c) => {
           const text = (h.amounts[c.classKey] ?? "").trim();
           if (!text) return [];
@@ -241,27 +413,97 @@ function FeeForm({ fy, initial }) {
     form.customHeads.forEach((h, i) => {
       if (h.label.trim().length < 2)
         bad[`h${i}`] = "Write a name (2 letters or more)";
+      if (h.key && h.wasActive === false && h.active && !h.startFrom)
+        bad[`h${i}`] = "Choose the month this head starts from";
     });
     setErrors(bad);
-    if (Object.keys(bad).length === 0) save.mutate(body);
+    if (Object.keys(bad).length === 0) (draft ? save : look).mutate(body);
   }
 
   return (
-    <form onSubmit={onSubmit} className="flex max-w-4xl flex-col gap-4">
+    <form onSubmit={onSubmit} className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold text-ink">Fee structure {fy}</h1>
-        {!readOnly && (
-          <Button type="submit" disabled={save.isPending}>
-            {save.isPending ? "Saving…" : "Save changes"}
-          </Button>
+        <h1 className="text-2xl font-semibold text-ink">
+          Fee structure {fy}{" "}
+          <Badge tone={draft ? "warning" : "success"}>
+            {draft ? "Draft" : "Final, locked"}
+          </Badge>
+        </h1>
+        {isAdmin && (
+          <div className="flex flex-wrap gap-2">
+            {draft && (
+              <>
+                <Button
+                  type="submit"
+                  variant="secondary"
+                  loading={save.isPending}
+                >
+                  Save draft
+                </Button>
+                <Button
+                  type="button"
+                  disabled={!saved || dirty}
+                  onClick={() => setConfirm("finalize")}
+                >
+                  Finalize
+                </Button>
+              </>
+            )}
+            {!draft && !changing && (
+              <Button type="button" onClick={() => setChanging(true)}>
+                Change fees
+              </Button>
+            )}
+            {changing && (
+              <>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={cancelChange}
+                >
+                  Cancel
+                </Button>
+                <Button type="submit" loading={look.isPending}>
+                  See what changes
+                </Button>
+              </>
+            )}
+          </div>
         )}
       </div>
       <p className="text-sm text-ink-muted">
-        {readOnly && "View only. Only the Admin can change the fee structure. "}
-        Amounts are in rupees. Fees already posted to students do not change
-        when you edit this chart; only new fee plans use the new amounts. Every
-        change is recorded in the audit log.
+        {!isAdmin && "View only. Only the Admin can change the fee structure. "}
+        {draft
+          ? "A draft charges nobody. Save it, check it, then Finalize. Set next year's fees before closing this year."
+          : "These fees are locked. A change starts from the month you choose; earlier months stay as billed and paid. It is recorded in the audit log."}
       </p>
+      {changing && (
+        <p
+          role="note"
+          className="rounded-card border border-line bg-surface p-3 text-sm"
+        >
+          A fee set to 0 or switched off does not remove amounts already charged
+          (use a rebate for those). Months before the start month are not
+          changed.
+        </p>
+      )}
+      {changing && (
+        <Select
+          label="Apply the change from"
+          value={fromPeriod}
+          onChange={(e) => {
+            setPreview(null);
+            setStartMonth(e.target.value);
+          }}
+          options={periods.map((p) => ({
+            value: p,
+            label: monthYearLabel(p),
+          }))}
+        />
+      )}
+      {preview && (
+        <ChangePreview preview={preview} onApply={() => setConfirm("apply")} />
+      )}
 
       <fieldset disabled={readOnly} className="flex flex-col gap-4">
         <Card title="Class fees">
@@ -393,6 +635,9 @@ function FeeForm({ fy, initial }) {
         <CustomHeadsCard
           heads={form.customHeads}
           setHeads={(customHeads) => setForm((f) => ({ ...f, customHeads }))}
+          periods={instalmentSchedule(fy, form.dueDay, form.billingMonths).map(
+            (i) => i.period,
+          )}
           classKeys={form.classFees.map((c) => c.classKey)}
           errors={errors}
           readOnly={readOnly}
@@ -461,6 +706,26 @@ function FeeForm({ fy, initial }) {
           </div>
         </Card>
       </fieldset>
+      <ConfirmDialog
+        open={confirm === "finalize"}
+        title={`Finalize the ${fy} fees?`}
+        description="Fees will be charged from this chart and it will be locked. Later changes need Change fees and a reason."
+        confirmLabel="Finalize fees"
+        loading={finalize.isPending}
+        onConfirm={() => finalize.mutate()}
+        onCancel={() => setConfirm(null)}
+      />
+      <ConfirmDialog
+        open={confirm === "apply"}
+        title="Apply this fee change?"
+        description="Students' dues will change as shown, from the chosen month on. Earlier months are not changed. Write at least 5 letters as the reason."
+        confirmLabel="Apply and lock"
+        requireReason
+        onReasonChange={(v) => (reason.current = v)}
+        loading={apply.isPending}
+        onConfirm={() => apply.mutate()}
+        onCancel={() => setConfirm(null)}
+      />
     </form>
   );
 }

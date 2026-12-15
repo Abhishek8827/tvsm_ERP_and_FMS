@@ -224,6 +224,6 @@ See the Step 1 report for the list with the step each one blocks.
 - The Admin prepares **this year or next year**: **copy last year's fees** or **start blank**. No developer command.
 - A new chart is a **draft**: it charges nobody. **Finalize** locks it. Closing a year needs next year's fees finalized; schools should set them before closing.
 - A locked fee is changed **only by the Admin**, with a reason, after a preview. It applies to the **whole year, paid months included** (the school's responsibility). This **replaces** "No fee structure change mid-session".
-- A fee set to 0 or switched off does not remove amounts already charged (use a rebate). A new fee head is charged from the month it is added.
+- **OPEN (owner to confirm, this is how it works now):** a fee set to 0 or switched off does not remove amounts already charged (use a rebate); a new fee head is charged from the month it is added.
 - Unused advance **carries to the next year** and reduces the same type of fee, oldest dues first (to be built next).
 - The data online on 2026-12-14 is **test data**.

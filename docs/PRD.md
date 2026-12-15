@@ -53,7 +53,7 @@ Full rules are in docs/ROLES.md.
 - Parents can pay any amount at any time until session end. Oldest dues are cleared first. No late fees, ever.
 - Overpayment becomes advance credit, which is non-refundable.
 - Unpaid dues carry forward to the next session as two heads: "School fees (all except transport)" and "Transport".
-- No fee structure change mid-session.
+- The fee structure is locked once final; only the Admin changes it mid-year, with a reason, for the whole year.
 - Concessions: Cashier enters, Admin approves. March rebate only if June to February are each fully paid; otherwise cancelled and the dues carry forward (timing OPEN).
 - School and transport fees share one receipt series.
 - Payment modes: cash, UPI, cheque (a method only, with cheque number and bank; no clearing workflow), or a mix. One receipt can hold several payment lines.

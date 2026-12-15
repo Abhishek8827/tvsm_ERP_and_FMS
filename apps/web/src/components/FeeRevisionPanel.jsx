@@ -3,6 +3,7 @@ import { useRef, useState } from "react";
 import { paiseToRupeesString } from "@erp/shared";
 import { api } from "../api/client";
 import { Button, Card, ConfirmDialog, useToast } from "./ui";
+import { headName } from "./ChangePreview";
 import { errorText } from "../lib/rupees";
 
 const rs = (p) => `₹${paiseToRupeesString(Math.abs(p))}`;
@@ -65,8 +66,8 @@ export function FeeRevisionPanel({ fy }) {
   const s = preview?.summary;
   return (
     <Card
-      title="Apply fee change to months already posted"
-      subtitle="Saving the chart above only affects months posted from now on. Use this to also change months already posted. Receipts already issued are never touched."
+      title="Apply fee change to posted fees"
+      subtitle="Use this if posted fees do not match the locked chart (for example, an Apply that stopped half way). Receipts already issued are never touched."
     >
       <div className="flex flex-col gap-3 text-sm">
         <div>
@@ -118,10 +119,10 @@ export function FeeRevisionPanel({ fy }) {
                       <td className="py-1 pr-3">
                         {r.name} ({r.admissionNo})
                       </td>
+                      <td className="pr-3">{headName(r.head)}</td>
                       <td className="pr-3">
-                        {r.head === "transport" ? "Bus" : "Tuition"}
+                        {r.period === "once" ? "One time" : r.period}
                       </td>
-                      <td className="pr-3">{r.period}</td>
                       <td className="pr-3 text-right">{rs(r.previousPaise)}</td>
                       <td className="pr-3 text-right">{rs(r.newPaise)}</td>
                     </tr>

@@ -4,9 +4,14 @@ Status values: Not started / In progress / Built (not verified) / Verified / Don
 Only "Done" means the phase is finished. A phase is Done when its Definition of Done is met (CLAUDE.md) and the owner approves.
 Last updated: 2026-12-14
 
-## Current phase: B9 (year change and dues)
+## Current phase: B8 (fee structure draft, finalize, change)
 
-B9 is built on `fix/b9-year-close`, stacked on the B10 branch. Merge B10 (#53) first, then B9.
+On `fix/b8-fee-structure`. Not verified: a browser click-through.
+Next: carry unused advance to the next year (approved, separate PR, needed before 1 April 2027).
+
+## Earlier: B9 (year change and dues)
+
+B9 merged (#54); B10 merged (#53).
 Not verified: a browser click-through on the live site. Not handled: a credit left after a fee is reduced does not seem to carry over at year close (found by reading the code, not tested).
 Next, on the owner's command: P1.
 

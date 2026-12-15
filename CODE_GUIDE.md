@@ -285,7 +285,7 @@ The full list with status and phase is in `docs/AUDIT_STATUS.md`. The most impor
 
 - **B6:** check in Railway that the encryption key is set and the data encryption run was done.
 - **B7:** one Admin can raise, pay and reverse an expense. Accepted by the owner.
-- **B8:** a new year's fee structure needs a developer command. Needed before 1 April 2027.
+- **B8:** fixed on screen (this year or next year, draft, finalize). Not yet checked in a browser.
 
 ---
 

@@ -163,7 +163,7 @@ See the Step 1 report for the list with the step each one blocks.
 
 ### Fees and students
 
-- No fee structure change mid-session.
+- ~~No fee structure change mid-session.~~ Replaced on 2026-12-14 (see B8 below).
 - Parents pay any amount until session end. Oldest dues first. Same month: school fee first, then other heads; Admin can reorder.
 - Overpayment becomes advance credit. It is non-refundable.
 - Payment modes: cash, UPI, cheque or a mix. One receipt can hold several payment lines.
@@ -218,3 +218,12 @@ See the Step 1 report for the list with the step each one blocks.
 - "All dues" for a mid-year TC means the months **due up to that day**.
 - Session close stays **manual**.
 - Company name spelling: **Aksoftech**. The browser tab and installed-app icons are the AK mark.
+
+## 2026-12-14: B8, fee structure
+
+- The Admin prepares **this year or next year**: **copy last year's fees** or **start blank**. No developer command.
+- A new chart is a **draft**: it charges nobody. **Finalize** locks it. Closing a year needs next year's fees finalized; schools should set them before closing.
+- A locked fee is changed **only by the Admin**, with a reason, after a preview. It applies to the **whole year, paid months included** (the school's responsibility). This **replaces** "No fee structure change mid-session".
+- A fee set to 0 or switched off does not remove amounts already charged (use a rebate). A new fee head is charged from the month it is added.
+- Unused advance **carries to the next year** and reduces the same type of fee, oldest dues first (to be built next).
+- The data online on 2026-12-14 is **test data**.

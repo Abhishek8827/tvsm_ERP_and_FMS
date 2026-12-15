@@ -1,9 +1,15 @@
+import { isCustomHead } from "@erp/shared";
 import { chargesForStudent } from "./feePlan.js";
 import { AppError } from "../utils/errors.js";
 
-const MONTHLY = ["tuition", "transport"];
-const isMonthly = (c) =>
-  MONTHLY.includes(c.head) && /^\d{4}-\d{2}$/.test(c.period);
+// A charge whose amount comes from the fee chart: monthly heads, and admission / form (once).
+const isPriced = (c) =>
+  c.head === "admission" || c.head === "form"
+    ? c.period === "once"
+    : (c.head === "tuition" ||
+        c.head === "transport" ||
+        isCustomHead(c.head)) &&
+      /^\d{4}-\d{2}$/.test(c.period);
 
 /**
  * The charges as the fee engine must see them after mid-year fee changes: a monthly charge carries
@@ -34,8 +40,8 @@ export function applyFeeRevisions(charges, revisions) {
 }
 
 /**
- * Works out, for the given students, which POSTED monthly charges differ from the fee chart as it
- * is now. Months not posted yet are ignored (they will be posted at the chart's fee). Students the
+ * Works out, for the given students, which POSTED charges of the whole year differ from the fee
+ * chart. A fee that became 0 or was switched off is left as charged (use a rebate). Months not posted yet are ignored (they will be posted at the chart's fee). Students the
  * chart cannot price are listed in `skipped` with the reason, never guessed.
  * Pure given the loaded data, so preview and apply always agree.
  */
@@ -49,7 +55,7 @@ export function planRevision({ students, charges, chart, fy }) {
   const items = [];
   const skipped = [];
   for (const s of students) {
-    const mine = (byStudent.get(String(s._id)) ?? []).filter(isMonthly);
+    const mine = (byStudent.get(String(s._id)) ?? []).filter(isPriced);
     if (!mine.length) continue;
     let expected;
     try {
@@ -101,8 +107,9 @@ export function summarise(items) {
 }
 
 /** Loads everything and works out the change; used by both Preview and Apply so they cannot differ. */
-export async function loadRevisionPlan({ deps, tenantId, fy }) {
-  const chart = await deps.feeStore.get(tenantId, fy);
+export async function loadRevisionPlan({ deps, tenantId, fy, proposed }) {
+  // `proposed` = a changed chart that is not saved yet (preview before Apply).
+  const chart = proposed ?? (await deps.feeStore.get(tenantId, fy));
   if (!chart)
     throw new AppError(
       "NO_FEE_STRUCTURE",
@@ -111,7 +118,7 @@ export async function loadRevisionPlan({ deps, tenantId, fy }) {
     );
   const [students, charges] = await Promise.all([
     deps.studentStore.activeForPlan(tenantId, {}),
-    deps.chargeStore.monthlyForYear(tenantId, fy),
+    deps.chargeStore.feeChargesForYear(tenantId, fy),
   ]);
   const { items, skipped } = planRevision({ students, charges, chart, fy });
   const summary = summarise(items);

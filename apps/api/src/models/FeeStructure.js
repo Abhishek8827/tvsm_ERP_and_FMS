@@ -59,6 +59,11 @@ const customHeadSchema = new mongoose.Schema(
 const feeStructureSchema = new mongoose.Schema(
   {
     fy: { type: String, required: true, match: /^\d{4}-\d{2}$/ },
+    // A draft is being prepared and bills nobody. Missing = final (locked), so every chart made
+    // before drafts existed stays final.
+    draft: { type: Boolean, default: undefined },
+    finalizedAt: { type: Date },
+    finalizedByName: { type: String },
     classFees: [classFeeSchema],
     formFeePaise: { type: Number, required: true, min: 0 },
     villages: [villageSchema],

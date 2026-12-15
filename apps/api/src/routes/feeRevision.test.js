@@ -68,7 +68,7 @@ function build({ tuition = 120_000 } = {}) {
     studentStore: { activeForPlan: async () => students },
     chargeStore: {
       // applied revisions change what the engine sees, like the real store
-      monthlyForYear: async () =>
+      feeChargesForYear: async () =>
         base.map((c) => {
           const d = revisions
             .filter((r) => r.chargeId === c._id)

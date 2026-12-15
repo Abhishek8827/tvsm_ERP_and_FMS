@@ -9,7 +9,10 @@ import {
   STREAMS,
   STREAM_CLASSES,
   builtinHeadLabel,
+  getFinancialYear,
   makeHeadKey,
+  nextFy,
+  prevFy,
   sessionMonths,
   todayIst,
 } from "@erp/shared";
@@ -103,8 +106,28 @@ const dueDayBody = z.object({
 });
 const fyParam = z.string().regex(/^\d{4}-\d{2}$/, "Use a year like 2026-27");
 
+const reasonText = z
+  .string()
+  .trim()
+  .min(5, "Write the reason (at least 5 letters)")
+  .max(300);
+const changeBody = z.object({ chart: body });
+const changeApplyBody = z.object({
+  chart: body,
+  reason: reasonText,
+  batchId: z.string().min(8).max(100),
+  expect: z.object({
+    months: z.number().int().min(0),
+    upPaise: z.number().int().min(0),
+    downPaise: z.number().int().min(0),
+  }),
+});
+
 const shape = (f) => ({
   fy: f.fy,
+  draft: !!f.draft,
+  finalizedAt: f.finalizedAt ?? null,
+  finalizedByName: f.finalizedByName ?? null,
   classFees: f.classFees,
   formFeePaise: f.formFeePaise,
   villages: f.villages,
@@ -302,9 +325,94 @@ async function checkCustomHeads({ deps, tenantId, fy, incoming, before }) {
   return out;
 }
 
+/**
+ * Checks a chart sent by the Admin against the year as it is now. `midYear` = a locked chart is
+ * being changed, so posted fees are recalculated and the stream amounts may move with them.
+ */
+async function prepare({ deps, tenantId, fy, input, before, midYear = false }) {
+  const data = { ...input };
+  // The due day has its own guarded setting; saving the chart never changes it.
+  if (before) data.dueDay = before.dueDay;
+  data.villages = data.villages.map((v) => ({
+    ...v,
+    name: v.name.toUpperCase(),
+  }));
+  // Billing months decide which instalments exist. Once a month is posted they cannot change,
+  // or posted fees and the schedule would disagree.
+  const months = data.billingMonths
+    ? sessionMonths(data.billingMonths)
+    : undefined;
+  const currentMonths = sessionMonths(before?.billingMonths);
+  if (months && before && months.join() !== currentMonths.join()) {
+    if (await deps.chargeStore.hasMonthlyCharges(tenantId, fy))
+      throw new AppError(
+        "MONTHS_LOCKED",
+        409,
+        "Fees for this year are already posted, so the billing months cannot change now.",
+      );
+  }
+  if (months) data.billingMonths = months;
+  else delete data.billingMonths;
+  if (data.customHeads)
+    data.customHeads = await checkCustomHeads({
+      deps,
+      tenantId,
+      fy,
+      incoming: data.customHeads,
+      before,
+    });
+  else delete data.customHeads;
+  if (data.streamFees)
+    data.streamFees = await checkStreamFees({
+      deps,
+      tenantId,
+      fy,
+      incoming: data.streamFees,
+      before: midYear ? undefined : before,
+      heads: data.customHeads ?? before?.customHeads ?? [],
+    });
+  else delete data.streamFees;
+  if (data.headSettings)
+    data.headSettings = checkHeadSettings(data.headSettings, data);
+  else delete data.headSettings;
+  return data;
+}
+
 /** Fee chart: all roles can read (Cashier needs amounts); only Admin can change it. */
 export function feeStructureRouter(deps, authenticate) {
   const router = Router();
+
+  const saveChanges = async (req, fy, plan, input) => {
+    if (!plan.items.length) return 0;
+    const saved = await deps.chargeStore.saveRevisions(
+      req.user.tenantId,
+      plan.items.map((i) => ({
+        studentId: i.studentId,
+        fy,
+        head: i.head,
+        period: i.period,
+        chargeId: i.chargeId,
+        dueDate: i.dueDate,
+        previousPaise: i.previousPaise,
+        newPaise: i.newPaise,
+        deltaPaise: i.deltaPaise,
+        seq: i.seq,
+        batchId: input.batchId,
+        reason: input.reason,
+        student: i.student,
+        createdBy: String(req.user.id),
+        createdByName: req.user.name,
+      })),
+    );
+    await recordAudit(deps, req, {
+      action: "update",
+      entity: "fee_revision",
+      entityId: input.batchId,
+      reason: input.reason,
+      newValue: { fy, ...plan.summary, saved },
+    });
+    return saved;
+  };
 
   router.get(
     "/fee-structure/:fy",
@@ -313,7 +421,12 @@ export function feeStructureRouter(deps, authenticate) {
     async (req, res, next) => {
       try {
         const fy = fyParam.parse(req.params.fy);
-        const found = await deps.feeStore.get(req.user.tenantId, fy);
+        // The Cashier never sees a draft: those are not fees yet.
+        const read =
+          req.user.role === "cashier"
+            ? deps.feeStore.get
+            : deps.feeStore.getAny;
+        const found = await read(req.user.tenantId, fy);
         if (!found) throw notFound("Fee structure for this year");
         res.json(shape(found));
       } catch (err) {
@@ -329,48 +442,17 @@ export function feeStructureRouter(deps, authenticate) {
     async (req, res, next) => {
       try {
         const fy = fyParam.parse(req.params.fy);
-        const data = body.parse(req.body);
-        const before = await deps.feeStore.get(req.user.tenantId, fy);
-        // The due day has its own guarded setting; saving the chart never changes it.
-        if (before) data.dueDay = before.dueDay;
-        // Billing months decide which instalments exist. Once a month is posted they cannot change,
-        // or posted fees and the schedule would disagree (a mid-year fee change is a separate step).
-        const months = data.billingMonths
-          ? sessionMonths(data.billingMonths)
-          : undefined;
-        const currentMonths = sessionMonths(before?.billingMonths);
-        if (months && before && months.join() !== currentMonths.join()) {
-          if (await deps.chargeStore.hasMonthlyCharges(req.user.tenantId, fy))
-            throw new AppError(
-              "MONTHS_LOCKED",
-              409,
-              "Fees for this year are already posted, so the billing months cannot change now.",
-            );
-        }
-        if (months) data.billingMonths = months;
-        else delete data.billingMonths;
-        if (data.customHeads)
-          data.customHeads = await checkCustomHeads({
-            deps,
-            tenantId: req.user.tenantId,
-            fy,
-            incoming: data.customHeads,
-            before,
-          });
-        else delete data.customHeads;
-        if (data.streamFees)
-          data.streamFees = await checkStreamFees({
-            deps,
-            tenantId: req.user.tenantId,
-            fy,
-            incoming: data.streamFees,
-            before,
-            heads: data.customHeads ?? before?.customHeads ?? [],
-          });
-        else delete data.streamFees;
-        if (data.headSettings)
-          data.headSettings = checkHeadSettings(data.headSettings, data);
-        else delete data.headSettings;
+        const input = body.parse(req.body);
+        const tenantId = req.user.tenantId;
+        const before = await deps.feeStore.getAny(tenantId, fy);
+        if (before && !before.draft)
+          throw new AppError(
+            "FEES_LOCKED",
+            409,
+            "These fees are final and locked. Use Change fees.",
+          );
+        const data = await prepare({ deps, tenantId, fy, input, before });
+        data.draft = true; // nothing is billed until the Admin finalizes it
         const saved = await deps.feeStore.save(req.user.tenantId, fy, data);
         await recordAudit(deps, req, {
           action: before ? "update" : "create",
@@ -394,7 +476,7 @@ export function feeStructureRouter(deps, authenticate) {
       try {
         const fy = fyParam.parse(req.params.fy);
         const input = dueDayBody.parse(req.body);
-        const before = await deps.feeStore.get(req.user.tenantId, fy);
+        const before = await deps.feeStore.getAny(req.user.tenantId, fy);
         if (!before) throw notFound("Fee structure for this year");
         const saved = await deps.feeStore.setDueDay(
           req.user.tenantId,
@@ -438,6 +520,184 @@ export function feeStructureRouter(deps, authenticate) {
     batchId: z.string().min(8).max(64), // one id per click: a repeated request is harmless
   });
 
+  // Start a year's chart from last year's. It is a draft: edit it, then finalize.
+  router.post(
+    "/fee-structure/:fy/copy",
+    authenticate,
+    requireRole("admin"),
+    async (req, res, next) => {
+      try {
+        const fy = fyParam.parse(req.params.fy);
+        const tenantId = req.user.tenantId;
+        const current = getFinancialYear(new Date());
+        if (fy !== current && fy !== nextFy(current))
+          throw new AppError(
+            "YEAR_NOT_ALLOWED",
+            400,
+            "Only this year or next year can be prepared.",
+          );
+        if (await deps.feeStore.getAny(tenantId, fy))
+          throw new AppError(
+            "ALREADY_EXISTS",
+            409,
+            `A fee structure for ${fy} already exists. It was not changed.`,
+          );
+        const source = await deps.feeStore.get(tenantId, prevFy(fy));
+        if (!source)
+          throw new AppError(
+            "NOTHING_TO_COPY",
+            409,
+            `There is no finalized fee structure for ${prevFy(fy)} to copy.`,
+          );
+        const old = shape(source);
+        const data = Object.fromEntries(
+          [
+            "classFees",
+            "formFeePaise",
+            "villages",
+            "dueDay",
+            "graceDays",
+            "billingMonths",
+            "streamFees",
+            "headSettings",
+            "customHeads",
+          ]
+            .filter((k) => old[k] !== undefined)
+            .map((k) => [k, old[k]]),
+        );
+        const saved = await deps.feeStore.save(tenantId, fy, {
+          ...data,
+          draft: true,
+        });
+        await recordAudit(deps, req, {
+          action: "create",
+          entity: "fee_structure",
+          entityId: fy,
+          newValue: shape(saved),
+        });
+        res.status(201).json(shape(saved));
+      } catch (err) {
+        next(err);
+      }
+    },
+  );
+
+  // Finalize = the fees of this year are decided: billing starts using them and they lock.
+  router.post(
+    "/fee-structure/:fy/finalize",
+    authenticate,
+    requireRole("admin"),
+    async (req, res, next) => {
+      try {
+        const fy = fyParam.parse(req.params.fy);
+        const tenantId = req.user.tenantId;
+        const before = await deps.feeStore.getAny(tenantId, fy);
+        if (!before) throw notFound("Fee structure for this year");
+        if (!before.draft)
+          throw new AppError(
+            "FEES_LOCKED",
+            409,
+            "These fees are already final.",
+          );
+        const saved = await deps.feeStore.save(tenantId, fy, {
+          draft: false,
+          finalizedAt: new Date(),
+          finalizedByName: req.user.name,
+        });
+        await recordAudit(deps, req, {
+          action: "update",
+          entity: "fee_structure",
+          entityId: fy,
+          oldValue: { draft: true },
+          newValue: { draft: false },
+        });
+        res.json(shape(saved));
+      } catch (err) {
+        next(err);
+      }
+    },
+  );
+
+  // Changing LOCKED fees: preview who is affected, then apply with a reason. It applies to the
+  // whole year, months already paid included (owner's rule).
+  const planChange = async (tenantId, fy, input) => {
+    const before = await deps.feeStore.get(tenantId, fy);
+    if (!before)
+      throw new AppError(
+        "NOT_FINAL",
+        409,
+        "These fees are not final yet. Edit and save them directly.",
+      );
+    const data = await prepare({
+      deps,
+      tenantId,
+      fy,
+      input,
+      before,
+      midYear: true,
+    });
+    const plan = await loadRevisionPlan({
+      deps,
+      tenantId,
+      fy,
+      proposed: { ...before, ...data, fy },
+    });
+    return { before, data, plan };
+  };
+
+  router.post(
+    "/fee-structure/:fy/change/preview",
+    authenticate,
+    requireRole("admin"),
+    async (req, res, next) => {
+      try {
+        const fy = fyParam.parse(req.params.fy);
+        const { chart } = changeBody.parse(req.body);
+        const { plan } = await planChange(req.user.tenantId, fy, chart);
+        res.json(previewOf(fy, plan));
+      } catch (err) {
+        next(err);
+      }
+    },
+  );
+
+  router.post(
+    "/fee-structure/:fy/change/apply",
+    authenticate,
+    requireRole("admin"),
+    async (req, res, next) => {
+      try {
+        const fy = fyParam.parse(req.params.fy);
+        const input = changeApplyBody.parse(req.body);
+        const tenantId = req.user.tenantId;
+        const { before, data, plan } = await planChange(
+          tenantId,
+          fy,
+          input.chart,
+        );
+        sameAsPreview(plan.summary, input.expect);
+        const saved = await deps.feeStore.save(tenantId, fy, data);
+        await recordAudit(deps, req, {
+          action: "update",
+          entity: "fee_structure",
+          entityId: fy,
+          reason: input.reason,
+          oldValue: shape(before),
+          newValue: shape(saved),
+        });
+        // If this step fails, the panel "Apply fee change to posted fees" still shows and fixes it.
+        const applied = await saveChanges(req, fy, plan, input);
+        res.json({
+          ...shape(saved),
+          applied,
+          summary: plan.summary,
+        });
+      } catch (err) {
+        next(err);
+      }
+    },
+  );
+
   router.post(
     "/fee-structure/:fy/revision/preview",
     authenticate,
@@ -450,15 +710,7 @@ export function feeStructureRouter(deps, authenticate) {
           tenantId: req.user.tenantId,
           fy,
         });
-        res.json({
-          fy,
-          summary: plan.summary,
-          skipped: plan.skipped.slice(0, 50),
-          skippedCount: plan.skipped.length,
-          // the first rows only; the totals above cover everything
-          rows: plan.items.slice(0, 200).map(previewRow),
-          rowsShown: Math.min(plan.items.length, 200),
-        });
+        res.json(previewOf(fy, plan));
       } catch (err) {
         next(err);
       }
@@ -479,50 +731,15 @@ export function feeStructureRouter(deps, authenticate) {
           tenantId,
           fy,
         });
+        sameAsPreview(plan.summary, input.expect);
         const s = plan.summary;
-        if (
-          s.months !== input.expect.months ||
-          s.upPaise !== input.expect.upPaise ||
-          s.downPaise !== input.expect.downPaise
-        )
-          throw new AppError(
-            "REVISION_CHANGED",
-            409,
-            "The fees changed since you looked at the preview. Preview again before applying.",
-          );
         if (s.months === 0)
           throw new AppError(
             "NOTHING_TO_CHANGE",
             409,
             "Posted fees already match the fee chart.",
           );
-        const saved = await deps.chargeStore.saveRevisions(
-          tenantId,
-          plan.items.map((i) => ({
-            studentId: i.studentId,
-            fy,
-            head: i.head,
-            period: i.period,
-            chargeId: i.chargeId,
-            dueDate: i.dueDate,
-            previousPaise: i.previousPaise,
-            newPaise: i.newPaise,
-            deltaPaise: i.deltaPaise,
-            seq: i.seq,
-            batchId: input.batchId,
-            reason: input.reason,
-            student: i.student,
-            createdBy: String(req.user.id),
-            createdByName: req.user.name,
-          })),
-        );
-        await recordAudit(deps, req, {
-          action: "update",
-          entity: "fee_revision",
-          entityId: input.batchId,
-          reason: input.reason,
-          newValue: { fy, ...s, saved },
-        });
+        const saved = await saveChanges(req, fy, plan, input);
         res.json({ fy, applied: saved, summary: s });
       } catch (err) {
         next(err);
@@ -531,6 +748,30 @@ export function feeStructureRouter(deps, authenticate) {
   );
 
   return router;
+}
+
+const previewOf = (fy, plan) => ({
+  fy,
+  summary: plan.summary,
+  skipped: plan.skipped.slice(0, 50),
+  skippedCount: plan.skipped.length,
+  // the first rows only; the totals above cover everything
+  rows: plan.items.slice(0, 200).map(previewRow),
+  rowsShown: Math.min(plan.items.length, 200),
+});
+
+// Never apply a different picture from the one the Admin looked at.
+function sameAsPreview(now, seen) {
+  if (
+    now.months !== seen.months ||
+    now.upPaise !== seen.upPaise ||
+    now.downPaise !== seen.downPaise
+  )
+    throw new AppError(
+      "REVISION_CHANGED",
+      409,
+      "The fees changed since you looked at the preview. Preview again before applying.",
+    );
 }
 
 const previewRow = (i) => ({

@@ -83,8 +83,8 @@ describe.skipIf(!haveDb)("fee revisions on a real database", () => {
     expect(
       (await Charge.collection.findOne({ _id: june._id })).amountPaise,
     ).toBe(100_000);
-    const month = await store.monthlyForYear(T, "2026-27");
-    expect(month.every((c) => c.revisionCount === 1)).toBe(true);
+    const year = await store.feeChargesForYear(T, "2026-27");
+    expect(year.every((c) => c.revisionCount === 1)).toBe(true);
   });
 
   it("the same change can never be applied twice, and a clash saves nothing at all", async () => {

@@ -185,7 +185,7 @@ describe("Fees Database", () => {
     expect(noReason.status).toBe(400);
   });
 
-  it("there is no late-fee waiver and no late-fee column any more", async () => {
+  it("a late fee is waived on the receipt (no separate waiver route); a chart with no late fee shows 0", async () => {
     const { app } = build();
     const w = await request(app)
       .post(`/api/students/${ID}/late-fee-waivers`)
@@ -193,8 +193,8 @@ describe("Fees Database", () => {
       .send({ fy: "2026-27", periods: ["jun"], reason: "x" });
     expect(w.status).toBe(404);
     const r = await request(app).get("/api/fees-database").set(as("admin"));
-    expect(r.body.rows[0]).not.toHaveProperty("lateFeePaise");
-    expect(r.body.totals).not.toHaveProperty("lateFeePaise");
+    expect(r.body.rows[0].lateFeePaise).toBe(0);
+    expect(r.body.totals).not.toHaveProperty("lateFeePaise"); // never inside the dues totals
   });
 });
 

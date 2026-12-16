@@ -117,20 +117,25 @@ export async function buildFeeRows({ deps, tenantId, fy, filters, asOf }) {
       rebatePaise: sumHeads(heads, "tillRebate"),
       dueNowPaise: sumHeads(heads, "dueNow"),
     });
-    const school = moduleDues({
+    const schoolDues = moduleDues({
       kind: "school",
       charges,
       receipts: mine,
       asOf,
       config,
-    }).totals;
-    const transport = moduleDues({
+    });
+    const transportDues = moduleDues({
       kind: "transport",
       charges,
       receipts: mine,
       asOf,
       config,
-    }).totals;
+    });
+    const school = schoolDues.totals;
+    const transport = transportDues.totals;
+    // Late fee (a penalty): shown on its own, never inside the dues totals above.
+    const lateSchool = schoolDues.lateFees.totalPaise;
+    const lateBus = transportDues.lateFees.totalPaise;
     return {
       id: key,
       admissionNo: s.admissionNo,
@@ -155,7 +160,10 @@ export async function buildFeeRows({ deps, tenantId, fy, filters, asOf }) {
       overduePaise: all.totals.overdue,
       // The columns of the school's own sheet. Receivable, paid and due ALL count only the instalments
       // that have fallen due by the chosen day (so receivable - paid - rebate = due, never 6 vs 5 months).
+      lateFeePaise: lateSchool + lateBus,
       cols: {
+        lateSchool,
+        lateBus,
         oldSchoolDue: sumHeads(["old_fees"], "dueNow"),
         oldBusDue: sumHeads(["transport_old"], "dueNow"),
         newSchoolReceivable: sumHeads(["tuition"], "tillBilled"),
@@ -199,12 +207,14 @@ export async function buildFeeRows({ deps, tenantId, fy, filters, asOf }) {
         bus: tillOf(sumHeads, ["transport", ...ownBus], ["transport_old"]),
       },
       school: {
+        lateFeePaise: lateSchool,
         outstandingPaise: school.outstanding,
         dueNowPaise: school.dueNow,
         overduePaise: school.overdue,
         ...kindTill(["old_fees", "tuition", "admission", "form", ...ownSchool]),
       },
       transport: {
+        lateFeePaise: lateBus,
         outstandingPaise: transport.outstanding,
         dueNowPaise: transport.dueNow,
         overduePaise: transport.overdue,

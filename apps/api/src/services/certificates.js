@@ -6,6 +6,7 @@ import {
   dateInWords,
   duesPaidUpToMonth,
   monthYearLabel,
+  moduleDues,
   nextClassKey,
   rebateCategoryLabel,
 } from "@erp/shared";
@@ -27,12 +28,25 @@ export async function studentDues({ deps, tenantId, student, fy, asOf }) {
     amount: c.amountPaise,
     revision: c.revisionPaise ?? 0,
   }));
-  return computeDues({
+  const config = chart ?? undefined;
+  const dues = computeDues({
     charges,
     credits: creditsFromReceipts(receipts),
     asOf,
-    config: chart ?? undefined,
+    config,
   });
+  // Unpaid late fee (school and bus) is a due too: a TC needs every due cleared.
+  const late = ["school", "transport"].reduce(
+    (n, kind) =>
+      n +
+      moduleDues({ kind, charges, receipts, asOf, config }).lateFees.totalPaise,
+    0,
+  );
+  dues.totals.lateFee = late;
+  dues.totals.outstanding += late;
+  dues.totals.dueNow += late;
+  dues.totals.overdue += late;
+  return dues;
 }
 
 /** Field 14 text: the category and reason of every active rebate of this FY, or "None". */

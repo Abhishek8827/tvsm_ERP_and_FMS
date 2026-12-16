@@ -78,6 +78,10 @@ const body = z.object({
     )
     .max(400)
     .optional(),
+  // Late fee per unpaid month, school and bus apart. Left out = keep what the year has. On a locked
+  // chart a new amount starts from the month the change starts from; earlier months keep theirs.
+  lateFeeSchoolPaise: paise.optional(),
+  lateFeeTransportPaise: paise.optional(),
   // Rename / switch off the four built-in heads. Left out = keep what the year already has.
   headSettings: z
     .object(
@@ -148,6 +152,13 @@ const shape = (f) => ({
   dueDay: f.dueDay,
   graceDays: f.graceDays,
   billingMonths: sessionMonths(f.billingMonths),
+  lateFeeSchoolPaise: latestLateRate(f).schoolPaise ?? 0,
+  lateFeeTransportPaise: latestLateRate(f).transportPaise ?? 0,
+  lateFeeRates: (f.lateFeeRates ?? []).map((r) => ({
+    fromPeriod: r.fromPeriod,
+    schoolPaise: r.schoolPaise,
+    transportPaise: r.transportPaise,
+  })),
   streamFees: (f.streamFees ?? []).map((x) => ({
     classKey: x.classKey,
     stream: x.stream,
@@ -380,7 +391,21 @@ async function checkCustomHeads({
  * Checks a chart sent by the Admin against the year as it is now. `midYear` = a locked chart is
  * being changed, so posted fees are recalculated and the stream amounts may move with them.
  */
-async function prepare({ deps, tenantId, fy, input, before, midYear = false }) {
+/** The late fee amounts now in force: the last entry of the chart's rate list. */
+const latestLateRate = (f) =>
+  [...(f?.lateFeeRates ?? [])]
+    .sort((a, b) => a.fromPeriod.localeCompare(b.fromPeriod))
+    .at(-1) ?? { schoolPaise: 0, transportPaise: 0 };
+
+async function prepare({
+  deps,
+  tenantId,
+  fy,
+  input,
+  before,
+  midYear = false,
+  fromPeriod,
+}) {
   const data = { ...input };
   // The due day has its own guarded setting; saving the chart never changes it.
   if (before) data.dueDay = before.dueDay;
@@ -418,6 +443,36 @@ async function prepare({ deps, tenantId, fy, input, before, midYear = false }) {
       ).map((i) => i.period),
     });
   else delete data.customHeads;
+  // Late fee: a draft keeps one rate for the whole year; a locked chart adds a new rate that
+  // starts from the chosen month (months before it keep the old amount).
+  const lateSchool = data.lateFeeSchoolPaise;
+  const lateBus = data.lateFeeTransportPaise;
+  delete data.lateFeeSchoolPaise;
+  delete data.lateFeeTransportPaise;
+  if (lateSchool !== undefined || lateBus !== undefined) {
+    const now = latestLateRate(before);
+    const rate = {
+      schoolPaise: lateSchool ?? now.schoolPaise,
+      transportPaise: lateBus ?? now.transportPaise,
+    };
+    const periods = instalmentSchedule(
+      fy,
+      before?.dueDay,
+      months ?? before?.billingMonths,
+    ).map((i) => i.period);
+    if (!midYear || !before?.lateFeeRates?.length) {
+      data.lateFeeRates = [{ fromPeriod: periods[0], ...rate }];
+    } else if (
+      rate.schoolPaise !== now.schoolPaise ||
+      rate.transportPaise !== now.transportPaise
+    ) {
+      const from = periods.includes(fromPeriod) ? fromPeriod : periods[0];
+      data.lateFeeRates = [
+        ...before.lateFeeRates.filter((r) => r.fromPeriod !== from),
+        { fromPeriod: from, ...rate },
+      ];
+    }
+  }
   if (data.streamFees)
     data.streamFees = await checkStreamFees({
       deps,
@@ -624,6 +679,19 @@ export function feeStructureRouter(deps, authenticate) {
         );
         // A copied head starts at the beginning of the new year; its ticked months move one year on.
         const oneYear = (p) => `${Number(p.slice(0, 4)) + 1}${p.slice(4)}`;
+        // The late fee amounts carry over; they start from the first month of the new year.
+        const rate = latestLateRate(data);
+        data.lateFeeRates = [
+          {
+            fromPeriod: instalmentSchedule(
+              fy,
+              data.dueDay,
+              data.billingMonths,
+            )[0].period,
+            schoolPaise: rate.schoolPaise ?? 0,
+            transportPaise: rate.transportPaise ?? 0,
+          },
+        ];
         if (data.customHeads)
           data.customHeads = data.customHeads.map((h) => ({
             ...h,
@@ -700,6 +768,7 @@ export function feeStructureRouter(deps, authenticate) {
       input,
       before,
       midYear: true,
+      fromPeriod,
     });
     const plan = await loadRevisionPlan({
       deps,

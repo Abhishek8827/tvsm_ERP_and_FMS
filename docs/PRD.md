@@ -50,7 +50,7 @@ Full rules are in docs/ROLES.md.
 ## 5. Key business rules (from owner decisions)
 
 - Fee heads, billing cycles (monthly, quarterly, yearly), and amounts are set by each school.
-- Parents can pay any amount at any time until session end. Oldest dues are cleared first. No late fees, ever.
+- Parents can pay any amount at any time until session end. Oldest dues are cleared first. A late fee (default none; Admin sets an amount per unpaid month, school and bus apart) is added as its own line; Admin or Cashier can waive it with a written reason.
 - Overpayment becomes advance credit, which is non-refundable.
 - Unpaid dues carry forward to the next session as two heads: "School fees (all except transport)" and "Transport".
 - The fee structure is locked once final; only the Admin changes it mid-year, with a reason, from a chosen month forward.

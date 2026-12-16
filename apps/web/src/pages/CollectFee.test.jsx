@@ -783,7 +783,88 @@ describe("Collect Fee", () => {
     expect(await screen.findByText(/More than pending/)).toBeInTheDocument();
   });
 
-  it("there is no late fee box: Total to collect is exactly what the Collect button charges", async () => {
+  describe("late fee", () => {
+    const late = {
+      totalPaise: 5000,
+      items: [{ period: "2026-06", dueDate: "2026-06-10", amountPaise: 5000 }],
+    };
+    const serve = () =>
+      api.mockImplementation(async (url) =>
+        String(url).startsWith("/api/students?")
+          ? { rows: [student] }
+          : url === "/api/receipts"
+            ? { id: "r1", number: "S-FY2026-27/0001" }
+            : dues({ lateFees: late }),
+      );
+
+    it("is shown with its months, added to the total once fees are being paid", async () => {
+      serve();
+      show();
+      await pickStudent();
+      const box = await screen.findByRole("group", { name: "Late fee" });
+      expect(box).toHaveTextContent("₹50");
+      expect(box).toHaveTextContent("June 2026");
+      expect(box).toHaveTextContent("added when you collect");
+      await userEvent.type(screen.getByLabelText(/Tuition fees/), "1000");
+      expect(screen.getByText("Total to collect: ₹1,050")).toBeInTheDocument();
+    });
+    it("a waiver needs a valid reason, lowers the total and is sent to the server", async () => {
+      serve();
+      show();
+      await pickStudent();
+      await userEvent.type(
+        await screen.findByLabelText(/Tuition fees/),
+        "1000",
+      );
+      await userEvent.type(screen.getByLabelText("Waive (₹)"), "50");
+      expect(screen.getByText("Total to collect: ₹1,000")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: /Collect/ })).toBeDisabled();
+      await userEvent.type(
+        screen.getByLabelText("Reason for waiver"),
+        "Father is ill",
+      );
+      await userEvent.click(
+        screen.getByRole("button", { name: /Collect ₹1,000/ }),
+      );
+      await screen.findByText("Receipt page");
+      const post = api.mock.calls.find((c) => c[0] === "/api/receipts");
+      expect(post[1].body.input).toMatchObject({
+        newPaise: 100000,
+        lateFeeWaivePaise: 5000,
+        lateFeeRemark: "Father is ill",
+      });
+    });
+    it("cannot waive more than the late fee", async () => {
+      serve();
+      show();
+      await pickStudent();
+      await userEvent.type(
+        await screen.findByLabelText(/Tuition fees/),
+        "1000",
+      );
+      await userEvent.type(screen.getByLabelText("Waive (₹)"), "51");
+      expect(
+        await screen.findByText(/More than the late fee/),
+      ).toBeInTheDocument();
+    });
+    it("is not sent when nothing is waived", async () => {
+      serve();
+      show();
+      await pickStudent();
+      await userEvent.type(
+        await screen.findByLabelText(/Tuition fees/),
+        "1000",
+      );
+      await userEvent.click(
+        screen.getByRole("button", { name: /Collect ₹1,050/ }),
+      );
+      await screen.findByText("Receipt page");
+      const post = api.mock.calls.find((c) => c[0] === "/api/receipts");
+      expect(post[1].body.input.lateFeeWaivePaise).toBeUndefined();
+    });
+  });
+
+  it("with no late fee owed there is no late fee box: Total to collect is exactly what the Collect button charges", async () => {
     api.mockImplementation(async (url) =>
       String(url).startsWith("/api/students?") ? { rows: [student] } : dues(),
     );

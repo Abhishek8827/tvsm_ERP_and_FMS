@@ -5,8 +5,8 @@
  * What carries: for each student, the UNPAID school amount and the UNPAID bus amount of the closing
  * year (old fees imported + this year's unpaid months + admission/form, after payments and rebates)
  * become ONE Old Fee each in the next year (head old_fees / transport_old, period 'opening').
- * The unpaid LATE FEE is not carried (owner's decision): it stays on the closed year and is only
- * reported as a number.
+ * The unpaid LATE FEE of each module (school, bus) is carried too, inside that module's Old Fee
+ * (owner, 2026-12-15).
  */
 import { nextFy } from "@erp/shared";
 
@@ -32,8 +32,15 @@ export function buildCarry({ rows, toFy }) {
   const carried = new Set();
   const byStatus = {};
   for (const r of rows) {
-    const school = Math.max(0, r.school?.outstandingPaise ?? 0);
-    const bus = Math.max(0, r.transport?.outstandingPaise ?? 0);
+    // The unpaid late fee of each module carries with its unpaid fees, as part of Old Fees.
+    const school = Math.max(
+      0,
+      (r.school?.outstandingPaise ?? 0) + (r.school?.lateFeePaise ?? 0),
+    );
+    const bus = Math.max(
+      0,
+      (r.transport?.outstandingPaise ?? 0) + (r.transport?.lateFeePaise ?? 0),
+    );
     if (school > 0) {
       items.push({
         studentId: r.id,

@@ -7,6 +7,7 @@ import {
   HEAD_LABEL,
   classLabel,
   formatINR,
+  monthYearLabel,
   paiseToRupeesString,
   rupeesToPaise,
 } from "@erp/shared";
@@ -474,6 +475,8 @@ function CollectForm({ student, kind }) {
     tc: "",
     other: "",
     otherNote: "",
+    lateWaive: "", // rupees of the late fee the Cashier waives ("" = none)
+    lateRemark: "", // the reason: compulsory when something is waived
     // How the parent pays. Cash and UPI / QR can both be on: that is a split receipt.
     useCash: true,
     cashAmt: null, // null = whatever is left after the typed amounts
@@ -564,15 +567,32 @@ function CollectForm({ student, kind }) {
       if (!p[key].error && p[key].paise > 0)
         p[key] = { ...p[key], error: "Clear old fees first" };
   const bad = Object.values(p).some((x) => x.error);
-  const total = bad
-    ? null
-    : p.old.paise +
-      p.current.paise +
+  // Late fee: the server adds it to any receipt that pays new fees; it can only be waived.
+  const lateOwed = d?.lateFees?.totalPaise ?? 0;
+  const paysNewFees =
+    !bad &&
+    p.current.paise +
       p.admission.paise +
       p.form.paise +
-      p.tc.paise +
-      p.other.paise +
-      ownHeads.reduce((n, h) => n + p[h.key].paise, 0);
+      ownHeads.reduce((n, h) => n + p[h.key].paise, 0) >
+      0;
+  const lateApplies = paysNewFees && lateOwed > 0;
+  const waive = parse(f.lateWaive);
+  if (!waive.error && waive.paise > lateOwed)
+    waive.error = `More than the late fee (${formatINR(lateOwed, { hideZeroPaise: true })})`;
+  const lateWaived = lateApplies && !waive.error ? waive.paise : 0;
+  const lateCharged = lateApplies ? lateOwed - lateWaived : 0;
+  const total =
+    bad || (lateApplies && waive.error)
+      ? null
+      : lateCharged +
+        p.old.paise +
+        p.current.paise +
+        p.admission.paise +
+        p.form.paise +
+        p.tc.paise +
+        p.other.paise +
+        ownHeads.reduce((n, h) => n + p[h.key].paise, 0);
 
   // ----- how it is paid -----
   // UPI / QR money lands in a bank account: the Cashier picks it (the Admin's default is preselected).
@@ -648,6 +668,9 @@ function CollectForm({ student, kind }) {
     (p.other.paise > 0 &&
       f.otherNote.trim().length < 2 &&
       'Write what the "Other" fee is for.') ||
+    (lateWaived > 0 &&
+      f.lateRemark.trim().length < 5 &&
+      "Write a valid reason (at least 5 letters) for waiving the late fee.") ||
     null;
   const canSubmit = !bad && total > 0 && !missing;
 
@@ -690,6 +713,8 @@ function CollectForm({ student, kind }) {
             tcPaise: p.tc.paise,
             otherPaise: p.other.paise,
             otherNote: p.other.paise > 0 ? f.otherNote.trim() : undefined,
+            lateFeeWaivePaise: lateWaived > 0 ? lateWaived : undefined,
+            lateFeeRemark: lateWaived > 0 ? f.lateRemark.trim() : undefined,
             extra: ownHeads.some((h) => p[h.key].paise > 0)
               ? Object.fromEntries(
                   ownHeads
@@ -1108,6 +1133,54 @@ function CollectForm({ student, kind }) {
                 {fieldErrors.otherNote && (
                   <p role="alert" className="text-[10px] text-danger">
                     {fieldErrors.otherNote}
+                  </p>
+                )}
+              </div>
+            )}
+
+            {lateOwed > 0 && (
+              <div
+                role="group"
+                aria-label="Late fee"
+                className="flex flex-col gap-1 rounded-md border border-amber-300 bg-amber-50 p-2 text-xs"
+              >
+                <p className="font-semibold text-ink">
+                  Late fee: {formatINR(lateOwed, { hideZeroPaise: true })}{" "}
+                  <span className="font-normal text-ink-muted">
+                    ({d.lateFees.items.length} unpaid month
+                    {d.lateFees.items.length > 1 ? "s" : ""}:{" "}
+                    {d.lateFees.items
+                      .map((i) => monthYearLabel(i.period))
+                      .join(", ")}
+                    )
+                  </span>
+                </p>
+                {lateApplies ? (
+                  <>
+                    <p className="text-ink-muted">
+                      It is added to this receipt. To waive some or all of it,
+                      write the amount and a valid reason.
+                    </p>
+                    <div className="grid grid-cols-1 gap-2 min-[400px]:grid-cols-2">
+                      <Input
+                        label="Waive (₹)"
+                        inputMode="decimal"
+                        value={f.lateWaive}
+                        error={waive.error}
+                        onChange={(e) => set({ lateWaive: e.target.value })}
+                      />
+                      <Input
+                        label="Reason for waiver"
+                        value={f.lateRemark}
+                        disabled={lateWaived === 0}
+                        onChange={(e) => set({ lateRemark: e.target.value })}
+                      />
+                    </div>
+                  </>
+                ) : (
+                  <p className="text-ink-muted">
+                    It is added when you collect{" "}
+                    {kind === "school" ? "tuition" : "transport"} fees.
                   </p>
                 )}
               </div>

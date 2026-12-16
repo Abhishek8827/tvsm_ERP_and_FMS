@@ -73,6 +73,55 @@ const chart = {
   villages: [{ name: "Siwal", monthlyPaise: 70000 }],
 };
 
+describe("late fee on the chart", () => {
+  const putChart = (app, extra) =>
+    request(app)
+      .put("/api/fee-structure/2026-27")
+      .set(as("admin"))
+      .send({ ...chart, ...extra });
+  it("the Admin sets school and bus late fee apart; a draft keeps one rate for the whole year", async () => {
+    const { app } = build();
+    const r = await putChart(app, {
+      lateFeeSchoolPaise: 5000,
+      lateFeeTransportPaise: 3000,
+    });
+    expect(r.status).toBe(200);
+    expect(r.body).toMatchObject({
+      lateFeeSchoolPaise: 5000,
+      lateFeeTransportPaise: 3000,
+      lateFeeRates: [
+        { fromPeriod: "2026-06", schoolPaise: 5000, transportPaise: 3000 },
+      ],
+    });
+    const again = await putChart(app, { lateFeeSchoolPaise: 6000 });
+    expect(again.body.lateFeeRates).toEqual([
+      { fromPeriod: "2026-06", schoolPaise: 6000, transportPaise: 3000 },
+    ]);
+  });
+  it("a chart with no late fee set has none; amounts must be whole paise and not negative", async () => {
+    const { app } = build();
+    const r = await putChart(app, {});
+    expect(r.body.lateFeeSchoolPaise).toBe(0);
+    expect(r.body.lateFeeRates).toEqual([]);
+    expect((await putChart(app, { lateFeeSchoolPaise: -1 })).status).toBe(400);
+    expect((await putChart(app, { lateFeeSchoolPaise: 10.5 })).status).toBe(
+      400,
+    );
+  });
+  it("Cashier and Principal cannot change it", async () => {
+    const { app } = build();
+    for (const who of ["cashier", "principal"])
+      expect(
+        (
+          await request(app)
+            .put("/api/fee-structure/2026-27")
+            .set(as(who))
+            .send({ ...chart, lateFeeSchoolPaise: 100 })
+        ).status,
+      ).toBe(403);
+  });
+});
+
 describe("fee structure API", () => {
   it("404 when the year has no chart yet", async () => {
     expect(
@@ -716,6 +765,29 @@ describe("changing locked fees (from a chosen month forward)", () => {
     }).expect(200);
     expect(ok.body.applied).toBe(1);
     expect(revisions.map((x) => x.period)).toEqual(["2026-07"]);
+  });
+  it("a new late fee amount starts from the chosen month; earlier months keep theirs", async () => {
+    const { app, chartNow } = buildPosted();
+    chartNow().lateFeeRates = [
+      { fromPeriod: "2026-06", schoolPaise: 5000, transportPaise: 3000 },
+    ];
+    const r = await send(app, "preview", {
+      chart: { ...newChart, lateFeeSchoolPaise: 8000 },
+      fromPeriod: "2026-08",
+    }).expect(200);
+    const ok = await send(app, "apply", {
+      chart: { ...newChart, lateFeeSchoolPaise: 8000 },
+      fromPeriod: "2026-08",
+      reason: "Late fee raised",
+      batchId: "batch-0003",
+      expect: r.body.summary,
+    }).expect(200);
+    expect(ok.body.lateFeeRates).toEqual([
+      { fromPeriod: "2026-06", schoolPaise: 5000, transportPaise: 3000 },
+      { fromPeriod: "2026-08", schoolPaise: 8000, transportPaise: 3000 },
+    ]);
+    expect(ok.body.lateFeeSchoolPaise).toBe(8000);
+    expect(ok.body.lateFeeTransportPaise).toBe(3000);
   });
   it("a start month is required", async () => {
     const { app } = buildPosted();

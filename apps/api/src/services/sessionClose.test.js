@@ -24,6 +24,25 @@ describe("carry forward", () => {
     school: { outstandingPaise: school },
     transport: { outstandingPaise: bus },
   });
+  it("the unpaid late fee of each module carries inside that module's old fee", () => {
+    const { items, totals } = buildCarry({
+      rows: [
+        {
+          id: "a",
+          status: "active",
+          school: { outstandingPaise: 100000, lateFeePaise: 10000 },
+          transport: { outstandingPaise: 0, lateFeePaise: 6000 },
+        },
+      ],
+      toFy: "2027-28",
+    });
+    expect(items.map((i) => [i.head, i.amountPaise])).toEqual([
+      ["old_fees", 110000],
+      ["transport_old", 6000],
+    ]);
+    expect(totals.schoolCarryPaise).toBe(110000);
+    expect(totals.transportCarryPaise).toBe(6000);
+  });
   it("turns each unpaid school and bus amount into ONE old fee of the next year", () => {
     const { items, totals } = buildCarry({
       rows: [

@@ -420,7 +420,91 @@ describe("collecting fees", () => {
     expect(ok.body.number).toBe("2026-27/S-0001");
   });
 
-  it("a late payment adds no late fee, whatever the date", async () => {
+  describe("late fee", () => {
+    const chart = {
+      classFees: [{ classKey: "1", monthlyTuitionPaise: rs(1000) }],
+      formFeePaise: 0,
+      villages: [],
+      lateFeeRates: [
+        { fromPeriod: "2026-06", schoolPaise: 5000, transportPaise: 3000 },
+      ],
+    };
+    const late = () => vi.setSystemTime(new Date("2026-06-30T05:00:00Z")); // after the 10th: June is late
+
+    it("is added to the receipt as its own line, with the total", async () => {
+      late();
+      const { app, receipts } = build({ chart });
+      const ok = await collect(app, { input: { newPaise: rs(1000) } });
+      expect(ok.status).toBe(201);
+      expect(ok.body.totalPaise).toBe(rs(1000) + 5000);
+      expect(ok.body.lines.find((l) => l.head === "late").amountPaise).toBe(
+        5000,
+      );
+      expect(ok.body.lateFee).toMatchObject({
+        calculatedPaise: 5000,
+        chargedPaise: 5000,
+      });
+      expect(receipts[0].lateFee.periods).toEqual(["2026-06"]);
+    });
+    it("the dues screen shows it, and it is gone after it is paid", async () => {
+      late();
+      const { app } = build({ chart });
+      const before = await request(app)
+        .get(`/api/students/${S1}/dues?kind=school`)
+        .set(as("cashier"));
+
+      expect(before.body.lateFees.totalPaise).toBe(5000);
+      await collect(app, { input: { newPaise: rs(1000) } });
+      const after = await request(app)
+        .get(`/api/students/${S1}/dues?kind=school`)
+        .set(as("cashier"));
+      expect(after.body.lateFees.totalPaise).toBe(0);
+    });
+    it("a waiver needs a valid reason; Cashier and Admin can both waive; the receipt keeps the reason", async () => {
+      late();
+      const { app } = build({ chart });
+      const noReason = await collect(app, {
+        input: { newPaise: rs(1000), lateFeeWaivePaise: 5000 },
+      });
+      expect(noReason.status).toBe(422);
+      expect(noReason.body.error.code).toBe("LATE_REMARK_REQUIRED");
+      const ok = await collect(
+        app,
+        {
+          input: {
+            newPaise: rs(1000),
+            lateFeeWaivePaise: 5000,
+            lateFeeRemark: "Father is ill",
+          },
+        },
+        "cashier",
+      );
+      expect(ok.status).toBe(201);
+      expect(ok.body.totalPaise).toBe(rs(1000));
+      expect(ok.body.lateFee).toMatchObject({
+        chargedPaise: 0,
+        remark: "Father is ill",
+      });
+    });
+    it("a waiver cannot be bigger than the late fee, and the Principal cannot collect", async () => {
+      late();
+      const { app } = build({ chart });
+      const big = await collect(app, {
+        input: {
+          newPaise: rs(1000),
+          lateFeeWaivePaise: 5001,
+          lateFeeRemark: "Management order",
+        },
+      });
+      expect(big.status).toBe(422);
+      expect(
+        (await collect(app, { input: { newPaise: rs(1000) } }, "principal"))
+          .status,
+      ).toBe(403);
+    });
+  });
+
+  it("with no late fee set on the chart, a late payment adds none, whatever the date", async () => {
     vi.setSystemTime(new Date("2026-06-30T05:00:00Z")); // 15 days after the due date
     const { app, audit } = build();
     const ok = await collect(app, { input: { newPaise: rs(1000) } });

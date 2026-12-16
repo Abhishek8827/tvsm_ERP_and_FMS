@@ -13,7 +13,7 @@ import { assertPaise } from "./money.js";
  * Fee collection rules (confirmed by the school). The server runs this on every payment; the
  * browser only shows the result. All money is integer paise.
  *
- * Two separate modules, each with its own receipts and receipt numbers. There is no late fee:
+ * Two separate modules, each with its own receipts and receipt numbers. Late fee is a separate line (lateFeesOf), not part of dues:
  *  - school:    old fees, tuition, admission, form, T.C., other
  *  - transport: old transport fees, transport (new)
  * Rules:
@@ -101,7 +101,55 @@ export function creditsFromReceipts(receipts) {
   return credits;
 }
 
-/** What a student owes in ONE module, charge by charge. */
+/**
+ * Late fee (owner, 2026-12-15): a flat amount for each month a student still owes this module's
+ * monthly fee (tuition, or bus) after that month's due day. School and bus are separate, each with
+ * its own amount. The amount can change from a month on: `config.lateFeeRates` is
+ * [{ fromPeriod, schoolPaise, transportPaise }]; a month uses the last entry that starts on or
+ * before it. A chart with no entry charges no late fee.
+ */
+export function lateFeeRate(config, kind, period) {
+  let rate = 0;
+  for (const r of [...(config?.lateFeeRates ?? [])].sort((a, b) =>
+    a.fromPeriod.localeCompare(b.fromPeriod),
+  )) {
+    if (r.fromPeriod <= period)
+      rate = (kind === "transport" ? r.transportPaise : r.schoolPaise) ?? 0;
+  }
+  return rate;
+}
+
+/** Months whose late fee a receipt of this kind has already settled (paid or waived). */
+export const lateSettled = (receipts, kind) =>
+  new Set(
+    receipts
+      .filter((r) => r.kind === kind)
+      .flatMap((r) => r.lateFee?.periods ?? []),
+  );
+
+/**
+ * The late fee owed today in ONE module: [{ period, dueDate, amountPaise }] and the total.
+ * `dues` is that module's computeDues result (it carries the unpaid amount of each month).
+ */
+export function lateFeesOf({ kind, dues, receipts, asOf, config }) {
+  const settled = lateSettled(receipts, kind);
+  const head = MODULE_HEADS[kind].current;
+  const items = [];
+  for (const inst of dues.instalments) {
+    if (!/^\d{4}-\d{2}$/.test(inst.period)) continue; // only real months
+    if (!(asOf > inst.dueDate) || settled.has(inst.period)) continue;
+    if (!inst.items.some((x) => x.head === head && x.due > 0)) continue;
+    const amountPaise = lateFeeRate(config, kind, inst.period);
+    if (amountPaise > 0)
+      items.push({ period: inst.period, dueDate: inst.dueDate, amountPaise });
+  }
+  return {
+    items,
+    totalPaise: items.reduce((n, i) => n + i.amountPaise, 0),
+  };
+}
+
+/** What a student owes in ONE module, charge by charge, plus the late fee (`lateFees`). */
 export function moduleDues({
   kind,
   charges,
@@ -111,12 +159,16 @@ export function moduleDues({
 }) {
   const allowed = headsOf(kind, config);
   const mine = charges.filter((c) => allowed.includes(c.head));
-  return computeDues({
+  const dues = computeDues({
     charges: mine,
     credits: creditsFromReceipts(receipts),
     asOf,
     config,
   });
+  return {
+    ...dues,
+    lateFees: lateFeesOf({ kind, dues, receipts, asOf, config }),
+  };
 }
 
 const dueOf = (dues, head) =>
@@ -287,6 +339,40 @@ export function planReceipt({
       "otherNote",
     );
 
+  // Late fee: added to every receipt that pays new fees (not old fees alone, not T.C. / other).
+  // It can only be waived (never raised), and a waiver needs a valid reason.
+  const calculatedLate = before.lateFees.totalPaise;
+  const paysNewFees =
+    v.newPaise > 0 ||
+    v.admissionPaise > 0 ||
+    v.formPaise > 0 ||
+    extraTotal(input?.extra) > 0;
+  const lateApplies = paysNewFees && calculatedLate > 0;
+  const waive = Number(input?.lateFeeWaivePaise ?? 0);
+  try {
+    assertPaise(waive, "lateFeeWaivePaise");
+  } catch {
+    throw new ReceiptRuleError(
+      "BAD_AMOUNT",
+      "Amounts must be whole paise.",
+      "lateFeeWaivePaise",
+    );
+  }
+  if (waive < 0 || (waive > 0 && !lateApplies) || waive > calculatedLate)
+    throw new ReceiptRuleError(
+      "BAD_LATE_WAIVER",
+      "The late fee can only be reduced, and not by more than it is.",
+      "lateFeeWaivePaise",
+    );
+  const lateRemark = (input?.lateFeeRemark ?? "").trim();
+  if (waive > 0 && lateRemark.length < 5)
+    throw new ReceiptRuleError(
+      "LATE_REMARK_REQUIRED",
+      "Write a valid reason for waiving the late fee (at least 5 letters).",
+      "lateFeeRemark",
+    );
+  const lateCharged = lateApplies ? calculatedLate - waive : 0;
+
   const lines = allocations.map((a) => ({
     head: a.item.head,
     period: a.period,
@@ -299,6 +385,7 @@ export function planReceipt({
         ? { note: builtinHeadLabel(a.item.head, config) }
         : {}),
   }));
+  if (lateCharged > 0) lines.push({ head: "late", amountPaise: lateCharged });
   if (v.tcPaise > 0) lines.push({ head: "tc", amountPaise: v.tcPaise });
   if (v.otherPaise > 0)
     lines.push({
@@ -309,6 +396,15 @@ export function planReceipt({
   const totalPaise = lines.reduce((s, l) => s + l.amountPaise, 0);
   if (totalPaise <= 0)
     throw new ReceiptRuleError("EMPTY", "Enter an amount to collect.");
+  // Every overdue month counted now is settled: a waived month is not asked for again.
+  const lateFee = lateApplies
+    ? {
+        calculatedPaise: calculatedLate,
+        chargedPaise: lateCharged,
+        remark: waive > 0 ? lateRemark : "",
+        periods: before.lateFees.items.map((i) => i.period),
+      }
+    : undefined;
 
   // "Fees due" printed on the receipt = what is due till today after this payment.
   const afterCredits = [
@@ -333,6 +429,7 @@ export function planReceipt({
     lines,
     totalPaise,
     monthLabel: monthLabel(allocations),
+    lateFee,
     dueAfterPaise: after.totals.dueNow,
     dueAfterOldPaise,
     dueAfterNewPaise: after.totals.dueNow - dueAfterOldPaise,

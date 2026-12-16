@@ -39,23 +39,23 @@ Last updated: 2026-12-13
 
 ## D. Fees and receipts
 
-| ID   | Requirement                                                                                             | Acceptance                                                |
-| ---- | ------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
-| D-01 | Fee heads and structures are set per school.                                                            | No fee names hard-coded in code.                          |
-| D-02 | A final fee structure is locked; only Admin changes it, with a reason, from a month it chooses forward. | Plain save refused (409); change shows a preview first.   |
-| D-03 | Payments accepted in any amount until session end.                                                      | No late fee is charged.                                   |
-| D-04 | Mixed payment lines (cash, UPI, cheque).                                                                | Lines sum to the amount received.                         |
-| D-05 | Oldest dues cleared first; same month, school fee first.                                                | Allocation test covers months, carry-forward and reorder. |
-| D-06 | Receipt numbers per financial year, gap-free, restart at 1.                                             | Concurrent receipts produce no gaps or duplicates.        |
-| D-07 | Receipt printed and shareable.                                                                          | Print output matches the approved format.                 |
-| D-08 | Receipts immutable.                                                                                     | Edit refused. Corrections only via W7 to W9.              |
-| D-09 | Carry-forward shows as two heads.                                                                       | "School fees (all except transport)" and "Transport".     |
-| D-10 | Concession: Cashier requests, Admin approves.                                                           | Not applied before approval.                              |
-| D-11 | Dues reports (defaulters, collection, outstanding).                                                     | Totals reconcile with receipts.                           |
-| D-12 | Overpayment becomes advance credit.                                                                     | Non-refundable. Used against later dues.                  |
-| D-13 | March rebate only if June to February are each fully paid.                                              | Else cancelled; dues carry forward. Timing OPEN.          |
-| D-15 | Next-year admission owes nothing in the current year.                                                   | No charges posted; not promoted at this year change.      |
-| D-14 | One receipt series for school and transport fees.                                                       | Not built: code counts them separately today.             |
+| ID   | Requirement                                                                                             | Acceptance                                                                       |
+| ---- | ------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| D-01 | Fee heads and structures are set per school.                                                            | No fee names hard-coded in code.                                                 |
+| D-02 | A final fee structure is locked; only Admin changes it, with a reason, from a month it chooses forward. | Plain save refused (409); change shows a preview first.                          |
+| D-03 | Payments accepted in any amount until session end.                                                      | Late fee only if set on the chart (school and bus apart); waiver needs a reason. |
+| D-04 | Mixed payment lines (cash, UPI, cheque).                                                                | Lines sum to the amount received.                                                |
+| D-05 | Oldest dues cleared first; same month, school fee first.                                                | Allocation test covers months, carry-forward and reorder.                        |
+| D-06 | Receipt numbers per financial year, gap-free, restart at 1.                                             | Concurrent receipts produce no gaps or duplicates.                               |
+| D-07 | Receipt printed and shareable.                                                                          | Print output matches the approved format.                                        |
+| D-08 | Receipts immutable.                                                                                     | Edit refused. Corrections only via W7 to W9.                                     |
+| D-09 | Carry-forward shows as two heads.                                                                       | "School fees (all except transport)" and "Transport".                            |
+| D-10 | Concession: Cashier requests, Admin approves.                                                           | Not applied before approval.                                                     |
+| D-11 | Dues reports (defaulters, collection, outstanding).                                                     | Totals reconcile with receipts.                                                  |
+| D-12 | Overpayment becomes advance credit.                                                                     | Non-refundable. Used against later dues.                                         |
+| D-13 | March rebate only if June to February are each fully paid.                                              | Else cancelled; dues carry forward. Timing OPEN.                                 |
+| D-15 | Next-year admission owes nothing in the current year.                                                   | No charges posted; not promoted at this year change.                             |
+| D-14 | One receipt series for school and transport fees.                                                       | Not built: code counts them separately today.                                    |
 
 ## E. Cancellations
 

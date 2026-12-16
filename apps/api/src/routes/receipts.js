@@ -45,6 +45,9 @@ const issueBody = z.object({
     tcPaise: paise.optional(),
     otherPaise: paise.optional(),
     otherNote: z.string().trim().max(80).optional(),
+    // Late fee: only a WAIVER can be asked for (never a higher amount), with a reason.
+    lateFeeWaivePaise: paise.optional(),
+    lateFeeRemark: z.string().trim().max(200).optional(),
     // The school's own monthly heads: { x_labfee: paise }. The server checks every key.
     extra: z.record(z.string().regex(CUSTOM_HEAD_KEY), paise).optional(),
   }),
@@ -102,6 +105,13 @@ const shapeReceipt = (r, extra = {}) => ({
   })),
   totalPaise: r.totalPaise,
   monthLabel: r.monthLabel,
+  lateFee: r.lateFee?.periods?.length
+    ? {
+        calculatedPaise: r.lateFee.calculatedPaise,
+        chargedPaise: r.lateFee.chargedPaise,
+        remark: r.lateFee.remark ?? "",
+      }
+    : null,
   dueAfterPaise: r.dueAfterPaise,
   dueAfterOldPaise: r.dueAfterOldPaise ?? 0,
   dueAfterNewPaise: r.dueAfterNewPaise ?? r.dueAfterPaise,
@@ -293,6 +303,7 @@ export function receiptsRouter(deps, authenticate) {
         upcoming, // not posted yet: [{ period, dueDate, amountPaise }] of the current-fee head
         billingMonths: sessionMonths(chart?.billingMonths), // the school's fee months, in session order
         dueNowPaise: dues.totals.dueNow,
+        lateFees: dues.lateFees, // [{ period, dueDate, amountPaise }] and the total, owed today
         instalments: dues.instalments,
         paidOn: paidOnByPeriod({ instalments: dues.instalments, receipts }), // last payment day per month
       });
@@ -389,6 +400,7 @@ export function receiptsRouter(deps, authenticate) {
               lines: plan.lines,
               totalPaise: plan.totalPaise,
               monthLabel: plan.monthLabel,
+              ...(plan.lateFee ? { lateFee: plan.lateFee } : {}),
               dueAfterPaise: plan.dueAfterPaise,
               dueAfterOldPaise: plan.dueAfterOldPaise,
               dueAfterNewPaise: plan.dueAfterNewPaise,

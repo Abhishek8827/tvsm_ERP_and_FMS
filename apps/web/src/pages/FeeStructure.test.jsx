@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ToastProvider } from "../components/ui";
@@ -124,11 +124,43 @@ describe("Fee structure screen", () => {
     expect(body).not.toHaveProperty("lateFeePaise");
   });
 
-  it("saves other months, and there is no late fee setting on the screen", async () => {
+  it("sets the school and bus late fee apart and saves them as paise", async () => {
     api.mockImplementation(async () => chart);
     show();
     await screen.findByLabelText(/monthly tuition/);
-    expect(screen.queryByLabelText(/late fee/i)).toBeNull();
+    fireEvent.change(screen.getByLabelText(/Late fee, school/), {
+      target: { value: "50" },
+    });
+    fireEvent.change(screen.getByLabelText(/Late fee, bus/), {
+      target: { value: "30" },
+    });
+    await userEvent.click(screen.getByRole("button", { name: "Save draft" }));
+    await waitFor(() =>
+      expect(api.mock.calls.some((c) => c[1]?.method === "PUT")).toBe(true),
+    );
+    const body = api.mock.calls.find((c) => c[1]?.method === "PUT")[1].body;
+    expect(body.lateFeeSchoolPaise).toBe(5000);
+    expect(body.lateFeeTransportPaise).toBe(3000);
+  });
+
+  it("a late fee amount that is not money is refused before saving", async () => {
+    api.mockImplementation(async () => chart);
+    show();
+    await screen.findByLabelText(/monthly tuition/);
+    fireEvent.change(screen.getByLabelText(/Late fee, school/), {
+      target: { value: "abc" },
+    });
+    await userEvent.click(screen.getByRole("button", { name: "Save draft" }));
+    expect(await screen.findAllByText("Enter a valid amount")).not.toHaveLength(
+      0,
+    );
+    expect(api.mock.calls.some((c) => c[1]?.method === "PUT")).toBe(false);
+  });
+
+  it("saves other months", async () => {
+    api.mockImplementation(async () => chart);
+    show();
+    await screen.findByLabelText(/monthly tuition/);
     await userEvent.click(screen.getByLabelText("Apr"));
     await userEvent.click(screen.getByRole("button", { name: "Save draft" }));
     await waitFor(() =>

@@ -157,6 +157,8 @@ const emptyChart = () => ({
     admissionPaise: 0,
   })),
   formFeePaise: 0,
+  lateFeeSchoolPaise: 0,
+  lateFeeTransportPaise: 0,
   villages: [],
   dueDay: 10,
   graceDays: 10,
@@ -196,6 +198,8 @@ function toForm(d) {
       admission: paiseToRupeesString(c.admissionPaise),
     })),
     formFee: paiseToRupeesString(d.formFeePaise),
+    lateSchool: paiseToRupeesString(d.lateFeeSchoolPaise ?? 0),
+    lateBus: paiseToRupeesString(d.lateFeeTransportPaise ?? 0),
     dueDay: String(d.dueDay),
     graceDays: String(d.graceDays),
     billingMonths: sessionMonths(d.billingMonths),
@@ -363,6 +367,8 @@ function FeeForm({ fy, initial, saved }) {
         admissionPaise: money(`a${i}`, c.admission),
       })),
       formFeePaise: money("form", form.formFee),
+      lateFeeSchoolPaise: money("lateSchool", form.lateSchool),
+      lateFeeTransportPaise: money("lateBus", form.lateBus),
       dueDay: Number(form.dueDay),
       graceDays: Number(form.graceDays),
       billingMonths: form.billingMonths,
@@ -555,6 +561,22 @@ function FeeForm({ fy, initial, saved }) {
               value={form.formFee}
               error={errors.form}
               onChange={(e) => setForm({ ...form, formFee: e.target.value })}
+            />
+            <Input
+              label="Late fee, school (₹ per unpaid month)"
+              inputMode="decimal"
+              value={form.lateSchool}
+              error={errors.lateSchool}
+              hint="Charged for each month still unpaid after its due day. 0 = no late fee."
+              onChange={(e) => setForm({ ...form, lateSchool: e.target.value })}
+            />
+            <Input
+              label="Late fee, bus (₹ per unpaid month)"
+              inputMode="decimal"
+              value={form.lateBus}
+              error={errors.lateBus}
+              hint="Bus and school late fees are separate. On locked fees the new amount starts from the month you choose when you apply the change."
+              onChange={(e) => setForm({ ...form, lateBus: e.target.value })}
             />
             <Input
               label="Due day of month"

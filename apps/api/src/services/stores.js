@@ -1187,7 +1187,7 @@ export function makeReceiptStore() {
         studentId: { $in: studentIds },
         _id: { $nin: gone },
       })
-        .select("studentId kind lines issuedAt")
+        .select("studentId kind lines issuedAt lateFee.periods")
         .lean();
     },
     /** Filtered, paginated list for the Receipts screens, plus totals of the receipts that count. */

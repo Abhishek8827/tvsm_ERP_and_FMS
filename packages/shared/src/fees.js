@@ -6,8 +6,8 @@ import { assertPaise } from "./money.js";
  * every school can change them in Fee Settings (billingMonths, dueDay, graceDays):
  *  - Monthly instalments for 10 months, June to March, due on the 10th.
  *  - Tuition and transport are monthly. Admission and form fee are charged once (not monthly).
- *  - There is NO late fee anywhere in the system (removed by the school). Old receipts that carry a
- *    late-fee line stay readable as history, but nothing new is ever charged.
+ *  - Late fee (added 2026-12-15): a per-month amount for school and bus apart, set on the fee chart.
+ *    It is worked out in collect.js (lateFeesOf), not here. Dues in this file never include it.
  * All money is integer paise.
  */
 export const BILLING_MONTHS = [6, 7, 8, 9, 10, 11, 12, 1, 2, 3];

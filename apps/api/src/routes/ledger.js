@@ -156,7 +156,10 @@ export function ledgerRouter(deps, authenticate) {
             ),
           },
           planPosted: charges.length > 0,
-          modules: { school: school.totals, transport: transport.totals },
+          modules: {
+            school: { ...school.totals, lateFees: school.lateFees },
+            transport: { ...transport.totals, lateFees: transport.lateFees },
+          },
         });
       } catch (err) {
         next(err);

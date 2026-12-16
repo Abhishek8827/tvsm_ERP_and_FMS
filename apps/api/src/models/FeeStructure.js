@@ -71,6 +71,24 @@ const feeStructureSchema = new mongoose.Schema(
     customHeads: { type: [customHeadSchema], default: undefined }, // school's own monthly heads
     // 11th / 12th only: the amount a stream pays for a head instead of the class amount.
     // head = tuition (monthly) | admission (once) | an own head's key (monthly).
+    // Late fee per unpaid month (school / bus). A month uses the last entry starting on or before it.
+    lateFeeRates: {
+      type: [
+        new mongoose.Schema(
+          {
+            fromPeriod: {
+              type: String,
+              match: /^\d{4}-\d{2}$/,
+              required: true,
+            },
+            schoolPaise: { type: Number, min: 0, default: 0 },
+            transportPaise: { type: Number, min: 0, default: 0 },
+          },
+          { _id: false, tenantScope: false },
+        ),
+      ],
+      default: undefined,
+    },
     streamFees: {
       type: [
         new mongoose.Schema(

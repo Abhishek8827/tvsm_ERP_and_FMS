@@ -268,6 +268,7 @@ export function feesDatabaseRouter(deps, authenticate) {
         r(x.cols.admDue),
         r(x.cols.formDue),
         r(x.dueNowPaise),
+        r(x.lateFeePaise),
         x.status === "active" ? "Active" : "Inactive",
       ]);
       const buffer = await writeXlsxFile([

@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   ReceiptRuleError,
+  lateFeeRate,
+  lateFeesOf,
+  moduleDues,
   planImportedReceipt,
   planReceipt,
   receiptNumber,
@@ -181,7 +184,7 @@ describe("advance payment and old/new dues split", () => {
       input: { oldPaise: rs(500), newPaise: 0 },
     });
     expect(r.dueAfterOldPaise).toBe(rs(1500));
-    expect(r.dueAfterNewPaise).toBe(rs(1000)); // June tuition fell due on the 15th
+    expect(r.dueAfterNewPaise).toBe(rs(1000)); // June tuition fell due on the 10th
   });
 });
 
@@ -257,5 +260,179 @@ describe("planImportedReceipt (an old receipt from before this system)", () => {
     expect(second.lines[0].chargeId).not.toBe(
       first.lines.find((l) => l.head === "tuition").chargeId,
     );
+  });
+});
+
+describe("late fee (separate for school and bus)", () => {
+  const config = {
+    lateFeeRates: [
+      { fromPeriod: "2026-06", schoolPaise: 5000, transportPaise: 3000 },
+    ],
+  };
+  const pay = (kind, charges, extra) =>
+    planReceipt({
+      kind,
+      charges,
+      receipts: [],
+      asOf: "2026-08-20",
+      config,
+      ...extra,
+    });
+
+  it("is 0 when the chart sets no late fee", () => {
+    const r = planReceipt({
+      kind: "school",
+      charges: tuition,
+      receipts: [],
+      asOf: "2026-08-20",
+      input: { newPaise: rs(1000) },
+    });
+    expect(r.lateFee).toBeUndefined();
+    expect(r.lines.some((l) => l.head === "late")).toBe(false);
+  });
+  it("charges the amount for each month still unpaid after its due day, school and bus apart", () => {
+    // due on the 10th: June, July and August (20 Aug) are all late
+    const school = moduleDues({
+      kind: "school",
+      charges: tuition,
+      receipts: [],
+      asOf: "2026-08-20",
+      config,
+    });
+    expect(school.lateFees.totalPaise).toBe(15000);
+    const busDues = moduleDues({
+      kind: "transport",
+      charges: bus,
+      receipts: [],
+      asOf: "2026-08-20",
+      config,
+    });
+    expect(busDues.lateFees.totalPaise).toBe(9000);
+    // a school receipt never carries the bus late fee
+    const r = pay("school", tuition, { input: { newPaise: rs(1000) } });
+    expect(r.lines.find((l) => l.head === "late").amountPaise).toBe(15000);
+    expect(r.totalPaise).toBe(rs(1000) + 15000);
+  });
+  it("is not due on or before the due day", () => {
+    const d = moduleDues({
+      kind: "school",
+      charges: tuition,
+      receipts: [],
+      asOf: "2026-06-10",
+      config,
+    });
+    expect(d.lateFees.totalPaise).toBe(0);
+    expect(
+      moduleDues({
+        kind: "school",
+        charges: tuition,
+        receipts: [],
+        asOf: "2026-06-11",
+        config,
+      }).lateFees.totalPaise,
+    ).toBe(5000);
+  });
+  it("is settled once paid: the same month is never charged twice", () => {
+    const first = pay("school", tuition, { input: { newPaise: rs(1000) } });
+    const receipts = [
+      { kind: "school", lines: first.lines, lateFee: first.lateFee },
+    ];
+    const again = lateFeesOf({
+      kind: "school",
+      dues: moduleDues({
+        kind: "school",
+        charges: tuition,
+        receipts,
+        asOf: "2026-08-20",
+        config,
+      }),
+      receipts,
+      asOf: "2026-08-20",
+      config,
+    });
+    expect(again.totalPaise).toBe(0);
+  });
+  it("is not added to a receipt that pays only old fees, or only T.C.", () => {
+    const old2 = [...old, ...tuition];
+    const r = pay("school", old2, { input: { oldPaise: rs(500) } });
+    expect(r.lines.some((l) => l.head === "late")).toBe(false);
+    const t = pay("school", tuition, { input: { tcPaise: rs(100) } });
+    expect(t.lateFee).toBeUndefined();
+  });
+  it("can be waived, but only with a valid reason, and never raised", () => {
+    const base = { input: { newPaise: rs(1000), lateFeeWaivePaise: 5000 } };
+    expect(
+      ask({
+        kind: "school",
+        charges: tuition,
+        receipts: [],
+        asOf: "2026-08-20",
+        config,
+        ...base,
+      }).code,
+    ).toBe("LATE_REMARK_REQUIRED");
+    expect(
+      ask({
+        kind: "school",
+        charges: tuition,
+        receipts: [],
+        asOf: "2026-08-20",
+        config,
+        input: { ...base.input, lateFeeRemark: "abc" },
+      }).code,
+    ).toBe("LATE_REMARK_REQUIRED");
+    expect(
+      ask({
+        kind: "school",
+        charges: tuition,
+        receipts: [],
+        asOf: "2026-08-20",
+        config,
+        input: {
+          newPaise: rs(1000),
+          lateFeeWaivePaise: 15001,
+          lateFeeRemark: "Poor family",
+        },
+      }).code,
+    ).toBe("BAD_LATE_WAIVER");
+    const ok = pay("school", tuition, {
+      input: { ...base.input, lateFeeRemark: "Father is ill" },
+    });
+    expect(ok.lateFee).toMatchObject({
+      calculatedPaise: 15000,
+      chargedPaise: 10000,
+      remark: "Father is ill",
+    });
+    expect(ok.lateFee.periods).toEqual(["2026-06", "2026-07", "2026-08"]);
+    // waiving everything still settles the months
+    const all = pay("school", tuition, {
+      input: {
+        newPaise: rs(1000),
+        lateFeeWaivePaise: 15000,
+        lateFeeRemark: "Management order",
+      },
+    });
+    expect(all.lines.some((l) => l.head === "late")).toBe(false);
+    expect(all.lateFee.chargedPaise).toBe(0);
+    expect(all.lateFee.periods).toHaveLength(3);
+  });
+  it("a new amount applies only from the month it starts (earlier months keep theirs)", () => {
+    const changed = {
+      lateFeeRates: [
+        { fromPeriod: "2026-06", schoolPaise: 5000, transportPaise: 3000 },
+        { fromPeriod: "2026-08", schoolPaise: 10000, transportPaise: 3000 },
+      ],
+    };
+    expect(lateFeeRate(changed, "school", "2026-07")).toBe(5000);
+    expect(lateFeeRate(changed, "school", "2026-08")).toBe(10000);
+    expect(lateFeeRate(changed, "transport", "2026-09")).toBe(3000);
+    const d = moduleDues({
+      kind: "school",
+      charges: tuition,
+      receipts: [],
+      asOf: "2026-08-20",
+      config: changed,
+    });
+    expect(d.lateFees.totalPaise).toBe(5000 + 5000 + 10000);
   });
 });

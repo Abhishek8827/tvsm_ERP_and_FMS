@@ -52,7 +52,7 @@ Checks: the Owner account is never changed by school actions. The Owner's school
 2. The screen shows dues per month and per head. Previous-session dues show as two heads.
 3. Enter the amount the parent pays, and split it into payment lines: cash, UPI, cheque (cheque number and bank), or a mix.
 4. The system allocates the payment to the oldest dues first. In the same month, school fee first, then other heads (Admin can reorder).
-5. Any amount is accepted until session end. More than the dues becomes advance credit, which is non-refundable. There is no late fee.
+5. Any amount is accepted until session end. More than the dues becomes advance credit, which is non-refundable. A late fee applies only if the school set one on the fee chart: that amount for each month tuition or bus is unpaid after the due day, shown as its own "Late Fees" line. Admin or Cashier may waive it on the receipt, with a reason of at least 5 letters (no approval step).
 6. Confirm. The system writes the receipt with the next number for the financial year, in one transaction, with an Idempotency-Key. Repeating the same request does not create a second receipt.
 7. Print the receipt. Optionally share a WhatsApp message to the parent (wa.me link now, Cloud API later).
 8. The receipt is immutable from here. Any correction is a cancellation or a reversal (W7 to W9).

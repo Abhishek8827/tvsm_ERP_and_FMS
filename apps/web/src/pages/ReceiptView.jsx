@@ -54,7 +54,7 @@ const plain = (paise) =>
  */
 function Copy({ r, copyName, duplicate, cancelled }) {
   const school = useSchool();
-  // Old receipts made before late fees were removed still show their Late Fees row (the paper copy is a legal record).
+  // A receipt that carries a late fee shows it as its own Late Fees row (the paper copy is a legal record).
   const base = r.lines.some((l) => l.head === "late")
     ? [...ROWS[r.kind], ["late", "Late Fees", ["late"]]]
     : ROWS[r.kind];

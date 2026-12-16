@@ -233,5 +233,11 @@ See the Step 1 report for the list with the step each one blocks.
 - **Custom head:** the Admin ticks the months it is billed in and chooses the month it starts from (default: this month). Built.
 - **Switch off / on:** a head is switched off, never deleted; history stays. Switching it on again asks for a start month. Built. (This settles the open question above: a new head starts from the chosen month.)
 - **Mid-year change (replaces "whole year, paid months too"):** a fee change applies **from a chosen month forward**; earlier months stay as billed and paid. Changing the past is a separate adjustment (rebate or correction). Built: the Admin picks the "Apply the change from" month (default this month); a one-time fee (admission, form) changes only when the change starts from the first month.
-- **Late fee (replaces "no late fees ever"):** ₹50 (editable by the Admin) for each month a student stays unpaid, per student, starting after the due day. Cashier requests a waiver, Admin approves or rejects. Shown on the receipt. Carries to next year. Not built yet.
+- **Late fee: CANCELLED on 2026-12-16 (see the entry below). The text after this tag is the cancelled idea, kept for history.** ~~**Late fee (replaces "no late fees ever"):** ₹50 (editable by the Admin) for each month a student stays unpaid, per student, starting after the due day. Cashier requests a waiver, Admin approves or rejects. Shown on the receipt. Carries to next year. Not built yet.~~
 - **Advance carry-forward:** carried to next year, same fee type, oldest dues first, shown as "Advance adjusted" (not "Paid"); extra from a reduced admission or form fee also reduces other dues. Not built yet.
+
+## 2026-12-16: late fee removed again (owner)
+
+- Owner decision: **no late fee in the system, anywhere. Late fee is not charged, set, waived or carried.** The late fee PR (#56) is closed without merging; the planned "Old late fee" line and standalone waiver are cancelled.
+- **Option A (owner):** old receipts, rebates and closed years that already carry a late-fee line or the `late_fee` rebate kind stay readable as history (read-only). Nothing new can be created. Receipts are a legal record and stay immutable.
+- Main already created no late fee. This change removes the last visible leftover: an empty "LATE FEE" column in the Fees Database Excel export (its header had no values, so Status values sat under the wrong heading).

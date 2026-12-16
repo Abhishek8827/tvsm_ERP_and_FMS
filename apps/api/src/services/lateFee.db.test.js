@@ -138,7 +138,7 @@ describe.skipIf(!haveDb)("late fee on a real database", () => {
     // the bus module is separate: a school receipt does not settle bus late fee
     const bus = moduleDues({
       kind: "transport",
-      charges: [{ ...charges[0], head: "transport" }],
+      charges: [{ ...charges[0], id: "bus-june", head: "transport" }], // own id: the school receipt paid the tuition charge
       receipts: prior,
       asOf: AS_OF,
       config: chart,

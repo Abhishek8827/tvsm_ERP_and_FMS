@@ -339,6 +339,9 @@ describe("Fees Database columns and lists", () => {
     );
     expect(sheet).toHaveLength(3);
     expect(sheet[1][sheet[0].indexOf("OLD SCHOOL DUE")]).toBe(700);
+    // no late fee column, and every value sits under its own heading
+    expect(sheet[0].some((h) => /late/i.test(String(h)))).toBe(false);
+    expect(sheet[1][sheet[0].indexOf("STATUS")]).toBe("Active");
   });
 
   describe("student fee details", () => {

@@ -1,237 +1,238 @@
-# DECISIONS
+DECISIONS
 
-Every business rule answered by the school, and every "you decide" choice, with the reason.
-Any later change is appended with its date. Nothing here was invented by the developer unless marked **[dev decision]**.
+Every business rule answered by the school, and every "you decide" choice, with the reason. Any later change is appended with its date. Nothing here was invented by the developer unless marked [dev decision].
+2026-10-18 - Step 0/1 answers
+Process
 
-## 2026-10-18 - Step 0/1 answers
+    Build order: original 13 steps (Cashier 4-7, Principal 8, Admin 9-12, hardening 13). Approval APIs and tests are built in Steps 5-7; the Principal UI in Step 8.
+    Attendance and academic management: Step 14, after financial go-live, with its own Step 0 questions.
+    Develop and test 100% on localhost first; deploy only after approval.
+    Every major step: report, then wait for "continue".
 
-### Process
+Roles
 
-- Build order: original 13 steps (Cashier 4-7, Principal 8, Admin 9-12, hardening 13). Approval APIs and tests are built in Steps 5-7; the Principal UI in Step 8.
-- Attendance and academic management: **Step 14, after financial go-live**, with its own Step 0 questions.
-- Develop and test 100% on localhost first; deploy only after approval.
-- Every major step: report, then wait for "continue".
+    1 Admin, 1 Principal, 1 real Cashier (2 cashier accounts exist only for faster data entry). One role per account.
+    Principal is the only approver; no delegate.
+    Desktop and mobile both required (Principal approves from phone).
 
-### Roles
+Fees (from the school's fee chart)
 
-- 1 Admin, 1 Principal, 1 real Cashier (2 cashier accounts exist only for faster data entry). One role per account.
-- Principal is the only approver; no delegate.
-- Desktop and mobile both required (Principal approves from phone).
+    Monthly class fees: Play Group/Nursery 700; LKG/UKG 770; 1st-3rd 1000; 4th-5th 1200; 6th-8th 1500; 9th-11th 1800. Yearly = monthly x 10.
+    Bus fee by village (23 villages listed; more to be added later).
+    Admission fee by class and a Form fee of 100 for all classes (chart supplied).
+    Billing: 10 months, June to March. Transport follows the same schedule (assumed - confirm).
+    Late fee: Rs 100 per month, 10-day grace, applies to tuition and transport. Overdue carries forward and is shown as a separate line.
+    Partial payments allowed, allocated oldest instalment first. Cashier cannot skip older dues; only Admin can, with a reason.
+    Concessions: no Principal approval. Cashier limit to be set (open). Sibling link set by Admin.
+    Cheques accepted (Admin marks cleared/bounced). Refunds and bank payments: Admin only.
 
-### Fees (from the school's fee chart)
+Documents and numbering
 
-- Monthly class fees: Play Group/Nursery 700; LKG/UKG 770; 1st-3rd 1000; 4th-5th 1200; 6th-8th 1500; 9th-11th 1800. Yearly = monthly x 10.
-- Bus fee by village (23 villages listed; more to be added later).
-- Admission fee by class and a Form fee of 100 for all classes (chart supplied).
-- Billing: **10 months, June to March**. Transport follows the same schedule (assumed - confirm).
-- Late fee: Rs 100 per month, 10-day grace, applies to tuition and transport. Overdue carries forward and is shown as a separate line.
-- Partial payments allowed, allocated oldest instalment first. Cashier cannot skip older dues; only Admin can, with a reason.
-- Concessions: no Principal approval. Cashier limit to be set (**open**). Sibling link set by Admin.
-- Cheques accepted (Admin marks cleared/bounced). Refunds and bank payments: Admin only.
+    Receipt series continues: last used number 2053; resets each April; format FY2026-27/0001-style (exact format to confirm).
+    Half-A4 receipt, two copies (office/student). Optional note-in/note-out fields at collection.
+    TC: Day-one build uses the supplied TC print frame; school will change it later.
 
-### Documents and numbering
+Day Close, expenses, petty cash
 
-- Receipt series continues: last used number 2053; resets each April; format `FY2026-27/0001`-style (**exact format to confirm**).
-- Half-A4 receipt, two copies (office/student). Optional note-in/note-out fields at collection.
-- TC: Day-one build uses the supplied TC print frame; school will change it later.
+    Day Close is school-wide. Cashier counts, Admin verifies, only Admin reopens with a reason.
+    Expenses entered and paid by Admin, approved by Principal (threshold open).
+    Petty cash float Rs 10,000; voucher approval and replenishment approval both needed.
 
-### Day Close, expenses, petty cash
+Messaging
 
-- Day Close is school-wide. Cashier counts, Admin verifies, only Admin reopens with a reason.
-- Expenses entered and paid by Admin, approved by Principal (threshold **open**).
-- Petty cash float Rs 10,000; voucher approval and replenishment approval both needed.
+    WhatsApp: free "Share on WhatsApp" button (wa.me link + downloaded PDF) for now. Cloud API later behind a provider interface. Staff approval alerts are in-app only until then.
+    No unofficial WhatsApp automation tools.
 
-### Messaging
+Data
 
-- WhatsApp: free "Share on WhatsApp" button (wa.me link + downloaded PDF) for now. Cloud API later behind a provider interface. Staff approval alerts are in-app only until then.
-- No unofficial WhatsApp automation tools.
+    Student data and history in Excel; downloadable import templates will be provided.
+    No demo data anywhere: the old demo-seed scripts were removed. Opening balances are entered by the Admin on screen, from accountant-reviewed figures.
 
-### Data
+2026-10-18 - Developer decisions (Step 1)
 
-- Student data and history in Excel; downloadable import templates will be provided.
-- No demo data anywhere: the old demo-seed scripts were removed. Opening balances are entered by the Admin on screen, from accountant-reviewed figures.
+    [dev decision] Monorepo: apps/api, apps/web, packages/shared, pnpm workspaces.
+    [dev decision] Local MongoDB as a single-node replica set via docker-compose (transactions required).
+    [dev decision] @erp/shared ships TypeScript source; API bundles it with tsup, web via Vite.
+    [dev decision] Tenant plugin also blocks tenantId changes in updates and requires a concrete string (not $ne/$exists).
+    [dev decision] Step 1 sign-in is a development-only role picker, replaced by Firebase login in Step 2.
+    [dev decision] Vite 5 (not 6) to match the vitest 2 toolchain.
 
-## 2026-10-18 - Developer decisions (Step 1)
+2026-10-18 - Step 2 decisions
 
-- **[dev decision]** Monorepo: `apps/api`, `apps/web`, `packages/shared`, pnpm workspaces.
-- **[dev decision]** Local MongoDB as a single-node replica set via docker-compose (transactions required).
-- **[dev decision]** `@erp/shared` ships TypeScript source; API bundles it with tsup, web via Vite.
-- **[dev decision]** Tenant plugin also blocks tenantId changes in updates and requires a concrete string (not `$ne`/`$exists`).
-- **[dev decision]** Step 1 sign-in is a development-only role picker, replaced by Firebase login in Step 2.
-- **[dev decision]** Vite 5 (not 6) to match the vitest 2 toolchain.
+    Language: plain JavaScript (JSX), not TypeScript - the owner is new to TypeScript. MERN otherwise unchanged. Zod validation kept.
+    Always use the latest dependency versions (Express 5, Mongoose 9, React 19, Vite 8, Tailwind 4, Zod 4).
+    Database: MongoDB Atlas directly (no Docker). Code goes to GitHub; owner pulls and runs locally.
+    Idle logout after 10 minutes of inactivity (shared counter PCs).
+    4 accounts: 1 Admin, 1 Principal, 2 Cashier (same person, two accounts for faster entry). Each has one role.
+    [dev decision] The database role is the source of truth; the Firebase claim must match it or the token is treated as stale (401, client refreshes once).
+    [dev decision] Verified tokens are cached for 60 s (checkRevoked on) so a disabled account is cut off within a minute without a Firebase round-trip on every request.
+    [dev decision] Failed passwords are logged by Firebase, not by our server (they never reach it). Successful login, logout and idle logout are audited.
+    [dev decision] Passwords for seed accounts come only from environment variables, never from code or chat.
 
-## 2026-10-18 - Step 2 decisions
-
-- Language: **plain JavaScript (JSX)**, not TypeScript - the owner is new to TypeScript. MERN otherwise unchanged. Zod validation kept.
-- Always use the latest dependency versions (Express 5, Mongoose 9, React 19, Vite 8, Tailwind 4, Zod 4).
-- Database: MongoDB Atlas directly (no Docker). Code goes to GitHub; owner pulls and runs locally.
-- Idle logout after **10 minutes** of inactivity (shared counter PCs).
-- 4 accounts: 1 Admin, 1 Principal, 2 Cashier (same person, two accounts for faster entry). Each has one role.
-- **[dev decision]** The database role is the source of truth; the Firebase claim must match it or the token is treated as stale (401, client refreshes once).
-- **[dev decision]** Verified tokens are cached for 60 s (checkRevoked on) so a disabled account is cut off within a minute without a Firebase round-trip on every request.
-- **[dev decision]** Failed passwords are logged by Firebase, not by our server (they never reach it). Successful login, logout and idle logout are audited.
-- **[dev decision]** Passwords for seed accounts come only from environment variables, never from code or chat.
-
-## Open items (blocking later steps)
+Open items (blocking later steps)
 
 See the Step 1 report for the list with the step each one blocks.
+2026-10-18 - Step 3 answers (fees and students)
 
-## 2026-10-18 - Step 3 answers (fees and students)
+    Monthly fee due date: 15th of every month, June to March (10 instalments). Transport follows the same schedule.
+    Admission fee and Form fee: charged once (one time in the year), not monthly.
+    Late fee: Rs 100 once per overdue monthly instalment, 10-day grace (so an instalment due on the 15th becomes late from the 26th). It does not repeat or compound for the same instalment.
+    Cashier concession: no limit, no approval. [dev decision] a reason is still mandatory and every concession is audited and listed in the Concession report so the Principal can review.
+    Classes now: Play Group to 10th. Class 11 and 12 (Arts, Commerce, Science) are added later when students are admitted; the 11th fee in the chart (1,800) is kept for then.
+    Receipt number: FY2026-27/2054 style (4 digits). The next receipt is 2054; from 1 April 2027 it restarts as FY2027-28/0001.
+    Student Excel columns supplied: UNIQ. ID, STUDENT'S NAME, FATHER NAME, MOTHER NAME, CLASS, SEC, GENDER, D.O.B, AGE, CONTACT NO., ADDRESS, CATEGOURY, CAST, SAMAGRA, AADHAR, BANK, IFSC, FORM NO., STATUS, TRANSPORT, RTE, INACTIVE STATUS.
 
-- Monthly fee due date: **15th of every month**, June to March (10 instalments). Transport follows the same schedule.
-- Admission fee and Form fee: charged **once** (one time in the year), not monthly.
-- Late fee: Rs 100 **once per overdue monthly instalment**, 10-day grace (so an instalment due on the 15th becomes late from the 26th). It does not repeat or compound for the same instalment.
-- Cashier concession: **no limit**, no approval. **[dev decision]** a reason is still mandatory and every concession is audited and listed in the Concession report so the Principal can review.
-- Classes now: Play Group to 10th. Class 11 and 12 (Arts, Commerce, Science) are added later when students are admitted; the 11th fee in the chart (1,800) is kept for then.
-- Receipt number: `FY2026-27/2054` style (4 digits). The next receipt is 2054; from 1 April 2027 it restarts as `FY2027-28/0001`.
-- Student Excel columns supplied: UNIQ. ID, STUDENT'S NAME, FATHER NAME, MOTHER NAME, CLASS, SEC, GENDER, D.O.B, AGE, CONTACT NO., ADDRESS, CATEGOURY, CAST, SAMAGRA, AADHAR, BANK, IFSC, FORM NO., STATUS, TRANSPORT, RTE, INACTIVE STATUS.
+2026-12-12: Roles, approvals, and accounts (owner decisions)
 
-## 2026-12-12: Roles, approvals, and accounts (owner decisions)
+    Roles: admin, cashier (front office), accountant, teacher, principal. Owner is a separate platform account.
+    One role per account. A person with two roles uses two accounts with two emails.
+    Receipt cancellation: Cashier and Accountant request, Admin approves or rejects. Admin cancels directly.
+    Expenses, cash entries, deposits, and expense reversals by Admin or Accountant go directly into the books. No approval.
+    Payroll: Accountant prepares and sends. Admin approves before any payment.
+    Cashier: no Cashbook, no Expenses, no Petty Cash, no Bank & Cash.
+    Accountant: sees every receipt. Accounts reports.
+    Teacher: own class only (class teacher). Edits name, father's and mother's names, phone, address, and photo. Cannot edit admission or scholar number, class, section, fees, or TC. No admissions, no transport. Sees class fee amounts (read-only).
+    Principal: view-only, can download reports.
+    Passwords: Accountant 8, Teacher 8. Cashier: OPEN.
+    Income-group report labels: "School fees" and "Transport".
+    Carry-forward dues shown as two heads: "School fees (all except transport)" and "Transport".
+    Receipts restart at 1 each financial year (April to March). Sessions run June to March.
+    Mid-year upgrade charge: remaining part of the higher package + ₹500.
+    Expired licence: read-only, no downloads.
+    Cheque: recorded as a payment method (number, bank, date). No cheque clearing status.
+    Attendance and exams: built later. Attendance comes from the attendance website via API (students and staff).
+    Hard reset: OPEN (recommend Owner-only).
 
-- Roles: admin, cashier (front office), accountant, teacher, principal. Owner is a separate platform account.
-- One role per account. A person with two roles uses two accounts with two emails.
-- Receipt cancellation: Cashier and Accountant request, Admin approves or rejects. Admin cancels directly.
-- Expenses, cash entries, deposits, and expense reversals by Admin or Accountant go directly into the books. No approval.
-- Payroll: Accountant prepares and sends. Admin approves before any payment.
-- Cashier: no Cashbook, no Expenses, no Petty Cash, no Bank & Cash.
-- Accountant: sees every receipt. Accounts reports.
-- Teacher: own class only (class teacher). Edits name, father's and mother's names, phone, address, and photo. Cannot edit admission or scholar number, class, section, fees, or TC. No admissions, no transport. Sees class fee amounts (read-only).
-- Principal: view-only, can download reports.
-- Passwords: Accountant 8, Teacher 8. Cashier: OPEN.
-- Income-group report labels: "School fees" and "Transport".
-- Carry-forward dues shown as two heads: "School fees (all except transport)" and "Transport".
-- Receipts restart at 1 each financial year (April to March). Sessions run June to March.
-- Mid-year upgrade charge: remaining part of the higher package + ₹500.
-- Expired licence: read-only, no downloads.
-- Cheque: recorded as a payment method (number, bank, date). No cheque clearing status.
-- Attendance and exams: built later. Attendance comes from the attendance website via API (students and staff).
-- Hard reset: OPEN (recommend Owner-only).
+Owner answers after the 2 Dec 2026 audit
 
-## Owner answers after the 2 Dec 2026 audit
+    Accountant can view Employees, New Admissions and Audit Trail. (Edit rights: OPEN.)
+    Concessions: Cashier enters, Admin approves. (Fee heads and printed signed form: OPEN.)
+    Rebate: added automatically to the last month's fee. Parents pay months 1 to 9 (meaning: OPEN). Given only after all of that session's dues are paid. If the session changes first, no rebate is applied.
+    Same-month fee order: set in school settings (default and options: OPEN).
+    Admission number change: Admin only, and only when the student has no entries (what counts as an entry: OPEN).
+    Passwords: 8 characters for all school roles, set by the role chosen at user creation. Owner: 12.
+    Hard reset: Owner only, off in production.
+    Language: JavaScript (MERN). No TypeScript.
+    Puppeteer: removed from the stack. Re-add only with owner approval.
+    TC and Bonafide: later (P12).
+    Build order: repo plan P0 to P12 only. The old brief (Cashier, then Principal, then Admin; "Principal is the only approver") is cancelled.
+    Principal: view and download only. Approves nothing.
+    Admin decides New Admissions.
+    Payroll: product records approval only. Payment is recorded outside the product.
+    Parents: no login. WhatsApp only (wa.me link now, WhatsApp Cloud API later).
+    Razorpay: not used.
+    Expenses: Admin and Accountant entries go straight to the books, with no approval (existing decision). Second-person control for reversals and large payments: OPEN (audit B7).
 
-- Accountant can view Employees, New Admissions and Audit Trail. (Edit rights: OPEN.)
-- Concessions: Cashier enters, Admin approves. (Fee heads and printed signed form: OPEN.)
-- Rebate: added automatically to the last month's fee. Parents pay months 1 to 9 (meaning: OPEN). Given only after all of that session's dues are paid. If the session changes first, no rebate is applied.
-- Same-month fee order: set in school settings (default and options: OPEN).
-- Admission number change: Admin only, and only when the student has no entries (what counts as an entry: OPEN).
-- Passwords: 8 characters for all school roles, set by the role chosen at user creation. Owner: 12.
-- Hard reset: Owner only, off in production.
-- Language: JavaScript (MERN). No TypeScript.
-- Puppeteer: removed from the stack. Re-add only with owner approval.
-- TC and Bonafide: later (P12).
-- Build order: repo plan P0 to P12 only. The old brief (Cashier, then Principal, then Admin; "Principal is the only approver") is cancelled.
-- Principal: view and download only. Approves nothing.
-- Admin decides New Admissions.
-- Payroll: product records approval only. Payment is recorded outside the product.
-- Parents: no login. WhatsApp only (wa.me link now, WhatsApp Cloud API later).
-- Razorpay: not used.
-- Expenses: Admin and Accountant entries go straight to the books, with no approval (existing decision). Second-person control for reversals and large payments: OPEN (audit B7).
+Owner answers, round 2 (after the 2 Dec 2026 audit)
 
-## Owner answers, round 2 (after the 2 Dec 2026 audit)
+    Rebate: the March rebate applies only if June to February (months 1 to 9) are paid. If not, the rebate is cancelled and the remaining fees move to next year's old dues. This replaces the earlier "after all of the year's fees" rule. OPEN: does "sibling" mean only the sibling rebate? Is "paid" per month or total? Does March's own fee go to old dues?
+    Printed signed forms: admission, exam, school and transport. Each has the rules and regulations printed, and is signed by the parent and the admin office. The rule text comes from the school. Each form has a version number. OPEN: exact text per form; whether the signed scan is stored (P8).
+    Concessions (reading to confirm): concessions apply to the admission, exam, school and transport heads, and each one needs the printed signed form.
+    Admission number: locked once the student has any entry. Admin may change it only when the student has zero entries. Confirm.
+    Receipt start number: an Admin setting. The 2026-27 start value is OPEN (2054 or 0001). It locks after the first live receipt.
+    Same-month fee order: an Admin setting. Default and options OPEN.
+    Expenses: single-person entry, approve and pay is accepted by the owner (option A). Risk recorded. The audit trail is visible to Principal and Accountant.
+    Payroll: finalising is blocked if a paid salary voucher is above the new net. The paid voucher must be reversed first, then finalised.
+    Settings PIN: removed. Replacement for session close and promotion OPEN.
+    Backup downloads: encrypted with a passphrase. The owner keeps the passphrase safely outside the system.
+    MFA for Owner and Admin: later.
+    Accountant: view only on Employees, New Admissions and Audit Trail. Confirm.
+    Support contact: phone 8827587252, email 01abhishekwani@gmail.com (temporary; a company email is recommended). GitHub is not shown to schools.
+    DECISIONS.md walk-through: yes, to be scheduled.
+    Test run: the web suite is not green locally (44 failures). P0 starts with triage.
 
-- Rebate: the March rebate applies only if June to February (months 1 to 9) are paid. If not, the rebate is cancelled and the remaining fees move to next year's old dues. This replaces the earlier "after all of the year's fees" rule. OPEN: does "sibling" mean only the sibling rebate? Is "paid" per month or total? Does March's own fee go to old dues?
-- Printed signed forms: admission, exam, school and transport. Each has the rules and regulations printed, and is signed by the parent and the admin office. The rule text comes from the school. Each form has a version number. OPEN: exact text per form; whether the signed scan is stored (P8).
-- Concessions (reading to confirm): concessions apply to the admission, exam, school and transport heads, and each one needs the printed signed form.
-- Admission number: locked once the student has any entry. Admin may change it only when the student has zero entries. Confirm.
-- Receipt start number: an Admin setting. The 2026-27 start value is OPEN (2054 or 0001). It locks after the first live receipt.
-- Same-month fee order: an Admin setting. Default and options OPEN.
-- Expenses: single-person entry, approve and pay is accepted by the owner (option A). Risk recorded. The audit trail is visible to Principal and Accountant.
-- Payroll: finalising is blocked if a paid salary voucher is above the new net. The paid voucher must be reversed first, then finalised.
-- Settings PIN: removed. Replacement for session close and promotion OPEN.
-- Backup downloads: encrypted with a passphrase. The owner keeps the passphrase safely outside the system.
-- MFA for Owner and Admin: later.
-- Accountant: view only on Employees, New Admissions and Audit Trail. Confirm.
-- Support contact: phone 8827587252, email 01abhishekwani@gmail.com (temporary; a company email is recommended). GitHub is not shown to schools.
-- DECISIONS.md walk-through: yes, to be scheduled.
-- Test run: the web suite is not green locally (44 failures). P0 starts with triage.
+2026-12-13: Owner rules (these replace any older entry they conflict with)
+Replaced older entries
 
-## 2026-12-13: Owner rules (these replace any older entry they conflict with)
+    Late fee (2026-10-18, Rs 100 with grace; also the configurable late-fee idea of 2 December): no late fees, ever.
+    Cheques "Admin marks cleared/bounced": cheque is a payment method only (cheque number and bank recorded). No clearing or bounce workflow.
+    "Principal is the only approver", Principal approving expenses, petty cash or Day Close: Principal approves nothing.
+    Concessions without approval: Cashier enters, Admin approves (printed signed form; rule text written by the owner).
+    Rebate "added to the last month, months 1 to 9": the March rebate applies only if each month June to February is fully paid. If not, it is cancelled and the remaining fees move to next year's old dues. Timing and the bill line that carries it: OPEN.
+    Audit log "old and new values": it records what and when, never values.
+    Receipt series "continues from 2053": the start number is an Admin setting, value OPEN (item 3). It locks after the first live receipt. Numbers restart at 1 each financial year.
 
-### Replaced older entries
+Receipts
 
-- Late fee (2026-10-18, Rs 100 with grace; also the configurable late-fee idea of 2 December): **no late fees, ever.**
-- Cheques "Admin marks cleared/bounced": cheque is a payment method only (cheque number and bank recorded). No clearing or bounce workflow.
-- "Principal is the only approver", Principal approving expenses, petty cash or Day Close: Principal approves nothing.
-- Concessions without approval: Cashier enters, Admin approves (printed signed form; rule text written by the owner).
-- Rebate "added to the last month, months 1 to 9": the March rebate applies only if each month June to February is fully paid. If not, it is cancelled and the remaining fees move to next year's old dues. Timing and the bill line that carries it: **OPEN**.
-- Audit log "old and new values": it records what and when, never values.
-- Receipt series "continues from 2053": the start number is an Admin setting, value **OPEN** (item 3). It locks after the first live receipt. Numbers restart at 1 each financial year.
+    School and transport fees use one receipt series, not separate series. Code today still counts S, T and A receipts separately and prints 2026-27/S-0054; changing it needs its own approved phase. Printed format, and whether admission receipts join the same series: OPEN.
 
-### Receipts
+Fees and students
 
-- School and transport fees use **one receipt series**, not separate series. Code today still counts S, T and A receipts separately and prints `2026-27/S-0054`; changing it needs its own approved phase. Printed format, and whether admission receipts join the same series: **OPEN**.
+    No fee structure change mid-session. Replaced on 2026-12-14 (see B8 below).
+    Parents pay any amount until session end. Oldest dues first. Same month: school fee first, then other heads; Admin can reorder.
+    Overpayment becomes advance credit. It is non-refundable.
+    Payment modes: cash, UPI, cheque or a mix. One receipt can hold several payment lines.
+    Unpaid amounts carry into the next session as two heads: "School fees (all except transport)" and "Transport".
+    Admission number is unique per school and locked once any entry exists. Admin can change it only at zero entries.
+    Students are set inactive, never deleted. Bulk delete is Admin only and audited.
 
-### Fees and students
+People, roles and security
 
-- ~~No fee structure change mid-session.~~ Replaced on 2026-12-14 (see B8 below).
-- Parents pay any amount until session end. Oldest dues first. Same month: school fee first, then other heads; Admin can reorder.
-- Overpayment becomes advance credit. It is non-refundable.
-- Payment modes: cash, UPI, cheque or a mix. One receipt can hold several payment lines.
-- Unpaid amounts carry into the next session as two heads: "School fees (all except transport)" and "Transport".
-- Admission number is unique per school and locked once any entry exists. Admin can change it only at zero entries.
-- Students are set inactive, never deleted. Bulk delete is Admin only and audited.
+    One role per account. Basic student edit by Teacher: own class only; photo after P8.
+    Accountant views Employees (edit: OPEN, item 5), New Admissions, Audit Trail, Bank account setup and Transport fee settings (the last to be confirmed in P1).
+    Employees who leave are marked left, not deleted. Aadhaar, PAN and bank account are encrypted.
+    Payroll: block re-finalising at a lower net when a paid salary voucher is above the new net. Reverse the paid voucher first. Payroll payment recording is not in the product.
+    Session close and promotion: Admin retypes own password (typed year: OPEN, item 4). Settings PIN is removed.
+    Expenses: single-person entry is accepted. The risk is documented (audit B7); no approval is added.
+    Passwords: Owner minimum 12; Admin, Cashier, Accountant, Teacher, Principal minimum 8.
+    Hard reset: Owner only, off in production by default.
+    Encrypted backups use a passphrase the owner keeps outside the system. Owner MFA: later.
 
-### People, roles and security
+Product
 
-- One role per account. Basic student edit by Teacher: own class only; photo after P8.
-- Accountant views Employees (edit: **OPEN**, item 5), New Admissions, Audit Trail, Bank account setup and Transport fee settings (the last to be confirmed in P1).
-- Employees who leave are marked left, not deleted. Aadhaar, PAN and bank account are encrypted.
-- Payroll: block re-finalising at a lower net when a paid salary voucher is above the new net. Reverse the paid voucher first. Payroll payment recording is not in the product.
-- Session close and promotion: Admin retypes own password (typed year: **OPEN**, item 4). Settings PIN is removed.
-- Expenses: single-person entry is accepted. The risk is documented (audit B7); no approval is added.
-- Passwords: Owner minimum 12; Admin, Cashier, Accountant, Teacher, Principal minimum 8.
-- Hard reset: Owner only, off in production by default.
-- Encrypted backups use a passphrase the owner keeps outside the system. Owner MFA: later.
+    Licence: plan, student limit and expiry are stored. Expired means read-only, no download. Payment is outside the product.
+    Support contact shown to schools (temporary): 8827587252, 01abhishekwani@gmail.com. Do not show the GitHub link to schools.
+    No Razorpay. No Puppeteer. WhatsApp: wa.me now, Cloud API later. Parents have no login.
+    Later phases: marks, admit cards, results, time table, attendance, and "admissions" (New Admissions is already built and this is not online admission; exact scope OPEN).
 
-### Product
+2026-12-13: P0 answers from the owner
 
-- Licence: plan, student limit and expiry are stored. Expired means read-only, no download. Payment is outside the product.
-- Support contact shown to schools (temporary): 8827587252, 01abhishekwani@gmail.com. Do not show the GitHub link to schools.
-- No Razorpay. No Puppeteer. WhatsApp: wa.me now, Cloud API later. Parents have no login.
-- Later phases: marks, admit cards, results, time table, attendance, and "admissions" (New Admissions is already built and this is not online admission; exact scope **OPEN**).
+    One receipt series for School, Transport and Admission. This closes the OPEN question above about admission receipts. The printed format is still OPEN. Not part of P0; it needs its own plan.
+    Cashier password minimum 8 and hard reset Owner-only: done in P0. School roles are refused; the Owner's screen for hard reset comes in P6.
+    Dialog focus (audit U11) was added to P0.
+    B10: a student who joins mid-session pays fees from the joining month. A next-year admission gets next year's fees only.
+    B9: when the year changes, all unpaid dues become old fees. A TC is issued only after all dues are clear.
+    Order after P0: B10 first, then B9.
+    Aksoftech sells this ERP; TVSM is the first school it was sold to.
+    .env.example may keep safe default values.
+    The software name is "Aksoftech School Management System".
+    PR #49 (remove approvals) is closed without merging.
 
-## 2026-12-13: P0 answers from the owner
+2026-12-13: B10, next-year admissions
 
-- **One receipt series** for School, Transport **and Admission**. This closes the OPEN question above about admission receipts. The printed format is still **OPEN**. Not part of P0; it needs its own plan.
-- Cashier password minimum 8 and hard reset Owner-only: done in P0. School roles are refused; the Owner's screen for hard reset comes in P6.
-- Dialog focus (audit U11) was added to P0.
-- **B10:** a student who joins mid-session pays fees from the joining month. A next-year admission gets next year's fees only.
-- **B9:** when the year changes, all unpaid dues become old fees. A TC is issued only after all dues are clear.
-- Order after P0: **B10 first, then B9.**
-- Aksoftech sells this ERP; TVSM is the first school it was sold to.
-- `.env.example` may keep safe default values.
-- The software name is "Aksoftech School Management System".
-- PR #49 (remove approvals) is closed without merging.
+    A student who joins mid-session is billed for the whole session, June to March. If management wants to relax the fee, Admin adds a rebate. This replaces the line above that says a mid-session joiner pays from the joining month.
+    Admission and form fees of a mid-year joiner stay due from June.
+    A next-year admission pays nothing for this year, is billed from June of that year, and is not part of this year's promotion.
+    Admin can correct the "Fees start from" session only while the student has no receipt, rebate or old fee.
 
-## 2026-12-13: B10, next-year admissions
+2026-12-14: B9, year change and dues
 
-- A student who joins **mid-session is billed for the whole session, June to March**. If management wants to relax the fee, Admin adds a rebate. This **replaces** the line above that says a mid-session joiner pays from the joining month.
-- Admission and form fees of a mid-year joiner stay due from June.
-- A **next-year admission** pays nothing for this year, is billed from June of that year, and is not part of this year's promotion.
-- Admin can correct the "Fees start from" session only while the student has no receipt, rebate or old fee.
+    A TC is given only after all dues are clear. There is no override. An amount that cannot be collected is taken off with an Admin rebate first.
+    So that nothing stays stuck, rebates now cover form fees (with admission) and the school's own extra fee heads (with school or bus fees).
+    While an older year is not closed, a student who still owes for it cannot pay fees or get a TC.
+    "All dues" for a mid-year TC means the months due up to that day.
+    Session close stays manual.
+    Company name spelling: Aksoftech. The browser tab and installed-app icons are the AK mark.
 
-## 2026-12-14: B9, year change and dues
+2026-12-14: B8, fee structure
 
-- A TC is given **only after all dues are clear**. There is **no override**. An amount that cannot be collected is taken off with an Admin rebate first.
-- So that nothing stays stuck, rebates now cover **form fees** (with admission) and the school's **own extra fee heads** (with school or bus fees).
-- While an older year is not closed, a student who still owes for it **cannot pay fees or get a TC**.
-- "All dues" for a mid-year TC means the months **due up to that day**.
-- Session close stays **manual**.
-- Company name spelling: **Aksoftech**. The browser tab and installed-app icons are the AK mark.
+    The Admin prepares this year or next year: copy last year's fees or start blank. No developer command.
+    A new chart is a draft: it charges nobody. Finalize locks it. Closing a year needs next year's fees finalized; schools should set them before closing.
+    A locked fee is changed only by the Admin, with a reason, after a preview. (First answer: whole year, paid months included. Replaced on 2026-12-15: it applies from a chosen month forward.) This replaces "No fee structure change mid-session".
+    OPEN (owner to confirm, this is how it works now): a fee set to 0 or switched off does not remove amounts already charged (use a rebate); a new fee head is charged from the month it is added.
+    Unused advance carries to the next year and reduces the same type of fee, oldest dues first (to be built next).
+    The data online on 2026-12-14 is test data.
 
-## 2026-12-14: B8, fee structure
+2026-12-15: custom fee heads, mid-year change, late fee (owner answers)
 
-- The Admin prepares **this year or next year**: **copy last year's fees** or **start blank**. No developer command.
-- A new chart is a **draft**: it charges nobody. **Finalize** locks it. Closing a year needs next year's fees finalized; schools should set them before closing.
-- A locked fee is changed **only by the Admin**, with a reason, after a preview. (First answer: whole year, paid months included. **Replaced on 2026-12-15:** it applies from a chosen month forward.) This replaces "No fee structure change mid-session".
-- **OPEN (owner to confirm, this is how it works now):** a fee set to 0 or switched off does not remove amounts already charged (use a rebate); a new fee head is charged from the month it is added.
-- Unused advance **carries to the next year** and reduces the same type of fee, oldest dues first (to be built next).
-- The data online on 2026-12-14 is **test data**.
+    Custom head: the Admin ticks the months it is billed in and chooses the month it starts from (default: this month). Built.
+    Switch off / on: a head is switched off, never deleted; history stays. Switching it on again asks for a start month. Built. (This settles the open question above: a new head starts from the chosen month.)
+    Mid-year change (replaces "whole year, paid months too"): a fee change applies from a chosen month forward; earlier months stay as billed and paid. Changing the past is a separate adjustment (rebate or correction). Built: the Admin picks the "Apply the change from" month (default this month); a one-time fee (admission, form) changes only when the change starts from the first month.
+    Late fee: CANCELLED on 2026-12-16 (see the entry below). The text after this tag is the cancelled idea, kept for history. Late fee (replaces "no late fees ever"): ₹50 (editable by the Admin) for each month a student stays unpaid, per student, starting after the due day. Cashier requests a waiver, Admin approves or rejects. Shown on the receipt. Carries to next year. Not built yet.
+    Advance carry-forward: carried to next year, same fee type, oldest dues first, shown as "Advance adjusted" (not "Paid"); extra from a reduced admission or form fee also reduces other dues. Not built yet.
 
-## 2026-12-15: custom fee heads, mid-year change, late fee (owner answers)
+2026-12-16: late fee removed again (owner)
 
-- **Custom head:** the Admin ticks the months it is billed in and chooses the month it starts from (default: this month). Built.
-- **Switch off / on:** a head is switched off, never deleted; history stays. Switching it on again asks for a start month. Built. (This settles the open question above: a new head starts from the chosen month.)
-- **Mid-year change (replaces "whole year, paid months too"):** a fee change applies **from a chosen month forward**; earlier months stay as billed and paid. Changing the past is a separate adjustment (rebate or correction). Built: the Admin picks the "Apply the change from" month (default this month); a one-time fee (admission, form) changes only when the change starts from the first month.
-- **Late fee (replaces "no late fees ever"):** ₹50 (editable by the Admin) for each month a student stays unpaid, per student, starting after the due day. Cashier requests a waiver, Admin approves or rejects. Shown on the receipt. Carries to next year. Not built yet.
-- **Advance carry-forward:** carried to next year, same fee type, oldest dues first, shown as "Advance adjusted" (not "Paid"); extra from a reduced admission or form fee also reduces other dues. Not built yet.
+    Owner decision: no late fee in the system, anywhere. Late fee is not charged, set, waived or carried. The late fee PR (#56) is closed without merging; the planned "Old late fee" line and standalone waiver are cancelled.
+    Option A (owner): old receipts, rebates and closed years that already carry a late-fee line or the late_fee rebate kind stay readable as history (read-only). Nothing new can be created. Receipts are a legal record and stay immutable.
+    Main already created no late fee. This change removes the last visible leftover: an empty "LATE FEE" column in the Fees Database Excel export (its header had no values, so Status values sat under the wrong heading).

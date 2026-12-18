@@ -356,6 +356,8 @@ export function planReceipt({
     dueAfterPaise: after.totals.dueNow,
     dueAfterOldPaise,
     dueAfterNewPaise: after.totals.dueNow - dueAfterOldPaise,
+    // Advance carried from the last year that covers this module's fees so far (not money received).
+    advanceAdjustedPaise: after.totals.adjusted,
   };
 }
 

@@ -290,6 +290,19 @@ describe("Receipt view", () => {
     expect(screen.queryByText(/Khakner/)).not.toBeInTheDocument();
   });
 
+  it("prints Advance adjusted when an advance from the last year covered fees, and nothing when it did not", async () => {
+    api.mockResolvedValue({ ...receipt, advanceAdjustedPaise: 150000 });
+    show();
+    expect((await screen.findAllByText(/Advance adjusted/)).length).toBe(2);
+  });
+
+  it("an ordinary receipt has no Advance adjusted line", async () => {
+    api.mockResolvedValue({ ...receipt, advanceAdjustedPaise: 0 });
+    show();
+    await screen.findAllByText(/Old Dues/);
+    expect(screen.queryByText(/Advance adjusted/)).not.toBeInTheDocument();
+  });
+
   it("cashier requests cancellation with a reason; admin cancels directly", async () => {
     api.mockResolvedValue(receipt);
     show();

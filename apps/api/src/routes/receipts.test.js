@@ -859,6 +859,20 @@ describe("advance carried from the closed year", () => {
     expect(r.body.advanceUnusedPaise).toBe(0);
   });
 
+  it("the receipt records how much advance covered the fees, apart from the money received", async () => {
+    const { app } = build({
+      withOld: true,
+      advances: [adv("tuition", rs(1500))],
+    });
+    const ok = await collect(app, { input: { oldPaise: rs(500) } });
+    expect(ok.status).toBe(201);
+    expect(ok.body.totalPaise).toBe(rs(500)); // only the real money
+    expect(ok.body.advanceAdjustedPaise).toBe(rs(1500));
+    const plain = build({ withOld: true });
+    const p = await collect(plain.app, { input: { oldPaise: rs(500) } });
+    expect(p.body.advanceAdjustedPaise).toBe(0);
+  });
+
   it("the cashier can collect only what is still due; more than that is refused", async () => {
     const { app, receipts } = build({
       withOld: true,

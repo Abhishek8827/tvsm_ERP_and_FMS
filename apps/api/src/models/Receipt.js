@@ -67,6 +67,9 @@ const receiptSchema = new mongoose.Schema(
     // Split of dueAfterPaise for the printed receipt (older receipts do not have it).
     dueAfterOldPaise: { type: Number, min: 0 },
     dueAfterNewPaise: { type: Number, min: 0 },
+    // Advance carried from the last year that covered these fees when the receipt was made
+    // (printed as "Advance adjusted"; it is not money received, so it is not in totalPaise).
+    advanceAdjustedPaise: { type: Number, min: 0 },
     // 'split' = paid with more than one mode; the money is in `payments` (older receipts have
     // no `payments`, only this single mode / bank).
     // 'prior' = a receipt from before this system whose money was already counted in an earlier

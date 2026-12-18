@@ -299,3 +299,35 @@ describe("advance and the two modules", () => {
     expect(bus.totals.adjusted).toBe(0);
   });
 });
+
+describe("advance on the receipt plan", () => {
+  it("planReceipt reports the advance that covered this module's fees", () => {
+    const charges = [
+      {
+        id: "o",
+        head: "old_fees",
+        period: "opening",
+        dueDate: "2026-04-01",
+        amount: 100000,
+      },
+      {
+        id: "t",
+        head: "tuition",
+        period: "2026-06",
+        dueDate: "2026-06-10",
+        amount: 100000,
+      },
+    ];
+    const plan = planReceipt({
+      kind: "school",
+      charges,
+      receipts: [],
+      asOf: "2026-06-20",
+      advances: [{ head: "tuition", amount: 150000 }],
+      input: { newPaise: 50000 },
+    });
+    expect(plan.totalPaise).toBe(50000);
+    expect(plan.advanceAdjustedPaise).toBe(150000);
+    expect(plan.dueAfterPaise).toBe(0);
+  });
+});

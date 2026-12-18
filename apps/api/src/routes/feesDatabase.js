@@ -239,7 +239,6 @@ export function feesDatabaseRouter(deps, authenticate) {
         "ADM FEES DUE",
         "FORM FEES DUE",
         "TOTAL DUES",
-        "LATE FEE (PENALTY, NOT IN TOTAL)",
         "STATUS",
       ];
       const r = (p) => p / 100;

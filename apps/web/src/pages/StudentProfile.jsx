@@ -199,6 +199,12 @@ export function StudentProfile() {
             <div className="grid gap-3 sm:grid-cols-4">
               <StatCard label="Total billed" value={formatINR(t.billed)} />
               <StatCard label="Paid" value={formatINR(t.paid)} />
+              {t.adjusted > 0 && (
+                <StatCard
+                  label="Advance adjusted"
+                  value={formatINR(t.adjusted)}
+                />
+              )}
               <StatCard label="Due now" value={formatINR(t.dueNow)} />
               <StatCard label="Overdue" value={formatINR(t.overdue)} />
             </div>
@@ -231,7 +237,12 @@ export function StudentProfile() {
                       </td>
                       <td className="px-4 py-3">
                         {i.due === 0 ? (
-                          <Badge tone="success">Paid</Badge>
+                          <Badge tone="success">
+                            {i.items.every((x) => (x.paid ?? 0) === 0) &&
+                            i.items.some((x) => (x.adjusted ?? 0) > 0)
+                              ? "Advance adjusted"
+                              : "Paid"}
+                          </Badge>
                         ) : i.isOverdue ? (
                           <Badge tone="danger">Overdue</Badge>
                         ) : i.isDue ? (

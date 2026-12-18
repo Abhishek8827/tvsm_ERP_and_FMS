@@ -52,7 +52,7 @@ Checks: the Owner account is never changed by school actions. The Owner's school
 2. The screen shows dues per month and per head. Previous-session dues show as two heads.
 3. Enter the amount the parent pays, and split it into payment lines: cash, UPI, cheque (cheque number and bank), or a mix.
 4. The system allocates the payment to the oldest dues first. In the same month, school fee first, then other heads (Admin can reorder).
-5. Any amount is accepted until session end. More than the dues becomes advance credit, which is non-refundable. There is no late fee.
+5. Any amount is accepted until session end. More than the dues becomes advance credit, which is non-refundable. At year close an unused advance (money left after a fee was reduced) is carried to the next year as "Advance adjusted": it pays Old Fees of the same module first, then the oldest dues; school and bus stay apart; it is not money received. There is no late fee.
 6. Confirm. The system writes the receipt with the next number for the financial year, in one transaction, with an Idempotency-Key. Repeating the same request does not create a second receipt.
 7. Print the receipt. Optionally share a WhatsApp message to the parent (wa.me link now, Cloud API later).
 8. The receipt is immutable from here. Any correction is a cancellation or a reversal (W7 to W9).

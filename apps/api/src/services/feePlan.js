@@ -9,6 +9,7 @@ import {
   streamAmount,
   todayIst,
 } from "@erp/shared";
+import { advancesFor } from "./advances.js";
 import { AppError } from "../utils/errors.js";
 
 const SCHOOL_HEADS = ["tuition", "admission", "form"];
@@ -175,9 +176,10 @@ export async function postAdvanceMonths({
   const head = kind === "school" ? "tuition" : "transport";
   const chart = await deps.feeStore.get(tenantId, fy);
   if (!chart) return 0; // nothing can be priced; the receipt rules will explain
-  const [rows, receipts] = await Promise.all([
+  const [rows, receipts, advances] = await Promise.all([
     deps.chargeStore.listForStudent(tenantId, student._id, fy),
     deps.receiptStore.listForStudent(tenantId, student._id, fy),
+    advancesFor(deps, tenantId, student._id, fy),
   ]);
   const posted = rows.map((c) => ({
     id: String(c._id),
@@ -193,6 +195,7 @@ export async function postAdvanceMonths({
     receipts,
     asOf: todayIst(),
     config: chart ?? undefined,
+    advances,
   })
     .instalments.flatMap((i) => i.items)
     .filter((x) => x.head === head)

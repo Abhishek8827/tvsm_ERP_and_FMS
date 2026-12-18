@@ -9,15 +9,17 @@ import {
   nextClassKey,
   rebateCategoryLabel,
 } from "@erp/shared";
+import { advancesFor } from "./advances.js";
 
 const isoDate = (d) => (d ? new Date(d).toISOString().slice(0, 10) : null);
 
 /** The student's dues for this FY as of a day (same maths as the ledger screen). */
 export async function studentDues({ deps, tenantId, student, fy, asOf }) {
   const chart = await deps.feeStore.get(tenantId, fy);
-  const [rows, receipts] = await Promise.all([
+  const [rows, receipts, advances] = await Promise.all([
     deps.chargeStore.listForStudent(tenantId, student._id, fy),
     deps.receiptStore.listForStudent(tenantId, student._id, fy),
+    advancesFor(deps, tenantId, student._id, fy),
   ]);
   const charges = rows.map((c) => ({
     id: String(c._id),
@@ -32,6 +34,7 @@ export async function studentDues({ deps, tenantId, student, fy, asOf }) {
     credits: creditsFromReceipts(receipts),
     asOf,
     config: chart ?? undefined,
+    advances,
   });
 }
 

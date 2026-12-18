@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createApp } from "../app.js";
 import { loadEnv } from "../config/env.js";
 import { createLogger } from "../utils/logger.js";
+import { makeFakeAdvanceStore } from "../services/fakeAdvanceStore.js";
 
 const TENANT = "tvsm";
 const env = loadEnv({
@@ -70,7 +71,7 @@ const students = {
   },
 };
 
-function build(chartDoc = chart) {
+function build(chartDoc = chart, advances = []) {
   const rows = [];
   const audit = [];
   const auth = {
@@ -84,6 +85,7 @@ function build(chartDoc = chart) {
     studentStore: { findById: async (_t, id) => students[id] ?? null },
     feeStore: { get: async () => chartDoc },
     receiptStore: { listForStudent: async () => [] },
+    advanceStore: makeFakeAdvanceStore(advances),
     chargeStore: {
       listForStudent: async (_t, id) =>
         rows
@@ -172,6 +174,31 @@ describe("fee plan and ledger", () => {
     const after = await ledger(app, "s1", "2026-07-01");
     expect(after.body.totals).not.toHaveProperty("lateFee");
     expect(after.body.totals.overdue).toBe(70000);
+  });
+  it("advance carried from the last year lowers what is owed, shown as adjusted and not as paid", async () => {
+    const { app } = build(chart, [
+      {
+        studentId: "s1",
+        fy: "2026-27",
+        fromFy: "2025-26",
+        head: "tuition",
+        amountPaise: 100000,
+      },
+    ]);
+    await post(app, "s1");
+    const r = await ledger(app, "s1", "2027-03-31");
+    expect(r.body.totals).toMatchObject({
+      billed: 700000,
+      paid: 0,
+      adjusted: 100000,
+      outstanding: 600000,
+    });
+    // school and bus are apart: the bus module takes none of it
+    expect(r.body.modules.school.adjusted).toBe(100000);
+    expect(r.body.modules.transport.adjusted).toBe(0);
+    const items = r.body.instalments.flatMap((i) => i.items);
+    expect(items[0]).toMatchObject({ adjusted: 70000, due: 0 });
+    expect(items[1]).toMatchObject({ adjusted: 30000, due: 40000 });
   });
   it("inactive students cannot get a fee plan", async () => {
     const { app } = build();

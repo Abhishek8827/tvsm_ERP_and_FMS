@@ -341,13 +341,17 @@ const OLD_HEADS = ["old_fees", "transport_old"];
  * the server's dues answer; nothing is worked out from guesses here.
  */
 export function summariseDues(d) {
-  const zero = () => ({ receivable: 0, paid: 0, due: 0 });
+  const zero = () => ({ receivable: 0, paid: 0, due: 0, adjusted: 0 });
   const old = zero();
   const cur = zero();
   for (const inst of d?.instalments ?? [])
     for (const it of inst.items ?? []) {
       const t = OLD_HEADS.includes(it.head) ? old : cur;
-      t.receivable += (it.amount ?? 0) - (it.concession ?? 0);
+      // Advance carried from the last year is inside `concession` on the server, but it is not a
+      // rebate: Receivable stays the full fee and the advance shows on its own.
+      t.receivable +=
+        (it.amount ?? 0) - ((it.concession ?? 0) - (it.adjusted ?? 0));
+      t.adjusted += it.adjusted ?? 0;
       t.paid += it.paid ?? 0;
       t.due += it.due ?? 0;
     }
@@ -371,6 +375,12 @@ function SummaryCell({ label, t, testId }) {
         <span>
           Receivable <b className="tabular-nums">{money(t.receivable)}</b>
         </span>
+        {t.adjusted > 0 && (
+          <span>
+            Advance adjusted{" "}
+            <b className="tabular-nums text-brand">{money(t.adjusted)}</b>
+          </span>
+        )}
         <span>
           Paid <b className="tabular-nums text-success">{money(t.paid)}</b>
         </span>
@@ -430,6 +440,7 @@ function FeeSummaryRow({ studentId }) {
   const old = {
     receivable: s.old.receivable + t.old.receivable,
     paid: s.old.paid + t.old.paid,
+    adjusted: s.old.adjusted + t.old.adjusted,
     due: s.old.due + t.old.due,
   };
   const usesBus =

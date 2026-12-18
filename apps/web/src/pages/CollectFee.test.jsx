@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ToastProvider } from "../components/ui";
-import { CollectFee } from "./CollectFee";
+import { CollectFee, summariseDues } from "./CollectFee";
 
 vi.mock("../api/client", () => ({
   api: vi.fn(),
@@ -878,5 +878,69 @@ describe("Collect Fee", () => {
     expect(screen.queryByText("Apr 2026")).toBeNull();
     expect(screen.getByText("Mar 2027")).toBeInTheDocument();
     expect(screen.getAllByText("Not due yet")).toHaveLength(9); // Jul-Mar
+  });
+});
+
+describe("advance carried from the last year", () => {
+  it("is shown as Advance adjusted, apart from Paid, and the receivable stays the full fee", () => {
+    const d = {
+      instalments: [
+        {
+          items: [
+            {
+              head: "old_fees",
+              amount: 100000,
+              concession: 100000,
+              adjusted: 100000,
+              paid: 0,
+              due: 0,
+            },
+            {
+              head: "tuition",
+              amount: 100000,
+              concession: 50000,
+              adjusted: 50000,
+              paid: 0,
+              due: 50000,
+            },
+          ],
+        },
+      ],
+    };
+    const { old, cur } = summariseDues(d);
+    expect(old).toMatchObject({
+      receivable: 100000,
+      adjusted: 100000,
+      paid: 0,
+      due: 0,
+    });
+    expect(cur).toMatchObject({
+      receivable: 100000,
+      adjusted: 50000,
+      paid: 0,
+      due: 50000,
+    });
+  });
+  it("a real rebate still lowers the receivable", () => {
+    const d = {
+      instalments: [
+        {
+          items: [
+            {
+              head: "tuition",
+              amount: 100000,
+              concession: 20000,
+              adjusted: 0,
+              paid: 0,
+              due: 80000,
+            },
+          ],
+        },
+      ],
+    };
+    expect(summariseDues(d).cur).toMatchObject({
+      receivable: 80000,
+      adjusted: 0,
+    });
   });
 });

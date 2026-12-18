@@ -26,13 +26,14 @@ export async function buildFeeRows({ deps, tenantId, fy, filters, asOf }) {
   const students = await deps.studentStore.forFees(tenantId, filters);
   const ids = students.map((s) => s._id);
   const chart = await deps.feeStore.get(tenantId, fy);
-  const [chargeRows, receipts, rebates] = ids.length
+  const [chargeRows, receipts, rebates, advancesBy] = ids.length
     ? await Promise.all([
         deps.chargeStore.listForStudents(tenantId, ids, fy),
         deps.receiptStore.linesForStudents(tenantId, ids, fy),
         deps.rebateStore.activeForStudents(tenantId, ids, fy),
+        deps.advanceStore.listForStudents(tenantId, ids, fy),
       ])
-    : [[], [], []];
+    : [[], [], [], new Map()];
 
   const group = (rows) => {
     const m = new Map();
@@ -68,11 +69,14 @@ export async function buildFeeRows({ deps, tenantId, fy, filters, asOf }) {
     const ownSchool = customHeadsFor(config, "school").map((h) => h.key);
     const ownBus = customHeadsFor(config, "transport").map((h) => h.key);
     const own = [...ownSchool, ...ownBus];
+    // Advance carried from the closed year counts like a rebate here (not money received).
+    const advances = advancesBy.get(key) ?? [];
     const all = computeDues({
       charges,
       credits: creditsFromReceipts(mine),
       asOf,
       config,
+      advances,
     });
     // Per fee head (one line per head the student has): what was billed, paid, rebated and is
     // due till the chosen day. The Fees Database columns (and the Excel export) read from here.
@@ -117,20 +121,24 @@ export async function buildFeeRows({ deps, tenantId, fy, filters, asOf }) {
       rebatePaise: sumHeads(heads, "tillRebate"),
       dueNowPaise: sumHeads(heads, "dueNow"),
     });
-    const school = moduleDues({
+    const schoolDues = moduleDues({
       kind: "school",
       charges,
       receipts: mine,
       asOf,
       config,
-    }).totals;
-    const transport = moduleDues({
+      advances,
+    });
+    const transportDues = moduleDues({
       kind: "transport",
       charges,
       receipts: mine,
       asOf,
       config,
-    }).totals;
+      advances,
+    });
+    const school = schoolDues.totals;
+    const transport = transportDues.totals;
     return {
       id: key,
       admissionNo: s.admissionNo,
@@ -150,6 +158,12 @@ export async function buildFeeRows({ deps, tenantId, fy, filters, asOf }) {
       billedPaise: all.totals.billed,
       paidPaise: all.totals.paid,
       rebatePaise: all.totals.concession,
+      advanceAdjustedPaise: all.totals.adjusted, // already inside rebatePaise
+      // What year close carries on: the advance still unused at the end of this year.
+      unusedAdvance: [
+        ...schoolDues.unusedAdvance,
+        ...transportDues.unusedAdvance,
+      ],
       outstandingPaise: all.totals.outstanding,
       dueNowPaise: all.totals.dueNow,
       overduePaise: all.totals.overdue,

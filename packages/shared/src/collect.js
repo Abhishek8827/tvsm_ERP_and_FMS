@@ -108,15 +108,26 @@ export function moduleDues({
   receipts,
   asOf = todayIst(),
   config,
+  advances,
 }) {
   const allowed = headsOf(kind, config);
   const mine = charges.filter((c) => allowed.includes(c.head));
-  return computeDues({
+  const dues = computeDues({
     charges: mine,
     credits: creditsFromReceipts(receipts),
     asOf,
     config,
+    advances,
   });
+  // advance of the OTHER module is not left over here: it was never meant for these fees
+  const own =
+    kind === "transport"
+      ? ["transport", "any_transport"]
+      : ["tuition", "any_school"];
+  return {
+    ...dues,
+    unusedAdvance: dues.unusedAdvance.filter((a) => own.includes(a.head)),
+  };
 }
 
 const dueOf = (dues, head) =>
@@ -211,6 +222,7 @@ export function planReceipt({
   receipts,
   asOf = todayIst(),
   config,
+  advances,
   input,
 }) {
   const h = MODULE_HEADS[kind];
@@ -246,7 +258,14 @@ export function planReceipt({
       "Transport receipts have only old and new fees.",
     );
 
-  const before = moduleDues({ kind, charges, receipts, asOf, config });
+  const before = moduleDues({
+    kind,
+    charges,
+    receipts,
+    asOf,
+    config,
+    advances,
+  });
   const allocations = [
     ...allocate(before, h.old, v.oldPaise, "oldPaise", config),
     ...allocate(before, h.current, v.newPaise, "newPaise", config),
@@ -321,6 +340,7 @@ export function planReceipt({
     receipts: afterCredits,
     asOf,
     config,
+    advances,
   });
   // Old dues and new dues are printed separately. Advance months (not yet due) are in neither.
   const dueItems = after.instalments
@@ -352,6 +372,7 @@ export function planImportedReceipt({
   receipts,
   asOf = todayIst(),
   config,
+  advances,
   input,
 }) {
   const h = MODULE_HEADS[kind];
@@ -382,7 +403,14 @@ export function planImportedReceipt({
       "BAD_HEAD",
       "Transport receipts have only old and new fees.",
     );
-  const before = moduleDues({ kind, charges, receipts, asOf, config });
+  const before = moduleDues({
+    kind,
+    charges,
+    receipts,
+    asOf,
+    config,
+    advances,
+  });
   const allocations = [
     ...allocate(before, h.old, v.oldPaise, "oldPaise", config),
     ...allocate(before, h.current, v.newPaise, "newPaise", config),
@@ -432,6 +460,7 @@ export function planImportedReceipt({
     receipts: afterCredits,
     asOf,
     config,
+    advances,
   });
   const dueItems = after.instalments
     .filter((i) => i.isDue)
@@ -462,6 +491,7 @@ export function planRebate({
   receipts,
   asOf = todayIst(),
   config,
+  advances,
   amountPaise,
   head,
   heads,
@@ -484,7 +514,7 @@ export function planRebate({
       "Enter a rebate amount.",
       "amountPaise",
     );
-  const dues = moduleDues({ kind, charges, receipts, asOf, config });
+  const dues = moduleDues({ kind, charges, receipts, asOf, config, advances });
   const items = dues.instalments
     .flatMap((i) => i.items.map((x) => ({ ...x, period: i.period })))
     .filter((x) => x.due > 0 && (!only || only.includes(x.head)));

@@ -125,6 +125,15 @@ export function buildCharges({
   return charges;
 }
 
+/** Which receipt (school or transport) a fee head belongs to. */
+export function moduleOfHead(head, config) {
+  if (head === "transport" || head === "transport_old") return "transport";
+  const mine = (config?.customHeads ?? []).find((h) => h.key === head);
+  return mine?.kind === "transport" ? "transport" : "school";
+}
+// Advance of a fee type also pays that module's Old Fees (the oldest dues) first.
+const ADVANCE_FOR_OLD = { old_fees: "tuition", transport_old: "transport" };
+
 /**
  * Works out what a student owes as of a given day (IST "YYYY-MM-DD").
  *
@@ -138,8 +147,21 @@ export function buildCharges({
  *  - dueNow       unpaid part of charges whose due date has arrived
  *  - overdue      unpaid part of charges whose due date + grace days has passed
  */
-export function computeDues({ charges, credits = [], asOf, config }) {
+export function computeDues({
+  charges,
+  credits = [],
+  asOf,
+  config,
+  advances = [],
+}) {
   const cfg = { ...DEFAULT_FEE_CONFIG, ...config };
+  // Advance carried in from the closed year: money the family paid in advance and did not use.
+  // Pools are by fee type (tuition, transport) or "any_school" / "any_transport" (money from a
+  // one-time fee that was reduced). It pays the oldest unpaid fees first, Old Fees before the rest,
+  // and never crosses from school to bus. Shown as "Advance adjusted", never as "Paid".
+  const pools = new Map();
+  for (const a of advances)
+    if (a.amount > 0) pools.set(a.head, (pools.get(a.head) ?? 0) + a.amount);
   const creditByCharge = new Map();
   for (const credit of credits) {
     const row = creditByCharge.get(credit.appliesTo) ?? {
@@ -158,6 +180,7 @@ export function computeDues({ charges, credits = [], asOf, config }) {
   const totals = {
     billed: 0,
     concession: 0,
+    adjusted: 0,
     paid: 0,
     outstanding: 0,
     dueNow: 0,
@@ -183,12 +206,33 @@ export function computeDues({ charges, credits = [], asOf, config }) {
       carried += move;
     }
     advance.set(charge.head, carried);
+    // advance carried in from the closed year (Old Fees first, because they are the oldest)
+    let adjusted = 0;
+    const module = moduleOfHead(charge.head, config);
+    for (const key of [
+      charge.head,
+      ADVANCE_FOR_OLD[charge.head],
+      `any_${module}`,
+    ]) {
+      const have = key ? (pools.get(key) ?? 0) : 0;
+      const room2 = Math.max(
+        0,
+        charge.amount - applied.concession - applied.paid - adjusted,
+      );
+      const take = Math.min(have, room2);
+      if (take > 0) {
+        adjusted += take;
+        pools.set(key, have - take);
+      }
+    }
+    applied.concession += adjusted;
     const due = Math.max(0, charge.amount - applied.concession - applied.paid);
     const isDue = charge.dueDate <= asOf;
     const isOverdue = asOf > addDaysToDateString(charge.dueDate, cfg.graceDays);
 
     totals.billed += charge.amount;
     totals.concession += applied.concession;
+    totals.adjusted += adjusted;
     totals.paid += applied.paid;
     totals.outstanding += due;
     if (isDue) totals.dueNow += due;
@@ -210,6 +254,7 @@ export function computeDues({ charges, credits = [], asOf, config }) {
       amount: charge.amount,
       paid: applied.paid,
       concession: applied.concession,
+      adjusted,
       due,
     });
     bucket.billed += charge.amount;
@@ -218,7 +263,45 @@ export function computeDues({ charges, credits = [], asOf, config }) {
   }
 
   const instalments = [...byPeriod.values()];
-  return { asOf, instalments, totals };
+
+  // Extra money left on a one-time fee (admission, form) that was reduced: it goes to the student's
+  // other unpaid fees of the same module at once, oldest first. What is still left is unused.
+  for (const [head, left] of advance) {
+    if (left <= 0 || MONTHLY_HEADS.includes(head)) continue;
+    const key = `any_${moduleOfHead(head, config)}`;
+    pools.set(key, (pools.get(key) ?? 0) + left);
+    advance.set(head, 0);
+  }
+  for (const key of ["any_school", "any_transport"]) {
+    let left = pools.get(key) ?? 0;
+    for (const inst of instalments) {
+      for (const it of inst.items) {
+        if (left <= 0) break;
+        if (it.due <= 0 || moduleOfHead(it.head, config) !== key.slice(4))
+          continue;
+        const take = Math.min(left, it.due);
+        it.due -= take;
+        it.concession += take;
+        it.adjusted += take;
+        inst.due -= take;
+        totals.concession += take;
+        totals.adjusted += take;
+        totals.outstanding -= take;
+        if (inst.isDue) totals.dueNow -= take;
+        if (inst.isOverdue) totals.overdue -= take;
+        left -= take;
+      }
+    }
+    pools.set(key, left);
+  }
+  // Unused at the end: carried to the next year by the year close.
+  const unusedAdvance = [];
+  const leftover = new Map(pools);
+  for (const head of MONTHLY_HEADS)
+    leftover.set(head, (leftover.get(head) ?? 0) + (advance.get(head) ?? 0));
+  for (const [head, amount] of leftover)
+    if (amount > 0) unusedAdvance.push({ head, amount });
+  return { asOf, instalments, totals, unusedAdvance };
 }
 
 export function todayIst(now = new Date()) {

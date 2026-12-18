@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   ReceiptRuleError,
+  moduleDues,
   planImportedReceipt,
   planReceipt,
   receiptNumber,
@@ -257,5 +258,44 @@ describe("planImportedReceipt (an old receipt from before this system)", () => {
     expect(second.lines[0].chargeId).not.toBe(
       first.lines.find((l) => l.head === "tuition").chargeId,
     );
+  });
+});
+
+describe("advance and the two modules", () => {
+  it("a school advance is not reported as unused advance of the bus module", () => {
+    const charges = [
+      {
+        id: "t1",
+        head: "tuition",
+        period: "2026-06",
+        dueDate: "2026-06-10",
+        amount: 100000,
+      },
+      {
+        id: "b1",
+        head: "transport",
+        period: "2026-06",
+        dueDate: "2026-06-10",
+        amount: 50000,
+      },
+    ];
+    const advances = [{ head: "tuition", amount: 300000 }];
+    const school = moduleDues({
+      kind: "school",
+      charges,
+      receipts: [],
+      asOf: "2026-06-20",
+      advances,
+    });
+    const bus = moduleDues({
+      kind: "transport",
+      charges,
+      receipts: [],
+      asOf: "2026-06-20",
+      advances,
+    });
+    expect(school.unusedAdvance).toEqual([{ head: "tuition", amount: 200000 }]);
+    expect(bus.unusedAdvance).toEqual([]);
+    expect(bus.totals.adjusted).toBe(0);
   });
 });

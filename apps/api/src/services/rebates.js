@@ -8,6 +8,7 @@ import {
 } from "@erp/shared";
 import { AppError } from "../utils/errors.js";
 import { recordAudit } from "./audit.js";
+import { advancesFor } from "./advances.js";
 import { postFullYear, postLastMonth } from "./feePlan.js";
 
 /**
@@ -142,6 +143,7 @@ export async function giveRebate({
     await postFullYear({ deps, tenantId, student, fy, kind: def.kind });
 
   const rows = await deps.chargeStore.listForStudent(tenantId, student._id, fy);
+  const advances = await advancesFor(deps, tenantId, student._id, fy);
   const charges = rows.map((c) => ({
     id: String(c._id),
     head: c.head,
@@ -193,6 +195,7 @@ export async function giveRebate({
           receipts: prior,
           asOf: todayIst(),
           config: chart ?? undefined,
+          advances,
           amountPaise,
           heads,
           // 'all' lowers every month oldest-first; the whole year is posted by now.

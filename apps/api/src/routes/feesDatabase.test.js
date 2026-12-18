@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { createApp } from "../app.js";
 import { loadEnv } from "../config/env.js";
 import { createLogger } from "../utils/logger.js";
+import { makeFakeAdvanceStore } from "../services/fakeAdvanceStore.js";
 
 const TENANT = "tvsm";
 const env = loadEnv({
@@ -86,6 +87,7 @@ function build({ charges: custom, bus = false, receipts = [] } = {}) {
           : null),
     },
     feeStore: { get: async () => null },
+    advanceStore: makeFakeAdvanceStore(),
     chargeStore: {
       listForStudents: async () => charges,
       listForStudent: async (_t, id) =>

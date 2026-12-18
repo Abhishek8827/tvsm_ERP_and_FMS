@@ -33,6 +33,7 @@ import { LedgerEntry } from "../models/LedgerEntry.js";
 import { NewAdmission } from "../models/NewAdmission.js";
 import { FeeRevision } from "../models/FeeRevision.js";
 import { OldFeeAdjustment } from "../models/OldFeeAdjustment.js";
+import { AdvanceCarry } from "../models/AdvanceCarry.js";
 import { PettyEntry } from "../models/PettyEntry.js";
 import { Rebate } from "../models/Rebate.js";
 import { RebateHead } from "../models/RebateHead.js";
@@ -189,6 +190,7 @@ export const PLAN = [
     why: "sessions start fresh with the data",
   },
   { name: "OldFeeAdjustment", model: OldFeeAdjustment, action: "wipe" },
+  { name: "AdvanceCarry", model: AdvanceCarry, action: "wipe" },
   { name: "FeeRevision", model: FeeRevision, action: "wipe" },
   { name: "Receipt", model: Receipt, action: "wipe" },
   { name: "ReceiptCancellation", model: ReceiptCancellation, action: "wipe" },

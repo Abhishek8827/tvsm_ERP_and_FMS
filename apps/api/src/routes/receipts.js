@@ -22,6 +22,7 @@ import {
 import { requireRole } from "../middleware/requireRole.js";
 import { recordAudit } from "../services/audit.js";
 import { chargesForStudent, postAdvanceMonths } from "../services/feePlan.js";
+import { advancesFor } from "../services/advances.js";
 import {
   finishPayments,
   paymentFields,
@@ -144,16 +145,18 @@ async function loadStudentAndLedger(deps, tenantId, studentId) {
   const student = await deps.studentStore.findById(tenantId, studentId);
   if (!student) throw notFound("Student");
   const fy = getFinancialYear(new Date());
-  const [charges, receipts, chart] = await Promise.all([
+  const [charges, receipts, chart, advances] = await Promise.all([
     deps.chargeStore.listForStudent(tenantId, student._id, fy),
     deps.receiptStore.listForStudent(tenantId, student._id, fy),
     deps.feeStore.get(tenantId, fy),
+    advancesFor(deps, tenantId, student._id, fy),
   ]);
   return {
     student,
     fy,
     chart,
     receipts,
+    advances,
     charges: charges.map((c) => ({
       id: String(c._id),
       head: c.head,
@@ -231,7 +234,7 @@ export function receiptsRouter(deps, authenticate) {
     try {
       const kind = kindField.parse(req.query.kind);
       const tenantId = req.user.tenantId;
-      const { student, fy, chart, receipts, charges } =
+      const { student, fy, chart, receipts, charges, advances } =
         await loadStudentAndLedger(deps, tenantId, req.params.id);
       const asOf = todayIst();
       const olderDues = await olderOpenDues({
@@ -252,6 +255,7 @@ export function receiptsRouter(deps, authenticate) {
         receipts,
         asOf,
         config: chart ?? undefined,
+        advances,
       });
       const remaining = {};
       for (const i of dues.instalments)
@@ -293,6 +297,13 @@ export function receiptsRouter(deps, authenticate) {
         upcoming, // not posted yet: [{ period, dueDate, amountPaise }] of the current-fee head
         billingMonths: sessionMonths(chart?.billingMonths), // the school's fee months, in session order
         dueNowPaise: dues.totals.dueNow,
+        // Advance carried from the closed year and used on these fees ("Advance adjusted"), and
+        // what is still unused. Not money received.
+        advanceAdjustedPaise: dues.totals.adjusted,
+        advanceUnusedPaise: dues.unusedAdvance.reduce(
+          (n, a) => n + a.amount,
+          0,
+        ),
         instalments: dues.instalments,
         paidOn: paidOnByPeriod({ instalments: dues.instalments, receipts }), // last payment day per month
       });
@@ -373,6 +384,7 @@ export function receiptsRouter(deps, authenticate) {
                 receipts: prior,
                 asOf,
                 config: chart ?? undefined,
+                advances: loaded.advances,
                 input: body.input,
               });
             } catch (e) {

@@ -288,3 +288,89 @@ describe("custom head months", () => {
     expect(heads({ key: "x_a", monthlyPaise: 100 })).toHaveLength(10);
   });
 });
+
+describe("advance carried in from the closed year", () => {
+  const ch = (id, head, period, dueDate, amount, extra = {}) => ({
+    id,
+    head,
+    period,
+    dueDate,
+    amount,
+    ...extra,
+  });
+  const old = ch("o", "old_fees", "opening", "2026-04-01", 30_000);
+  const t1 = ch("t1", "tuition", "2026-06", "2026-06-10", 100_000);
+  const t2 = ch("t2", "tuition", "2026-07", "2026-07-10", 100_000);
+  const bus = ch("b1", "transport", "2026-06", "2026-06-10", 50_000);
+
+  it("pays Old Fees first, then the oldest tuition; shown as adjusted, never as paid", () => {
+    const r = computeDues({
+      charges: [old, t1, t2],
+      asOf: "2026-06-20",
+      advances: [{ head: "tuition", amount: 80_000 }],
+    });
+    const items = r.instalments.flatMap((i) => i.items);
+    expect(items.map((x) => [x.head, x.adjusted, x.due])).toEqual([
+      ["old_fees", 30_000, 0],
+      ["tuition", 50_000, 50_000],
+      ["tuition", 0, 100_000],
+    ]);
+    expect(r.totals.adjusted).toBe(80_000);
+    expect(r.totals.paid).toBe(0);
+    expect(r.totals.outstanding).toBe(150_000);
+    expect(r.unusedAdvance).toEqual([]);
+  });
+
+  it("school advance never pays bus fees, and bus advance never pays school fees", () => {
+    const r = computeDues({
+      charges: [t1, bus],
+      asOf: "2026-06-20",
+      advances: [
+        { head: "tuition", amount: 500_000 },
+        { head: "transport", amount: 20_000 },
+      ],
+    });
+    const byHead = Object.fromEntries(
+      r.instalments.flatMap((i) => i.items).map((x) => [x.head, x]),
+    );
+    expect(byHead.tuition.due).toBe(0);
+    expect(byHead.transport.adjusted).toBe(20_000);
+    expect(byHead.transport.due).toBe(30_000);
+    expect(r.unusedAdvance).toEqual([{ head: "tuition", amount: 400_000 }]);
+  });
+
+  it("a reduction in the last month leaves an advance that is carried on", () => {
+    const last = ch("m", "tuition", "2027-03", "2027-03-10", 80_000, {
+      revision: -20_000,
+    });
+    const r = computeDues({
+      charges: [last],
+      credits: [{ appliesTo: "m", kind: "payment", amount: 100_000 }],
+      asOf: "2027-03-31",
+    });
+    expect(r.unusedAdvance).toEqual([{ head: "tuition", amount: 20_000 }]);
+  });
+
+  it("extra from a reduced admission fee lowers the other school dues at once", () => {
+    const adm = ch("a", "admission", "once", "2026-06-10", 150_000, {
+      revision: -50_000,
+    });
+    const r = computeDues({
+      charges: [adm, t1],
+      credits: [{ appliesTo: "a", kind: "payment", amount: 200_000 }],
+      asOf: "2026-06-20",
+    });
+    const tuition = r.instalments
+      .flatMap((i) => i.items)
+      .find((x) => x.head === "tuition");
+    expect(tuition.adjusted).toBe(50_000);
+    expect(tuition.due).toBe(50_000);
+    expect(r.unusedAdvance).toEqual([]);
+  });
+
+  it("with nothing carried in, nothing changes", () => {
+    const r = computeDues({ charges: [t1], asOf: "2026-06-20" });
+    expect(r.totals.adjusted).toBe(0);
+    expect(r.unusedAdvance).toEqual([]);
+  });
+});

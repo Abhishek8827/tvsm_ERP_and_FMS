@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { advancesFor } from "../services/advances.js";
 import writeXlsxFile from "write-excel-file/node";
 import { z } from "zod";
 import {
@@ -335,6 +336,7 @@ export function feesDatabaseRouter(deps, authenticate) {
           "This student has no fees posted for that year. Apply fees first.",
         );
       const chart = await deps.feeStore.get(tenantId, body.fy);
+      const advances = await advancesFor(deps, tenantId, student._id, body.fy);
       const saved = await deps.rebateStore.create({
         tenantId,
         studentId: student._id,
@@ -357,6 +359,7 @@ export function feesDatabaseRouter(deps, authenticate) {
               receipts: prior,
               asOf: todayIst(),
               config: chart ?? undefined,
+              advances,
               amountPaise: body.amountPaise,
               head: body.head,
             }),
@@ -401,17 +404,19 @@ export function feesDatabaseRouter(deps, authenticate) {
       );
       if (!student) throw notFound("Student");
       const chart = await deps.feeStore.get(tenantId, fy);
-      const [chargeRows, counted, all, corrections] = await Promise.all([
-        deps.chargeStore.listForStudent(tenantId, student._id, fy),
-        deps.receiptStore.listForStudent(tenantId, student._id, fy),
-        deps.receiptStore.listByStudent(tenantId, student._id, {
-          fy,
-          from: q.from,
-          to: q.to,
-          mode: q.mode,
-        }),
-        deps.oldFeeStore.listForStudent(tenantId, student._id, fy),
-      ]);
+      const [chargeRows, counted, all, corrections, advances] =
+        await Promise.all([
+          deps.chargeStore.listForStudent(tenantId, student._id, fy),
+          deps.receiptStore.listForStudent(tenantId, student._id, fy),
+          deps.receiptStore.listByStudent(tenantId, student._id, {
+            fy,
+            from: q.from,
+            to: q.to,
+            mode: q.mode,
+          }),
+          deps.oldFeeStore.listForStudent(tenantId, student._id, fy),
+          advancesFor(deps, tenantId, student._id, fy),
+        ]);
       const charges = chargeRows.map((c) => ({
         id: String(c._id),
         head: c.head,
@@ -430,6 +435,7 @@ export function feesDatabaseRouter(deps, authenticate) {
         credits: creditsFromReceipts(counted),
         asOf: todayIst(),
         config: chart ?? undefined,
+        advances,
       });
       const byHead = {};
       for (const inst of dues.instalments)

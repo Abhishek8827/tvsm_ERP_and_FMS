@@ -125,3 +125,30 @@ describe("pre-close checklist", () => {
     ).toContain("oldest");
   });
 });
+
+describe("carry forward: unused advance", () => {
+  it("collects each student's unused advance by fee type; it is not dues", () => {
+    const { items, advanceItems, totals } = buildCarry({
+      rows: [
+        {
+          id: "a",
+          status: "active",
+          school: { outstandingPaise: 0 },
+          transport: { outstandingPaise: 0 },
+          unusedAdvance: [
+            { head: "tuition", amount: 20000 },
+            { head: "transport", amount: 5000 },
+          ],
+        },
+        { id: "b", status: "active", unusedAdvance: [] },
+      ],
+      toFy: "2027-28",
+    });
+    expect(items).toEqual([]);
+    expect(advanceItems).toEqual([
+      { studentId: "a", head: "tuition", amountPaise: 20000 },
+      { studentId: "a", head: "transport", amountPaise: 5000 },
+    ]);
+    expect(totals).toMatchObject({ advancePaise: 25000, advanceStudents: 1 });
+  });
+});

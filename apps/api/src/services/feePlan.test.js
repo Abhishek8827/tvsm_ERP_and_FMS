@@ -7,6 +7,7 @@ import {
 } from "./feePlan.js";
 import { chargesForStudent } from "./feePlan.js";
 import { lastPlanRun, runMonthlyPlan } from "./monthlyPlan.js";
+import { makeFakeAdvanceStore } from "./fakeAdvanceStore.js";
 
 const chart = {
   fy: "2026-27",
@@ -26,6 +27,7 @@ function fakeDeps() {
       feeStore: { get: async () => chart },
       studentStore: { activeForPlan: async () => [student] },
       receiptStore: { listForStudent: async () => [] },
+      advanceStore: makeFakeAdvanceStore(),
       chargeStore: {
         listForStudent: async () =>
           charges.map((c, i) => ({ ...c, _id: `c${i}` })),

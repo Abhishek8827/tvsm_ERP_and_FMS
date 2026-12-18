@@ -4,6 +4,7 @@ import { buildCharges, receiptNumber } from "@erp/shared";
 import { createApp } from "../app.js";
 import { loadEnv } from "../config/env.js";
 import { createLogger } from "../utils/logger.js";
+import { makeFakeAdvanceStore } from "../services/fakeAdvanceStore.js";
 
 const TENANT = "tvsm";
 const env = loadEnv({
@@ -35,6 +36,7 @@ function build({
   postedUntil = null,
   customFees = [],
   olderDuePaise = 0, // unpaid in 2025-26, a year that is not closed
+  advances = [], // advance carried from the closed year: [{ studentId, fy, fromFy, head, amountPaise }]
 } = {}) {
   const audit = [];
   const receipts = [];
@@ -87,6 +89,7 @@ function build({
     auditStore: { append: async (e) => audit.push(e) },
     studentStore: { findById: async (_t, id) => students[id] ?? null },
     feeStore: { get: async () => chart },
+    advanceStore: makeFakeAdvanceStore(advances),
     chargeStore: {
       listForStudent: async (_t, _id, fy) =>
         fy === "2025-26"
@@ -800,5 +803,75 @@ describe("a renamed standard head", () => {
       label: "Monthly Fee",
       renamed: true,
     });
+  });
+});
+
+describe("advance carried from the closed year", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-06-09T05:00:00Z"));
+  });
+  afterEach(() => vi.useRealTimers());
+  const adv = (head, paise) => ({
+    studentId: S1,
+    fy: "2026-27",
+    fromFy: "2025-26",
+    head,
+    amountPaise: paise,
+  });
+  const dues = (app, kind = "school") =>
+    request(app)
+      .get(`/api/students/${S1}/dues?kind=${kind}`)
+      .set(as("cashier"));
+
+  it("pays the Old Fees first and is shown as adjusted, never as paid", async () => {
+    const { app } = build({
+      withOld: true,
+      advances: [adv("tuition", rs(1500))],
+    });
+    const r = await dues(app);
+    expect(r.status).toBe(200);
+    expect(r.body.advanceAdjustedPaise).toBe(rs(1500));
+    expect(r.body.advanceUnusedPaise).toBe(0);
+    const old = r.body.instalments
+      .flatMap((i) => i.items)
+      .find((x) => x.head === "old_fees");
+    expect(old).toMatchObject({ adjusted: rs(1500), paid: 0, due: rs(500) });
+    expect(r.body.remaining.old_fees).toBe(rs(500));
+  });
+
+  it("what is left after the Old Fees goes to the oldest tuition", async () => {
+    const { app } = build({
+      withOld: true,
+      advances: [adv("tuition", rs(3000))],
+    });
+    const r = await dues(app);
+    const items = r.body.instalments.flatMap((i) => i.items);
+    expect(items.find((x) => x.head === "old_fees").due).toBe(0);
+    const june = items.find((x) => x.head === "tuition");
+    expect(june).toMatchObject({ adjusted: rs(1000), due: rs(0) });
+  });
+
+  it("school advance never pays the bus receipt", async () => {
+    const { app } = build({ advances: [adv("tuition", rs(5000))] });
+    const r = await dues(app, "transport");
+    expect(r.body.advanceAdjustedPaise).toBe(0);
+    expect(r.body.advanceUnusedPaise).toBe(0);
+  });
+
+  it("the cashier can collect only what is still due; more than that is refused", async () => {
+    const { app, receipts } = build({
+      withOld: true,
+      advances: [adv("tuition", rs(1500))],
+    });
+    const tooMuch = await collect(app, { input: { oldPaise: rs(2000) } });
+    expect(tooMuch.status).toBe(422);
+    expect(tooMuch.body.error.code).toBe("OVER_PAYMENT");
+    expect(receipts).toHaveLength(0);
+    const ok = await collect(app, { input: { oldPaise: rs(500) } });
+    expect(ok.status).toBe(201);
+    expect(ok.body.totalPaise).toBe(rs(500));
+    const after = await dues(app);
+    expect(after.body.remaining.old_fees).toBe(0);
   });
 });

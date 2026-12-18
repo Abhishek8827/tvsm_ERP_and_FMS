@@ -59,7 +59,7 @@ describe("data cleaner plan", () => {
     for (const n of [
       'Receipt', 'ReceiptCancellation', 'LedgerEntry', 'ExpenseVoucher', 'ExpensePayment',
       'PettyEntry', 'Student', 'Charge', 'SessionYear', 'TransferCertificate', 'BonafideCertificate',
-      'Counter', 'AuditLog', 'NewAdmission', 'OldFeeAdjustment', 'FeeRevision', 'PromotionDecision', 'PromotionLog', 'PromotionRun',
+      'Counter', 'AuditLog', 'NewAdmission', 'OldFeeAdjustment', 'AdvanceCarry', 'FeeRevision', 'PromotionDecision', 'PromotionLog', 'PromotionRun',
     ]) expect(names('wipe'), n).toContain(n); // prettier-ignore
   });
   it("removes only DEMO banks, and zeroes the opening figures kept in settings", () => {

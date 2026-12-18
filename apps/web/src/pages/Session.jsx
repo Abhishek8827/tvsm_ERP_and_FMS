@@ -52,6 +52,10 @@ function Summary({ s }) {
           label="Bus Old Fees carried"
           value={money(sum.transportCarryPaise)}
         />
+        <StatCard
+          label="Advance carried (unused)"
+          value={money(sum.advanceCarryPaise ?? 0)}
+        />
       </div>
       <Card>
         <h3 className="text-sm font-semibold text-ink">Balances on 31 March</h3>
@@ -160,6 +164,10 @@ function ClosePanel({ s, canClose }) {
         <StatCard
           label="Bus Old Fees to carry"
           value={money(c.transportCarryPaise)}
+        />
+        <StatCard
+          label="Unused advance to carry"
+          value={money(c.advancePaise ?? 0)}
         />
       </div>
       {canClose ? (

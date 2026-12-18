@@ -10,7 +10,11 @@ import { makeRebateStore } from "./rebateStore.js";
 import { giveRebate } from "./rebates.js";
 import { resetSessionLockCache } from "./sessionLock.js";
 import { makeSessionStore } from "./sessionStore.js";
-import { makeChargeStore, makeReceiptStore } from "./stores.js";
+import {
+  makeAdvanceStore,
+  makeChargeStore,
+  makeReceiptStore,
+} from "./stores.js";
 
 /**
  * B9 on a real database: unpaid fees of an older year that is not closed are found, a rebate can
@@ -36,6 +40,7 @@ const chart = {
 };
 const deps = {
   chargeStore: makeChargeStore(),
+  advanceStore: makeAdvanceStore(),
   receiptStore: makeReceiptStore(),
   sessionStore: makeSessionStore(),
   rebateStore: makeRebateStore(),

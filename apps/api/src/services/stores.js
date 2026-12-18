@@ -658,6 +658,7 @@ export function makeAdvanceStore() {
         if (missing.length)
           await AdvanceCarry.insertMany(
             missing.map((i) => ({
+              tenantId,
               studentId: i.studentId,
               fy: toFy,
               fromFy,

@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createApp } from "../app.js";
 import { loadEnv } from "../config/env.js";
 import { createLogger } from "../utils/logger.js";
+import { makeFakeAdvanceStore } from "../services/fakeAdvanceStore.js";
 
 const T = "tvsm";
 const env = loadEnv({
@@ -18,6 +19,7 @@ const students = [
   { _id: "s1", admissionNo: "1", name: "A", classKey: "5", status: "active" },
   { _id: "s2", admissionNo: "2", name: "B", classKey: "5", status: "inactive" },
   { _id: "s3", admissionNo: "3", name: "C", classKey: "5", status: "active" },
+  { _id: "s4", admissionNo: "4", name: "D", classKey: "5", status: "active" },
 ];
 // s1 owes 5000 (old) + 12000 (June) school, nothing paid; s2 owes bus old 8000; s3 paid in full.
 const charges = [
@@ -49,8 +51,18 @@ const charges = [
     dueDate: "2026-06-10",
     amountPaise: 100000,
   },
+  // s4: March was paid 1000, then the fee was cut to 800: Rs 200 is an advance nobody can use this year
+  {
+    studentId: "s4",
+    head: "tuition",
+    period: "2027-03",
+    dueDate: "2027-03-10",
+    amountPaise: 80000,
+    revisionPaise: -20000,
+  },
 ].map((c, i) => ({ _id: `c${i}`, ...c }));
 const receipts = [
+  { studentId: 's4', kind: 'school', status: 'valid', lines: [{ head: 'tuition', period: '2027-03', chargeId: 'c4', amountPaise: 100000 }] }, // prettier-ignore
   { studentId: 's3', kind: 'school', status: 'valid', lines: [{ head: 'tuition', period: '2026-06', chargeId: 'c3', amountPaise: 100000 }] }, // prettier-ignore
 ];
 
@@ -114,6 +126,7 @@ function build(over = {}) {
         fy === "2027-28" && !state.noStructure ? { fy } : null,
     },
     studentStore: { forFees: async () => students },
+    advanceStore: (state.advanceStore = makeFakeAdvanceStore()),
     chargeStore: {
       listForStudents: async (_t, ids) =>
         charges.filter((c) => ids.includes(c.studentId)),
@@ -223,6 +236,39 @@ describe("Session", () => {
     build({ noPin: true });
     expect((await close()).body.error.code).toBe("PIN_NOT_SET");
     expect(state.posted).toEqual([]);
+  });
+
+  it("unused advance is carried as advance, not as dues, and shown in the preview", async () => {
+    const r = await request(app)
+      .get("/api/session/preview?fy=2026-27")
+      .set(as("principal"));
+    expect(r.body.carry).toMatchObject({
+      advancePaise: 20000,
+      advanceStudents: 1,
+      students: 2, // s4 owes nothing, so it is not counted as carrying dues
+    });
+  });
+
+  it("closing writes the advance for the next year once, and a retry adds nothing", async () => {
+    const r = await close();
+    expect(r.status).toBe(200);
+    expect(r.body.summary).toMatchObject({
+      advanceCarryPaise: 20000,
+      advanceStudents: 1,
+    });
+    expect(state.advanceStore.all()).toEqual([
+      expect.objectContaining({
+        studentId: "s4",
+        fy: "2027-28",
+        fromFy: "2026-27",
+        head: "tuition",
+        amountPaise: 20000,
+      }),
+    ]);
+    // nothing carried as dues for s4
+    expect(state.posted.some((p) => p.studentId === "s4")).toBe(false);
+    await close();
+    expect(state.advanceStore.all()).toHaveLength(1);
   });
 
   it("closes: old fees go to the NEXT year, the year is locked, the snapshot and audit are kept", async () => {

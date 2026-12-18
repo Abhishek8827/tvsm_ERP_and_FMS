@@ -5,6 +5,7 @@ import { createApp } from "../app.js";
 import { loadEnv } from "../config/env.js";
 import { parseRebateSheet } from "../services/rebates.js";
 import { createLogger } from "../utils/logger.js";
+import { makeFakeAdvanceStore } from "../services/fakeAdvanceStore.js";
 
 const TENANT = "tvsm";
 const env = loadEnv({
@@ -90,6 +91,7 @@ function build({
           : null,
     },
     feeStore: { get: async () => chart },
+    advanceStore: makeFakeAdvanceStore(),
     chargeStore: {
       listForStudent: async () => charges,
       postMany: async (_t, _s, _fy, list) => {

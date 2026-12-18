@@ -15,6 +15,8 @@ const summarySchema = new mongoose.Schema(
     schoolCarryPaise: Number,
     transportCarryPaise: Number,
     lateFeeDroppedPaise: Number, // history only: old closed years may hold it; late fees no longer exist
+    advanceCarryPaise: Number, // unused advance carried into the next year (not money received)
+    advanceStudents: Number,
     carryCharges: Number, // Old Fee charges written into the next year
     // 31 March closing balances (the next year opens with the same figures; no money entry is made)
     balances: {

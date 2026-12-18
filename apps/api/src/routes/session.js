@@ -257,7 +257,23 @@ export function sessionRouter(deps, authenticate) {
           stage: "carried",
           carried: written,
         });
-        await progress("carried", { carried: written });
+        // 1b) advance the families paid and did not use (insert-only; a retry adds what is missing)
+        const advanceWritten = await deps.advanceStore.postCarry(
+          tenantId,
+          toFy,
+          carry.advanceItems,
+          { fromFy: body.fy, closeId },
+        );
+        if (advanceWritten !== carry.advanceItems.length)
+          throw new AppError(
+            "CARRY_MISMATCH",
+            409,
+            `Expected ${carry.advanceItems.length} carried advances but found ${advanceWritten}. Nothing was marked closed.`,
+          );
+        await progress("carried", {
+          carried: written,
+          advances: advanceWritten,
+        });
         // 2) the snapshot, then the lock. Only one request can win this step.
         const balances = await balanceSnapshot(tenantId, body.fy);
         closed = await deps.sessionStore.markClosed({
@@ -270,6 +286,8 @@ export function sessionRouter(deps, authenticate) {
             schoolCarryPaise: carry.totals.schoolCarryPaise,
             transportCarryPaise: carry.totals.transportCarryPaise,
             carryCharges: carry.totals.carryCharges,
+            advanceCarryPaise: carry.totals.advancePaise,
+            advanceStudents: carry.totals.advanceStudents,
             balances,
           },
         });

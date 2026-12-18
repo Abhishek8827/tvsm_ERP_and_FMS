@@ -27,11 +27,25 @@ export const dayAfterFy = (fy) => `${fyStartYear(fy) + 1}-04-01`;
 export function buildCarry({ rows, toFy }) {
   const dueDate = fyStartDate(toFy);
   const items = [];
+  const advanceItems = [];
+  let advancePaise = 0;
+  const advanceStudents = new Set();
   let schoolCarryPaise = 0;
   let transportCarryPaise = 0;
   const carried = new Set();
   const byStatus = {};
   for (const r of rows) {
+    // Advance the family paid and did not use: carried on as advance (same fee type), not as dues.
+    for (const a of r.unusedAdvance ?? []) {
+      if (!(a.amount > 0)) continue;
+      advanceItems.push({
+        studentId: r.id,
+        head: a.head,
+        amountPaise: a.amount,
+      });
+      advancePaise += a.amount;
+      advanceStudents.add(r.id);
+    }
     const school = Math.max(0, r.school?.outstandingPaise ?? 0);
     const bus = Math.max(0, r.transport?.outstandingPaise ?? 0);
     if (school > 0) {
@@ -62,7 +76,10 @@ export function buildCarry({ rows, toFy }) {
   }
   return {
     items,
+    advanceItems,
     totals: {
+      advanceStudents: advanceStudents.size,
+      advancePaise,
       students: carried.size,
       schoolCarryPaise,
       transportCarryPaise,

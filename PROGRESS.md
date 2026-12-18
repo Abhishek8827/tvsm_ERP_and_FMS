@@ -7,7 +7,7 @@ Last updated: 2026-12-14
 ## Current phase: B8 (fee structure draft, finalize, change)
 
 On `fix/b8-fee-structure`. Not verified: a browser click-through.
-Done in this PR: custom heads (start month, ticked months, switch on again) and the fee change from a chosen month. Late fee was built (PR #56) and then cancelled by the owner on 2026-12-16; PR closed unmerged. Next: advance carry-forward (see DECISIONS.md, 2026-12-15 and 2026-12-16).
+Done in this PR: custom heads (start month, ticked months, switch on again) and the fee change from a chosen month. Late fee was cancelled by the owner (2026-12-16). Advance carry-forward is built on `feat/advance-carry` (see DECISIONS.md, 2026-12-15 and 2026-12-18).
 
 ## Earlier: B9 (year change and dues)
 

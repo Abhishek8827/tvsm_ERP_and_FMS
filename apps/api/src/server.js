@@ -8,6 +8,7 @@ import { createTokenVerifier } from "./auth/tokenVerifier.js";
 import { connectDb, disconnectDb, ensureModels } from "./db.js";
 import {
   makeAuditStore,
+  makeAdvanceStore,
   makeChargeStore,
   makeFeeStore,
   makeReceiptStore,
@@ -70,6 +71,7 @@ async function main() {
         payrollStore,
         feeStore: makeFeeStore(),
         chargeStore: makeChargeStore(),
+        advanceStore: makeAdvanceStore(),
         receiptStore,
         moneyStore: makeMoneyStore(),
         rebateStore: makeRebateStore(),

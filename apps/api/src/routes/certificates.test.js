@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createApp } from "../app.js";
 import { loadEnv } from "../config/env.js";
 import { createLogger } from "../utils/logger.js";
+import { makeFakeAdvanceStore } from "../services/fakeAdvanceStore.js";
 
 const TENANT = "tvsm";
 const env = loadEnv({
@@ -162,6 +163,7 @@ function build({ charges = [], older = [], closed = false } = {}) {
     studentStore: { findById: async (_t, id) => students[id] ?? null },
     feeStore: { get: async () => chart },
     receiptStore: { listForStudent: async () => [] },
+    advanceStore: makeFakeAdvanceStore(),
     chargeStore: {
       listForStudent: async (_t, _id, fy) =>
         fy === "2025-26"

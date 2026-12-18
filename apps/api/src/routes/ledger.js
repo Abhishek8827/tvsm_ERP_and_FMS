@@ -13,6 +13,7 @@ import {
 import { requireRole } from "../middleware/requireRole.js";
 import { recordAudit } from "../services/audit.js";
 import { chargesForStudent, postPlans } from "../services/feePlan.js";
+import { advancesFor } from "../services/advances.js";
 import { AppError, notFound } from "../utils/errors.js";
 
 const fyField = z.string().regex(/^\d{4}-\d{2}$/, "Use a year like 2026-27");
@@ -99,9 +100,10 @@ export function ledgerRouter(deps, authenticate) {
         );
         if (!student) throw notFound("Student");
         const chart = await deps.feeStore.get(tenantId, fy);
-        const [rows, receipts] = await Promise.all([
+        const [rows, receipts, advances] = await Promise.all([
           deps.chargeStore.listForStudent(tenantId, student._id, fy),
           deps.receiptStore.listForStudent(tenantId, student._id, fy),
+          advancesFor(deps, tenantId, student._id, fy),
         ]);
         const charges = rows.map((c) => ({
           id: String(c._id),
@@ -118,6 +120,7 @@ export function ledgerRouter(deps, authenticate) {
           credits: creditsFromReceipts(receipts),
           asOf: day,
           config,
+          advances,
         });
         // School and transport have separate receipts.
         const school = moduleDues({
@@ -126,6 +129,7 @@ export function ledgerRouter(deps, authenticate) {
           receipts,
           asOf: day,
           config,
+          advances,
         });
         const transport = moduleDues({
           kind: "transport",
@@ -133,6 +137,7 @@ export function ledgerRouter(deps, authenticate) {
           receipts,
           asOf: day,
           config,
+          advances,
         });
         res.json({
           fy,

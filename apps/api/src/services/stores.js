@@ -8,6 +8,7 @@ import {
   receiptNumber,
 } from "@erp/shared";
 import { AuditLog } from "../models/AuditLog.js";
+import { AdvanceCarry } from "../models/AdvanceCarry.js";
 import { Charge } from "../models/Charge.js";
 import { Counter } from "../models/Counter.js";
 import { FeeRevision } from "../models/FeeRevision.js";
@@ -608,6 +609,70 @@ const withAdjustments = async (tenantId, fy, rows, studentIds) =>
     ),
     await revisionsFor(tenantId, fy, studentIds),
   );
+
+/**
+ * Advance carried from a closed year (see models/AdvanceCarry.js). Insert-only. The fee engine
+ * wants `[{ head, amount }]`; every dues screen reads it through here.
+ */
+export function makeAdvanceStore() {
+  const shape = (rows) =>
+    rows.map((r) => ({ head: r.head, amount: r.amountPaise }));
+  return {
+    /** Advance usable in `fy` for one student. */
+    async listForStudent(tenantId, studentId, fy) {
+      return shape(await AdvanceCarry.find({ tenantId, studentId, fy }).lean());
+    },
+    /** Same for many students: Map(studentId -> [{ head, amount }]). */
+    async listForStudents(tenantId, studentIds, fy) {
+      const out = new Map();
+      if (!studentIds.length) return out;
+      const rows = await AdvanceCarry.find({
+        tenantId,
+        fy,
+        studentId: { $in: studentIds },
+      }).lean();
+      for (const r of rows) {
+        const key = String(r.studentId);
+        out.set(key, [...(out.get(key) ?? []), ...shape([r])]);
+      }
+      return out;
+    },
+    /**
+     * Writes the carry of one close. Add-only: a retry writes only what is missing, so the same
+     * advance is never carried twice. Returns how many carries of this source year now exist.
+     */
+    async postCarry(tenantId, toFy, items, { fromFy, closeId }) {
+      if (items.length) {
+        const have = await AdvanceCarry.find({
+          tenantId,
+          fy: toFy,
+          fromFy,
+          studentId: { $in: [...new Set(items.map((i) => i.studentId))] },
+        })
+          .select("studentId head")
+          .lean();
+        const done = new Set(have.map((r) => `${r.studentId}|${r.head}`));
+        const missing = items.filter(
+          (i) => !done.has(`${i.studentId}|${i.head}`),
+        );
+        if (missing.length)
+          await AdvanceCarry.insertMany(
+            missing.map((i) => ({
+              tenantId,
+              studentId: i.studentId,
+              fy: toFy,
+              fromFy,
+              closeId,
+              head: i.head,
+              amountPaise: i.amountPaise,
+            })),
+            { ordered: false },
+          );
+      }
+      return AdvanceCarry.countDocuments({ tenantId, fy: toFy, fromFy });
+    },
+  };
+}
 
 export function makeChargeStore() {
   return {

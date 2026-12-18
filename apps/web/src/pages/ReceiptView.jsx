@@ -229,6 +229,14 @@ function Copy({ r, copyName, duplicate, cancelled }) {
           <b>{formatINR(r.dueAfterNewPaise ?? 0, { hideZeroPaise: true })}</b>
         </span>
       </div>
+      {(r.advanceAdjustedPaise ?? 0) > 0 && (
+        <div className="dues">
+          <span className="old">
+            Advance adjusted:{" "}
+            <b>{formatINR(r.advanceAdjustedPaise, { hideZeroPaise: true })}</b>
+          </span>
+        </div>
+      )}
       <div className="note">
         Balance due after this receipt{" "}
         <b>{formatINR(r.dueAfterPaise ?? 0, { hideZeroPaise: true })}</b>. Fees

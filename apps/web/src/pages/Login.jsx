@@ -46,7 +46,7 @@ function Field({ label, error, trailing, ...input }) {
  * message are shown in plain words. Built with Tailwind like every other screen.
  */
 export function Login() {
-  const { signIn, notice } = useAuth();
+  const { signIn, sendPasswordReset, notice } = useAuth();
   const [schoolId, setSchoolId] = useState(getRememberedSchoolId);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -54,6 +54,35 @@ export function Login() {
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [forgot, setForgot] = useState(false); // the "Forgot password" form instead of sign in
+  const [resetSent, setResetSent] = useState(false);
+
+  async function onForgot(e) {
+    e.preventDefault();
+    if (busy) return;
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim())) {
+      setErrors({ email: "Enter a valid email address." });
+      return;
+    }
+    setErrors({});
+    setFormError("");
+    setBusy(true);
+    try {
+      await sendPasswordReset(email.trim());
+      setResetSent(true);
+    } catch (err) {
+      setFormError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function openForgot() {
+    setForgot(true);
+    setResetSent(false);
+    setErrors({});
+    setFormError("");
+  }
 
   async function onSubmit(e) {
     e.preventDefault();
@@ -130,50 +159,26 @@ export function Login() {
         </section>
 
         <div className="px-5 pb-4 pt-5 text-[#0f172a] sm:px-8 sm:pb-6 sm:pt-7 lg:px-10 lg:py-10">
-          <form
-            onSubmit={onSubmit}
-            noValidate
-            className="flex flex-col gap-2 sm:gap-3"
-          >
-            <div>
-              <h2 className="text-xl font-extrabold tracking-tight text-[#0f172a] sm:text-2xl">
-                Sign in
-              </h2>
-              <p className="mt-0.5 text-sm text-[#475569]">
-                Enter your School ID, email and password.
-              </p>
-            </div>
-
-            {notice && (
-              <p
-                role="status"
-                className="rounded-md bg-[#eff6ff] px-3 py-2 text-sm text-[#1e3a8a]"
-              >
-                {notice}
-              </p>
-            )}
-
-            <div className="flex flex-col">
-              <Field
-                label="School ID"
-                name="schoolId"
-                autoComplete="organization"
-                autoFocus={!schoolId}
-                autoCapitalize="characters"
-                autoCorrect="off"
-                spellCheck={false}
-                inputMode="text"
-                maxLength={20}
-                value={schoolId}
-                error={errors.schoolId}
-                onChange={field("schoolId", setSchoolId)}
-              />
+          {forgot ? (
+            <form
+              onSubmit={onForgot}
+              noValidate
+              className="flex flex-col gap-2 sm:gap-3"
+            >
+              <div>
+                <h2 className="text-xl font-extrabold tracking-tight text-[#0f172a] sm:text-2xl">
+                  Forgot password
+                </h2>
+                <p className="mt-0.5 text-sm text-[#475569]">
+                  Enter your email. We send a link to set a new password.
+                </p>
+              </div>
               <Field
                 label="Email"
                 type="email"
                 name="email"
                 autoComplete="username"
-                autoFocus={!!schoolId}
+                autoFocus
                 autoCapitalize="none"
                 autoCorrect="off"
                 spellCheck={false}
@@ -181,54 +186,155 @@ export function Login() {
                 error={errors.email}
                 onChange={field("email", setEmail)}
               />
-              <Field
-                label="Password"
-                type={showPassword ? "text" : "password"}
-                name="password"
-                autoComplete="current-password"
-                value={password}
-                error={errors.password}
-                onChange={field("password", setPassword)}
-                trailing={
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword((v) => !v)}
-                    aria-label={
-                      showPassword ? "Hide password" : "Show password"
-                    }
-                    aria-pressed={showPassword}
-                    className="absolute inset-y-0 right-1 my-auto h-9 rounded-lg px-3 text-xs font-bold text-[#2563eb] hover:bg-[#2563eb]/10"
-                  >
-                    {showPassword ? "Hide" : "Show"}
-                  </button>
-                }
-              />
-            </div>
-
-            {formError && (
-              <p
-                role="alert"
-                className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800"
-              >
-                {formError}
-              </p>
-            )}
-
-            <button
-              type="submit"
-              disabled={busy}
-              aria-busy={busy || undefined}
-              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-md bg-[#2563eb] text-base font-bold text-white transition hover:bg-[#1d4ed8] disabled:cursor-not-allowed disabled:opacity-70"
-            >
-              {busy && (
-                <span
-                  aria-hidden
-                  className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white"
-                />
+              {resetSent && (
+                <p
+                  role="status"
+                  className="rounded-md bg-[#eff6ff] px-3 py-2 text-sm text-[#1e3a8a]"
+                >
+                  If this email has an account, a link to set a new password has
+                  been sent. Check your inbox and spam folder. The link works
+                  once and for a short time only.
+                </p>
               )}
-              {busy ? "Signing in…" : "Sign in"}
-            </button>
-          </form>
+              {formError && (
+                <p
+                  role="alert"
+                  className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800"
+                >
+                  {formError}
+                </p>
+              )}
+              <button
+                type="submit"
+                disabled={busy}
+                aria-busy={busy || undefined}
+                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-md bg-[#2563eb] text-base font-bold text-white transition hover:bg-[#1d4ed8] disabled:cursor-not-allowed disabled:opacity-70"
+              >
+                {busy
+                  ? "Sending…"
+                  : resetSent
+                    ? "Send the link again"
+                    : "Send reset link"}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setForgot(false);
+                  setFormError("");
+                }}
+                className="min-h-10 text-sm font-semibold text-[#2563eb] hover:underline"
+              >
+                Back to sign in
+              </button>
+            </form>
+          ) : (
+            <form
+              onSubmit={onSubmit}
+              noValidate
+              className="flex flex-col gap-2 sm:gap-3"
+            >
+              <div>
+                <h2 className="text-xl font-extrabold tracking-tight text-[#0f172a] sm:text-2xl">
+                  Sign in
+                </h2>
+                <p className="mt-0.5 text-sm text-[#475569]">
+                  Enter your School ID, email and password.
+                </p>
+              </div>
+
+              {notice && (
+                <p
+                  role="status"
+                  className="rounded-md bg-[#eff6ff] px-3 py-2 text-sm text-[#1e3a8a]"
+                >
+                  {notice}
+                </p>
+              )}
+
+              <div className="flex flex-col">
+                <Field
+                  label="School ID"
+                  name="schoolId"
+                  autoComplete="organization"
+                  autoFocus={!schoolId}
+                  autoCapitalize="characters"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  inputMode="text"
+                  maxLength={20}
+                  value={schoolId}
+                  error={errors.schoolId}
+                  onChange={field("schoolId", setSchoolId)}
+                />
+                <Field
+                  label="Email"
+                  type="email"
+                  name="email"
+                  autoComplete="username"
+                  autoFocus={!!schoolId}
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  value={email}
+                  error={errors.email}
+                  onChange={field("email", setEmail)}
+                />
+                <Field
+                  label="Password"
+                  type={showPassword ? "text" : "password"}
+                  name="password"
+                  autoComplete="current-password"
+                  value={password}
+                  error={errors.password}
+                  onChange={field("password", setPassword)}
+                  trailing={
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((v) => !v)}
+                      aria-label={
+                        showPassword ? "Hide password" : "Show password"
+                      }
+                      aria-pressed={showPassword}
+                      className="absolute inset-y-0 right-1 my-auto h-9 rounded-lg px-3 text-xs font-bold text-[#2563eb] hover:bg-[#2563eb]/10"
+                    >
+                      {showPassword ? "Hide" : "Show"}
+                    </button>
+                  }
+                />
+                <button
+                  type="button"
+                  onClick={openForgot}
+                  className="-mt-1 mb-1 self-end text-sm font-semibold text-[#2563eb] hover:underline"
+                >
+                  Forgot password?
+                </button>
+              </div>
+
+              {formError && (
+                <p
+                  role="alert"
+                  className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800"
+                >
+                  {formError}
+                </p>
+              )}
+
+              <button
+                type="submit"
+                disabled={busy}
+                aria-busy={busy || undefined}
+                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-md bg-[#2563eb] text-base font-bold text-white transition hover:bg-[#1d4ed8] disabled:cursor-not-allowed disabled:opacity-70"
+              >
+                {busy && (
+                  <span
+                    aria-hidden
+                    className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white"
+                  />
+                )}
+                {busy ? "Signing in…" : "Sign in"}
+              </button>
+            </form>
+          )}
           <p className="mt-3 text-center text-[11px] leading-relaxed text-[#64748b] lg:hidden">
             {SOFTWARE.madeBy} · {SOFTWARE.phone}
             <br />© {SOFTWARE.year} Aksoftech · All rights reserved.

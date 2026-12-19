@@ -179,6 +179,36 @@ export function AuthProvider({ service, idleMs = IDLE_TIMEOUT_MS, children }) {
     [service],
   );
 
+  /**
+   * "Forgot password": Firebase emails a reset link. The answer never says whether the email has
+   * an account (same message either way), so nobody can use this to find who is registered.
+   */
+  const sendPasswordReset = useCallback(
+    async (email) => {
+      try {
+        await service.sendPasswordReset(email);
+      } catch (err) {
+        const code = err?.code ?? "";
+        if (code === "auth/user-not-found" || code === "auth/invalid-email")
+          return; // looks the same as success
+        if (code === "auth/too-many-requests")
+          throw new Error(
+            "Too many attempts. Please wait a few minutes and try again.",
+            { cause: err },
+          );
+        if (code === "auth/network-request-failed")
+          throw new Error(
+            "We couldn't connect. Please check your internet connection and try again.",
+            { cause: err },
+          );
+        throw new Error("Could not send the reset link. Please try again.", {
+          cause: err,
+        });
+      }
+    },
+    [service],
+  );
+
   const signOut = useCallback(
     async (event = "logout") => {
       if (event) await sessionEvent(event); // while the token is still valid
@@ -210,6 +240,7 @@ export function AuthProvider({ service, idleMs = IDLE_TIMEOUT_MS, children }) {
       welcome,
       dismissWelcome,
       signIn,
+      sendPasswordReset,
       signOut,
       retry,
       setProfile: setUser, // the signed-in person after they edit their own name or photo
@@ -223,6 +254,7 @@ export function AuthProvider({ service, idleMs = IDLE_TIMEOUT_MS, children }) {
       welcome,
       dismissWelcome,
       signIn,
+      sendPasswordReset,
       signOut,
       retry,
     ],

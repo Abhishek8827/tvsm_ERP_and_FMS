@@ -241,3 +241,10 @@ See the Step 1 report for the list with the step each one blocks.
 - Owner decision: **no late fee in the system, anywhere. Late fee is not charged, set, waived or carried.** The late fee PR (#56) is closed without merging; the planned "Old late fee" line and standalone waiver are cancelled.
 - **Option A (owner):** old receipts, rebates and closed years that already carry a late-fee line or the `late_fee` rebate kind stay readable as history (read-only). Nothing new can be created. Receipts are a legal record and stay immutable.
 - Main already created no late fee. The last visible leftover was an empty "LATE FEE" column in the Fees Database Excel export (its header had no values, so Status values sat under the wrong heading). Removed in PR #57.
+
+## 2026-12-18: forgot password (owner)
+
+- Owner approved a "Forgot password?" link on the sign-in screen for every role and the Owner.
+- **Method built:** Firebase emails a reset link (no new service or library). The screen never says whether the email has an account.
+- **OTP (SMS or email code): OPEN, not built.** It needs a paid SMS or email-OTP service and an owner decision on cost; the stack is fixed, so it is not added without approval.
+- Firebase Console must have the reset email template and the app's domain under Authorized domains (owner checks once).

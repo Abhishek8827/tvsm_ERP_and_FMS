@@ -147,6 +147,7 @@ Rebate (sibling and every rebate type):
 
 - School staff: Admin > Users > Reset password. The person signs in with the new password. Old sessions are signed out.
 - Admin of a school: Owner > school > Users > Reset password.
+- Anyone who forgot their own password (every role, and the Owner): on the sign-in screen press "Forgot password?", enter the email, and open the link Firebase emails. The screen shows the same message whether or not the email has an account. The link works once and for a short time. OTP by SMS or email is OPEN (needs a paid service; not built).
 - Shared login (same account as the Owner): use "Separate login" first. Owner's account is never changed.
 
 ## W18. Renew or upgrade a licence (Owner)

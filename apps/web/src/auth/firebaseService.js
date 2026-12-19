@@ -3,6 +3,7 @@ import {
   connectAuthEmulator,
   getAuth,
   onAuthStateChanged,
+  sendPasswordResetEmail,
   signInWithEmailAndPassword,
   signOut as firebaseSignOut,
 } from "@firebase/auth";
@@ -13,6 +14,7 @@ import {
  *   onChange(cb)         cb(true|false) whenever someone signs in or out
  *   signIn(email, pass)  throws a Firebase error with a `code` on failure
  *   signOut()
+ *   sendPasswordReset(email)  Firebase emails a reset link (nothing is returned to the page)
  *   getToken(force)      current ID token (force=true asks Firebase for a fresh one)
  * Returns null when the VITE_FIREBASE_* values are missing, so the UI can say so honestly.
  */
@@ -41,6 +43,7 @@ export function createFirebaseService(env = import.meta.env) {
     signIn: (email, password) =>
       signInWithEmailAndPassword(auth, email, password),
     signOut: () => firebaseSignOut(auth),
+    sendPasswordReset: (email) => sendPasswordResetEmail(auth, email),
     getToken: async (force = false) =>
       auth.currentUser ? auth.currentUser.getIdToken(force) : null,
   };

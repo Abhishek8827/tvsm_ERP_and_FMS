@@ -62,6 +62,7 @@ function fakeService({ signedIn = false } = {}) {
       state = false;
       listener(false);
     }),
+    sendPasswordReset: vi.fn(async () => {}),
     getToken: vi.fn(async () => (state ? "token" : null)),
   };
 }
@@ -192,6 +193,87 @@ describe("sign-in", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Email or password is incorrect.",
     );
+  });
+
+  describe("forgot password", () => {
+    const open = async (service) => {
+      renderApp(service);
+      await userEvent.click(
+        await screen.findByRole("button", { name: "Forgot password?" }),
+      );
+    };
+    it("asks Firebase to email a reset link and shows the same message every time", async () => {
+      mockApi();
+      const service = fakeService();
+      await open(service);
+      await userEvent.type(screen.getByLabelText("Email"), " c@x.com ");
+      await userEvent.click(
+        screen.getByRole("button", { name: "Send reset link" }),
+      );
+      expect(await screen.findByRole("status")).toHaveTextContent(
+        /If this email has an account/,
+      );
+      expect(service.sendPasswordReset).toHaveBeenCalledWith("c@x.com");
+    });
+    it("does not reveal whether the email has an account (unknown email looks like success)", async () => {
+      mockApi();
+      const service = fakeService();
+      service.sendPasswordReset.mockRejectedValue({
+        code: "auth/user-not-found",
+      });
+      await open(service);
+      await userEvent.type(screen.getByLabelText("Email"), "nobody@x.com");
+      await userEvent.click(
+        screen.getByRole("button", { name: "Send reset link" }),
+      );
+      expect(await screen.findByRole("status")).toHaveTextContent(
+        /If this email has an account/,
+      );
+      expect(screen.queryByRole("alert")).toBeNull();
+    });
+    it("refuses a bad email before asking Firebase", async () => {
+      mockApi();
+      const service = fakeService();
+      await open(service);
+      await userEvent.type(screen.getByLabelText("Email"), "not-an-email");
+      await userEvent.click(
+        screen.getByRole("button", { name: "Send reset link" }),
+      );
+      expect(
+        await screen.findByText("Enter a valid email address."),
+      ).toBeInTheDocument();
+      expect(service.sendPasswordReset).not.toHaveBeenCalled();
+    });
+    it("says plainly when there are too many attempts or no internet, and can go back to sign in", async () => {
+      mockApi();
+      const service = fakeService();
+      service.sendPasswordReset.mockRejectedValueOnce({
+        code: "auth/too-many-requests",
+      });
+      await open(service);
+      await userEvent.type(screen.getByLabelText("Email"), "c@x.com");
+      await userEvent.click(
+        screen.getByRole("button", { name: "Send reset link" }),
+      );
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        /Too many attempts/,
+      );
+      service.sendPasswordReset.mockRejectedValueOnce({
+        code: "auth/network-request-failed",
+      });
+      await userEvent.click(
+        screen.getByRole("button", { name: "Send reset link" }),
+      );
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        /internet connection/,
+      );
+      await userEvent.click(
+        screen.getByRole("button", { name: "Back to sign in" }),
+      );
+      expect(
+        await screen.findByRole("heading", { name: "Sign in" }),
+      ).toBeInTheDocument();
+    });
   });
 
   it.each(["admin", "principal", "cashier"])(

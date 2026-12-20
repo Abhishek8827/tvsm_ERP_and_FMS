@@ -31,6 +31,7 @@ const patchBody = z
     role: z.enum(ROLES).optional(),
     isActive: z.boolean().optional(),
   })
+  .strict() // an email (or anything else) is refused, never silently ignored
   .refine((b) => Object.keys(b).length > 0, "Nothing to change");
 const resetBody = z.object({ password });
 

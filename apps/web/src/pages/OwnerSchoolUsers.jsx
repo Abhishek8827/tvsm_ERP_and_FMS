@@ -359,33 +359,26 @@ function EditDialog({ base, user, onClose, onDone }) {
   const { notify } = useToast();
   const [f, setF] = useState({
     name: user.name,
-    email: user.email,
     role: user.role,
   });
   const [fields, setFields] = useState({});
   const set = (k) => (e) => setF((x) => ({ ...x, [k]: e.target.value }));
   const body = {};
   if (f.name.trim() !== user.name) body.name = f.name.trim();
-  if (f.email.trim().toLowerCase() !== user.email) body.email = f.email.trim();
   if (f.role !== user.role) body.role = f.role;
   const save = useMutation({
     mutationFn: () =>
       api(`${base}/users/${user.id}`, { method: "PATCH", body }),
     onSuccess: () =>
       onDone(
-        body.role || body.email
-          ? "Saved. The person must sign in again."
-          : "Details saved.",
+        body.role ? "Saved. The person must sign in again." : "Details saved.",
       ),
     onError: (e) => {
       setFields(e.fields ?? {});
       notify(errorText(e), "error");
     },
   });
-  const ready =
-    Object.keys(body).length > 0 &&
-    f.name.trim().length >= 2 &&
-    EMAIL.test(f.email);
+  const ready = Object.keys(body).length > 0 && f.name.trim().length >= 2;
   return (
     <Dialog
       open
@@ -408,13 +401,11 @@ function EditDialog({ base, user, onClose, onDone }) {
           error={fields.name}
           onChange={set("name")}
         />
-        <Input
-          label="Email"
-          type="email"
-          value={f.email}
-          error={fields.email}
-          onChange={set("email")}
-        />
+        <p className="text-sm text-ink-muted">
+          Email: <span className="font-medium text-ink">{user.email}</span>. The
+          sign-in email cannot be changed. To use another email, add a new login
+          and switch this one off.
+        </p>
         <Select
           label="Role"
           options={ROLE_OPTIONS}

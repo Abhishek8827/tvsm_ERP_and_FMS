@@ -123,18 +123,20 @@ describe("Owner: one school's users", () => {
       },
     ]);
   });
-  it("edit sends only what changed", async () => {
+  it("edit sends only what changed, and the email cannot be edited", async () => {
     show();
     await userEvent.click(await screen.findByRole("button", { name: "Edit" }));
     const dlg = within(screen.getByRole("dialog"));
-    const email = dlg.getByLabelText("Email");
-    await userEvent.clear(email);
-    await userEvent.type(email, "new@x.com");
+    expect(dlg.queryByLabelText("Email")).toBeNull();
+    expect(dlg.getByText(/sign-in email cannot be changed/i)).toBeTruthy();
+    const name = dlg.getByLabelText("Name");
+    await userEvent.clear(name);
+    await userEvent.type(name, "Ravi Renamed");
     await userEvent.click(dlg.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(writes()).toHaveLength(1));
     expect(writes()[0]).toEqual([
       "/api/owner/schools/tvsm/users/u1",
-      { method: "PATCH", body: { email: "new@x.com" } },
+      { method: "PATCH", body: { name: "Ravi Renamed" } },
     ]);
   });
   it("resets the password, switches off, and deletes", async () => {

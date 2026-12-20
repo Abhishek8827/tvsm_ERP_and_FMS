@@ -1,3 +1,4 @@
+import { isValidObjectId } from "mongoose";
 import { AuditLog } from "../models/AuditLog.js";
 import { PlatformAudit } from "../models/PlatformAudit.js";
 import { PlatformUser } from "../models/PlatformUser.js";
@@ -27,6 +28,28 @@ export function makePlatformStore() {
         { $set: { lastLoginAt: new Date() } },
       ),
     createOwner: (doc) => PlatformUser.create(doc),
+    listOwners: () => PlatformUser.find({}).sort({ createdAt: 1 }).lean(),
+    findOwnerById: (id) =>
+      isValidObjectId(id) ? PlatformUser.findById(id).lean() : null,
+    updateOwner: (id, patch) =>
+      PlatformUser.findByIdAndUpdate(
+        id,
+        { $set: patch },
+        { returnDocument: "after" },
+      ).lean(),
+    deleteOwner: (id) => PlatformUser.deleteOne({ _id: id }),
+    /** Active Owners other than `exceptId`: the platform must never be left with nobody. */
+    countActiveOwners: (exceptId = null) =>
+      PlatformUser.countDocuments({
+        isActive: true,
+        ...(exceptId ? { _id: { $ne: exceptId } } : {}),
+      }),
+    /** The school login (any school) that uses this Firebase account, if any. Read-only, across schools. */
+    schoolUserByUid: (uid) =>
+      User.collection.findOne(
+        { firebaseUid: uid },
+        { projection: { email: 1, tenantId: 1 } },
+      ),
 
     /** "active" | "suspended" | null (no record: a school from before the Owner panel). */
     async schoolStatus(tenantId, now = Date.now()) {
@@ -142,8 +165,11 @@ export function makePlatformStore() {
     },
 
     audit: (entry) => PlatformAudit.create(entry),
-    recentAudit: (limit = 50, tenantId = null) =>
-      PlatformAudit.find(tenantId ? { targetTenantId: tenantId } : {})
+    recentAudit: (limit = 50, tenantId = null, actions = null) =>
+      PlatformAudit.find({
+        ...(tenantId ? { targetTenantId: tenantId } : {}),
+        ...(actions ? { action: { $in: actions } } : {}),
+      })
         .sort({ at: -1 })
         .limit(limit)
         .lean(),

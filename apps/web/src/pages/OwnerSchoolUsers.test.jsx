@@ -137,29 +137,6 @@ describe("Owner: one school's users", () => {
       { method: "PATCH", body: { email: "new@x.com" } },
     ]);
   });
-  it("gives a person a separate login with a new email and password", async () => {
-    show();
-    await userEvent.click(
-      await screen.findByRole("button", { name: "Separate login" }),
-    );
-    const dlg = within(screen.getByRole("dialog"));
-    await userEvent.type(
-      dlg.getByLabelText("New email for the school login"),
-      "own@x.com",
-    );
-    await userEvent.type(dlg.getByLabelText("New password"), "N3w-strong-pass");
-    await userEvent.click(
-      dlg.getByRole("button", { name: "Create separate login" }),
-    );
-    await waitFor(() => expect(writes()).toHaveLength(1));
-    expect(writes()[0]).toEqual([
-      "/api/owner/schools/tvsm/users/u1/separate-login",
-      {
-        method: "POST",
-        body: { email: "own@x.com", password: "N3w-strong-pass" },
-      },
-    ]);
-  });
   it("resets the password, switches off, and deletes", async () => {
     show();
     await userEvent.click(

@@ -57,15 +57,10 @@ const userBody = z
 const userPatch = z
   .object({
     name: z.string().trim().min(2).max(80).optional(),
-    email: z
-      .string()
-      .trim()
-      .toLowerCase()
-      .email("Enter a valid email")
-      .optional(),
     role: z.enum(ROLES).optional(),
     isActive: z.boolean().optional(),
   })
+  .strict()
   .refine((b) => Object.keys(b).length > 0, "Nothing to change");
 const passwordBody = z.object({ password });
 const ownerCreateBody = z
@@ -489,20 +484,6 @@ export function ownerRouter(deps, authenticate) {
             409,
             "The school must keep at least one active Admin. Add another Admin first.",
           );
-        if (body.email && body.email !== before.email) {
-          try {
-            await auth.updateUser(before.firebaseUid, { email: body.email });
-          } catch (err) {
-            if (err?.code === "auth/email-already-exists")
-              throw new AppError(
-                "DUPLICATE",
-                409,
-                "This email is already used by another login in the system. Every person needs their own email.",
-                { email: "Already used" },
-              );
-            throw err;
-          }
-        }
         const updated = await deps.userStore.update(
           school.tenantId,
           before._id,
@@ -516,7 +497,7 @@ export function ownerRouter(deps, authenticate) {
           await auth.updateUser(before.firebaseUid, {
             disabled: !updated.isActive,
           });
-        if (body.role || body.email || body.isActive === false)
+        if (body.role || body.isActive === false)
           await auth.revokeRefreshTokens(before.firebaseUid);
         await log(req, "update_user", school.tenantId, {
           user: before.email,

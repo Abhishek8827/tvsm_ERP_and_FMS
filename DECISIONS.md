@@ -257,3 +257,4 @@ See the Step 1 report for the list with the step each one blocks.
 - **Delete is always allowed with guards** (owner answer): not yourself, not the last active Owner, and not while a school login uses the same sign-in account. Past Owner actions keep the name as plain text.
 - **Switch off** also disables the Firebase account and signs the person out everywhere.
 - The old shared Owner and Admin account: the Admin was moved to its own login on 2026-12-20; the old Owner is deleted from this screen after the PR is merged.
+- **School login email is locked after creation** (owner, 2026-12-20): neither the Admin nor the Owner can change a school person's sign-in email. An edit request that carries an email is refused (400), not ignored. To use another email: add a new login and switch the old one off.

@@ -564,21 +564,22 @@ describe("Owner panel: one school's people", () => {
       (await request(app).post(base).set(as("owner")).send(body)).status,
     ).toBe(409);
   });
-  it("edits name/email/role, switches off with token revoke, and keeps the last Admin", async () => {
+  it("edits name/role, switches off with token revoke, and keeps the last Admin", async () => {
     const { app, firebaseAuth } = build();
     const ok = await request(app)
       .patch(`${base}/cashier`)
       .set(as("owner"))
-      .send({ name: "Renamed Cashier", email: "c2@x.com", isActive: false });
+      .send({ name: "Renamed Cashier", isActive: false });
     expect(ok.status).toBe(200);
     expect(ok.body).toMatchObject({
       name: "Renamed Cashier",
-      email: "c2@x.com",
+      email: "cashier@x.com",
       isActive: false,
     });
-    expect(firebaseAuth.updateUser).toHaveBeenCalledWith("cashier", {
-      email: "c2@x.com",
-    });
+    expect(firebaseAuth.updateUser).not.toHaveBeenCalledWith(
+      "cashier",
+      expect.objectContaining({ email: expect.anything() }),
+    );
     expect(firebaseAuth.revokeRefreshTokens).toHaveBeenCalledWith("cashier");
     const last = await request(app)
       .patch(`${base}/admin`)
@@ -586,6 +587,16 @@ describe("Owner panel: one school's people", () => {
       .send({ isActive: false });
     expect(last.status).toBe(409);
     expect(last.body.error.code).toBe("LAST_ADMIN");
+  });
+  it("refuses to change a school person's email", async () => {
+    const { app, firebaseAuth, users } = build();
+    const r = await request(app)
+      .patch(`${base}/cashier`)
+      .set(as("owner"))
+      .send({ email: "other@x.com" });
+    expect(r.status).toBe(400);
+    expect(users.get("tvsm:cashier").email).toBe("cashier@x.com");
+    expect(firebaseAuth.updateUser).not.toHaveBeenCalled();
   });
   it("resets any user password and revokes sessions", async () => {
     const { app, firebaseAuth } = build();

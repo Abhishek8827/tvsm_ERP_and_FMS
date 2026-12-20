@@ -198,6 +198,17 @@ describe("Admin users module", () => {
     expect(audit.some((a) => a.entity === "user_password")).toBe(true);
   });
 
+  it("refuses an email in an edit: the sign-in email never changes", async () => {
+    const r = await request(app)
+      .patch("/api/users/cashier")
+      .set(as("admin"))
+      .send({ email: "other@x.com" });
+    expect(r.status).toBe(400);
+    expect(fbCalls.some((c) => c[0] === "updateUser" && c[2] === "email")).toBe(
+      false,
+    );
+  });
+
   it("change role and deactivate update claims, disable sign-in and revoke sessions", async () => {
     const role = await request(app)
       .patch("/api/users/cashier")

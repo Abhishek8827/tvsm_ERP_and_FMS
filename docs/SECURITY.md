@@ -39,7 +39,7 @@ Last updated: 2026-12-13
 
 - Hard reset (erases school data): Owner only, off in production by default. Since P0 no school role can run it (the server answers 403 `OWNER_ONLY`). The Owner's screen for it is not built yet (P6); the reset code and its locks (key, security answer, password, fresh backup, audit) are kept for that.
 - Receipt cancellation: request and approval (ROLES.md). Admin direct cancel is audited.
-- Owner "Separate login" repair: keep. Never change the Owner's account from a school action.
+- One email, one account: an Owner and a school login never share a sign-in account. The "Separate login" repair was **removed on 2026-12-20** (owner decision): it let an email be swapped on a person who already has history. Never change the Owner's account from a school action; a school action on a shared account is refused.
 - Bulk student delete: Admin only, audited before the delete.
 - Session close and promotion: Admin retypes own password. No settings PIN.
 - Accepted risk (audit B7): one person (Admin or Accountant) can enter, pay and reverse an expense with no second approval. The owner accepts this; the audit log is the only check.
@@ -79,5 +79,5 @@ Last updated: 2026-12-13
 - [ ] No secrets in the repo (run a secret scan).
 - [ ] Dependency audit clean in CI.
 - [ ] Browser sign-in tested on the live Vercel and Railway URLs.
-- [ ] Owner "Separate login" run for every school that shares a login with the Owner.
+- [ ] No school login shares a sign-in account with an Owner (Owner > Owners > Delete is refused while one does).
 - [ ] Expired licence tested: school read-only.

@@ -37,7 +37,6 @@ const OWNER_ACTION_TEXT = {
   update_user: "User changed",
   reset_user_password: "Password reset",
   delete_user: "User deleted",
-  separate_login: "Given a separate login",
 };
 
 /** Owner: one school's people. Logins and activity only, never the school's fees, students or salaries. */
@@ -136,13 +135,6 @@ export function OwnerSchoolUsers() {
             onClick={() => setDialog({ type: "reset", user: u })}
           >
             Reset password
-          </Button>
-          <Button
-            variant="secondary"
-            className={small}
-            onClick={() => setDialog({ type: "separate", user: u })}
-          >
-            Separate login
           </Button>
           <Button
             variant="secondary"
@@ -248,14 +240,6 @@ export function OwnerSchoolUsers() {
       )}
       {dialog?.type === "reset" && (
         <ResetDialog
-          base={base}
-          user={dialog.user}
-          onClose={() => setDialog(null)}
-          onDone={done}
-        />
-      )}
-      {dialog?.type === "separate" && (
-        <SeparateDialog
           base={base}
           user={dialog.user}
           onClose={() => setDialog(null)}
@@ -479,66 +463,6 @@ function ResetDialog({ base, user, onClose, onDone }) {
         error={password ? pwError(user.role, password) : undefined}
         onChange={(e) => setPassword(e.target.value)}
       />
-    </Dialog>
-  );
-}
-
-function SeparateDialog({ base, user, onClose, onDone }) {
-  const { notify } = useToast();
-  const [f, setF] = useState({ email: "", password: "" });
-  const [fields, setFields] = useState({});
-  const set = (k) => (e) => setF((x) => ({ ...x, [k]: e.target.value }));
-  const save = useMutation({
-    mutationFn: () =>
-      api(`${base}/users/${user.id}/separate-login`, {
-        method: "POST",
-        body: { email: f.email.trim(), password: f.password },
-      }),
-    onSuccess: () =>
-      onDone(`${user.name} now has a separate login. Tell them the new email.`),
-    onError: (e) => {
-      setFields(e.fields ?? {});
-      notify(errorText(e), "error");
-    },
-  });
-  return (
-    <Dialog
-      open
-      title={`Separate login: ${user.name}`}
-      onClose={onClose}
-      footer={
-        <Footer
-          onClose={onClose}
-          pending={save.isPending}
-          ready={EMAIL.test(f.email.trim()) && !pwError(user.role, f.password)}
-          onSave={() => save.mutate()}
-          label="Create separate login"
-        />
-      }
-    >
-      <div className="flex flex-col gap-3">
-        <p className="text-sm text-ink-muted">
-          Use this when the school login and the Owner login are the same
-          account. {user.name} gets a new email and password for the school. The
-          Owner login and all of {user.name}'s past work stay as they are.
-        </p>
-        <Input
-          label="New email for the school login"
-          type="email"
-          value={f.email}
-          error={fields.email}
-          onChange={set("email")}
-        />
-        <Input
-          label="New password"
-          type="password"
-          autoComplete="new-password"
-          value={f.password}
-          hint={`At least ${passwordMin(user.role)} characters.`}
-          error={f.password ? pwError(user.role, f.password) : undefined}
-          onChange={set("password")}
-        />
-      </div>
     </Dialog>
   );
 }

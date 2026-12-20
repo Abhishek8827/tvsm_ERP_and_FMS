@@ -54,9 +54,42 @@ function build() {
     name: "Owner",
     isActive: true,
   };
+  const owners = new Map([
+    ["o1", owner],
+    [
+      "o2",
+      {
+        _id: "o2",
+        firebaseUid: "owner2",
+        email: "second@x.com",
+        name: "Second Owner",
+        isActive: true,
+        lastLoginAt: "T9",
+      },
+    ],
+  ]);
   const platformStore = {
     findOwnerByUid: async (uid) =>
-      uid === "owner" || uid === sharedUid.v ? owner : null,
+      uid === sharedUid.v
+        ? owner
+        : ([...owners.values()].find((o) => o.firebaseUid === uid) ?? null),
+    listOwners: async () => [...owners.values()],
+    findOwnerById: async (id) => owners.get(String(id)) ?? null,
+    createOwner: vi.fn(async (d) => {
+      const o = { ...d, _id: `o${owners.size + 1}` };
+      owners.set(o._id, o);
+      return o;
+    }),
+    updateOwner: vi.fn(async (id, patch) =>
+      Object.assign(owners.get(String(id)), patch),
+    ),
+    deleteOwner: vi.fn(async (id) => owners.delete(String(id))),
+    countActiveOwners: async (except) =>
+      [...owners.values()].filter(
+        (o) => o.isActive && String(o._id) !== String(except),
+      ).length,
+    schoolUserByUid: async (uid) =>
+      [...users.values()].find((u) => u.firebaseUid === uid) ?? null,
     touchOwnerLogin: async () => {},
     schoolStatus: async (t) => schools.get(t)?.status ?? null,
     getSchool: async (t) => schools.get(t) ?? null,
@@ -78,8 +111,10 @@ function build() {
       return s;
     },
     audit: async (e) => audits.push(e),
-    recentAudit: async (_n, t) =>
-      t ? audits.filter((a) => a.targetTenantId === t) : audits,
+    recentAudit: async (_n, t, actions) =>
+      audits
+        .filter((a) => !t || a.targetTenantId === t)
+        .filter((a) => !actions || actions.includes(a.action)),
     lastActivityByUser: async () => ({ cashier: "T2" }),
   };
   const firebaseAuth = {
@@ -105,7 +140,7 @@ function build() {
     // tokens are "uid" or "uid@tenant"
     verifyToken: async (t) => {
       const [uid, tenantId] = t.split("@");
-      if (uid === "owner") return { uid, role: "owner" };
+      if (uid === "owner" || uid === "owner2") return { uid, role: "owner" };
       const role = users.get(`${tenantId ?? TENANT}:${uid}`)?.role ?? "admin";
       return { uid, role, tenantId: tenantId ?? TENANT };
     },
@@ -170,6 +205,7 @@ function build() {
   return {
     app: createApp(env, createLogger("silent"), deps),
     sharedUid,
+    owners,
     schools,
     profiles,
     audits,
@@ -468,65 +504,6 @@ describe("one email, one account: the Owner and a school login can never share",
   });
 });
 
-describe("separate login for a school person who shares the Owner's account", () => {
-  const url = "/api/owner/schools/tvsm/users/admin/separate-login";
-  it("creates a new account, repoints the school record, never touches the Owner's account", async () => {
-    const { app, firebaseAuth, sharedUid, deps } = build();
-    sharedUid.v = "admin";
-    const r = await request(app)
-      .post(url)
-      .set(as("owner"))
-      .send({ email: "school.admin@x.com", password: "N3w-strong-pass" });
-    expect(r.status).toBe(200);
-    expect(r.body.email).toBe("school.admin@x.com");
-    expect(firebaseAuth.createUser).toHaveBeenCalledWith(
-      expect.objectContaining({ email: "school.admin@x.com" }),
-    );
-    expect(firebaseAuth.updateUser).not.toHaveBeenCalled();
-    expect(firebaseAuth.deleteUser).not.toHaveBeenCalled();
-    const row = await deps.userStore.findById("tvsm", "admin");
-    expect(row.firebaseUid).toBe("fb-1");
-    expect(row.email).toBe("school.admin@x.com");
-  });
-  it("refuses when the login is already separate", async () => {
-    const { app, firebaseAuth } = build();
-    const r = await request(app)
-      .post(url)
-      .set(as("owner"))
-      .send({ email: "school.admin@x.com", password: "N3w-strong-pass" });
-    expect(r.status).toBe(409);
-    expect(r.body.error.code).toBe("NOT_SHARED");
-    expect(firebaseAuth.createUser).not.toHaveBeenCalled();
-  });
-  it("refuses a weak password and an email already used in the school", async () => {
-    const { app, sharedUid } = build();
-    sharedUid.v = "admin";
-    expect(
-      (
-        await request(app)
-          .post(url)
-          .set(as("owner"))
-          .send({ email: "a@x.com", password: "weak" })
-      ).status,
-    ).toBe(400);
-    const dup = await request(app)
-      .post(url)
-      .set(as("owner"))
-      .send({ email: "cashier@x.com", password: "N3w-strong-pass" });
-    expect(dup.status).toBe(409);
-    expect(dup.body.error.code).toBe("DUPLICATE");
-  });
-  it("is Owner-only", async () => {
-    const { app, sharedUid } = build();
-    sharedUid.v = "admin";
-    const r = await request(app)
-      .post(url)
-      .set(as("admin"))
-      .send({ email: "a@x.com", password: "N3w-strong-pass" });
-    expect(r.status).toBe(403);
-  });
-});
-
 describe("Owner panel: one school's people", () => {
   const base = "/api/owner/schools/tvsm/users";
   it("lists the school users with last activity; school roles are refused", async () => {
@@ -688,5 +665,271 @@ describe("Owner panel: one school's people", () => {
       (await request(app).get(`${base}/ghost/activity`).set(as("owner")))
         .status,
     ).toBe(404);
+  });
+});
+
+describe("Owner accounts: add, edit, suspend, reset password, delete", () => {
+  it("lists the Owners with last sign-in and marks the one asking; everyone else is refused", async () => {
+    const { app } = build();
+    const r = await request(app).get("/api/owner/owners").set(as("owner"));
+    expect(r.status).toBe(200);
+    expect(r.body.rows).toHaveLength(2);
+    expect(r.body.rows.find((o) => o.id === "o1").isYou).toBe(true);
+    expect(r.body.rows.find((o) => o.id === "o2")).toMatchObject({
+      email: "second@x.com",
+      isActive: true,
+      lastLoginAt: "T9",
+      isYou: false,
+    });
+    expect(r.body.rows[0].firebaseUid).toBeUndefined();
+    for (const t of ["admin", "cashier", "principal"])
+      expect(
+        (await request(app).get("/api/owner/owners").set(as(t))).status,
+      ).toBe(403);
+    expect((await request(app).get("/api/owner/owners")).status).toBe(401);
+  });
+
+  it("school roles cannot use any Owner-account route", async () => {
+    const { app } = build();
+    const calls = [
+      ["post", "/api/owner/owners"],
+      ["patch", "/api/owner/owners/o2"],
+      ["post", "/api/owner/owners/o2/reset-password"],
+      ["delete", "/api/owner/owners/o2"],
+    ];
+    for (const [m, u] of calls)
+      expect((await request(app)[m](u).set(as("admin")).send({})).status).toBe(
+        403,
+      );
+  });
+
+  it("adds an Owner: Firebase account with role owner and no tenant, password never stored or audited", async () => {
+    const { app, firebaseAuth, claims, audits, owners } = build();
+    const r = await request(app)
+      .post("/api/owner/owners")
+      .set(as("owner"))
+      .send({
+        name: "New Owner",
+        email: "New@X.com",
+        password: "Str0ng-owner-pass",
+      });
+    expect(r.status).toBe(201);
+    expect(r.body).toMatchObject({ email: "new@x.com", isActive: true });
+    expect(claims["fb-1"]).toEqual({ role: "owner" });
+    expect(owners.size).toBe(3);
+    expect(JSON.stringify(audits)).not.toContain("Str0ng-owner-pass");
+    expect(audits.at(-1)).toMatchObject({
+      action: "create_owner",
+      actorName: "Owner",
+    });
+    expect(firebaseAuth.deleteUser).not.toHaveBeenCalled();
+  });
+
+  it("needs 12 characters for an Owner password and a new email", async () => {
+    const { app, fbUsers } = build();
+    const weak = await request(app)
+      .post("/api/owner/owners")
+      .set(as("owner"))
+      .send({ name: "New Owner", email: "n@x.com", password: "Short-pass" });
+    expect(weak.status).toBe(400);
+    fbUsers.set("fb-0", "taken@x.com");
+    const dup = await request(app)
+      .post("/api/owner/owners")
+      .set(as("owner"))
+      .send({
+        name: "New Owner",
+        email: "taken@x.com",
+        password: "Str0ng-owner-pass",
+      });
+    expect(dup.status).toBe(409);
+    expect(dup.body.error.code).toBe("DUPLICATE");
+  });
+
+  it("does not leave a Firebase account behind when saving the Owner fails", async () => {
+    const { app, firebaseAuth, platformStore } = build();
+    platformStore.createOwner.mockRejectedValueOnce(new Error("db down"));
+    const r = await request(app)
+      .post("/api/owner/owners")
+      .set(as("owner"))
+      .send({
+        name: "New Owner",
+        email: "n@x.com",
+        password: "Str0ng-owner-pass",
+      });
+    expect(r.status).toBe(500);
+    expect(firebaseAuth.deleteUser).toHaveBeenCalledWith("fb-1");
+  });
+
+  it("edits the name only; an email change is refused", async () => {
+    const { app, owners } = build();
+    const ok = await request(app)
+      .patch("/api/owner/owners/o2")
+      .set(as("owner"))
+      .send({ name: "Renamed Owner" });
+    expect(ok.status).toBe(200);
+    expect(owners.get("o2").name).toBe("Renamed Owner");
+    const email = await request(app)
+      .patch("/api/owner/owners/o2")
+      .set(as("owner"))
+      .send({ email: "other@x.com" });
+    expect(email.status).toBe(400);
+    expect(owners.get("o2").email).toBe("second@x.com");
+  });
+
+  it("suspends another Owner at once (record, Firebase account, open sessions) and can switch them back on", async () => {
+    const { app, firebaseAuth, owners, audits } = build();
+    const off = await request(app)
+      .patch("/api/owner/owners/o2")
+      .set(as("owner"))
+      .send({ isActive: false });
+    expect(off.status).toBe(200);
+    expect(owners.get("o2").isActive).toBe(false);
+    expect(firebaseAuth.updateUser).toHaveBeenCalledWith("owner2", {
+      disabled: true,
+    });
+    expect(firebaseAuth.revokeRefreshTokens).toHaveBeenCalledWith("owner2");
+    expect(audits.at(-1).action).toBe("suspend_owner");
+    // a suspended Owner cannot use the panel
+    expect(
+      (await request(app).get("/api/owner/owners").set(as("owner2"))).status,
+    ).toBe(403);
+    const on = await request(app)
+      .patch("/api/owner/owners/o2")
+      .set(as("owner"))
+      .send({ isActive: true });
+    expect(on.status).toBe(200);
+    expect(firebaseAuth.updateUser).toHaveBeenCalledWith("owner2", {
+      disabled: false,
+    });
+    expect(audits.at(-1).action).toBe("reactivate_owner");
+  });
+
+  it("refuses to switch off yourself or the last active Owner", async () => {
+    const { app, owners, platformStore, firebaseAuth } = build();
+    const self = await request(app)
+      .patch("/api/owner/owners/o1")
+      .set(as("owner"))
+      .send({ isActive: false });
+    expect(self.status).toBe(409);
+    expect(self.body.error.code).toBe("SELF");
+    platformStore.countActiveOwners = async () => 0;
+    const last = await request(app)
+      .patch("/api/owner/owners/o2")
+      .set(as("owner"))
+      .send({ isActive: false });
+    expect(last.status).toBe(409);
+    expect(last.body.error.code).toBe("LAST_OWNER");
+    expect(owners.get("o2").isActive).toBe(true);
+    expect(firebaseAuth.updateUser).not.toHaveBeenCalled();
+  });
+
+  it("resets another Owner's password (12+ characters) and signs them out; nothing is audited with the value", async () => {
+    const { app, firebaseAuth, audits } = build();
+    const weak = await request(app)
+      .post("/api/owner/owners/o2/reset-password")
+      .set(as("owner"))
+      .send({ password: "Short-pass" });
+    expect(weak.status).toBe(400);
+    const r = await request(app)
+      .post("/api/owner/owners/o2/reset-password")
+      .set(as("owner"))
+      .send({ password: "N3w-owner-password" });
+    expect(r.status).toBe(204);
+    expect(firebaseAuth.updateUser).toHaveBeenCalledWith("owner2", {
+      password: "N3w-owner-password",
+    });
+    expect(firebaseAuth.revokeRefreshTokens).toHaveBeenCalledWith("owner2");
+    expect(JSON.stringify(audits)).not.toContain("N3w-owner-password");
+    expect(audits.at(-1).action).toBe("reset_owner_password");
+    expect(
+      (
+        await request(app)
+          .post("/api/owner/owners/zzz/reset-password")
+          .set(as("owner"))
+          .send({ password: "N3w-owner-password" })
+      ).status,
+    ).toBe(404);
+  });
+
+  it("deletes another Owner: Firebase account and record, history kept as plain text", async () => {
+    const { app, firebaseAuth, owners, audits } = build();
+    const r = await request(app)
+      .delete("/api/owner/owners/o2")
+      .set(as("owner"));
+    expect(r.status).toBe(204);
+    expect(firebaseAuth.deleteUser).toHaveBeenCalledWith("owner2");
+    expect(owners.has("o2")).toBe(false);
+    expect(audits.at(-1)).toMatchObject({
+      action: "delete_owner",
+      actorName: "Owner",
+      detail: { email: "second@x.com" },
+    });
+  });
+
+  it("refuses to delete yourself, the last active Owner, or an account a school login still uses", async () => {
+    const { app, owners, platformStore, firebaseAuth, addUser } = build();
+    const self = await request(app)
+      .delete("/api/owner/owners/o1")
+      .set(as("owner"));
+    expect(self.body.error.code).toBe("SELF");
+    platformStore.countActiveOwners = async () => 0;
+    const last = await request(app)
+      .delete("/api/owner/owners/o2")
+      .set(as("owner"));
+    expect(last.body.error.code).toBe("LAST_OWNER");
+    platformStore.countActiveOwners = async () => 1;
+    // a school Admin that signs in with the same Firebase account as Owner 2
+    addUser("tvsm", "owner2-school", "admin", {
+      firebaseUid: "owner2",
+      email: "shared@x.com",
+    });
+    const shared = await request(app)
+      .delete("/api/owner/owners/o2")
+      .set(as("owner"));
+    expect(shared.status).toBe(409);
+    expect(shared.body.error.code).toBe("SHARED_ACCOUNT");
+    expect(owners.has("o2")).toBe(true);
+    expect(firebaseAuth.deleteUser).not.toHaveBeenCalled();
+  });
+
+  it("a failed delete leaves the Owner switched off, never half-open, and can be repeated", async () => {
+    const { app, firebaseAuth, owners } = build();
+    firebaseAuth.deleteUser.mockRejectedValueOnce(new Error("firebase down"));
+    const r = await request(app)
+      .delete("/api/owner/owners/o2")
+      .set(as("owner"));
+    expect(r.status).toBe(500);
+    expect(r.body.error.code).toBe("PARTIAL_DELETE");
+    expect(owners.get("o2").isActive).toBe(false);
+    const again = await request(app)
+      .delete("/api/owner/owners/o2")
+      .set(as("owner"));
+    expect(again.status).toBe(204);
+    expect(owners.has("o2")).toBe(false);
+  });
+
+  it("the recent Owner actions list shows only Owner-account actions", async () => {
+    const { app } = build();
+    await request(app)
+      .patch("/api/owner/owners/o2")
+      .set(as("owner"))
+      .send({ isActive: false });
+    await request(app)
+      .patch("/api/owner/schools/tvsm/status")
+      .set(as("owner"))
+      .send({ status: "suspended", reason: "Fees not paid" });
+    const r = await request(app)
+      .get("/api/owner/audit?kind=owners")
+      .set(as("owner"));
+    expect(r.body.rows.map((x) => x.action)).toEqual(["suspend_owner"]);
+  });
+
+  it("the old Separate login route is gone", async () => {
+    const { app } = build();
+    const r = await request(app)
+      .post("/api/owner/schools/tvsm/users/admin/separate-login")
+      .set(as("owner"))
+      .send({ email: "a@x.com", password: "N3w-strong-pass" });
+    expect(r.status).toBe(404);
   });
 });

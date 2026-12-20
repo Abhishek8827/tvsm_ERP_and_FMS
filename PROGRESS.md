@@ -41,28 +41,28 @@ Not verified: a browser click-through on the live site. Children admitted for ne
 
 ## Existing work (from repo review, 2026-12-12)
 
-| Item                                     | Status                                                  | Note                            |
-| ---------------------------------------- | ------------------------------------------------------- | ------------------------------- |
-| Fee collection, receipts, mixed payments | Built (not verified in browser)                         |                                 |
-| Rebates, concessions                     | Built (not verified)                                    |                                 |
-| Receipt cancellation request flow        | On `main`                                               | Keep. PR #49 must not remove it |
-| Expenses, petty cash, bank and cash      | Built (not verified)                                    |                                 |
-| Payroll                                  | Built (approval to change)                              |                                 |
-| Students, import, promotion              | Built (not verified)                                    |                                 |
-| Owner panel, school users                | Built. "Separate login" in PR #46 (verify merged)       |                                 |
-| Hard reset                               | School roles refused (P0)                               | Owner screen in P6              |
-| TC and Bonafide                          | Built (not verified)                                    |                                 |
-| Field encryption                         | Built. Key setup and data encryption run status unknown | Check Railway                   |
-| Dependency audit                         | PR #45 on `main`                                        |                                 |
-| Attendance                               | Not built                                               | Via API later                   |
-| Exams                                    | Not built                                               | Later                           |
+| Item                                     | Status                                                                                    | Note                            |
+| ---------------------------------------- | ----------------------------------------------------------------------------------------- | ------------------------------- |
+| Fee collection, receipts, mixed payments | Built (not verified in browser)                                                           |                                 |
+| Rebates, concessions                     | Built (not verified)                                                                      |                                 |
+| Receipt cancellation request flow        | On `main`                                                                                 | Keep. PR #49 must not remove it |
+| Expenses, petty cash, bank and cash      | Built (not verified)                                                                      |                                 |
+| Payroll                                  | Built (approval to change)                                                                |                                 |
+| Students, import, promotion              | Built (not verified)                                                                      |                                 |
+| Owner panel, school users, Owners screen | Built. "Separate login" removed 2026-12-20. Owners screen: PR open (not browser-verified) |                                 |
+| Hard reset                               | School roles refused (P0)                                                                 | Owner screen in P6              |
+| TC and Bonafide                          | Built (not verified)                                                                      |                                 |
+| Field encryption                         | Built. Key setup and data encryption run status unknown                                   | Check Railway                   |
+| Dependency audit                         | PR #45 on `main`                                                                          |                                 |
+| Attendance                               | Not built                                                                                 | Via API later                   |
+| Exams                                    | Not built                                                                                 | Later                           |
 
 ## Open pull requests and branches
 
 | PR  | Status             | Action                                                                          |
 | --- | ------------------ | ------------------------------------------------------------------------------- |
 | #45 | Closed             | Dependency fix is on `main`                                                     |
-| #46 | Closed, not merged | The "Separate login" repair is on `main`                                        |
+| #46 | Closed, not merged | The "Separate login" repair was on `main` and is removed on 2026-12-20          |
 | #49 | Closed, not merged | Owner asked to close it on 2026-12-13. It removed receipt cancellation requests |
 
 ## Blocked or waiting

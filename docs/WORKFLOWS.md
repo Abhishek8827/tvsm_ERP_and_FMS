@@ -143,12 +143,22 @@ Rebate (sibling and every rebate type):
 3. Close the session: no further writes to that session's financial records (read-only).
 4. The Admin closes by hand, on or after 31 March. Until then, a student who owes for the old year cannot pay or get a TC, and the dashboard warns. Closing on 31 March stops money entries for the rest of that day.
 
+## W16b. Manage Owners (Owner)
+
+1. Owner > Owners lists every Owner with status and last sign-in, and the recent Owner actions.
+2. Add Owner: name, a NEW email, password of 12 or more characters. An email that already has any login (Owner or school) is refused.
+3. Edit: name only. The email is never changed (to use another email: add a new Owner, then delete the old one).
+4. Reset password: 12 or more characters; the person is signed out everywhere.
+5. Switch off: the person is locked out at once (record, Firebase account and open sessions). Switch on reverses it.
+6. Delete: erases the sign-in account. Refused for yourself, for the last active Owner, and while any school login uses the same sign-in account. Past Owner actions keep the name as plain text.
+7. Every action is written to the Owner audit (what and when, never a password).
+
 ## W17. Reset a password
 
 - School staff: Admin > Users > Reset password. The person signs in with the new password. Old sessions are signed out.
 - Admin of a school: Owner > school > Users > Reset password.
 - Anyone who forgot their own password (every role, and the Owner): on the sign-in screen press "Forgot password?", enter the email, and open the link Firebase emails. The screen shows the same message whether or not the email has an account. The link works once and for a short time. OTP by SMS or email is OPEN (needs a paid service; not built).
-- Shared login (same account as the Owner): use "Separate login" first. Owner's account is never changed.
+- Shared login (same account as the Owner): not allowed. The system refuses to create one and refuses to change one; contact support. ("Separate login" was removed on 2026-12-20.)
 
 ## W18. Renew or upgrade a licence (Owner)
 

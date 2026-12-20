@@ -10,7 +10,7 @@ const schema = new mongoose.Schema(
     at: { type: Date, default: () => new Date(), required: true },
     actorUid: String,
     actorName: String,
-    action: { type: String, required: true }, // create_school | suspend_school | reactivate_school | reset_admin
+    action: { type: String, required: true }, // create_school | suspend_school | reactivate_school | reset_admin | create_owner | update_owner | suspend_owner | reactivate_owner | reset_owner_password | delete_owner
     targetTenantId: String,
     detail: mongoose.Schema.Types.Mixed,
   },

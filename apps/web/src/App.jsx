@@ -14,6 +14,7 @@ import { Button, ErrorState } from "./components/ui";
 import { AppShell } from "./layout/AppShell";
 import { ComingSoon } from "./pages/ComingSoon";
 import { Login } from "./pages/Login";
+import { OwnerOwners } from "./pages/OwnerOwners";
 import { OwnerShell } from "./layout/OwnerShell";
 import { OwnerSchoolUsers } from "./pages/OwnerSchoolUsers";
 import { OwnerSchools } from "./pages/OwnerSchools";
@@ -343,6 +344,7 @@ export function App() {
       <Routes>
         <Route element={<OwnerShell />}>
           <Route path="/owner/schools" element={<OwnerSchools />} />
+          <Route path="/owner/owners" element={<OwnerOwners />} />
           <Route
             path="/owner/schools/:tenantId"
             element={<OwnerSchoolUsers />}

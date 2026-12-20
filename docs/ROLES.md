@@ -4,7 +4,7 @@ Status: owner rules of 2026-12-13. Enforced on the server through one permission
 
 ## 1. Role list
 
-Roles: `admin`, `cashier`, `accountant`, `teacher`, `principal`. The Owner is a separate platform account and is not a school role.
+Roles: `admin`, `cashier`, `accountant`, `teacher`, `principal`. The Owner is a separate platform account and is not a school role. Owners are managed only by an Owner (add, edit name, reset password, switch off or on, delete; see WORKFLOWS W16b). No school role can reach those routes.
 
 One person with two jobs uses two accounts with two different emails. One account has one role.
 

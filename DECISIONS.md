@@ -248,3 +248,12 @@ See the Step 1 report for the list with the step each one blocks.
 - **Method built:** Firebase emails a reset link (no new service or library). The screen never says whether the email has an account.
 - **OTP (SMS or email code): OPEN, not built.** It needs a paid SMS or email-OTP service and an owner decision on cost; the stack is fixed, so it is not added without approval.
 - Firebase Console must have the reset email template and the app's domain under Authorized domains (owner checks once).
+
+## 2026-12-20: Owner accounts screen, "Separate login" removed (owner)
+
+- **Removed "Separate login"** (route, button, tests). It changed a school person's sign-in email, which is unsafe for a person who already has history. The shared-account block stays: a school action on an account that is also an Owner's is refused with a "contact support" message.
+- **One email, one account.** An Owner and a school login never share a sign-in account. Adding an Owner with any email that already has a login is refused. A school login cannot take an Owner's email either (Firebase allows one account per email).
+- **Owner > Owners screen:** list with last sign-in and recent Owner actions; add; edit **name only** (no email change); reset password (12 or more); switch off or on; delete.
+- **Delete is always allowed with guards** (owner answer): not yourself, not the last active Owner, and not while a school login uses the same sign-in account. Past Owner actions keep the name as plain text.
+- **Switch off** also disables the Firebase account and signs the person out everywhere.
+- The old shared Owner and Admin account: the Admin was moved to its own login on 2026-12-20; the old Owner is deleted from this screen after the PR is merged.

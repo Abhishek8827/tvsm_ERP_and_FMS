@@ -68,9 +68,40 @@ const userPatch = z
   })
   .refine((b) => Object.keys(b).length > 0, "Nothing to change");
 const passwordBody = z.object({ password });
-const separateBody = z.object({
-  email: z.string().trim().toLowerCase().email("Enter a valid email"),
-  password,
+const ownerCreateBody = z
+  .object({
+    name: z.string().trim().min(2, "Enter the name").max(80),
+    email: z.string().trim().toLowerCase().email("Enter a valid email"),
+    password,
+  })
+  .superRefine(strongFor("owner"));
+// Name and on/off only. The email is the sign-in identity and is never changed here.
+const ownerPatch = z
+  .object({
+    name: z.string().trim().min(2, "Enter the name").max(80).optional(),
+    isActive: z.boolean().optional(),
+  })
+  .strict()
+  .refine((b) => Object.keys(b).length > 0, "Nothing to change");
+const ownerPasswordBody = z
+  .object({ password })
+  .superRefine(strongFor("owner"));
+const OWNER_ACTIONS = [
+  "create_owner",
+  "update_owner",
+  "suspend_owner",
+  "reactivate_owner",
+  "reset_owner_password",
+  "delete_owner",
+];
+const ownerShape = (o, meId) => ({
+  id: String(o._id),
+  name: o.name,
+  email: o.email,
+  isActive: o.isActive !== false,
+  lastLoginAt: o.lastLoginAt ?? null,
+  createdAt: o.createdAt ?? null,
+  isYou: String(o._id) === String(meId),
 });
 const userShape = (u, lastActivity) => ({
   id: String(u._id),
@@ -147,7 +178,11 @@ export function ownerRouter(deps, authenticate) {
     try {
       const tenantId =
         typeof req.query.tenantId === "string" ? req.query.tenantId : null;
-      const rows = await deps.platformStore.recentAudit(50, tenantId);
+      const rows = await deps.platformStore.recentAudit(
+        50,
+        tenantId,
+        req.query.kind === "owners" ? OWNER_ACTIONS : null,
+      );
       res.json({
         rows: rows.map((r) => ({
           at: r.at,
@@ -518,84 +553,6 @@ export function ownerRouter(deps, authenticate) {
     },
   );
 
-  // Repair for a school login that shares its sign-in account with the Owner (same email). It gives the
-  // school person their OWN new account (new email + password) and points the school record at it.
-  // The Owner's account is never changed, and the person keeps all their history (same school record).
-  router.post(
-    "/owner/schools/:tenantId/users/:id/separate-login",
-    strict,
-    ...owner,
-    async (req, res, next) => {
-      try {
-        const school = await schoolOf(req);
-        const body = separateBody.parse(req.body);
-        const user = await userOf(school.tenantId, req.params.id);
-        requireStrongPassword(user.role, body.password);
-        const auth = fb();
-        const fbUser = await auth.getUser(user.firebaseUid);
-        const shared = !!(
-          (await deps.platformStore.findOwnerByUid(user.firebaseUid)) ||
-          fbUser.customClaims?.role === "owner"
-        );
-        if (!shared)
-          throw new AppError(
-            "NOT_SHARED",
-            409,
-            "This login is already separate from the Owner. Use Edit or Reset password instead.",
-          );
-        if (
-          body.email === user.email ||
-          (await deps.userStore.findByEmail(school.tenantId, body.email))
-        )
-          throw new AppError(
-            "DUPLICATE",
-            409,
-            "Use a new email that is not used by any login yet.",
-            { email: "Already used" },
-          );
-        let created;
-        try {
-          created = await auth.createUser({
-            email: body.email,
-            password: body.password,
-            displayName: user.name,
-          });
-        } catch (err) {
-          if (err?.code === "auth/email-already-exists")
-            throw new AppError(
-              "DUPLICATE",
-              409,
-              "This email is already used by another login in the system. Every person needs their own email.",
-              { email: "Already used" },
-            );
-          throw err;
-        }
-        try {
-          await auth.setCustomUserClaims(created.uid, {
-            role: user.role,
-            tenantId: school.tenantId,
-          });
-          await deps.userStore.update(school.tenantId, user._id, {
-            firebaseUid: created.uid,
-            email: body.email,
-          });
-        } catch (err) {
-          await auth.deleteUser(created.uid).catch(() => {});
-          throw err;
-        }
-        await log(req, "separate_login", school.tenantId, {
-          user: user.email,
-          newEmail: body.email,
-        });
-        res.json(
-          userShape({ ...user, firebaseUid: created.uid, email: body.email }),
-        );
-      } catch (err) {
-        next(err);
-      }
-    },
-  );
-
   // Same rule as inside the school: only an account that never did anything is erased; otherwise switch it off.
   router.delete(
     "/owner/schools/:tenantId/users/:id",
@@ -633,6 +590,203 @@ export function ownerRouter(deps, authenticate) {
           user: target.email,
           role: target.role,
         });
+        res.status(204).end();
+      } catch (err) {
+        next(err);
+      }
+    },
+  );
+
+  // ---- The Owner accounts themselves. Name, on/off, password and delete. The email is never changed:
+  // it is the account's identity, and an email can belong to an Owner OR a school login, never both.
+  const ownerOf = async (id) => {
+    const o = await deps.platformStore.findOwnerById(id);
+    if (!o) throw notFound("Owner");
+    return o;
+  };
+
+  router.get("/owner/owners", strict, ...owner, async (req, res, next) => {
+    try {
+      const rows = await deps.platformStore.listOwners();
+      res.json({ rows: rows.map((o) => ownerShape(o, req.user.id)) });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.post("/owner/owners", strict, ...owner, async (req, res, next) => {
+    try {
+      const body = ownerCreateBody.parse(req.body);
+      const auth = fb();
+      let fbUser;
+      try {
+        fbUser = await auth.createUser({
+          email: body.email,
+          password: body.password,
+          displayName: body.name,
+        });
+      } catch (err) {
+        if (err?.code === "auth/email-already-exists")
+          throw new AppError(
+            "DUPLICATE",
+            409,
+            "This email already has a login (an Owner or a school). Every person needs their own email.",
+            { email: "Already used" },
+          );
+        throw err;
+      }
+      try {
+        // No tenantId on purpose: the Owner belongs to the platform, not to a school.
+        await auth.setCustomUserClaims(fbUser.uid, { role: "owner" });
+        const created = await deps.platformStore.createOwner({
+          firebaseUid: fbUser.uid,
+          email: body.email,
+          name: body.name,
+          isActive: true,
+        });
+        await log(req, "create_owner", null, { email: body.email });
+        res.status(201).json(ownerShape(created, req.user.id));
+      } catch (err) {
+        await auth.deleteUser(fbUser.uid).catch(() => {});
+        throw err;
+      }
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.patch(
+    "/owner/owners/:id",
+    strict,
+    ...owner,
+    async (req, res, next) => {
+      try {
+        const body = ownerPatch.parse(req.body);
+        const target = await ownerOf(req.params.id);
+        const isSelf = String(target._id) === String(req.user.id);
+        const switchingOff = body.isActive === false && target.isActive;
+        const switchingOn = body.isActive === true && !target.isActive;
+        if (switchingOff) {
+          if (isSelf)
+            throw new AppError(
+              "SELF",
+              409,
+              "You cannot switch off your own account.",
+            );
+          if ((await deps.platformStore.countActiveOwners(target._id)) < 1)
+            throw new AppError(
+              "LAST_OWNER",
+              409,
+              "There must be at least one active Owner.",
+            );
+        }
+        const auth = fb();
+        if (switchingOff) {
+          // Locked out at once: our record, the Firebase account, and every open session.
+          await deps.platformStore.updateOwner(target._id, {
+            isActive: false,
+          });
+          await auth.updateUser(target.firebaseUid, { disabled: true });
+          await auth.revokeRefreshTokens(target.firebaseUid);
+        } else if (switchingOn) {
+          await auth.updateUser(target.firebaseUid, { disabled: false });
+          await deps.platformStore.updateOwner(target._id, { isActive: true });
+        }
+        if (body.name && body.name !== target.name) {
+          await auth.updateUser(target.firebaseUid, {
+            displayName: body.name,
+          });
+          await deps.platformStore.updateOwner(target._id, {
+            name: body.name,
+          });
+          await log(req, "update_owner", null, { email: target.email });
+        }
+        if (switchingOff || switchingOn)
+          await log(
+            req,
+            switchingOff ? "suspend_owner" : "reactivate_owner",
+            null,
+            { email: target.email },
+          );
+        res.json(
+          ownerShape(
+            await deps.platformStore.findOwnerById(target._id),
+            req.user.id,
+          ),
+        );
+      } catch (err) {
+        next(err);
+      }
+    },
+  );
+
+  router.post(
+    "/owner/owners/:id/reset-password",
+    strict,
+    ...owner,
+    async (req, res, next) => {
+      try {
+        const body = ownerPasswordBody.parse(req.body);
+        const target = await ownerOf(req.params.id);
+        const auth = fb();
+        await auth.updateUser(target.firebaseUid, { password: body.password });
+        await auth.revokeRefreshTokens(target.firebaseUid);
+        await log(req, "reset_owner_password", null, { email: target.email });
+        res.status(204).end();
+      } catch (err) {
+        next(err);
+      }
+    },
+  );
+
+  router.delete(
+    "/owner/owners/:id",
+    strict,
+    ...owner,
+    async (req, res, next) => {
+      try {
+        const target = await ownerOf(req.params.id);
+        if (String(target._id) === String(req.user.id))
+          throw new AppError(
+            "SELF",
+            409,
+            "You cannot delete your own account.",
+          );
+        if (
+          target.isActive &&
+          (await deps.platformStore.countActiveOwners(target._id)) < 1
+        )
+          throw new AppError(
+            "LAST_OWNER",
+            409,
+            "There must be at least one active Owner.",
+          );
+        // A school person who signs in with this same account would lose their login too.
+        const shared = await deps.platformStore.schoolUserByUid(
+          target.firebaseUid,
+        );
+        if (shared)
+          throw new AppError(
+            "SHARED_ACCOUNT",
+            409,
+            `A school login (${shared.email}) still uses this sign-in account. It cannot be deleted.`,
+          );
+        const auth = fb();
+        // Same safe order as deleting a school person: switch off first, so a failure leaves it locked, not half-open.
+        await deps.platformStore.updateOwner(target._id, { isActive: false });
+        try {
+          await auth.deleteUser(target.firebaseUid).catch((err) => {
+            if (err?.code !== "auth/user-not-found") throw err;
+          });
+          await deps.platformStore.deleteOwner(target._id);
+        } catch {
+          throw new AppError(
+            "PARTIAL_DELETE",
+            500,
+            `${target.name} is switched off but was not fully removed. Press Delete again to finish.`,
+          );
+        }
+        await log(req, "delete_owner", null, { email: target.email });
         res.status(204).end();
       } catch (err) {
         next(err);

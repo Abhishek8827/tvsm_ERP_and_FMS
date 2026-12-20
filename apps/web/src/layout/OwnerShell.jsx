@@ -1,6 +1,6 @@
 import { LogOut } from "lucide-react";
 import { Suspense } from "react";
-import { Outlet } from "react-router-dom";
+import { NavLink, Outlet } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
 import { Button, Spinner } from "../components/ui";
 import { ThemeToggle } from "./ThemeToggle";
@@ -22,6 +22,22 @@ export function OwnerShell() {
             Owner
           </span>
         </div>
+        <nav aria-label="Owner menu" className="flex items-center gap-1">
+          {[
+            ["/owner/schools", "Schools"],
+            ["/owner/owners", "Owners"],
+          ].map(([to, label]) => (
+            <NavLink
+              key={to}
+              to={to}
+              className={({ isActive }) =>
+                `rounded-md px-3 py-1.5 text-sm font-medium ${isActive ? "bg-blue-100 font-semibold text-brand-dark" : "text-ink-muted hover:text-ink"}`
+              }
+            >
+              {label}
+            </NavLink>
+          ))}
+        </nav>
         <div className="flex items-center gap-2">
           <span
             data-testid="owner-name"

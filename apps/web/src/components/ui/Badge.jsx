@@ -1,9 +1,9 @@
 const tones = {
-  success: "bg-green-50 text-green-700 ring-1 ring-green-200",
-  warning: "bg-amber-50 text-amber-800 ring-1 ring-amber-200",
-  danger: "bg-red-50 text-red-700 ring-1 ring-red-200",
-  info: "bg-blue-50 text-blue-700 ring-1 ring-blue-200",
-  neutral: "bg-slate-100 text-slate-600 ring-1 ring-slate-200",
+  success: "bg-success-soft text-success ring-1 ring-success/20",
+  warning: "bg-warning-soft text-warning ring-1 ring-warning/30",
+  danger: "bg-danger-soft text-danger ring-1 ring-danger/20",
+  info: "bg-brand-soft text-brand ring-1 ring-brand/20",
+  neutral: "bg-muted text-ink-muted ring-1 ring-line",
 };
 /** Status chip. Text always carries the meaning; colour is only reinforcement. */
 export function Badge({ tone = "neutral", children }) {

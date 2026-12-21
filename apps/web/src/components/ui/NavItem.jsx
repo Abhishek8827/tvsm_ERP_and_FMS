@@ -23,7 +23,7 @@ export function NavItem({
       className={({ isActive }) =>
         `flex min-h-10 items-center rounded-md text-sm transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-1 ${
           collapsed ? "justify-center px-0" : "origin-left gap-3 px-3"
-        } ${isActive ? "bg-blue-100 font-semibold text-brand-dark" : "text-ink hover:bg-blue-100 hover:text-brand-dark"}`
+        } ${isActive ? "bg-brand-fill font-semibold text-white" : "text-ink hover:bg-muted"}`
       }
     >
       <NavIcon name={icon} />

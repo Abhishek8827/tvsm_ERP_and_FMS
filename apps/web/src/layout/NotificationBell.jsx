@@ -46,7 +46,7 @@ export function NotificationBell({ compact = false, className = "" }) {
       to={approvals || !unlinked ? "/approvals" : "/new-admissions"}
       aria-label={waiting ? `Alerts: ${note}` : "Alerts: nothing waiting"}
       title={waiting ? note : "Nothing is waiting for a decision"}
-      className={`relative flex shrink-0 items-center justify-center rounded-md text-ink transition-colors duration-150 hover:bg-blue-100 hover:text-brand-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 ${compact ? "h-10 w-10" : "h-9 w-9"} ${className}`}
+      className={`relative flex shrink-0 items-center justify-center rounded-md text-ink transition-colors duration-150 hover:bg-brand-soft hover:text-brand-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 ${compact ? "h-10 w-10" : "h-9 w-9"} ${className}`}
     >
       <svg
         width="20"
@@ -66,7 +66,7 @@ export function NotificationBell({ compact = false, className = "" }) {
       {waiting > 0 && (
         <span
           data-testid="bell-dot"
-          className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full bg-danger ring-2 ring-white"
+          className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full bg-danger-fill ring-2 ring-white"
         />
       )}
     </Link>

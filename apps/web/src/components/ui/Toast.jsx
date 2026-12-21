@@ -9,9 +9,9 @@ import {
 } from "react";
 const ToastContext = createContext(null);
 const toneClass = {
-  success: "border-green-200 bg-green-50 text-green-800",
-  error: "border-red-200 bg-red-50 text-red-800",
-  info: "border-blue-200 bg-blue-50 text-blue-800",
+  success: "border-success/30 bg-success-soft text-success",
+  error: "border-danger/30 bg-danger-soft text-danger",
+  info: "border-brand/30 bg-brand-soft text-brand-dark",
 };
 /**
  * Toasts report the real outcome of a real action (success after the API confirms, error with
@@ -46,7 +46,7 @@ export function ToastProvider({ children }) {
           <div
             key={t.id}
             role="status"
-            className={`rounded-md border px-4 py-3 text-sm shadow-card ${toneClass[t.tone]}`}
+            className={`rounded-md border px-4 py-3 text-sm ${toneClass[t.tone]}`}
           >
             {t.message}
           </div>

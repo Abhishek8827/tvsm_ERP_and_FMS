@@ -31,7 +31,7 @@ export function OwnerShell() {
               key={to}
               to={to}
               className={({ isActive }) =>
-                `rounded-md px-3 py-1.5 text-sm font-medium ${isActive ? "bg-blue-100 font-semibold text-brand-dark" : "text-ink-muted hover:text-ink"}`
+                `rounded-md px-3 py-1.5 text-sm font-medium ${isActive ? "bg-brand-fill font-semibold text-white" : "text-ink-muted hover:text-ink"}`
               }
             >
               {label}

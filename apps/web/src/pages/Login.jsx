@@ -4,18 +4,12 @@ import { SOFTWARE } from "@erp/shared";
 import { getRememberedSchoolId } from "../auth/rememberedSchool";
 import { useAuth } from "../auth/AuthContext";
 
-const BG =
-  "radial-gradient(ellipse at 8% 18%, rgba(59,130,246,0.22), transparent 34%), radial-gradient(ellipse at 90% 80%, rgba(139,92,246,0.18), transparent 36%), linear-gradient(130deg, #E5EEFF 0%, #F4F1FF 55%, #E6F7FF 100%)";
-
 /** One labelled field with its own error line (the line keeps its height, so the card never jumps). */
 function Field({ label, error, trailing, ...input }) {
   const id = useId();
   return (
     <div>
-      <label
-        htmlFor={id}
-        className="mb-1 block text-sm font-medium text-[#334155]"
-      >
+      <label htmlFor={id} className="mb-1 block text-sm font-medium text-ink">
         {label}
       </label>
       <div className="relative">
@@ -23,8 +17,8 @@ function Field({ label, error, trailing, ...input }) {
           id={id}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? `${id}-err` : undefined}
-          className={`min-h-11 w-full rounded-md border bg-white px-3.5 text-base text-ink outline-none transition-shadow focus:border-[#2563eb] focus:ring-4 focus:ring-[#2563eb]/10 ${
-            error ? "border-danger" : "border-[#cbd5e1] hover:border-[#94a3b8]"
+          className={`min-h-11 w-full rounded-md border bg-surface px-3.5 text-base text-ink outline-none transition-shadow focus:border-brand focus:ring-4 focus:ring-brand/20 ${
+            error ? "border-danger" : "border-line-input hover:border-ink-muted"
           } ${trailing ? "pr-16" : ""}`}
           {...input}
         />
@@ -112,13 +106,10 @@ export function Login() {
     if (formError) setFormError("");
   };
   return (
-    <main
-      className="flex min-h-dvh flex-col items-center justify-center overflow-x-hidden px-4 py-6 sm:px-6"
-      style={{ backgroundColor: "#eff6ff", backgroundImage: BG }}
-    >
-      <div className="grid w-full max-w-sm overflow-hidden rounded-lg border border-white/80 bg-white shadow-[0_24px_70px_rgba(35,65,120,0.16)] lg:max-w-4xl lg:grid-cols-[1.1fr_1fr]">
+    <main className="flex min-h-dvh flex-col items-center justify-center overflow-x-hidden bg-app px-4 py-6 sm:px-6">
+      <div className="grid w-full max-w-sm overflow-hidden rounded-lg border border-line bg-surface lg:max-w-4xl lg:grid-cols-[1.1fr_1fr]">
         {/* Company panel: a slim header on phones, a full side panel on desktop */}
-        <section className="flex items-center gap-3 border-b border-[#e2e8f0] bg-[#f8fafc] px-5 py-3 lg:flex-col lg:items-start lg:justify-between lg:gap-8 lg:border-b-0 lg:border-r lg:px-9 lg:py-9">
+        <section className="flex items-center gap-3 border-b border-line bg-muted px-5 py-3 lg:flex-col lg:items-start lg:justify-between lg:gap-8 lg:border-b-0 lg:border-r lg:px-9 lg:py-9">
           <div className="flex items-center gap-3 lg:flex-col lg:items-start lg:gap-5">
             <img
               src="/ak.jpg"
@@ -126,22 +117,22 @@ export function Login() {
               className="h-10 w-10 shrink-0 object-contain mix-blend-multiply lg:h-20 lg:w-20"
             />
             <div>
-              <h1 className="text-lg font-extrabold leading-tight tracking-tight text-[#1e3a8a] lg:text-3xl">
+              <h1 className="text-lg font-extrabold leading-tight tracking-tight text-brand lg:text-3xl">
                 Aksoftech ERP
               </h1>
-              <p className="text-xs text-[#475569] lg:mt-2 lg:text-base">
+              <p className="text-xs text-ink-muted lg:mt-2 lg:text-base">
                 School ERP &amp; fee management
               </p>
             </div>
           </div>
-          <dl className="ml-auto hidden text-sm text-[#334155] lg:ml-0 lg:block">
-            <dt className="text-xs font-bold uppercase tracking-[0.14em] text-[#64748b]">
+          <dl className="ml-auto hidden text-sm text-ink lg:ml-0 lg:block">
+            <dt className="text-xs font-bold uppercase tracking-[0.14em] text-ink-muted">
               Developed by
             </dt>
-            <dd className="font-semibold text-[#0f172a]">{SOFTWARE.madeBy}</dd>
+            <dd className="font-semibold text-ink">{SOFTWARE.madeBy}</dd>
             <dd>
               <a
-                className="hover:text-[#2563eb]"
+                className="hover:text-brand"
                 href={`tel:${SOFTWARE.phone.replace(/\s/g, "")}`}
               >
                 {SOFTWARE.phone}
@@ -149,7 +140,7 @@ export function Login() {
             </dd>
             <dd>
               <a
-                className="break-all hover:text-[#2563eb]"
+                className="break-all hover:text-brand"
                 href={`mailto:${SOFTWARE.email}`}
               >
                 {SOFTWARE.email}
@@ -158,7 +149,7 @@ export function Login() {
           </dl>
         </section>
 
-        <div className="px-5 pb-4 pt-5 text-[#0f172a] sm:px-8 sm:pb-6 sm:pt-7 lg:px-10 lg:py-10">
+        <div className="px-5 pb-4 pt-5 text-ink sm:px-8 sm:pb-6 sm:pt-7 lg:px-10 lg:py-10">
           {forgot ? (
             <form
               onSubmit={onForgot}
@@ -166,10 +157,10 @@ export function Login() {
               className="flex flex-col gap-2 sm:gap-3"
             >
               <div>
-                <h2 className="text-xl font-extrabold tracking-tight text-[#0f172a] sm:text-2xl">
+                <h2 className="text-xl font-extrabold tracking-tight text-ink sm:text-2xl">
                   Forgot password
                 </h2>
-                <p className="mt-0.5 text-sm text-[#475569]">
+                <p className="mt-0.5 text-sm text-ink-muted">
                   Enter your email. We send a link to set a new password.
                 </p>
               </div>
@@ -189,7 +180,7 @@ export function Login() {
               {resetSent && (
                 <p
                   role="status"
-                  className="rounded-md bg-[#eff6ff] px-3 py-2 text-sm text-[#1e3a8a]"
+                  className="rounded-md bg-brand-soft px-3 py-2 text-sm text-brand"
                 >
                   If this email has an account, a link to set a new password has
                   been sent. Check your inbox and spam folder. The link works
@@ -199,7 +190,7 @@ export function Login() {
               {formError && (
                 <p
                   role="alert"
-                  className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800"
+                  className="rounded-md border border-danger/30 bg-danger-soft px-3 py-2 text-sm text-danger"
                 >
                   {formError}
                 </p>
@@ -208,7 +199,7 @@ export function Login() {
                 type="submit"
                 disabled={busy}
                 aria-busy={busy || undefined}
-                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-md bg-[#2563eb] text-base font-bold text-white transition hover:bg-[#1d4ed8] disabled:cursor-not-allowed disabled:opacity-70"
+                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-md bg-brand-fill text-base font-bold text-white transition hover:bg-brand-fill-hover disabled:cursor-not-allowed disabled:opacity-70"
               >
                 {busy
                   ? "Sending…"
@@ -222,7 +213,7 @@ export function Login() {
                   setForgot(false);
                   setFormError("");
                 }}
-                className="min-h-10 text-sm font-semibold text-[#2563eb] hover:underline"
+                className="min-h-10 text-sm font-semibold text-brand hover:underline"
               >
                 Back to sign in
               </button>
@@ -234,10 +225,10 @@ export function Login() {
               className="flex flex-col gap-2 sm:gap-3"
             >
               <div>
-                <h2 className="text-xl font-extrabold tracking-tight text-[#0f172a] sm:text-2xl">
+                <h2 className="text-xl font-extrabold tracking-tight text-ink sm:text-2xl">
                   Sign in
                 </h2>
-                <p className="mt-0.5 text-sm text-[#475569]">
+                <p className="mt-0.5 text-sm text-ink-muted">
                   Enter your School ID, email and password.
                 </p>
               </div>
@@ -245,7 +236,7 @@ export function Login() {
               {notice && (
                 <p
                   role="status"
-                  className="rounded-md bg-[#eff6ff] px-3 py-2 text-sm text-[#1e3a8a]"
+                  className="rounded-md bg-brand-soft px-3 py-2 text-sm text-brand"
                 >
                   {notice}
                 </p>
@@ -295,7 +286,7 @@ export function Login() {
                         showPassword ? "Hide password" : "Show password"
                       }
                       aria-pressed={showPassword}
-                      className="absolute inset-y-0 right-1 my-auto h-9 rounded-lg px-3 text-xs font-bold text-[#2563eb] hover:bg-[#2563eb]/10"
+                      className="absolute inset-y-0 right-1 my-auto h-9 rounded-lg px-3 text-xs font-bold text-brand hover:bg-brand/10"
                     >
                       {showPassword ? "Hide" : "Show"}
                     </button>
@@ -304,7 +295,7 @@ export function Login() {
                 <button
                   type="button"
                   onClick={openForgot}
-                  className="-mt-1 mb-1 self-end text-sm font-semibold text-[#2563eb] hover:underline"
+                  className="-mt-1 mb-1 self-end text-sm font-semibold text-brand hover:underline"
                 >
                   Forgot password?
                 </button>
@@ -313,7 +304,7 @@ export function Login() {
               {formError && (
                 <p
                   role="alert"
-                  className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800"
+                  className="rounded-md border border-danger/30 bg-danger-soft px-3 py-2 text-sm text-danger"
                 >
                   {formError}
                 </p>
@@ -323,7 +314,7 @@ export function Login() {
                 type="submit"
                 disabled={busy}
                 aria-busy={busy || undefined}
-                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-md bg-[#2563eb] text-base font-bold text-white transition hover:bg-[#1d4ed8] disabled:cursor-not-allowed disabled:opacity-70"
+                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-md bg-brand-fill text-base font-bold text-white transition hover:bg-brand-fill-hover disabled:cursor-not-allowed disabled:opacity-70"
               >
                 {busy && (
                   <span
@@ -335,13 +326,13 @@ export function Login() {
               </button>
             </form>
           )}
-          <p className="mt-3 text-center text-[11px] leading-relaxed text-[#64748b] lg:hidden">
+          <p className="mt-3 text-center text-2xs leading-relaxed text-ink-muted lg:hidden">
             {SOFTWARE.madeBy} · {SOFTWARE.phone}
             <br />© {SOFTWARE.year} Aksoftech · All rights reserved.
           </p>
         </div>
       </div>
-      <p className="mt-4 hidden text-xs text-[#475569] lg:block">
+      <p className="mt-4 hidden text-xs text-ink-muted lg:block">
         © {SOFTWARE.year} Aksoftech · All rights reserved.
       </p>
     </main>

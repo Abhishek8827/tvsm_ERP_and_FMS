@@ -170,7 +170,7 @@ export function StudentFeeDetails() {
       header: "Receipt",
       render: (r) => (
         <Link
-          className="inline-flex min-h-9 items-center rounded-lg border border-line bg-surface/80 px-3 text-sm font-medium text-ink shadow-sm hover:bg-surface hover:shadow-card"
+          className="inline-flex min-h-9 items-center rounded-lg border border-line bg-surface/80 px-3 text-sm font-medium text-ink hover:bg-surface"
           to={`/receipts/${r.id}`}
         >
           View
@@ -188,7 +188,7 @@ export function StudentFeeDetails() {
   const canCollect =
     (role === "admin" || role === "cashier") && s.status === "active";
   const linkBtn =
-    "inline-flex min-h-10 items-center gap-2 rounded-lg border border-line bg-surface/80 px-4 text-sm font-medium text-ink shadow-sm transition hover:bg-surface hover:shadow-card";
+    "inline-flex min-h-10 items-center gap-2 rounded-lg border border-line bg-surface/80 px-4 text-sm font-medium text-ink transition hover:bg-surface";
   const TABS = [
     ["payments", "Payment History"],
     ["ledger", "Fee Ledger"],
@@ -213,7 +213,7 @@ export function StudentFeeDetails() {
           </Link>
           {role === "admin" && (
             <div className="relative">
-              <span className="absolute -top-2.5 right-2 rounded-full bg-danger px-2 text-[10px] font-semibold uppercase text-white shadow-sm">
+              <span className="absolute -top-2.5 right-2 rounded-full bg-danger-fill px-2 text-2xs font-semibold uppercase text-white">
                 Admin only
               </span>
               <Button variant="secondary" onClick={() => setEditing(true)}>
@@ -224,7 +224,7 @@ export function StudentFeeDetails() {
           {canCollect && (
             <Link
               to={`/collect-fee?student=${s.id}`}
-              className="inline-flex min-h-10 items-center gap-2 rounded-md bg-brand px-4 text-sm font-medium text-white shadow-sm transition hover:bg-brand-dark"
+              className="inline-flex min-h-10 items-center gap-2 rounded-md bg-brand-fill px-4 text-sm font-medium text-white transition hover:bg-brand-fill-hover"
             >
               + Collect Fee
             </Link>
@@ -343,9 +343,9 @@ export function StudentFeeDetails() {
             role="tab"
             aria-selected={tab === key}
             onClick={() => setTab(key)}
-            className={`min-h-10 rounded-full border px-4 text-sm font-medium shadow-sm transition ${
+            className={`min-h-10 rounded-full border px-4 text-sm font-medium transition ${
               tab === key
-                ? "border-brand bg-brand text-white shadow-glow"
+                ? "border-brand bg-brand-fill text-white"
                 : "border-line bg-surface/80 text-ink hover:bg-surface"
             }`}
           >

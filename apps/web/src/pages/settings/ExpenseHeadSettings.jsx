@@ -185,7 +185,7 @@ export function ExpenseHeadSettings() {
               type="button"
               aria-label={`Edit ${h.name}`}
               onClick={() => setDialog({ kind: "edit", head: h })}
-              className="flex h-8 w-8 items-center justify-center rounded-lg text-brand transition hover:bg-blue-50 hover:ring-1 hover:ring-blue-200"
+              className="flex h-8 w-8 items-center justify-center rounded-lg text-brand transition hover:bg-brand-soft hover:ring-1 hover:ring-brand/20"
             >
               <Pencil size={16} />
             </button>
@@ -195,7 +195,7 @@ export function ExpenseHeadSettings() {
               type="button"
               aria-label={`Delete ${h.name}`}
               onClick={() => setDialog({ kind: "delete", head: h })}
-              className="flex h-8 w-8 items-center justify-center rounded-lg text-red-600 transition hover:bg-red-50 hover:ring-1 hover:ring-red-200"
+              className="flex h-8 w-8 items-center justify-center rounded-lg text-danger transition hover:bg-danger-soft hover:ring-1 hover:ring-danger/20"
             >
               <Trash2 size={16} />
             </button>

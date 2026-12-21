@@ -229,7 +229,7 @@ export function RequestsPanel({ kind, isAdmin, onPick, onGoIssued }) {
           view?.duesOverride ? (
             <div
               role="alert"
-              className="rounded-card border border-red-200 bg-red-50 p-3 text-sm"
+              className="rounded-card border border-danger/30 bg-danger-soft p-3 text-sm"
             >
               <b className="text-danger">
                 Fees are pending: {money(view.duesOverride.duePaise)}.
@@ -239,7 +239,7 @@ export function RequestsPanel({ kind, isAdmin, onPick, onGoIssued }) {
           ) : view?.status === "rejected" ? (
             <div
               role="alert"
-              className="rounded-card border border-red-200 bg-red-50 p-3 text-sm text-red-800"
+              className="rounded-card border border-danger/30 bg-danger-soft p-3 text-sm text-danger"
             >
               Rejected by {view.decidedByName}: {view.rejectReason}
             </div>

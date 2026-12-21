@@ -1,14 +1,15 @@
 import { forwardRef } from "react";
 const styles = {
   primary:
-    "bg-brand text-white shadow-sm hover:bg-brand-dark disabled:bg-brand/50",
-  solid: "bg-brand text-white hover:bg-brand-dark disabled:bg-brand/50",
+    "bg-brand-fill text-white hover:bg-brand-fill-hover disabled:bg-brand-fill/50",
+  solid:
+    "bg-brand-fill text-white hover:bg-brand-fill-hover disabled:bg-brand-fill/50",
   plain:
-    "bg-white text-ink border border-line hover:bg-app disabled:text-ink-muted",
+    "bg-surface text-ink border border-line hover:bg-app disabled:text-ink-muted",
   secondary:
-    "bg-white text-ink border border-line hover:bg-slate-50 disabled:text-ink-muted",
+    "bg-surface text-ink border border-line hover:bg-muted disabled:text-ink-muted",
   danger:
-    "bg-danger text-white shadow-sm hover:bg-danger/90 hover:shadow-card disabled:bg-danger/50",
+    "bg-danger-fill text-white hover:bg-danger-fill/90 disabled:bg-danger-fill/50",
   ghost: "bg-transparent text-brand hover:bg-brand/10 disabled:text-ink-muted",
 };
 export const Button = forwardRef(function Button(

@@ -29,9 +29,9 @@ export function ErrorState({ message, onRetry }) {
   return (
     <div
       role="alert"
-      className="flex flex-col items-start gap-3 rounded-md border border-red-200 bg-red-50 p-4"
+      className="flex flex-col items-start gap-3 rounded-md border border-danger/30 bg-danger-soft p-4"
     >
-      <p className="text-sm text-red-800">{message}</p>
+      <p className="text-sm text-danger">{message}</p>
       {onRetry && (
         <Button variant="secondary" onClick={onRetry}>
           Try again

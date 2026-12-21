@@ -74,7 +74,7 @@ function FindStudentArt() {
             height="52"
             rx="8"
             transform="rotate(-6 22 48)"
-            fill="#eef2ff"
+            className="fill-brand-soft"
             opacity=".8"
           />
           <rect
@@ -84,19 +84,39 @@ function FindStudentArt() {
             height="52"
             rx="8"
             transform="rotate(6 238 48)"
-            fill="#eef2ff"
+            className="fill-brand-soft"
             opacity=".8"
           />
-          <rect x="70" y="36" width="120" height="86" rx="12" fill="#fff" />
-          <rect x="82" y="50" width="34" height="34" rx="6" fill="#dbeafe" />
+          <rect
+            x="70"
+            y="36"
+            width="120"
+            height="86"
+            rx="12"
+            className="fill-surface"
+          />
+          <rect
+            x="82"
+            y="50"
+            width="34"
+            height="34"
+            rx="6"
+            className="fill-brand-soft-strong"
+          />
           <circle cx="99" cy="62" r="6" />
           <path d="M89 80c2-7 18-7 20 0" />
           <path d="M126 56h50M126 68h40M126 80h46" opacity=".6" />
           <path d="M82 100h96" opacity=".4" />
-          <circle cx="170" cy="36" r="14" fill="#2563eb" stroke="none" />
+          <circle
+            cx="170"
+            cy="36"
+            r="14"
+            className="fill-brand-fill"
+            stroke="none"
+          />
           <path
             d="M162 35l8-4 8 4-8 4zM165 38v4c3 2 7 2 10 0v-4"
-            stroke="#fff"
+            className="stroke-white"
             strokeWidth="1.6"
           />
         </g>
@@ -186,7 +206,7 @@ export function CollectFee() {
 
       {student ? (
         // Student details live ONLY here (not repeated in the payment panel) and stay in view.
-        <div className="sticky top-0 z-20 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-card border border-line bg-white px-3 py-1.5">
+        <div className="sticky top-0 z-20 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-card border border-line bg-surface px-3 py-1.5">
           <IconTile name="cap" box="h-8 w-8" size={16} />
           <div className="min-w-0 flex-1">
             <p className="flex flex-wrap items-center gap-2 text-sm font-bold uppercase text-ink">
@@ -215,8 +235,8 @@ export function CollectFee() {
                 onClick={() => setKind(k)}
                 className={`inline-flex min-h-8 items-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition ${
                   kind === k
-                    ? "bg-brand text-white"
-                    : "border border-line bg-white text-ink hover:bg-app"
+                    ? "bg-brand-fill text-white"
+                    : "border border-line bg-surface text-ink hover:bg-app"
                 }`}
               >
                 <Icon name={icon} size={14} />
@@ -297,7 +317,7 @@ export function CollectFee() {
                       onClick={() => setPicked(s)}
                       aria-current={i === hit ? "true" : undefined}
                       className={`flex w-full flex-wrap items-center justify-between gap-2 px-4 py-3 text-left hover:bg-app ${
-                        i === hit ? "bg-blue-50" : ""
+                        i === hit ? "bg-brand-soft" : ""
                       }`}
                     >
                       <span className="font-medium text-ink">
@@ -368,7 +388,7 @@ function SummaryCell({ label, t, testId }) {
       data-testid={testId}
       className="flex min-w-0 flex-col gap-0.5 px-3 py-1"
     >
-      <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
+      <p className="text-2xs font-semibold uppercase tracking-wide text-ink-muted">
         {label}
       </p>
       <p className="flex flex-wrap gap-x-3 text-xs text-ink">
@@ -409,7 +429,7 @@ function FeeSummaryRow({ studentId }) {
   });
   if (school.isPending || transport.isPending)
     return (
-      <div className="rounded-card border border-line bg-white px-3 py-2 text-xs text-ink-muted">
+      <div className="rounded-card border border-line bg-surface px-3 py-2 text-xs text-ink-muted">
         Loading fee summary…
       </div>
     );
@@ -417,7 +437,7 @@ function FeeSummaryRow({ studentId }) {
     return (
       <div
         role="alert"
-        className="flex items-center justify-between gap-2 rounded-card border border-line bg-white px-3 py-2 text-xs text-danger"
+        className="flex items-center justify-between gap-2 rounded-card border border-line bg-surface px-3 py-2 text-xs text-danger"
       >
         The fee summary could not be loaded.
         <Button
@@ -451,7 +471,7 @@ function FeeSummaryRow({ studentId }) {
     <div
       data-testid="fee-summary"
       aria-label="Fee summary"
-      className="grid divide-line rounded-card border border-line bg-white py-1 sm:grid-flow-col sm:auto-cols-fr sm:divide-x"
+      className="grid divide-line rounded-card border border-line bg-surface py-1 sm:grid-flow-col sm:auto-cols-fr sm:divide-x"
     >
       <SummaryCell label="Old fees" t={old} testId="summary-old" />
       <SummaryCell label="School fees" t={s.cur} testId="summary-school" />
@@ -788,7 +808,7 @@ function CollectForm({ student, kind }) {
   const amountBox = (key, label, icon, pending, extra = {}) => {
     const err = p[key]?.error ?? fieldErrors[extra.field];
     return (
-      <div className="flex items-start gap-2 rounded-md border border-line/70 bg-white px-2 py-0.5">
+      <div className="flex items-start gap-2 rounded-md border border-line/70 bg-surface px-2 py-0.5">
         <span className="mt-0.5 shrink-0 text-brand">
           <Icon name={icon} size={16} />
         </span>
@@ -796,12 +816,12 @@ function CollectForm({ student, kind }) {
           <div className="flex items-baseline justify-between gap-2">
             <label
               htmlFor={`fee-${key}`}
-              className="truncate text-[11px] font-medium text-ink"
+              className="truncate text-2xs font-medium text-ink"
             >
               {label}
             </label>
             {(extra.hint ?? pending !== undefined) && (
-              <span className="shrink-0 text-[10px] text-ink-muted">
+              <span className="shrink-0 text-2xs text-ink-muted">
                 {extra.hint ??
                   `Pending ${formatINR(pending, { hideZeroPaise: true })}`}
               </span>
@@ -819,7 +839,7 @@ function CollectForm({ student, kind }) {
             className={`${FIELD} max-md:!min-h-10 md:!min-h-7 w-full !px-2 !text-[13px] ${err ? "border-danger" : ""}`}
           />
           {err && (
-            <p role="alert" className="text-[10px] text-danger">
+            <p role="alert" className="text-2xs text-danger">
               {err}
             </p>
           )}
@@ -920,7 +940,7 @@ function CollectForm({ student, kind }) {
           ) : (
             <div className="min-h-0 flex-1 overflow-auto">
               <table className="w-full border-collapse text-left text-sm tabular-nums">
-                <thead className="sticky top-0 bg-white text-[11px] uppercase tracking-wide text-ink-muted">
+                <thead className="sticky top-0 bg-surface text-2xs uppercase tracking-wide text-ink-muted">
                   <tr className="border-b border-line">
                     <th className="px-2 py-1.5 font-semibold">Month</th>
                     <th className="px-2 py-1.5 font-semibold">Payment date</th>
@@ -1030,13 +1050,13 @@ function CollectForm({ student, kind }) {
             </div>
             <div className="flex items-center gap-4 text-xs">
               <div>
-                <p className="text-[10px] text-ink-muted">Receipt No.</p>
+                <p className="text-2xs text-ink-muted">Receipt No.</p>
                 <p className="font-bold text-ink">
                   {d.nextReceiptNumber ?? "-"}
                 </p>
               </div>
               <div className="border-l border-line pl-4">
-                <p className="text-[10px] text-ink-muted">Payment Date</p>
+                <p className="text-2xs text-ink-muted">Payment Date</p>
                 <p className="font-bold text-ink">{paymentDate}</p>
               </div>
             </div>
@@ -1045,7 +1065,7 @@ function CollectForm({ student, kind }) {
           <div className="mt-1.5 flex flex-col gap-1">
             <div className="flex items-center justify-between gap-2">
               <h3 className="text-sm font-bold text-ink">Fee Details</h3>
-              <p className="rounded-md bg-blue-100 px-2 py-1 text-sm font-bold text-brand-dark">
+              <p className="rounded-md bg-brand-soft px-2 py-1 text-sm font-bold text-brand-dark">
                 Total to collect:{" "}
                 {total === null
                   ? "-"
@@ -1103,10 +1123,10 @@ function CollectForm({ student, kind }) {
               )}
             </div>
             {kind === "school" && p.other.paise > 0 && (
-              <div className="rounded-lg border border-line bg-white px-2 py-1.5">
+              <div className="rounded-lg border border-line bg-surface px-2 py-1.5">
                 <label
                   htmlFor="other-note"
-                  className="block text-[11px] font-medium text-ink"
+                  className="block text-2xs font-medium text-ink"
                 >
                   Other: what is it for? <span className="text-danger">*</span>
                 </label>
@@ -1117,7 +1137,7 @@ function CollectForm({ student, kind }) {
                   className={`${FIELD} max-md:!min-h-10 md:!min-h-8 w-full !px-2`}
                 />
                 {fieldErrors.otherNote && (
-                  <p role="alert" className="text-[10px] text-danger">
+                  <p role="alert" className="text-2xs text-danger">
                     {fieldErrors.otherNote}
                   </p>
                 )}
@@ -1130,7 +1150,7 @@ function CollectForm({ student, kind }) {
                 (select one or more)
               </span>
             </h3>
-            <div className="divide-y divide-line/60 rounded-md border border-line/70 bg-white">
+            <div className="divide-y divide-line/60 rounded-md border border-line/70 bg-surface">
               <div className="flex flex-wrap items-center gap-2 px-2 py-1 sm:flex-nowrap">
                 <label className="flex w-28 shrink-0 items-center gap-2 whitespace-nowrap text-sm font-semibold text-ink">
                   <input
@@ -1224,8 +1244,8 @@ function CollectForm({ student, kind }) {
             <div
               className={`flex items-center justify-between gap-2 rounded-lg px-3 py-1.5 text-sm font-bold ${
                 total > 0 && payMismatch
-                  ? "bg-red-100 text-danger"
-                  : "bg-green-100 text-success"
+                  ? "bg-danger-soft text-danger"
+                  : "bg-success-soft text-success"
               }`}
             >
               <span className="flex items-center gap-2">
@@ -1247,7 +1267,7 @@ function CollectForm({ student, kind }) {
             </div>
 
             {/* On a phone the Collect button stays at the bottom of the screen while the form scrolls. */}
-            <div className="max-md:sticky max-md:bottom-0 max-md:z-10 max-md:-mx-5 max-md:border-t max-md:border-line max-md:bg-white max-md:px-5 max-md:py-3">
+            <div className="max-md:sticky max-md:bottom-0 max-md:z-10 max-md:-mx-5 max-md:border-t max-md:border-line max-md:bg-surface max-md:px-5 max-md:py-3">
               <Button
                 variant="solid"
                 className="w-full max-md:!min-h-11 md:!min-h-9"
@@ -1264,7 +1284,7 @@ function CollectForm({ student, kind }) {
               <p className="text-xs text-danger">{missing}</p>
             )}
 
-            <p className="rounded-md bg-green-100 px-3 py-0.5 text-center text-sm font-semibold text-ink">
+            <p className="rounded-md bg-success-soft px-3 py-0.5 text-center text-sm font-semibold text-ink">
               Dues after payment:{" "}
               <span className="text-success">{money(duesAfter)}</span>
             </p>
@@ -1348,7 +1368,7 @@ const classOptions = () => [
 ];
 const rupees = (p) => (p > 0 ? String(p / 100) : "");
 const FIELD =
-  "min-h-10 rounded-lg border border-line bg-white px-3 text-sm text-ink placeholder:text-ink-muted focus:border-brand";
+  "min-h-10 rounded-lg border border-line bg-surface px-3 text-sm text-ink placeholder:text-ink-muted focus:border-brand";
 
 /**
  * Collect & Pay for a NEW child who is not in the system yet (no scholar number).
@@ -1589,7 +1609,7 @@ export function WalkInCollect({ onBack }) {
                   onChange={(e) => setAdmFee(e.target.value)}
                 />
               </div>
-              <p className="rounded-md bg-blue-200 px-4 py-3 text-2xl font-bold text-brand">
+              <p className="rounded-md bg-brand-soft-strong px-4 py-3 text-2xl font-bold text-brand">
                 Total to collect: {money(total)}
               </p>
             </section>

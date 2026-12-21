@@ -36,14 +36,14 @@ function Balances({ data }) {
       {data.unassignedReceiptsPaise > 0 && (
         <div
           role="alert"
-          className="rounded-card border border-amber-200 bg-amber-50 p-4 text-sm text-ink"
+          className="rounded-card border border-warning/30 bg-warning-soft p-4 text-sm text-ink"
         >
           {money(data.unassignedReceiptsPaise)} of UPI / QR receipts have no
           bank account chosen, so they are not counted in any bank balance.
         </div>
       )}
       <div className="grid items-stretch gap-4 xl:grid-cols-[minmax(0,1fr)_17rem]">
-        <div className="glass grid gap-1 rounded-card p-2 shadow-card sm:grid-cols-2 lg:grid-cols-3">
+        <div className="glass grid gap-1 rounded-card p-2 sm:grid-cols-2 lg:grid-cols-3">
           <BalanceTile
             icon="cash"
             label="Cash in hand"
@@ -68,8 +68,8 @@ function Balances({ data }) {
             </p>
           )}
         </div>
-        <div className="flex items-center gap-4 rounded-card bg-linear-to-br from-blue-600 to-blue-800 p-5 text-white shadow-glow">
-          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-md bg-white/20">
+        <div className="flex items-center gap-4 rounded-card bg-brand-fill p-5 text-white">
+          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-md bg-surface/20">
             <Icon name="layers" size={26} />
           </span>
           <div className="min-w-0">

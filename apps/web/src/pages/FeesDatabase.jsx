@@ -420,7 +420,7 @@ const KPI_TONE = {
 /** A headline number with a coloured icon tile (the Figma Fees Database cards). */
 function Kpi({ tone, icon, label, value, caption }) {
   return (
-    <div className="glass glass-lift flex items-center gap-2.5 rounded-md px-3 py-2 shadow-card hover:shadow-lift">
+    <div className="glass glass-lift flex items-center gap-2.5 rounded-md px-3 py-2">
       <span
         aria-hidden="true"
         className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${KPI_TONE[tone]}`}
@@ -441,7 +441,7 @@ function Kpi({ tone, icon, label, value, caption }) {
           {value}
         </p>
         {caption && (
-          <p className="truncate text-[11px] leading-tight text-ink-muted">
+          <p className="truncate text-2xs leading-tight text-ink-muted">
             {caption}
           </p>
         )}
@@ -578,14 +578,14 @@ export function FeesDatabase() {
         {canCollect && r.status === "active" && (
           <Link
             to={`/collect-fee?student=${r.id}`}
-            className="inline-flex min-h-9 items-center rounded-lg border border-line bg-surface/80 px-3 text-sm font-medium text-ink shadow-sm hover:bg-surface hover:shadow-card"
+            className="inline-flex min-h-9 items-center rounded-lg border border-line bg-surface/80 px-3 text-sm font-medium text-ink hover:bg-surface"
           >
             Collect Fee
           </Link>
         )}
         <Link
           to={`/fees-database/students/${r.id}`}
-          className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-line bg-surface/80 px-3 text-sm font-medium text-ink shadow-sm hover:bg-surface hover:shadow-card"
+          className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-line bg-surface/80 px-3 text-sm font-medium text-ink hover:bg-surface"
         >
           View
         </Link>
@@ -643,10 +643,7 @@ export function FeesDatabase() {
       </div>
 
       {pickCols && (
-        <div
-          className="glass rounded-card p-4 shadow-card"
-          aria-label="Choose columns"
-        >
+        <div className="glass rounded-card p-4" aria-label="Choose columns">
           <div className="mb-3 flex items-center justify-between">
             <p className="text-sm font-medium">
               Show or hide columns (Excel always has all columns)
@@ -720,9 +717,9 @@ export function FeesDatabase() {
         <button
           type="button"
           aria-pressed={!activePreset}
-          className={`min-h-9 rounded-full border px-3 text-sm shadow-sm transition ${
+          className={`min-h-9 rounded-full border px-3 text-sm transition ${
             !activePreset
-              ? "border-brand bg-brand text-white shadow-glow"
+              ? "border-brand bg-brand-fill text-white"
               : "border-line bg-surface/80 text-ink hover:bg-surface"
           }`}
           onClick={() => {
@@ -745,9 +742,9 @@ export function FeesDatabase() {
             key={p.key}
             type="button"
             aria-pressed={activePreset === p.key}
-            className={`min-h-9 rounded-full border px-3 text-sm shadow-sm transition ${
+            className={`min-h-9 rounded-full border px-3 text-sm transition ${
               activePreset === p.key
-                ? "border-brand bg-brand text-white shadow-glow"
+                ? "border-brand bg-brand-fill text-white"
                 : "border-line bg-surface/80 text-ink hover:bg-surface"
             }`}
             onClick={() => {

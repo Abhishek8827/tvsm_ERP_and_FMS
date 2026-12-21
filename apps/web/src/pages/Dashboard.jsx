@@ -66,7 +66,7 @@ function ClassStrength() {
         ) : (
           <div className="overflow-hidden rounded-md border border-line">
             <table className="w-full text-left text-sm">
-              <thead className="bg-blue-200 text-xs font-semibold uppercase tracking-wide text-blue-800">
+              <thead className="bg-brand-soft-strong text-xs font-semibold uppercase tracking-wide text-brand-dark">
                 <tr>
                   <th className="px-3 py-2.5">
                     <span className="inline-flex items-center gap-2">
@@ -82,9 +82,9 @@ function ClassStrength() {
               </thead>
               <tbody className="divide-y divide-line">
                 {q.data.rows.map((c) => (
-                  <tr key={c.classKey} className="even:bg-slate-200/60">
+                  <tr key={c.classKey} className="even:bg-muted/60">
                     <td className="px-3 py-1.5">
-                      <span className="inline-block rounded-full bg-blue-200 px-3 py-0.5 text-xs font-semibold text-blue-800">
+                      <span className="inline-block rounded-full bg-brand-soft-strong px-3 py-0.5 text-xs font-semibold text-brand-dark">
                         {classLabel(c.classKey)}
                       </span>
                     </td>
@@ -95,14 +95,14 @@ function ClassStrength() {
                 ))}
               </tbody>
               <tfoot>
-                <tr className="bg-blue-100">
-                  <td className="px-3 py-2.5 font-semibold text-blue-800">
+                <tr className="bg-brand-soft">
+                  <td className="px-3 py-2.5 font-semibold text-brand-dark">
                     <span className="inline-flex items-center gap-2">
                       <Icon name="layers" size={20} /> Total
                     </span>
                   </td>
                   <td className="px-3 py-2 text-right">
-                    <span className="inline-block rounded-full bg-brand px-4 py-1 font-semibold tabular-nums text-white">
+                    <span className="inline-block rounded-full bg-brand-fill px-4 py-1 font-semibold tabular-nums text-white">
                       {q.data.totalStudents}
                     </span>
                   </td>
@@ -122,7 +122,7 @@ function WaitingRow({ icon, label, count, caption, to }) {
   return (
     <Wrap
       {...(role === "admin" ? { to } : {})}
-      className="glass flex items-center gap-3 rounded-md p-3 transition hover:bg-blue-50/60"
+      className="glass flex items-center gap-3 rounded-md p-3 transition hover:bg-brand-soft/60"
     >
       <IconTile name={icon} box="h-10 w-10" size={20} />
       <div className="min-w-0 flex-1">
@@ -131,7 +131,7 @@ function WaitingRow({ icon, label, count, caption, to }) {
       </div>
       <p className="text-2xl font-semibold text-ink">{count}</p>
       {role === "admin" && (
-        <Icon name="chevron" size={18} className="text-slate-400" />
+        <Icon name="chevron" size={18} className="text-ink-muted" />
       )}
     </Wrap>
   );
@@ -139,21 +139,21 @@ function WaitingRow({ icon, label, count, caption, to }) {
 
 /** One kind of fee (School or Bus): a vertical label on the left, then four figures that add up. */
 function FeeRow({ label, tone, t }) {
-  const bar = tone === "teal" ? "bg-teal-600" : "bg-brand";
+  const bar = tone === "teal" ? "bg-accent" : "bg-brand-fill";
   return (
     <div
-      className="flex overflow-hidden rounded-card shadow-card"
+      className="flex overflow-hidden rounded-card"
       data-testid={`fees-${label.toLowerCase()}`}
     >
       <div
         className={`flex w-6 shrink-0 items-center justify-center ${bar} text-white`}
         aria-hidden="true"
       >
-        <span className="text-[10px] font-bold uppercase tracking-widest [writing-mode:vertical-rl] rotate-180">
+        <span className="text-2xs font-bold uppercase tracking-widest [writing-mode:vertical-rl] rotate-180">
           {label}
         </span>
       </div>
-      <div className="grid flex-1 gap-3 bg-white/70 p-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid flex-1 gap-3 bg-surface/70 p-3 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
           label={`${label}: billed (till today)`}
           value={money(t.billedPaise)}
@@ -180,10 +180,7 @@ function FeeRow({ label, tone, t }) {
 /** Cash | Online | Total for one kind of fee, each as its own small box. */
 function CashOnlineTotal({ label, t, testId }) {
   return (
-    <div
-      className="rounded-card bg-white/70 p-3 shadow-card"
-      data-testid={testId}
-    >
+    <div className="rounded-card bg-surface/70 p-3" data-testid={testId}>
       <p className="mb-2 text-sm font-semibold text-ink">{label}</p>
       <div className="grid grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] gap-2">
         <StatCard label="Cash" value={money(t.cashPaise)} />
@@ -230,7 +227,7 @@ function CollectionCard() {
             />
           </div>
           <div
-            className="rounded-card bg-white/70 p-3 shadow-card"
+            className="rounded-card bg-surface/70 p-3"
             data-testid="coll-overall"
           >
             <div className="grid gap-2 sm:grid-cols-3">
@@ -267,9 +264,9 @@ function CollectFeesButton() {
   return (
     <Link
       to="/collect-fee"
-      className="group flex items-center gap-4 rounded-card bg-linear-to-r from-brand to-brand-dark px-5 py-4 text-white shadow-card transition hover:-translate-y-0.5 hover:shadow-lift focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+      className="group flex items-center gap-4 rounded-card bg-linear-to-r from-brand to-brand-dark px-5 py-4 text-white transition hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
     >
-      <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-md bg-white/20">
+      <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-md bg-surface/20">
         <Icon name="receipt" size={26} />
       </span>
       <span className="min-w-0 flex-1">
@@ -322,7 +319,7 @@ function FeesCard({
       )}
       {/* Fees are posted automatically; this lists what the last run could not price. */}
       {showAdminLinks && feePlan?.problems?.length > 0 && (
-        <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm">
+        <div className="mt-3 rounded-lg border border-warning/30 bg-warning-soft p-3 text-sm">
           <p className="font-medium text-warning">
             Fees were NOT posted for some students (fix the fee chart or the
             student record):
@@ -407,7 +404,7 @@ function Overview() {
           className="grid items-stretch gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(14rem,max-content)]"
           data-testid="funds-total"
         >
-          <div className="flex flex-wrap items-center rounded-md border border-line bg-white p-1">
+          <div className="flex flex-wrap items-center rounded-md border border-line bg-surface p-1">
             <FundTile icon="cash" label="Total cash" value={money(cashTotal)} />
             {d.funds.banks.map((b) => (
               <FundTile
@@ -429,8 +426,8 @@ function Overview() {
               extra
             />
           </div>
-          <div className="flex items-center gap-3 rounded-md bg-brand px-4 py-3 text-white">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/20">
+          <div className="flex items-center gap-3 rounded-md bg-brand-fill px-4 py-3 text-white">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-surface/20">
               <Icon name="layers" size={18} />
             </span>
             <div className="min-w-0">
@@ -441,7 +438,7 @@ function Overview() {
             </div>
           </div>
         </div>
-        <div className="mt-3 flex items-center gap-3 rounded-md border border-line bg-white px-3 py-2">
+        <div className="mt-3 flex items-center gap-3 rounded-md border border-line bg-surface px-3 py-2">
           <IconTile name="coins" tone="purple" box="h-9 w-9" size={18} />
           <p className="flex-1 text-sm font-medium text-ink">Petty cash</p>
           <p className="text-lg font-semibold text-ink">
@@ -452,7 +449,7 @@ function Overview() {
       {d.unclosedYears?.length > 0 && (
         <div
           role="alert"
-          className="rounded-card border border-red-200 bg-red-50 p-3 text-sm text-danger"
+          className="rounded-card border border-danger/30 bg-danger-soft p-3 text-sm text-danger"
         >
           {d.unclosedYears.join(", ")} is not closed. Students who still owe for
           it cannot pay fees or get a TC until the Admin closes it.{" "}

@@ -333,7 +333,7 @@ export function Students() {
           {isAdmin && (
             <Link
               to="/students/new"
-              className="inline-flex min-h-10 items-center rounded-lg bg-brand px-4 text-sm font-medium text-white hover:bg-brand-dark"
+              className="inline-flex min-h-10 items-center rounded-lg bg-brand-fill px-4 text-sm font-medium text-white hover:bg-brand-fill-hover"
             >
               Add student
             </Link>

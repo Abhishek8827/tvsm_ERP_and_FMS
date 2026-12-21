@@ -367,9 +367,9 @@ function AttendanceTab({ month, isAdmin }) {
                 .join(", ")}
             </p>
           )}
-          <div className="glass overflow-x-auto rounded-lg shadow-card">
+          <div className="glass overflow-x-auto rounded-lg">
             <table className="w-full text-left text-sm">
-              <thead className="bg-slate-50 text-xs uppercase tracking-wide text-ink-muted">
+              <thead className="bg-muted text-xs uppercase tracking-wide text-ink-muted">
                 <tr>
                   {[
                     "Code",

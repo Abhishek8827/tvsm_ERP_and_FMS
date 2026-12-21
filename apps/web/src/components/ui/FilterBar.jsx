@@ -8,8 +8,8 @@ export function FilterBar({ children, oneRow = false }) {
       role="search"
       className={
         oneRow
-          ? "glass flex flex-nowrap items-end gap-3 overflow-x-auto max-sm:flex-wrap rounded-card p-4 shadow-card [&>*]:min-w-[9rem] [&>*]:flex-1"
-          : "grid gap-3 glass rounded-card p-4 shadow-card sm:grid-cols-2 lg:grid-cols-4"
+          ? "glass flex flex-nowrap items-end gap-3 overflow-x-auto max-sm:flex-wrap rounded-card p-4 [&>*]:min-w-[9rem] [&>*]:flex-1"
+          : "grid gap-3 glass rounded-card p-4 sm:grid-cols-2 lg:grid-cols-4"
       }
     >
       {children}

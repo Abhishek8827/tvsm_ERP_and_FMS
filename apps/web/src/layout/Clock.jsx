@@ -25,11 +25,11 @@ export function Clock() {
   return (
     <time
       dateTime={now.toISOString()}
-      className="inline-flex items-center gap-2 whitespace-nowrap rounded-md bg-blue-50 px-3 py-1.5 text-xs ring-1 ring-blue-100 lg:text-sm"
+      className="inline-flex items-center gap-2 whitespace-nowrap rounded-md bg-brand-soft px-3 py-1.5 text-xs ring-1 ring-brand/20 lg:text-sm"
     >
       <CalendarDays size={16} className="text-brand" aria-hidden="true" />
       <span className="font-medium text-ink">{dateFmt.format(now)}</span>
-      <span aria-hidden="true" className="h-4 w-px bg-blue-200" />
+      <span aria-hidden="true" className="h-4 w-px bg-brand-soft-strong" />
       <Clock3 size={16} className="text-brand" aria-hidden="true" />
       <span className="font-semibold tabular-nums text-brand-dark">
         {timeFmt.format(now).toUpperCase()}

@@ -187,7 +187,7 @@ export function OwnerSchools() {
           <p className="text-sm text-ink-muted">Nothing yet.</p>
         )}
         {log.data && log.data.rows.length > 0 && (
-          <ul className="divide-y divide-line rounded-lg border border-line bg-white text-sm">
+          <ul className="divide-y divide-line rounded-lg border border-line bg-surface text-sm">
             {log.data.rows.map((r) => (
               <li
                 key={`${r.at}-${r.action}-${r.targetTenantId}`}

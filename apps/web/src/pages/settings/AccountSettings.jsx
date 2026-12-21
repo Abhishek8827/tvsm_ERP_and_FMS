@@ -242,7 +242,7 @@ function AccountsForm({ overview, report }) {
           inputMode="decimal"
           value={text[key]}
           onChange={(e) => setText((p) => ({ ...p, [key]: e.target.value }))}
-          className={`h-10 w-full rounded-md border bg-white px-3 text-right text-sm text-ink focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 ${
+          className={`h-10 w-full rounded-md border bg-surface px-3 text-right text-sm text-ink focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 ${
             parsed[key].error ? "border-danger" : "border-line"
           }`}
         />
@@ -302,7 +302,7 @@ function AccountsForm({ overview, report }) {
                           type="button"
                           aria-label={`Edit ${b.name}`}
                           onClick={() => setBankDialog(b)}
-                          className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-line text-brand transition hover:bg-blue-50"
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-line text-brand transition hover:bg-brand-soft"
                         >
                           <Icon name="pencil" size={15} />
                         </button>
@@ -315,7 +315,7 @@ function AccountsForm({ overview, report }) {
             <button
               type="button"
               onClick={() => setBankDialog("add")}
-              className="inline-flex h-10 items-center justify-center gap-2 self-center rounded-md border border-brand px-4 text-sm font-semibold text-brand transition hover:bg-blue-50"
+              className="inline-flex h-10 items-center justify-center gap-2 self-center rounded-md border border-brand px-4 text-sm font-semibold text-brand transition hover:bg-brand-soft"
             >
               <Icon name="plus" size={16} />
               Add Bank Account
@@ -378,8 +378,8 @@ function AccountsForm({ overview, report }) {
 /** One boxed column of the Accounts section: light-blue header with an icon, then the content. */
 function Panel({ icon, title, children }) {
   return (
-    <section className="min-w-0 overflow-hidden rounded-md border border-line bg-white">
-      <h3 className="flex items-center gap-2 bg-blue-50 px-4 py-3 text-sm font-semibold text-ink">
+    <section className="min-w-0 overflow-hidden rounded-md border border-line bg-surface">
+      <h3 className="flex items-center gap-2 bg-brand-soft px-4 py-3 text-sm font-semibold text-ink">
         <Icon name={icon} size={18} className="text-brand" />
         {title}
       </h3>

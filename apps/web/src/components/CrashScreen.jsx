@@ -17,7 +17,7 @@ export class CrashScreen extends Component {
     return (
       <div
         role="alert"
-        className="flex min-h-screen flex-col items-center justify-center gap-4 bg-white p-6 text-center"
+        className="flex min-h-screen flex-col items-center justify-center gap-4 bg-surface p-6 text-center"
       >
         <h1 className="text-lg font-semibold">
           Something went wrong on this screen
@@ -27,7 +27,7 @@ export class CrashScreen extends Component {
         </p>
         <button
           type="button"
-          className="rounded-md bg-brand px-4 py-2 text-sm font-medium text-white"
+          className="rounded-md bg-brand-fill px-4 py-2 text-sm font-medium text-white"
           onClick={() => window.location.reload()}
         >
           Reload

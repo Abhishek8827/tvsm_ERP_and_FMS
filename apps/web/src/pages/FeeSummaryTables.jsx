@@ -65,7 +65,7 @@ function SummaryTable({ title, data }) {
   return (
     <section
       aria-label={title}
-      className="overflow-hidden rounded-card border border-line bg-surface shadow-sm"
+      className="overflow-hidden rounded-card border border-line bg-surface"
     >
       <h2 className="bg-sidebar px-4 py-2 text-center text-sm font-semibold tracking-wide text-white">
         {title}

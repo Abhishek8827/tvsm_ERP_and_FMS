@@ -48,13 +48,13 @@ function PinScreen({ isSet, onOpen }) {
     <div className="flex min-h-[60vh] items-center justify-center">
       <form
         onSubmit={submit}
-        className="glass flex w-full max-w-sm flex-col gap-4 rounded-lg p-6 shadow-card"
+        className="glass flex w-full max-w-sm flex-col gap-4 rounded-lg p-6"
         aria-label="Settings lock"
       >
         <div className="flex items-center gap-3">
           <span
             aria-hidden="true"
-            className="flex h-10 w-10 items-center justify-center rounded-md bg-blue-50 text-brand ring-1 ring-blue-100"
+            className="flex h-10 w-10 items-center justify-center rounded-md bg-brand-soft text-brand ring-1 ring-brand/20"
           >
             <Lock size={20} />
           </span>

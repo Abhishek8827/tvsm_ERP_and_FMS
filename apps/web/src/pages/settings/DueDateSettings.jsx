@@ -92,7 +92,7 @@ function DueDateForm({ fy, current }) {
       <div className="grid gap-6 lg:grid-cols-2">
         <div
           role="alert"
-          className="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-ink"
+          className="rounded-md border border-warning/30 bg-warning-soft p-3 text-sm text-ink"
         >
           <p className="font-semibold">
             Be careful: this changes money figures.

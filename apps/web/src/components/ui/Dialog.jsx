@@ -49,7 +49,7 @@ export function Dialog({ open, title, onClose, children, footer }) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div
-        className="absolute inset-0 bg-sidebar/50 backdrop-blur-sm"
+        className="absolute inset-0 bg-ink/50"
         onClick={onClose}
         aria-hidden
       />
@@ -59,7 +59,7 @@ export function Dialog({ open, title, onClose, children, footer }) {
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        className="relative flex max-h-[calc(100dvh-2rem)] w-full max-w-md flex-col rounded-lg bg-white p-5 shadow-lift ring-1 ring-line sm:p-6"
+        className="relative flex max-h-[calc(100dvh-2rem)] w-full max-w-md flex-col rounded-lg bg-surface p-5 ring-1 ring-line sm:p-6"
       >
         <h2 id={titleId} className="shrink-0 text-lg font-semibold text-ink">
           {title}

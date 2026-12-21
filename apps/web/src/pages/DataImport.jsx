@@ -89,11 +89,11 @@ function ImportCard({ item }) {
     }
   }
   return (
-    <section className="glass flex flex-col gap-3 rounded-lg p-5 shadow-card">
+    <section className="glass flex flex-col gap-3 rounded-lg p-5">
       <div className="flex items-center gap-3">
         <span
           aria-hidden="true"
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-blue-50 text-brand ring-1 ring-blue-100"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-brand-soft text-brand ring-1 ring-brand/20"
         >
           <item.Icon size={20} />
         </span>
@@ -101,7 +101,7 @@ function ImportCard({ item }) {
           {item.title}
         </h2>
         {item.soon && (
-          <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-600 ring-1 ring-slate-200">
+          <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-ink-muted ring-1 ring-line">
             Soon
           </span>
         )}
@@ -111,7 +111,7 @@ function ImportCard({ item }) {
         <div className="mt-auto flex flex-wrap items-center gap-3">
           <Link
             to={item.to}
-            className="inline-flex min-h-10 items-center gap-2 rounded-md bg-brand px-4 text-sm font-medium text-white transition hover:bg-brand-dark"
+            className="inline-flex min-h-10 items-center gap-2 rounded-md bg-brand-fill px-4 text-sm font-medium text-white transition hover:bg-brand-fill-hover"
           >
             <Upload size={16} />
             Open Import
@@ -120,7 +120,7 @@ function ImportCard({ item }) {
             <button
               type="button"
               onClick={() => void download()}
-              className="inline-flex min-h-10 items-center gap-2 rounded-md px-2 text-sm font-medium text-brand transition hover:bg-blue-50"
+              className="inline-flex min-h-10 items-center gap-2 rounded-md px-2 text-sm font-medium text-brand transition hover:bg-brand-soft"
             >
               <Download size={16} />
               Download Sample
@@ -165,7 +165,7 @@ function RecentImports() {
     { key: "by", header: "Imported by", render: (r) => r.userName ?? "System" },
   ];
   return (
-    <section className="glass rounded-lg p-5 shadow-card">
+    <section className="glass rounded-lg p-5">
       <header className="mb-4 flex items-start gap-3">
         <History size={24} className="mt-0.5 text-ink" />
         <div>

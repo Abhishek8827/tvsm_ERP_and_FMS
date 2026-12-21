@@ -99,7 +99,7 @@ export function EditProfileDialog({ onClose }) {
           ) : (
             <span
               aria-hidden="true"
-              className="flex h-20 w-20 items-center justify-center rounded-full bg-blue-50 text-3xl font-semibold text-brand-dark"
+              className="flex h-20 w-20 items-center justify-center rounded-full bg-brand-soft text-3xl font-semibold text-brand-dark"
             >
               {(name.trim().charAt(0) || "?").toUpperCase()}
             </span>

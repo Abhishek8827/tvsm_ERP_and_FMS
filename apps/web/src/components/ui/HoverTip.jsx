@@ -52,7 +52,7 @@ export function HoverTip({
           <span
             role="tooltip"
             style={pos}
-            className="pointer-events-none fixed z-[60] whitespace-nowrap rounded-lg bg-slate-900 px-2.5 py-1 text-xs font-medium text-white shadow-lift"
+            className="pointer-events-none fixed z-[60] whitespace-nowrap rounded-lg bg-ink px-2.5 py-1 text-xs font-medium text-surface"
           >
             {label}
           </span>,

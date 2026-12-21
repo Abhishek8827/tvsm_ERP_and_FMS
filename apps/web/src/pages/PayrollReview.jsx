@@ -135,7 +135,7 @@ export function PayrollReview({ month }) {
   const t = data.totals;
   return (
     <div className="flex flex-col gap-4">
-      <div className="rounded-md border border-line bg-white p-3 text-sm text-ink-muted">
+      <div className="rounded-md border border-line bg-surface p-3 text-sm text-ink-muted">
         This is worked out fresh every time and{" "}
         <strong>nothing is saved</strong>. It uses the monthly settings,
         approved leave, casual leave (CL), advances and extras of this month.
@@ -147,7 +147,7 @@ export function PayrollReview({ month }) {
           </span>
         )}
       </div>
-      <div className="flex flex-wrap items-center gap-3 rounded-md border border-line bg-white p-3 text-sm">
+      <div className="flex flex-wrap items-center gap-3 rounded-md border border-line bg-surface p-3 text-sm">
         {data.finalized ? (
           <>
             <Badge tone="success">Finalised</Badge>
@@ -234,9 +234,9 @@ export function PayrollReview({ month }) {
       {rows.length === 0 ? (
         <EmptyState title="Nobody in this group" />
       ) : (
-        <div className="glass overflow-x-auto rounded-lg shadow-card">
+        <div className="glass overflow-x-auto rounded-lg">
           <table className="w-full text-left text-sm">
-            <thead className="bg-slate-50 text-xs uppercase tracking-wide text-ink-muted">
+            <thead className="bg-muted text-xs uppercase tracking-wide text-ink-muted">
               <tr>
                 {[
                   "Code",
@@ -321,7 +321,7 @@ export function PayrollReview({ month }) {
                       <td className="px-3 py-2" />
                     </tr>
                     {isOpen && (
-                      <tr className="border-t border-line bg-slate-50/60">
+                      <tr className="border-t border-line bg-muted/60">
                         <td colSpan={14} className="px-3 py-3">
                           {r.warnings.length > 0 && (
                             <ul className="mb-3 list-disc pl-5 text-xs text-warning">

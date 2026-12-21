@@ -15,10 +15,10 @@ export function BackupReminder() {
   return (
     <div
       role="alert"
-      className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900"
+      className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-warning/30 bg-warning-soft px-4 py-3 text-sm text-warning"
     >
       <span className="flex items-center gap-2">
-        <Icon name="alert" size={18} className="shrink-0 text-amber-600" />
+        <Icon name="alert" size={18} className="shrink-0 text-warning" />
         <span>
           {daysSince === null
             ? "No backup has been taken yet."
@@ -28,7 +28,7 @@ export function BackupReminder() {
       </span>
       <Link
         to="/system-settings"
-        className="rounded-lg bg-white px-3 py-1 font-semibold text-brand-dark ring-1 ring-amber-200 transition hover:bg-amber-100"
+        className="rounded-lg bg-surface px-3 py-1 font-semibold text-brand-dark ring-1 ring-warning/30 transition hover:bg-warning-soft"
       >
         Open Backup &amp; Restore
       </Link>

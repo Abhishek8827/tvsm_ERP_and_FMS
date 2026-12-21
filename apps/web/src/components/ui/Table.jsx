@@ -14,10 +14,10 @@ export function Table({
   if (!rows || rows.length === 0)
     return <EmptyState title={emptyTitle} description={emptyDescription} />;
   return (
-    <div className="glass overflow-x-auto rounded-lg shadow-card">
+    <div className="glass overflow-x-auto rounded-lg">
       {/* On a phone (below md) each row becomes a small card: the column name on the left, the value on the right. Same markup, only the styling changes. */}
       <table className="w-full text-left text-sm max-md:block">
-        <thead className="bg-slate-50 text-xs uppercase tracking-wide text-ink-muted max-md:sr-only">
+        <thead className="bg-muted text-xs uppercase tracking-wide text-ink-muted max-md:sr-only">
           <tr>
             {columns.map((c) => (
               <th
@@ -34,7 +34,7 @@ export function Table({
           {rows.map((row) => (
             <tr
               key={rowKey(row)}
-              className="transition-colors hover:bg-slate-50 max-md:block max-md:px-4 max-md:py-3"
+              className="transition-colors hover:bg-muted max-md:block max-md:px-4 max-md:py-3"
             >
               {columns.map((c) => (
                 <td

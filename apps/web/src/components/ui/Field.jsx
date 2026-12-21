@@ -23,7 +23,7 @@ function FieldShell({ label, error, hint, id, required, children }) {
   );
 }
 const control =
-  "min-h-10 w-full rounded-md border bg-white px-3 text-sm text-ink transition placeholder:text-ink-muted hover:border-brand/40 focus:border-brand disabled:bg-app";
+  "min-h-10 w-full rounded-md border bg-surface px-3 text-sm text-ink transition placeholder:text-ink-muted hover:border-brand/40 focus:border-brand disabled:bg-app";
 /** Field-level error support (rule 15): the server's `fields` map is passed straight to `error`. */
 export const Input = forwardRef(function Input(
   { label, error, hint, id, className = "", ...rest },
@@ -44,7 +44,7 @@ export const Input = forwardRef(function Input(
         id={fieldId}
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? `${fieldId}-error` : undefined}
-        className={`${control} ${error ? "border-danger" : "border-line"} ${className}`}
+        className={`${control} ${error ? "border-danger" : "border-line-input"} ${className}`}
         {...rest}
       />
     </FieldShell>
@@ -67,7 +67,7 @@ export const Select = forwardRef(function Select(
         ref={ref}
         id={fieldId}
         aria-invalid={error ? true : undefined}
-        className={`${control} ${error ? "border-danger" : "border-line"} ${className}`}
+        className={`${control} ${error ? "border-danger" : "border-line-input"} ${className}`}
         {...rest}
       >
         {options.map((o) => (

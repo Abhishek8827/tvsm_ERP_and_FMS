@@ -1,24 +1,64 @@
-/* Design tokens from the Figma variables (TDD 12.4). Values are "R G B" so Tailwind can add alpha. */
+/* Design tokens: "Academic Navy and Warm Stone", Swiss and minimal.
+   Values are "R G B" so Tailwind can add alpha (bg-brand/10). Pages never use raw colours:
+   only the semantic names mapped in tailwind.config.js. One place to restyle the whole app. */
 :root {
-  --bg-app: 241 245 249; /* slate-100 #f1f5f9 page: light grey-blue */
-  --bg-surface: 255 255 255; /* #FFFFFF */
-  --bg-sidebar: 30 58 138; /* blue-900 #1e3a8a sidebar */
-  --brand: 37 99 235; /* blue-600 #2563eb */
-  --brand-dark: 30 64 175; /* blue-800 #1e40af */
-  --success: 21 128 61; /* green-700 #15803d */
-  --warning: 180 83 9; /* amber-700 #b45309 (amber-500 is too light for text) */
-  --danger: 185 28 28; /* red-700 #b91c1c */
-  --info: 79 70 229; /* indigo-600 #4f46e5 */
-  --text: 15 23 42; /* slate-900 #0f172a */
-  --text-muted: 71 85 105; /* slate-600 #475569 */
-  --border: 226 232 240; /* slate-300 #e2e8f0 */
+  /* Surfaces */
+  --bg-app: 250 249 246; /* #FAF9F6 warm alabaster canvas */
+  --bg-surface: 255 255 255; /* #FFFFFF cards, tables, fields */
+  --bg-muted: 245 245 244; /* #F5F5F4 quiet fills, hovers, zebra rows */
+  --bg-sidebar: 30 58 138; /* #1E3A8A deep navy block (dialog header strips) */
+  /* Text */
+  --text: 28 25 23; /* #1C1917 deep charcoal */
+  --text-muted: 87 83 78; /* #57534E */
+  /* Lines: hairlines separate things instead of shadows */
+  --border: 231 229 228; /* #E7E5E4 */
+  --border-input: 135 129 124; /* #87817C form controls, 3:1 against white (WCAG 1.4.11) */
+  /* Brand: academic navy. "brand" is for text, links, rings; "brand-fill" is for filled buttons. */
+  --brand: 30 58 138; /* #1E3A8A */
+  --brand-dark: 23 37 84; /* #172554 */
+  --brand-fill: 30 58 138;
+  --brand-fill-hover: 23 37 84;
+  --brand-soft: 238 242 250; /* light navy tint */
+  --brand-soft-strong: 220 228 245;
+  /* Accent: warm ochre for highlights and notices. Fills, rules and borders only, never text
+     (3.2:1 on white). Use "warning" for ochre text. */
+  --accent: 217 119 6; /* #D97706 */
+  --accent-soft: 255 247 237;
+  /* Status. Text always carries the meaning; colour only reinforces it. */
+  --success: 21 128 61;
+  --success-soft: 240 253 244;
+  --warning: 180 83 9; /* amber-700, readable as text */
+  --warning-soft: 255 251 235;
+  --danger: 185 28 28;
+  --danger-soft: 254 242 242;
+  --danger-fill: 185 28 28;
+  --info: 29 78 216;
 }
 
-/* Shared "glass" look: translucent white cards over a soft gradient page. Changing these three
-   lines restyles every page, because all cards, tables and fields use them. */
-:root {
-  --glass: 255 255 255 / 0.78;
-  --glass-border: 255 255 255 / 0.7;
-  --page-glow-1: 37 99 235 / 0.14;
-  --page-glow-2: 147 51 234 / 0.08;
+/* Dark mode: warm charcoal, the same names. Nothing else in the app needs dark styles. */
+html.dark {
+  --bg-app: 12 10 9;
+  --bg-surface: 28 25 23;
+  --bg-muted: 41 37 36;
+  --bg-sidebar: 15 27 61;
+  --text: 245 245 244;
+  --text-muted: 168 162 158;
+  --border: 58 54 52;
+  --border-input: 120 113 108;
+  --brand: 125 170 250; /* light navy for text and rings on dark */
+  --brand-dark: 191 211 253;
+  --brand-fill: 29 78 216; /* white text on this is 6.7:1 */
+  --brand-fill-hover: 37 99 235;
+  --brand-soft: 27 36 64;
+  --brand-soft-strong: 33 48 90;
+  --accent: 245 158 11;
+  --accent-soft: 58 40 14;
+  --success: 74 222 128;
+  --success-soft: 20 46 30;
+  --warning: 252 211 77;
+  --warning-soft: 58 44 14;
+  --danger: 248 113 113;
+  --danger-soft: 62 26 26;
+  --danger-fill: 185 28 28; /* white on the light dark-mode red is only 2.8:1, so fills stay deep red */
+  --info: 147 197 253;
 }

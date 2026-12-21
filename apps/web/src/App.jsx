@@ -197,7 +197,7 @@ function WelcomeSplash({ role, onDone }) {
     <div
       role="status"
       aria-live="polite"
-      className="welcome-screen fixed inset-0 z-[100] flex items-center justify-center bg-white"
+      className="welcome-screen fixed inset-0 z-[100] flex items-center justify-center bg-surface"
     >
       <p className="welcome-text text-3xl font-semibold text-ink md:text-5xl">
         Welcome, {ROLE_NAME[role] ?? "User"}
@@ -224,7 +224,7 @@ function StartScreen({ reconnecting = false, onRetry, onSignOut }) {
     <div
       role="status"
       aria-live="polite"
-      className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-5 bg-white"
+      className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-5 bg-surface"
     >
       <img
         src="/ak.jpg"
@@ -252,17 +252,17 @@ function StartScreen({ reconnecting = false, onRetry, onSignOut }) {
       {reconnecting && (
         <div
           role="status"
-          className="fixed bottom-4 left-4 flex max-w-xs items-center gap-3 rounded-md border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-900 shadow-card"
+          className="fixed bottom-4 left-4 flex max-w-xs items-center gap-3 rounded-md border border-brand/30 bg-brand-soft px-4 py-3 text-sm text-brand-dark"
         >
           <span
             aria-hidden
-            className="h-2.5 w-2.5 shrink-0 animate-pulse rounded-full bg-brand"
+            className="h-2.5 w-2.5 shrink-0 animate-pulse rounded-full bg-brand-fill"
           />
           <span>
             <span className="block font-medium">
               This is taking longer than usual.
             </span>
-            <span className="block text-xs text-blue-800/80">
+            <span className="block text-xs text-brand-dark/80">
               Please keep this page open. We'll keep trying.
             </span>
           </span>

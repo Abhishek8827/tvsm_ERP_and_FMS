@@ -77,3 +77,5 @@ Not verified: a browser click-through on the live site. Children admitted for ne
 - Manual checklist (TEST_PLAN.md) passed on staging.
 - Docs and this file updated.
 - Owner approved in writing.
+
+- 2026-12-21: New look (Navy and Warm Stone, Swiss) built in one PR. Not checked in a browser on real screens; see DECISIONS.

@@ -43,7 +43,7 @@ export function MenuButton({ label, items, disabled = false }) {
         aria-expanded={!!pos}
         disabled={disabled}
         onClick={() => (pos ? close() : open())}
-        className="inline-flex h-10 w-10 items-center justify-center rounded-md border border-line bg-white text-ink transition hover:bg-blue-100 hover:text-brand-dark disabled:opacity-50"
+        className="inline-flex h-10 w-10 items-center justify-center rounded-md border border-line bg-surface text-ink transition hover:bg-brand-soft hover:text-brand-dark disabled:opacity-50"
       >
         <MoreVertical size={18} />
       </button>
@@ -53,7 +53,7 @@ export function MenuButton({ label, items, disabled = false }) {
             role="menu"
             data-menu-button
             style={{ right: pos.right, top: pos.top }}
-            className="fixed z-[60] min-w-40 rounded-md border border-line bg-white p-1 shadow-lift"
+            className="fixed z-[60] min-w-40 rounded-md border border-line bg-surface p-1"
           >
             {items.map((it) => (
               <button
@@ -64,7 +64,7 @@ export function MenuButton({ label, items, disabled = false }) {
                   close();
                   it.onClick();
                 }}
-                className="flex w-full items-center rounded-lg px-3 py-2 text-left text-sm text-ink transition hover:bg-blue-100 hover:text-brand-dark"
+                className="flex w-full items-center rounded-lg px-3 py-2 text-left text-sm text-ink transition hover:bg-brand-soft hover:text-brand-dark"
               >
                 {it.label}
               </button>

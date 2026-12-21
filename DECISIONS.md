@@ -258,3 +258,13 @@ See the Step 1 report for the list with the step each one blocks.
 - **Switch off** also disables the Firebase account and signs the person out everywhere.
 - The old shared Owner and Admin account: the Admin was moved to its own login on 2026-12-20; the old Owner is deleted from this screen after the PR is merged.
 - **School login email is locked after creation** (owner, 2026-12-20): neither the Admin nor the Owner can change a school person's sign-in email. An edit request that carries an email is refused (400), not ignored. To use another email: add a new login and switch the old one off.
+
+## 2026-12-21: New look, "Academic Navy and Warm Stone" (Swiss and minimal) (owner)
+
+- Palette (owner's): canvas `#FAF9F6`, cards `#FFFFFF` with `#E7E5E4` hairlines, brand and active menu `#1E3A8A`, accent `#D97706`, text `#1C1917`. Sidebar is white with a hairline; the active item is navy.
+- Flat by default: hairline borders instead of shadows, no glow, no hover lift, no gradients or blur. Corners 2 to 6px. Inter stays.
+- All colours come from `styles/tokens.css` (light and dark in one file). Added tokens: `muted`, `border-input`, `brand-fill`, `brand-soft`, `accent`, `success/warning/danger-soft`, `danger-fill`, `text-2xs`. The per-colour dark-mode overrides in `index.css` are gone; dark mode now only changes token values.
+- The ochre accent is for fills, rules and borders only. As text it is 3.2:1 on white, so ochre text uses `warning`.
+- Form control borders use a stronger token (`border-input`, 3:1) so fields are visible.
+- Printed receipts, Transfer Certificate and Bonafide keep their own colours (school documents, unchanged).
+- `contrast.test.js` now checks light and dark for text (4.5:1), filled buttons, control borders and focus rings (3:1).

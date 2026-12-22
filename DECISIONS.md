@@ -267,4 +267,3 @@ See the Step 1 report for the list with the step each one blocks.
 - **Accountant, read side now:** dashboard overview, receipts, fee views, transport (view only), staff records (view only), cashbook, expenses, petty cash, bank and cash, reports, audit log. Write side comes later: P3, P4, P5. **[dev default, owner did not answer]** view-only for staff records and transport.
 - **`passwordMin(role)` throws for an unknown role** (no fallback to the Admin length), as ROLES.md section 5 says. The old test that expected the fallback was replaced.
 - **Known gaps between ROLES.md and code, left as is:** Cashier add/edit student (code: Admin only); Accountant cancellation request (P4), receipts menu (P3) and payroll prepare (P5).
-

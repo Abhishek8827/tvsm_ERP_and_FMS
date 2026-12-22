@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { z } from "zod";
-import { requireRole } from "../middleware/requireRole.js";
+import { requirePermission } from "../middleware/requirePermission.js";
 import { AUDIT_ACTIONS } from "../models/AuditLog.js";
 import { recordAudit } from "../services/audit.js";
 import { AppError } from "../utils/errors.js";
@@ -37,7 +37,7 @@ export const csvCell = (v) => {
  */
 export function auditLogRouter(deps, authenticate) {
   const router = Router();
-  const view = [authenticate, requireRole("admin", "principal")];
+  const view = [authenticate, requirePermission("audit.view")];
   const wrap = (fn) => async (req, res, next) => {
     try {
       await fn(req, res);

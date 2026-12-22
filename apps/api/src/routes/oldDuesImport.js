@@ -3,7 +3,7 @@ import { readSheet } from "read-excel-file/universal";
 import writeXlsxFile from "write-excel-file/node";
 import { z } from "zod";
 import { getFinancialYear, sessionStartYear } from "@erp/shared";
-import { requireRole } from "../middleware/requireRole.js";
+import { requirePermission } from "../middleware/requirePermission.js";
 import { recordAudit } from "../services/audit.js";
 import {
   OLD_DUES_HEADERS,
@@ -26,7 +26,7 @@ const query = z.object({ commit: z.enum(["true", "false"]).default("false") });
  */
 export function oldDuesImportRouter(deps, authenticate) {
   const router = Router();
-  const adminOnly = [authenticate, requireRole("admin")];
+  const adminOnly = [authenticate, requirePermission("student.import")];
 
   router.get("/old-dues/template", ...adminOnly, async (_req, res, next) => {
     try {

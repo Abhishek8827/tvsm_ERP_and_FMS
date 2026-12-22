@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { z } from "zod";
 import { getFinancialYear, todayIst } from "@erp/shared";
-import { requireRole } from "../middleware/requireRole.js";
+import { requirePermission } from "../middleware/requirePermission.js";
 import { recordAudit } from "../services/audit.js";
 import { OLD_HEADS, OLD_HEAD_LABEL } from "../services/oldFees.js";
 import { AppError, notFound } from "../utils/errors.js";
@@ -50,7 +50,7 @@ export function oldFeeAdjustmentsRouter(deps, authenticate) {
   router.get(
     "/students/:id/old-fee-adjustments",
     authenticate,
-    requireRole("admin", "principal", "cashier"),
+    requirePermission("student.fee.view"),
     wrap(async (req, res) => {
       const { fy } = z.object({ fy: fyField.optional() }).parse(req.query);
       const tenantId = req.user.tenantId;
@@ -71,7 +71,7 @@ export function oldFeeAdjustmentsRouter(deps, authenticate) {
   router.post(
     "/students/:id/old-fee-adjustments",
     authenticate,
-    requireRole("admin"),
+    requirePermission("student.oldfee.write"),
     wrap(async (req, res) => {
       const b = body.parse(req.body);
       const tenantId = req.user.tenantId;

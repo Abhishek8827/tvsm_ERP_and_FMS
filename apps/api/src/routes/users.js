@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { z } from "zod";
-import { ROLES, passwordProblem } from "@erp/shared";
-import { requireRole } from "../middleware/requireRole.js";
+import { ASSIGNABLE_ROLES, passwordProblem } from "@erp/shared";
+import { requirePermission } from "../middleware/requirePermission.js";
 import { sharedAccountProblem } from "../services/ownerGuard.js";
 import { removeUserSafely } from "../services/userRemoval.js";
 import { recordAudit } from "../services/audit.js";
@@ -17,7 +17,7 @@ const createBody = z
   .object({
     name: z.string().trim().min(2, "Enter the name").max(80),
     email: z.string().trim().toLowerCase().email("Enter a valid email"),
-    role: z.enum(ROLES),
+    role: z.enum(ASSIGNABLE_ROLES),
     password,
   })
   .superRefine((b, ctx) => {
@@ -28,7 +28,7 @@ const createBody = z
 const patchBody = z
   .object({
     name: z.string().trim().min(2).max(80).optional(),
-    role: z.enum(ROLES).optional(),
+    role: z.enum(ASSIGNABLE_ROLES).optional(),
     isActive: z.boolean().optional(),
   })
   .strict() // an email (or anything else) is refused, never silently ignored
@@ -54,7 +54,7 @@ const shape = (u) => ({
  */
 export function usersRouter(deps, authenticate) {
   const router = Router();
-  const admin = [authenticate, requireRole("admin")];
+  const admin = [authenticate, requirePermission("user.manage")];
   const fb = () => {
     if (!deps.firebaseAuth)
       throw new AppError(

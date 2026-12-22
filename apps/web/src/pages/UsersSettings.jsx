@@ -20,6 +20,7 @@ import { dateTimeText } from "../lib/dates";
 
 const ROLE_OPTIONS = [
   { value: "cashier", label: "Cashier" },
+  { value: "accountant", label: "Accountant" },
   { value: "principal", label: "Principal" },
   { value: "admin", label: "Admin" },
 ];

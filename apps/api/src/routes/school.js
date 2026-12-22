@@ -1,7 +1,7 @@
 import express, { Router } from "express";
 import { z } from "zod";
 import { SCHOOL } from "@erp/shared";
-import { requireRole } from "../middleware/requireRole.js";
+import { requirePermission } from "../middleware/requirePermission.js";
 import { recordAudit } from "../services/audit.js";
 import { AppError } from "../utils/errors.js";
 import { imageInfo } from "../utils/imageInfo.js";
@@ -77,8 +77,8 @@ const defaults = () => ({
  */
 export function schoolRouter(deps, authenticate) {
   const router = Router();
-  const anyRole = [authenticate, requireRole("admin", "principal", "cashier")];
-  const admin = [authenticate, requireRole("admin")];
+  const anyRole = [authenticate, requirePermission("school.view")];
+  const admin = [authenticate, requirePermission("school.manage")];
   const wrap = (fn) => async (req, res, next) => {
     try {
       await fn(req, res);

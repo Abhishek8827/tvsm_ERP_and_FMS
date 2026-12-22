@@ -1,7 +1,7 @@
 import { Router } from "express";
 import rateLimit from "express-rate-limit";
 import { z } from "zod";
-import { requireRole } from "../middleware/requireRole.js";
+import { requirePermission } from "../middleware/requirePermission.js";
 import { runWipe } from "../services/dataReset.js";
 import { recordAudit } from "../services/audit.js";
 import {
@@ -33,7 +33,7 @@ const body = z.object({
  */
 export function hardResetRouter(deps, authenticate) {
   const router = Router();
-  const admin = [authenticate, requireRole("admin")];
+  const admin = [authenticate, requirePermission("system.hardreset")];
   const cfg = () => deps.hardReset ?? { enabled: false };
   // Owner's decision: no school role may erase a school. The server never sets `schoolRoles`, so
   // this is empty in production; the lock tests set it until the Owner action exists (phase P6).

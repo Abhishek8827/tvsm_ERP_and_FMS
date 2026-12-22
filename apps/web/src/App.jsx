@@ -7,7 +7,7 @@ import {
   useNavigate,
   useParams,
 } from "react-router-dom";
-import { SOFTWARE, navForRole } from "@erp/shared";
+import { SOFTWARE, navForRole, can } from "@erp/shared";
 import { useAuth } from "./auth/AuthContext";
 import { ClassSetupGate } from "./components/ClassSetupGate";
 import { Button, ErrorState } from "./components/ui";
@@ -179,6 +179,8 @@ const ROLE_NAME = {
   admin: "Admin",
   cashier: "Cashier",
   principal: "Principal",
+  accountant: "Accountant",
+  teacher: "Teacher",
 };
 
 /**
@@ -396,19 +398,19 @@ export function App() {
             .map((i) => (
               <Route key={i.key} path={i.path} element={<ComingSoon />} />
             ))}
-          {(role === "admin" || role === "principal") && (
+          {can(role, "accounts.view") && (
             <Route path="/petty-cash" element={<PettyCash />} />
           )}
-          {(role === "admin" || role === "principal") && (
+          {can(role, "accounts.view") && (
             <Route path="/bank-cash" element={<BankCash />} />
           )}
-          {(role === "admin" || role === "principal") && (
+          {can(role, "accounts.view") && (
             <Route path="/expense-vouchers" element={<ExpenseVouchers />} />
           )}
-          {(role === "admin" || role === "principal") && (
+          {can(role, "accounts.view") && (
             <Route path="/payments" element={<ExpensePayments />} />
           )}
-          {(role === "admin" || role === "principal") && (
+          {can(role, "accounts.view") && (
             <Route path="/expense-vouchers/:id" element={<ExpenseVoucher />} />
           )}
           {/* old addresses (bookmarks, old links) */}
@@ -422,15 +424,15 @@ export function App() {
             path="/fees-database/students/:id"
             element={<StudentFeeDetails />}
           />
-          {(role === "admin" || role === "principal") && (
+          {can(role, "rebate.view") && (
             <Route path="/rebates" element={<Rebates />} />
           )}
           <Route path="/transport" element={<Transport />} />
           <Route path="/cashbook" element={<Cashbook />} />
-          {(role === "admin" || role === "principal") && (
+          {can(role, "report.view") && (
             <Route path="/reports" element={<Reports />} />
           )}
-          {(role === "admin" || role === "principal") && (
+          {can(role, "audit.view") && (
             <Route path="/audit-log" element={<AuditLog />} />
           )}
           <Route
@@ -441,72 +443,72 @@ export function App() {
             path="/bonafide-certificate"
             element={<BonafideCertificate />}
           />
-          {(role === "admin" || role === "principal") && (
+          {can(role, "session.view") && (
             <Route path="/session" element={<Session />} />
           )}
-          {(role === "admin" || role === "principal") && (
+          {can(role, "promotion.view") && (
             <Route path="/promotion" element={<Promotion />} />
           )}
-          {role === "admin" && (
+          {can(role, "cancellation.decide") && (
             <Route path="/approvals" element={<Approvals />} />
           )}
-          {role === "admin" && (
+          {can(role, "user.manage") && (
             <Route path="/users-settings" element={<UsersSettings />} />
           )}
-          {role === "admin" && (
+          {can(role, "class.manage") && (
             <Route path="/classes" element={<ClassSetup />} />
           )}
-          {role === "admin" && (
+          {can(role, "backup.manage") && (
             <Route path="/system-settings" element={<SystemSettings />} />
           )}
           <Route path="/new-admissions" element={<NewAdmissions />} />
           <Route path="/students" element={<Students />} />
-          {(role === "admin" || role === "principal") && (
+          {can(role, "employee.read") && (
             <Route path="/employees" element={<Employees />} />
           )}
-          {(role === "admin" || role === "principal") && (
+          {can(role, "payroll.read") && (
             <Route path="/payroll" element={<Payroll />} />
           )}
-          {(role === "admin" || role === "principal") && (
+          {can(role, "employee.read") && (
             <Route path="/employees/:id" element={<EmployeeProfile />} />
           )}
           <Route path="/students/:id" element={<StudentProfile />} />
           <Route path="/fee-structure" element={<FeeStructure />} />
           <Route path="/receipts/:id" element={<ReceiptView />} />
-          {role === "cashier" && (
+          {can(role, "receipt.cancel.request") && (
             <Route path="/receipts" element={<Receipts />} />
           )}
-          {role === "admin" && (
+          {can(role, "receipt.export") && (
             <Route path="/fees-receipts" element={<Receipts />} />
           )}
-          {(role === "cashier" || role === "admin") && (
+          {can(role, "receipt.collect") && (
             <Route path="/collect-fee" element={<CollectFee />} />
           )}
-          {role === "admin" && (
+          {can(role, "student.import") && (
             <Route path="/data-import" element={<DataImport />} />
           )}
-          {role === "admin" && (
+          {can(role, "student.import") && (
             <Route path="/data-import/students" element={<ImportStudents />} />
           )}
-          {role === "admin" && (
+          {can(role, "student.import") && (
             <Route path="/data-import/old-fees" element={<ImportOldFees />} />
           )}
-          {role === "admin" && (
+          {can(role, "student.import") && (
             <Route
               path="/data-import/receipts/:kind"
               element={<ImportReceipts />}
             />
           )}
-          {role === "admin" && (
+          {can(role, "employee.write") && (
             <Route path="/employees/new" element={<EmployeeForm />} />
           )}
-          {role === "admin" && (
+          {can(role, "employee.write") && (
             <Route path="/employees/:id/edit" element={<EmployeeForm />} />
           )}
-          {role === "admin" && (
+          {can(role, "student.write") && (
             <Route path="/students/new" element={<StudentForm />} />
           )}
-          {role === "admin" && (
+          {can(role, "student.write") && (
             <Route path="/students/:id/edit" element={<StudentForm />} />
           )}
           <Route path="*" element={<Navigate to="/" replace />} />

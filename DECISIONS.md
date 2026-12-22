@@ -258,3 +258,13 @@ See the Step 1 report for the list with the step each one blocks.
 - **Switch off** also disables the Firebase account and signs the person out everywhere.
 - The old shared Owner and Admin account: the Admin was moved to its own login on 2026-12-20; the old Owner is deleted from this screen after the PR is merged.
 - **School login email is locked after creation** (owner, 2026-12-20): neither the Admin nor the Owner can change a school person's sign-in email. An edit request that carries an email is refused (400), not ignored. To use another email: add a new login and switch the old one off.
+
+## 2026-12-22: P1 roles and permission map (owner)
+
+- **One map, enforced on the server.** `packages/shared/src/permissions.js` lists which roles hold each permission. Every school route calls `requirePermission(name)`; a misspelt name fails at server start. Owner routes keep `requireRole("owner")` (the Owner is not a school role). Menu items and web route gates read the same map.
+- **Cashier loses the Cashbook** (owner, yes). Cashbook is for Admin, Principal and Accountant.
+- **Teacher hidden until P2** (owner, yes): the role exists in the map with `school.view` only and cannot be assigned yet.
+- **Accountant, read side now:** dashboard overview, receipts, fee views, transport (view only), staff records (view only), cashbook, expenses, petty cash, bank and cash, reports, audit log. Write side comes later: P3, P4, P5. **[dev default, owner did not answer]** view-only for staff records and transport.
+- **`passwordMin(role)` throws for an unknown role** (no fallback to the Admin length), as ROLES.md section 5 says. The old test that expected the fallback was replaced.
+- **Known gaps between ROLES.md and code, left as is:** Cashier add/edit student (code: Admin only); Accountant cancellation request (P4), receipts menu (P3) and payroll prepare (P5).
+

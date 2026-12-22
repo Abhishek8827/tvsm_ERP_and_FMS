@@ -12,7 +12,7 @@ import {
   maskAadhaar,
   maskPan,
 } from "@erp/shared";
-import { requireRole } from "../middleware/requireRole.js";
+import { requirePermission } from "../middleware/requirePermission.js";
 import { recordAudit } from "../services/audit.js";
 import { AppError, notFound } from "../utils/errors.js";
 
@@ -144,8 +144,8 @@ const shapeSalary = (s) => ({
 /** Employees: Admin and Principal can read, only the Admin can change. The Cashier has no access. */
 export function employeesRouter(deps, authenticate) {
   const router = Router();
-  const read = [authenticate, requireRole("admin", "principal")];
-  const write = [authenticate, requireRole("admin")];
+  const read = [authenticate, requirePermission("employee.read")];
+  const write = [authenticate, requirePermission("employee.write")];
   const dup = () =>
     new AppError(
       "DUPLICATE",

@@ -2,12 +2,14 @@
 
 Status values: Not started / In progress / Built (not verified) / Verified / Done.
 Only "Done" means the phase is finished. A phase is Done when its Definition of Done is met (CLAUDE.md) and the owner approves.
-Last updated: 2026-12-14
+Last updated: 2026-12-22
 
-## Current phase: B8 (fee structure draft, finalize, change)
+## Current phase: P1 (roles and permission map)
 
-On `fix/b8-fee-structure`. Not verified: a browser click-through.
-Done in this PR: custom heads (start month, ticked months, switch on again) and the fee change from a chosen month. Late fee was cancelled by the owner (2026-12-16). Advance carry-forward is built on `feat/advance-carry` (see DECISIONS.md, 2026-12-15 and 2026-12-18).
+On `feat/p1-roles-permissions`. Built, not verified in a browser.
+Done: one permission map in `packages/shared/src/permissions.js`; every school route uses `requirePermission(name)` (only `routes/owner.js` keeps `requireRole("owner")`); Accountant role is assignable (read-only for now); Teacher exists in the map with `school.view` only and is hidden from the role lists until P2; the Cashier no longer sees the Cashbook; an unknown role fails password checks.
+Not done (later phases): Accountant writes (P3 expenses, cash, deposit; P4 cancellation requests; P5 payroll prepare); Teacher scope (P2).
+B8, advance carry-forward, forgot password and the Owners screen are merged on main.
 
 ## Earlier: B9 (year change and dues)
 

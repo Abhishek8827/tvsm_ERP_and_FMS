@@ -105,5 +105,10 @@ Two accounts, two emails, two passwords. Example: a teacher who also collects fe
 
 ## 8. OPEN
 
-- Accountant: may they edit staff records? (item 5)
-- Accountant: confirm view of transport fee settings in P1.
+- Accountant: may they edit staff records? (item 5). P1 default: view only.
+- Accountant: confirm view of transport fee settings. P1 default: view only.
+- Cashier add/edit student (matrix says Y, code is Admin only): decide before the gap is closed.
+
+## 9. Status
+
+P1 (2026-12-22): the permission map is built and enforced on every school route. Teacher scope (P2) and Accountant writes (P3 to P5) are not built.

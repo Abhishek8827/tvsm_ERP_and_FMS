@@ -25,6 +25,7 @@ const ROLE_OPTIONS = [
   { value: "admin", label: "Admin" },
   { value: "principal", label: "Principal" },
   { value: "cashier", label: "Cashier" },
+  { value: "accountant", label: "Accountant" },
 ];
 const roleName = (r) => ROLE_OPTIONS.find((o) => o.value === r)?.label ?? r;
 

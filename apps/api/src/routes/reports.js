@@ -9,7 +9,7 @@ import {
   rupeesToPaise,
   todayIst,
 } from "@erp/shared";
-import { requireRole } from "../middleware/requireRole.js";
+import { requirePermission } from "../middleware/requirePermission.js";
 import { recordAudit } from "../services/audit.js";
 import {
   buildBalanceSheet,
@@ -56,8 +56,8 @@ const dayNumber = (d) =>
  */
 export function reportsRouter(deps, authenticate) {
   const router = Router();
-  const view = [authenticate, requireRole("admin", "principal")];
-  const adminOnly = [authenticate, requireRole("admin")];
+  const view = [authenticate, requirePermission("report.view")];
+  const adminOnly = [authenticate, requirePermission("report.manage")];
   const wrap = (fn) => async (req, res, next) => {
     try {
       await fn(req, res);

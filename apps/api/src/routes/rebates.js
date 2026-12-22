@@ -11,7 +11,7 @@ import {
   getFinancialYear,
   istDateString,
 } from "@erp/shared";
-import { requireRole } from "../middleware/requireRole.js";
+import { requirePermission } from "../middleware/requirePermission.js";
 import { recordAudit } from "../services/audit.js";
 import {
   REBATE_IMPORT_HEADERS,
@@ -78,8 +78,8 @@ const importQuery = z.object({
  */
 export function rebatesRouter(deps, authenticate) {
   const router = Router();
-  const view = [authenticate, requireRole("admin", "principal")];
-  const adminOnly = [authenticate, requireRole("admin")];
+  const view = [authenticate, requirePermission("rebate.view")];
+  const adminOnly = [authenticate, requirePermission("rebate.manage")];
   const wrap = (fn) => async (req, res, next) => {
     try {
       await fn(req, res);

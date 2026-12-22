@@ -19,7 +19,7 @@ import {
   istDateString,
   todayIst,
 } from "@erp/shared";
-import { requireRole } from "../middleware/requireRole.js";
+import { requirePermission } from "../middleware/requirePermission.js";
 import { recordAudit } from "../services/audit.js";
 import { chargesForStudent, postAdvanceMonths } from "../services/feePlan.js";
 import { advancesFor } from "../services/advances.js";
@@ -229,9 +229,10 @@ function upcomingMonths({ student, chart, fy, kind, charges }) {
  */
 export function receiptsRouter(deps, authenticate) {
   const router = Router();
-  const look = [authenticate, requireRole("admin", "principal", "cashier")];
+  const look = [authenticate, requirePermission("receipt.view")];
+  const duesGuard = [authenticate, requirePermission("dues.view")];
 
-  router.get("/students/:id/dues", ...look, async (req, res, next) => {
+  router.get("/students/:id/dues", ...duesGuard, async (req, res, next) => {
     try {
       const kind = kindField.parse(req.query.kind);
       const tenantId = req.user.tenantId;
@@ -322,7 +323,7 @@ export function receiptsRouter(deps, authenticate) {
       legacyHeaders: false,
     }),
     authenticate,
-    requireRole("cashier", "admin"),
+    requirePermission("receipt.collect"),
     async (req, res, next) => {
       try {
         const key = idemKey.parse(req.get("Idempotency-Key"));
@@ -483,7 +484,7 @@ export function receiptsRouter(deps, authenticate) {
   router.get(
     "/receipts/export",
     authenticate,
-    requireRole("admin"),
+    requirePermission("receipt.export"),
     async (req, res, next) => {
       try {
         const f = listQuery
@@ -600,7 +601,7 @@ export function receiptsRouter(deps, authenticate) {
   router.post(
     "/receipts/:id/reprint",
     authenticate,
-    requireRole("admin", "cashier"),
+    requirePermission("receipt.reprint"),
     async (req, res, next) => {
       try {
         const r = await deps.receiptStore.findById(
@@ -630,7 +631,7 @@ export function receiptsRouter(deps, authenticate) {
   router.post(
     "/receipts/:id/cancel-request",
     authenticate,
-    requireRole("cashier"),
+    requirePermission("receipt.cancel.request"),
     async (req, res, next) => {
       try {
         const { reason } = cancelBody.parse(req.body);
@@ -683,7 +684,7 @@ export function receiptsRouter(deps, authenticate) {
   router.post(
     "/receipts/:id/cancel",
     authenticate,
-    requireRole("admin"),
+    requirePermission("receipt.cancel"),
     async (req, res, next) => {
       try {
         const { reason } = cancelBody.parse(req.body);

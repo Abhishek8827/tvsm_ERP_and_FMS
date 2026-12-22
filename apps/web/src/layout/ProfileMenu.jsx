@@ -12,6 +12,8 @@ const ROLE_LABEL = {
   admin: "Admin",
   principal: "Principal",
   cashier: "Cashier",
+  accountant: "Accountant",
+  teacher: "Teacher",
 };
 
 /** Round photo, or the first letter of the name when there is no photo. */

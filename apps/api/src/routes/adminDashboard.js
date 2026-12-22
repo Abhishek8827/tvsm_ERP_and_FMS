@@ -2,7 +2,7 @@ import { Router } from "express";
 import { z } from "zod";
 import { CLASS_KEYS, getFinancialYear, todayIst } from "@erp/shared";
 import { unclosedYears } from "../services/openDues.js";
-import { requireRole } from "../middleware/requireRole.js";
+import { requirePermission } from "../middleware/requirePermission.js";
 import {
   buildFeeRows,
   totalsByKind,
@@ -76,7 +76,7 @@ export function adminDashboardRouter(deps, authenticate) {
   router.get(
     "/dashboard/overview",
     authenticate,
-    requireRole("admin", "principal"),
+    requirePermission("dashboard.overview"),
     async (req, res, next) => {
       try {
         const tenantId = req.user.tenantId;
@@ -151,7 +151,7 @@ export function adminDashboardRouter(deps, authenticate) {
   router.get(
     "/dashboard/collection",
     authenticate,
-    requireRole("admin", "principal", "cashier"),
+    requirePermission("dashboard.collection"),
     async (req, res, next) => {
       try {
         const today = todayIst();
@@ -173,7 +173,7 @@ export function adminDashboardRouter(deps, authenticate) {
   router.get(
     "/dashboard/fee-totals",
     authenticate,
-    requireRole("admin", "principal", "cashier"),
+    requirePermission("dashboard.collection"),
     async (req, res, next) => {
       try {
         const fy = getFinancialYear(new Date());
@@ -199,7 +199,7 @@ export function adminDashboardRouter(deps, authenticate) {
   router.get(
     "/dashboard/class-strength",
     authenticate,
-    requireRole("admin", "principal", "cashier"),
+    requirePermission("dashboard.collection"),
     async (req, res, next) => {
       try {
         const { status } = strengthQuery.parse(req.query);
@@ -228,7 +228,7 @@ export function adminDashboardRouter(deps, authenticate) {
   router.get(
     "/dashboard/fee-summary",
     authenticate,
-    requireRole("admin", "principal"),
+    requirePermission("dashboard.fee-summary"),
     async (req, res, next) => {
       try {
         const q = summaryQuery.parse(req.query);

@@ -14,7 +14,7 @@ import {
   planRebate,
   todayIst,
 } from "@erp/shared";
-import { requireRole } from "../middleware/requireRole.js";
+import { requirePermission } from "../middleware/requirePermission.js";
 import { recordAudit } from "../services/audit.js";
 import {
   buildFeeRows,
@@ -138,7 +138,7 @@ const shapeRebate = (r) => ({
  */
 export function feesDatabaseRouter(deps, authenticate) {
   const router = Router();
-  const all = [authenticate, requireRole("admin", "principal", "cashier")];
+  const all = [authenticate, requirePermission("feesdb.view")];
   const wrap = (fn) => async (req, res, next) => {
     try {
       await fn(req, res);
@@ -202,7 +202,7 @@ export function feesDatabaseRouter(deps, authenticate) {
   router.get(
     "/fees-database/export",
     authenticate,
-    requireRole("admin", "principal"),
+    requirePermission("feesdb.export"),
     wrap(async (req, res) => {
       const f = filterQuery.parse(req.query);
       const { fy, rows } = await rowsFor(req, f);
@@ -293,7 +293,7 @@ export function feesDatabaseRouter(deps, authenticate) {
   router.get(
     "/students/:id/rebates",
     authenticate,
-    requireRole("admin", "principal"),
+    requirePermission("rebate.view"),
     wrap(async (req, res) => {
       const rows = await deps.rebateStore.listForStudent(
         req.user.tenantId,
@@ -306,7 +306,7 @@ export function feesDatabaseRouter(deps, authenticate) {
   router.post(
     "/students/:id/rebates",
     authenticate,
-    requireRole("admin"),
+    requirePermission("rebate.manage"),
     wrap(async (req, res) => {
       const body = rebateBody.parse(req.body);
       const tenantId = req.user.tenantId;
@@ -392,7 +392,7 @@ export function feesDatabaseRouter(deps, authenticate) {
   router.get(
     "/students/:id/fee-details",
     authenticate,
-    requireRole("admin", "principal", "cashier"),
+    requirePermission("student.fee.view"),
     wrap(async (req, res) => {
       const q = detailsQuery.parse(req.query);
       const tenantId = req.user.tenantId;
@@ -563,7 +563,7 @@ export function feesDatabaseRouter(deps, authenticate) {
   router.post(
     "/rebates/:id/reverse",
     authenticate,
-    requireRole("admin"),
+    requirePermission("rebate.manage"),
     wrap(async (req, res) => {
       const { reason } = reverseBody.parse(req.body);
       const id = objectId.parse(req.params.id);

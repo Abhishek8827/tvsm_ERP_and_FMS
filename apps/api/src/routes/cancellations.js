@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { z } from "zod";
-import { requireRole } from "../middleware/requireRole.js";
+import { requirePermission } from "../middleware/requirePermission.js";
 import { recordAudit } from "../services/audit.js";
 import { splitsOf } from "../services/receiptSplits.js";
 import { AppError } from "../utils/errors.js";
@@ -59,7 +59,7 @@ export function cancellationsRouter(deps, authenticate) {
   router.get(
     "/receipt-cancellations",
     authenticate,
-    requireRole("admin", "principal"),
+    requirePermission("cancellation.view"),
     wrap(async (req, res) => {
       const f = listQuery.parse(req.query);
       const out = await deps.receiptStore.listCancellations({
@@ -112,13 +112,13 @@ export function cancellationsRouter(deps, authenticate) {
   router.post(
     "/receipt-cancellations/:id/approve",
     authenticate,
-    requireRole("admin"),
+    requirePermission("cancellation.decide"),
     decide("approve"),
   );
   router.post(
     "/receipt-cancellations/:id/reject",
     authenticate,
-    requireRole("admin"),
+    requirePermission("cancellation.decide"),
     decide("reject"),
   );
   return router;

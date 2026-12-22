@@ -19,7 +19,7 @@ import {
   normalizeEmpCode,
   timingProblems,
 } from "@erp/shared";
-import { requireRole } from "../middleware/requireRole.js";
+import { requirePermission } from "../middleware/requirePermission.js";
 import { recordAudit } from "../services/audit.js";
 import { countStatuses, parseEtimePdf } from "../services/etimePdf.js";
 import { AppError } from "../utils/errors.js";
@@ -144,8 +144,8 @@ const shapeSettings = (month, doc, source) => {
  */
 export function payrollRouter(deps, authenticate) {
   const router = Router();
-  const read = [authenticate, requireRole("admin", "principal")];
-  const write = [authenticate, requireRole("admin")];
+  const read = [authenticate, requirePermission("payroll.read")];
+  const write = [authenticate, requirePermission("payroll.write")];
   const parsePdf = deps.parseEtimePdf ?? parseEtimePdf;
 
   router.get("/payroll/settings", ...read, async (req, res, next) => {

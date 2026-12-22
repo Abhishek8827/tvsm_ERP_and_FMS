@@ -18,6 +18,7 @@ const users = {
   admin: mk("admin", "admin"),
   principal: mk("principal", "principal"),
   cashier: mk("cashier", "cashier"),
+  accountant: mk("accountant", "accountant"),
 };
 const as = (t) => ({ Authorization: `Bearer ${t}` });
 
@@ -175,18 +176,22 @@ function build() {
 }
 
 describe("Cashbook routes", () => {
-  it("everyone can view a day and export it; a future date is refused", async () => {
+  it("Admin, Principal and Accountant can view a day and export it; the Cashier cannot; a future date is refused", async () => {
     const { app } = build();
-    for (const who of ["admin", "principal", "cashier"]) {
+    for (const who of ["admin", "principal", "accountant"]) {
       const r = await request(app)
         .get("/api/cashbook?date=2026-10-10")
         .set(as(who));
       expect(r.status).toBe(200);
       expect(r.body.cash.closingPaise).toBe(1170000);
     }
+    const denied = await request(app)
+      .get("/api/cashbook?date=2026-10-10")
+      .set(as("cashier"));
+    expect(denied.status).toBe(403);
     const x = await request(app)
       .get("/api/cashbook/export?date=2026-10-10")
-      .set(as("cashier"));
+      .set(as("accountant"));
     expect(x.status).toBe(200);
     expect(x.headers["content-type"]).toMatch(/spreadsheetml/);
     const future = await request(app)
@@ -202,7 +207,7 @@ describe("Cashbook routes", () => {
       heads: ["Stationery"], // ignored: only TRANSPORT SERVICES is transport expense
       reason: "start of account",
     };
-    for (const who of ["principal", "cashier"])
+    for (const who of ["principal", "cashier", "accountant"])
       expect(
         (
           await request(app)
@@ -235,7 +240,7 @@ describe("Cashbook routes", () => {
     ).toBe(true);
     const s = await request(app)
       .get("/api/cashbook/settings")
-      .set(as("cashier"));
+      .set(as("accountant"));
     expect(s.body).toMatchObject({
       transportOpeningPaise: 300000,
       transportHeads: ["TRANSPORT SERVICES"],

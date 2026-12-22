@@ -53,6 +53,8 @@ Money tests (must pass before release):
 - Expense reversal: original visible, marked reversed, balances match.
 - Payroll: re-finalise at a lower net is refused while a higher paid voucher exists.
 
+Built in P1: `packages/shared/src/permissions.test.js` (map rules, nav follows the map) and `apps/api/src/middleware/requirePermission.test.js` (unknown role and Owner refused everywhere; Principal refused on every write permission; Teacher only `school.view`; a static check that only `routes/owner.js` uses `requireRole`). Route-by-route Accountant tests come with P3.
+
 ## 3. Manual test checklist (per release)
 
 Run on staging with fake school data. Mark each step pass or fail.

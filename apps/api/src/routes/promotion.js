@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { z } from "zod";
 import { CLASS_KEYS, STREAMS } from "@erp/shared";
-import { requireRole } from "../middleware/requireRole.js";
+import { requirePermission } from "../middleware/requirePermission.js";
 import { recordAudit } from "../services/audit.js";
 import { assertPin } from "../services/pinCheck.js";
 import { postPlans } from "../services/feePlan.js";
@@ -54,8 +54,8 @@ const CHUNK = 10;
  */
 export function promotionRouter(deps, authenticate) {
   const router = Router();
-  const admin = [authenticate, requireRole("admin")];
-  const view = [authenticate, requireRole("admin", "principal")];
+  const admin = [authenticate, requirePermission("promotion.manage")];
+  const view = [authenticate, requirePermission("promotion.view")];
   const wrap = (fn) => async (req, res, next) => {
     try {
       await fn(req, res);

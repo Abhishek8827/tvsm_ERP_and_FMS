@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { rateLimit } from "express-rate-limit";
 import { z } from "zod";
-import { requireRole } from "../middleware/requireRole.js";
+import { requirePermission } from "../middleware/requirePermission.js";
 import { recordAudit } from "../services/audit.js";
 import { AppError } from "../utils/errors.js";
 
@@ -13,7 +13,7 @@ const pin = z.string().regex(/^\d{4}$/, "The PIN is 4 digits");
  */
 export function settingsLockRouter(deps, authenticate) {
   const router = Router();
-  const admin = [authenticate, requireRole("admin")];
+  const admin = [authenticate, requirePermission("settingslock.manage")];
   const limit = rateLimit({
     windowMs: 60_000,
     limit: 20,

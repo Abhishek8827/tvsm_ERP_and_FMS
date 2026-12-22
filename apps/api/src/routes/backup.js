@@ -1,6 +1,6 @@
 import express, { Router } from "express";
 import { rateLimit } from "express-rate-limit";
-import { requireRole } from "../middleware/requireRole.js";
+import { requirePermission } from "../middleware/requirePermission.js";
 import { recordAudit } from "../services/audit.js";
 import {
   BackupFileError,
@@ -25,7 +25,7 @@ const istStamp = (d) => {
  */
 export function backupRouter(deps, authenticate) {
   const router = Router();
-  const admin = [authenticate, requireRole("admin")];
+  const admin = [authenticate, requirePermission("backup.manage")];
   const svc = deps.backupService ?? { buildBackup, parseBackup, restoreBackup };
   const limit = rateLimit({
     windowMs: 60_000,

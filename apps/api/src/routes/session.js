@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { z } from "zod";
 import { getFinancialYear, todayIst } from "@erp/shared";
-import { requireRole } from "../middleware/requireRole.js";
+import { requirePermission } from "../middleware/requirePermission.js";
 import { recordAudit } from "../services/audit.js";
 import { assertPin } from "../services/pinCheck.js";
 import { buildCashbook } from "../services/cashbook.js";
@@ -35,8 +35,8 @@ const HOUR = 3_600_000;
  */
 export function sessionRouter(deps, authenticate) {
   const router = Router();
-  const admin = [authenticate, requireRole("admin")];
-  const view = [authenticate, requireRole("admin", "principal")];
+  const admin = [authenticate, requirePermission("session.close")];
+  const view = [authenticate, requirePermission("session.view")];
   const wrap = (fn) => async (req, res, next) => {
     try {
       await fn(req, res);

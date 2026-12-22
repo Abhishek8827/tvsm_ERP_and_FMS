@@ -17,7 +17,7 @@ import {
   sessionMonths,
   todayIst,
 } from "@erp/shared";
-import { requireRole } from "../middleware/requireRole.js";
+import { requirePermission } from "../middleware/requirePermission.js";
 import { recordAudit } from "../services/audit.js";
 import { AppError, notFound } from "../utils/errors.js";
 import { loadRevisionPlan } from "../services/feeRevisions.js";
@@ -473,7 +473,7 @@ export function feeStructureRouter(deps, authenticate) {
   router.get(
     "/fee-structure/:fy",
     authenticate,
-    requireRole("admin", "principal", "cashier"),
+    requirePermission("feestructure.view"),
     async (req, res, next) => {
       try {
         const fy = fyParam.parse(req.params.fy);
@@ -494,7 +494,7 @@ export function feeStructureRouter(deps, authenticate) {
   router.put(
     "/fee-structure/:fy",
     authenticate,
-    requireRole("admin"),
+    requirePermission("feestructure.manage"),
     async (req, res, next) => {
       try {
         const fy = fyParam.parse(req.params.fy);
@@ -527,7 +527,7 @@ export function feeStructureRouter(deps, authenticate) {
   router.put(
     "/fee-structure/:fy/due-day",
     authenticate,
-    requireRole("admin"),
+    requirePermission("feestructure.manage"),
     async (req, res, next) => {
       try {
         const fy = fyParam.parse(req.params.fy);
@@ -581,7 +581,7 @@ export function feeStructureRouter(deps, authenticate) {
   router.post(
     "/fee-structure/:fy/copy",
     authenticate,
-    requireRole("admin"),
+    requirePermission("feestructure.manage"),
     async (req, res, next) => {
       try {
         const fy = fyParam.parse(req.params.fy);
@@ -651,7 +651,7 @@ export function feeStructureRouter(deps, authenticate) {
   router.post(
     "/fee-structure/:fy/finalize",
     authenticate,
-    requireRole("admin"),
+    requirePermission("feestructure.manage"),
     async (req, res, next) => {
       try {
         const fy = fyParam.parse(req.params.fy);
@@ -714,7 +714,7 @@ export function feeStructureRouter(deps, authenticate) {
   router.post(
     "/fee-structure/:fy/change/preview",
     authenticate,
-    requireRole("admin"),
+    requirePermission("feestructure.manage"),
     async (req, res, next) => {
       try {
         const fy = fyParam.parse(req.params.fy);
@@ -735,7 +735,7 @@ export function feeStructureRouter(deps, authenticate) {
   router.post(
     "/fee-structure/:fy/change/apply",
     authenticate,
-    requireRole("admin"),
+    requirePermission("feestructure.manage"),
     async (req, res, next) => {
       try {
         const fy = fyParam.parse(req.params.fy);
@@ -773,7 +773,7 @@ export function feeStructureRouter(deps, authenticate) {
   router.post(
     "/fee-structure/:fy/revision/preview",
     authenticate,
-    requireRole("admin"),
+    requirePermission("feestructure.manage"),
     async (req, res, next) => {
       try {
         const fy = fyParam.parse(req.params.fy);
@@ -796,7 +796,7 @@ export function feeStructureRouter(deps, authenticate) {
   router.post(
     "/fee-structure/:fy/revision/apply",
     authenticate,
-    requireRole("admin"),
+    requirePermission("feestructure.manage"),
     async (req, res, next) => {
       try {
         const fy = fyParam.parse(req.params.fy);

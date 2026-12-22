@@ -3,7 +3,7 @@ import { readSheet } from "read-excel-file/universal";
 import writeXlsxFile from "write-excel-file/node";
 import { z } from "zod";
 import { getFinancialYear } from "@erp/shared";
-import { requireRole } from "../middleware/requireRole.js";
+import { requirePermission } from "../middleware/requirePermission.js";
 import { recordAudit } from "../services/audit.js";
 import { postPlans } from "../services/feePlan.js";
 import {
@@ -29,7 +29,7 @@ const query = z.object({ commit: z.enum(["true", "false"]).default("false") });
  */
 export function studentImportRouter(deps, authenticate) {
   const router = Router();
-  const adminOnly = [authenticate, requireRole("admin")];
+  const adminOnly = [authenticate, requirePermission("student.import")];
 
   router.get(
     "/students/import-template",

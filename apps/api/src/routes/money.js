@@ -8,7 +8,7 @@ import {
   getFinancialYear,
   todayIst,
 } from "@erp/shared";
-import { requireRole } from "../middleware/requireRole.js";
+import { requirePermission } from "../middleware/requirePermission.js";
 import { recordAudit } from "../services/audit.js";
 import { AppError, notFound } from "../utils/errors.js";
 
@@ -270,9 +270,6 @@ export function moneyRouter(deps, authenticate) {
   }
   const router = Router();
   const store = () => deps.moneyStore;
-  const adminOnly = [authenticate, requireRole("admin")];
-  const adminOrPrincipal = [authenticate, requireRole("admin", "principal")];
-  const anyRole = [authenticate, requireRole("admin", "principal", "cashier")];
   const tenant = (req) => req.user.tenantId;
   const audit = (req, entry) => (saved, session) =>
     recordAudit(deps, req, { ...entry(saved) }, { critical: true, session });
@@ -295,21 +292,24 @@ export function moneyRouter(deps, authenticate) {
   // ----- balances -----
   router.get(
     "/money/overview",
-    ...adminOrPrincipal,
+    authenticate,
+    requirePermission("accounts.view"),
     wrap(async (req, res) => {
       res.json(await store().overview(tenant(req)));
     }),
   );
   router.get(
     "/money/pending",
-    ...adminOrPrincipal,
+    authenticate,
+    requirePermission("accounts.view"),
     wrap(async (req, res) => {
       res.json(await store().pendingCounts(tenant(req)));
     }),
   );
   router.post(
     "/money/opening",
-    ...adminOnly,
+    authenticate,
+    requirePermission("money.opening.set"),
     wrap(async (req, res) => {
       const body = z
         .object({ account: z.enum(["cash", "petty"]), amountPaise: paise })
@@ -338,7 +338,8 @@ export function moneyRouter(deps, authenticate) {
   // Edit any opening balance (cash, petty or a bank). Reason is compulsory; history is kept.
   router.put(
     "/money/opening",
-    ...adminOnly,
+    authenticate,
+    requirePermission("money.opening.set"),
     wrap(async (req, res) => {
       const body = z
         .object({ account: accountKey, amountPaise: paise, reason: reasonText })
@@ -370,7 +371,8 @@ export function moneyRouter(deps, authenticate) {
   // Names only (no balances): the Cashier needs them to choose the bank for a UPI / QR receipt.
   router.get(
     "/banks/options",
-    ...anyRole,
+    authenticate,
+    requirePermission("banks.options"),
     wrap(async (req, res) => {
       const banks = await store().listBanks(tenant(req), { onlyActive: true });
       res.json({
@@ -385,7 +387,8 @@ export function moneyRouter(deps, authenticate) {
   );
   router.post(
     "/banks",
-    ...adminOnly,
+    authenticate,
+    requirePermission("bank.manage"),
     wrap(async (req, res) => {
       const body = bankBody.parse(req.body);
       const bank = await store().createBank({
@@ -404,7 +407,8 @@ export function moneyRouter(deps, authenticate) {
   );
   router.patch(
     "/banks/:id",
-    ...adminOnly,
+    authenticate,
+    requirePermission("bank.manage"),
     wrap(async (req, res) => {
       const patch = bankPatch.parse(req.body);
       const bank = await store().updateBank({
@@ -432,7 +436,8 @@ export function moneyRouter(deps, authenticate) {
   // ----- expense heads -----
   router.get(
     "/expense-heads",
-    ...adminOrPrincipal,
+    authenticate,
+    requirePermission("accounts.view"),
     wrap(async (req, res) => {
       const heads = await store().listHeads(tenant(req));
       res.json({
@@ -448,14 +453,16 @@ export function moneyRouter(deps, authenticate) {
   );
   router.get(
     "/expense-heads/summary",
-    ...adminOrPrincipal,
+    authenticate,
+    requirePermission("accounts.view"),
     wrap(async (req, res) => {
       res.json({ heads: await store().headSummary(tenant(req)) });
     }),
   );
   router.post(
     "/expense-heads",
-    ...adminOnly,
+    authenticate,
+    requirePermission("expensehead.manage"),
     wrap(async (req, res) => {
       const { name, staffPayment } = z
         .object({
@@ -491,7 +498,8 @@ export function moneyRouter(deps, authenticate) {
   );
   router.patch(
     "/expense-heads/:id",
-    ...adminOnly,
+    authenticate,
+    requirePermission("expensehead.manage"),
     wrap(async (req, res) => {
       const patch = z
         .object({
@@ -529,7 +537,8 @@ export function moneyRouter(deps, authenticate) {
   );
   router.delete(
     "/expense-heads/:id",
-    ...adminOnly,
+    authenticate,
+    requirePermission("expensehead.manage"),
     wrap(async (req, res) => {
       const head = await store().deleteHead({
         tenantId: tenant(req),
@@ -555,7 +564,8 @@ export function moneyRouter(deps, authenticate) {
   // ----- vouchers -----
   router.get(
     "/vouchers",
-    ...adminOrPrincipal,
+    authenticate,
+    requirePermission("accounts.view"),
     wrap(async (req, res) => {
       const f = z
         .object({
@@ -580,7 +590,8 @@ export function moneyRouter(deps, authenticate) {
   );
   router.get(
     "/vouchers/:id",
-    ...adminOrPrincipal,
+    authenticate,
+    requirePermission("accounts.view"),
     wrap(async (req, res) => {
       const v = notFoundIfNull(
         await store().getVoucher(tenant(req), objectId.parse(req.params.id)),
@@ -595,7 +606,8 @@ export function moneyRouter(deps, authenticate) {
   );
   router.post(
     "/vouchers",
-    ...adminOnly,
+    authenticate,
+    requirePermission("expense.write"),
     rateLimit({ windowMs: 60_000, limit: 60 }),
     wrap(async (req, res) => {
       const key = idemKey.parse(req.get("Idempotency-Key"));
@@ -629,7 +641,8 @@ export function moneyRouter(deps, authenticate) {
   );
   router.post(
     "/vouchers/:id/approve",
-    ...adminOnly,
+    authenticate,
+    requirePermission("expense.write"),
     wrap(async (req, res) => {
       const id = objectId.parse(req.params.id);
       const v = await store().decideVoucher({
@@ -655,7 +668,8 @@ export function moneyRouter(deps, authenticate) {
   );
   router.post(
     "/vouchers/:id/reject",
-    ...adminOnly,
+    authenticate,
+    requirePermission("expense.write"),
     wrap(async (req, res) => {
       const id = objectId.parse(req.params.id);
       const { reason } = reasonBody.parse(req.body);
@@ -683,7 +697,8 @@ export function moneyRouter(deps, authenticate) {
   );
   router.post(
     "/vouchers/:id/adjustments",
-    ...adminOnly,
+    authenticate,
+    requirePermission("expense.write"),
     wrap(async (req, res) => {
       const input = adjustmentBody.parse(req.body);
       const v = notFoundIfNull(
@@ -707,7 +722,8 @@ export function moneyRouter(deps, authenticate) {
   );
   router.post(
     "/vouchers/:id/payments",
-    ...adminOnly,
+    authenticate,
+    requirePermission("expense.write"),
     rateLimit({ windowMs: 60_000, limit: 60 }),
     wrap(async (req, res) => {
       const key = idemKey.parse(req.get("Idempotency-Key"));
@@ -742,7 +758,8 @@ export function moneyRouter(deps, authenticate) {
   );
   router.get(
     "/expense-payments",
-    ...adminOrPrincipal,
+    authenticate,
+    requirePermission("accounts.view"),
     wrap(async (req, res) => {
       const f = z
         .object({ ...pageQuery, ...rangeQuery, q: text(60).optional() })
@@ -760,7 +777,8 @@ export function moneyRouter(deps, authenticate) {
   // ----- reversals: Admin asks (reason compulsory) and approves -----
   router.get(
     "/expense-reversals",
-    ...adminOrPrincipal,
+    authenticate,
+    requirePermission("accounts.view"),
     wrap(async (req, res) => {
       const { status } = z
         .object({
@@ -776,7 +794,8 @@ export function moneyRouter(deps, authenticate) {
   );
   router.post(
     "/expense-reversals",
-    ...adminOnly,
+    authenticate,
+    requirePermission("expense.reverse"),
     wrap(async (req, res) => {
       const body = z
         .object({
@@ -810,7 +829,8 @@ export function moneyRouter(deps, authenticate) {
   for (const decision of ["approve", "reject"]) {
     router.post(
       `/expense-reversals/:id/${decision}`,
-      ...adminOnly,
+      authenticate,
+      requirePermission("expense.reverse"),
       wrap(async (req, res) => {
         const { reason } =
           decision === "reject"
@@ -843,7 +863,8 @@ export function moneyRouter(deps, authenticate) {
   // ----- petty cash -----
   router.get(
     "/petty/summary",
-    ...adminOrPrincipal,
+    authenticate,
+    requirePermission("accounts.view"),
     wrap(async (req, res) => {
       const s = await store().pettySummary(tenant(req));
       res.json({ balancePaise: s.balancePaise, last: s.last.map(shapePetty) });
@@ -851,7 +872,8 @@ export function moneyRouter(deps, authenticate) {
   );
   router.get(
     "/petty",
-    ...adminOrPrincipal,
+    authenticate,
+    requirePermission("accounts.view"),
     wrap(async (req, res) => {
       const f = z.object({ ...pageQuery, ...rangeQuery }).parse(req.query);
       const out = await store().listPetty({ tenantId: tenant(req), ...f });
@@ -865,7 +887,8 @@ export function moneyRouter(deps, authenticate) {
   );
   router.post(
     "/petty",
-    ...adminOnly,
+    authenticate,
+    requirePermission("petty.write"),
     rateLimit({ windowMs: 60_000, limit: 60 }),
     wrap(async (req, res) => {
       const key = idemKey.parse(req.get("Idempotency-Key"));
@@ -893,7 +916,8 @@ export function moneyRouter(deps, authenticate) {
   );
   router.post(
     "/petty/:id/reverse",
-    ...adminOnly,
+    authenticate,
+    requirePermission("petty.write"),
     wrap(async (req, res) => {
       const { reason } = reasonBody.parse(req.body);
       const e = await store().reversePetty({
@@ -921,7 +945,8 @@ export function moneyRouter(deps, authenticate) {
   // ----- transfers (cash <-> bank, bank <-> bank, cash -> petty top-up) -----
   router.get(
     "/transfers",
-    ...adminOrPrincipal,
+    authenticate,
+    requirePermission("accounts.view"),
     wrap(async (req, res) => {
       const f = z
         .object({
@@ -937,7 +962,8 @@ export function moneyRouter(deps, authenticate) {
   );
   router.post(
     "/transfers",
-    ...adminOnly,
+    authenticate,
+    requirePermission("transfer.write"),
     rateLimit({ windowMs: 60_000, limit: 60 }),
     wrap(async (req, res) => {
       const key = idemKey.parse(req.get("Idempotency-Key"));

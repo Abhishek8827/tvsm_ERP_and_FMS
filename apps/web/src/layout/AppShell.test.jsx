@@ -205,19 +205,21 @@ describe("Shell", () => {
       sidebar().queryByRole("link", { name: "Promotion" }),
     ).not.toBeInTheDocument();
   });
-  it("everyone can reach Transport and Cashbook", () => {
-    for (const r of ["admin", "principal", "cashier"]) {
+  it("Transport shows for every school role; Cashbook for Admin, Principal and Accountant, not the Cashier", () => {
+    for (const r of ["admin", "principal", "cashier", "accountant"]) {
       role = r;
       const { unmount } = at("/");
       // one category is open at a time (accordion), so open each in turn
-      for (const [name, link] of [
-        ["Fee Management", /Transport/],
-        ["Accounts & Finance", /Cashbook/],
+      for (const [name, link, shown] of [
+        ["Fee Management", /Transport/, true],
+        ["Accounts & Finance", /Cashbook/, r !== "cashier"],
       ]) {
         const b = sidebar().queryByRole("button", { name });
         if (b && b.getAttribute("aria-expanded") === "false")
           fireEvent.click(b);
-        expect(sidebar().getByRole("link", { name: link })).toBeInTheDocument();
+        const l = sidebar().queryByRole("link", { name: link });
+        if (shown) expect(l).toBeInTheDocument();
+        else expect(l).not.toBeInTheDocument();
       }
       unmount();
     }

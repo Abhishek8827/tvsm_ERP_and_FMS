@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
-import { classLabel, formatINR } from "@erp/shared";
+import { can, classLabel, formatINR } from "@erp/shared";
 import { api } from "../api/client";
 import { useAuth } from "../auth/AuthContext";
 import { errorText } from "../lib/rupees";
@@ -532,7 +532,7 @@ export function Dashboard() {
               </div>
             </>
           )}
-          {(role === "admin" || role === "principal") && <Overview />}
+          {can(role, "dashboard.overview") && <Overview />}
           <Card title="System status">
             {health.isPending && (
               <Spinner label="Checking that everything is ready" />

@@ -8,7 +8,7 @@ import {
   resolveClassSetup,
   resolveStreamSetup,
 } from "@erp/shared";
-import { requireRole } from "../middleware/requireRole.js";
+import { requirePermission } from "../middleware/requirePermission.js";
 import { recordAudit } from "../services/audit.js";
 import { AppError } from "../utils/errors.js";
 
@@ -78,7 +78,7 @@ export function classesRouter(deps, authenticate) {
   router.get(
     "/classes",
     authenticate,
-    requireRole("admin", "principal", "cashier"),
+    requirePermission("class.view"),
     wrap(async (req, res) => {
       const [doc, usage] = await Promise.all([
         deps.classSetupStore.get(req.user.tenantId),
@@ -94,7 +94,7 @@ export function classesRouter(deps, authenticate) {
   router.put(
     "/classes",
     authenticate,
-    requireRole("admin"),
+    requirePermission("class.manage"),
     wrap(async (req, res) => {
       const tenantId = req.user.tenantId;
       const input = body.parse(req.body);

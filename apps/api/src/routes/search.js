@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { z } from "zod";
-import { requireRole } from "../middleware/requireRole.js";
+import { requirePermission } from "../middleware/requirePermission.js";
 
 const query = z.object({ q: z.string().trim().min(2).max(60) });
 
@@ -15,7 +15,7 @@ export function searchRouter(deps, authenticate) {
   router.get(
     "/search",
     authenticate,
-    requireRole("admin", "principal", "cashier"),
+    requirePermission("search.use"),
     async (req, res, next) => {
       try {
         const { q } = query.parse(req.query);

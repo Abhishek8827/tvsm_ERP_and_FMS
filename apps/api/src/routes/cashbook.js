@@ -2,7 +2,7 @@ import { Router } from "express";
 import writeXlsxFile from "write-excel-file/node";
 import { z } from "zod";
 import { classLabel, rupeesToPaise, todayIst } from "@erp/shared";
-import { requireRole } from "../middleware/requireRole.js";
+import { requirePermission } from "../middleware/requirePermission.js";
 import { recordAudit } from "../services/audit.js";
 import { buildCashbook } from "../services/cashbook.js";
 import { AppError } from "../utils/errors.js";
@@ -24,8 +24,8 @@ const settingsBody = z.object({
  */
 export function cashbookRouter(deps, authenticate) {
   const router = Router();
-  const view = [authenticate, requireRole("admin", "principal", "cashier")];
-  const adminOnly = [authenticate, requireRole("admin")];
+  const view = [authenticate, requirePermission("cashbook.view")];
+  const adminOnly = [authenticate, requirePermission("cashbook.manage")];
   const wrap = (fn) => async (req, res, next) => {
     try {
       await fn(req, res);

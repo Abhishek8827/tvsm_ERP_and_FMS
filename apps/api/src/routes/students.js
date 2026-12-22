@@ -10,7 +10,7 @@ import {
   resolveClassSetup,
   resolveStreamSetup,
 } from "@erp/shared";
-import { requireRole } from "../middleware/requireRole.js";
+import { requirePermission } from "../middleware/requirePermission.js";
 import { recordAudit } from "../services/audit.js";
 import { postPlans } from "../services/feePlan.js";
 import { AppError, notFound } from "../utils/errors.js";
@@ -204,8 +204,8 @@ export function shapeStudent(s, role) {
 /** Students: everyone signed in can read; only Admin can create or edit. */
 export function studentsRouter(deps, authenticate) {
   const router = Router();
-  const read = [authenticate, requireRole("admin", "principal", "cashier")];
-  const write = [authenticate, requireRole("admin")];
+  const read = [authenticate, requirePermission("student.read")];
+  const write = [authenticate, requirePermission("student.write")];
 
   router.get("/students", ...read, async (req, res, next) => {
     try {

@@ -1,6 +1,10 @@
 import { z } from "zod";
+import { rolesWith } from "./permissions.js";
 /** One role per account (confirmed). Separate accounts for separate roles. */
-export const ROLES = ["admin", "principal", "cashier"];
+export const ROLES = ["admin", "principal", "cashier", "accountant", "teacher"];
+/** Roles the Admin may give to a new login. Teacher joins with P2 (own-class scope); until then a
+ *  Teacher login would see nothing useful, so it cannot be created. */
+export const ASSIGNABLE_ROLES = ROLES.filter((r) => r !== "teacher");
 /** The platform Owner: not a school role, so not in ROLES. Has only the Owner panel. */
 export const OWNER_ROLE = "owner";
 /** The School ID the Owner types at sign-in. No school may use it. */
@@ -14,7 +18,7 @@ export const roleSchema = z.enum(ROLES);
  *             Petty Cash, Bank & Cash, Reports, TC & Bonafide, Data Import, Users & Settings, Audit Log
  * Server-side RBAC (Step 2) is the real enforcement; this only drives the UI.
  */
-export const NAV_ITEMS = [
+const RAW_NAV_ITEMS = [
   {
     key: "dashboard",
     label: "Dashboard",
@@ -27,7 +31,7 @@ export const NAV_ITEMS = [
     group: "administration",
     label: "Session",
     path: "/session",
-    roles: ["admin", "principal"], // the Principal only looks
+    permission: "session.view",
     availableFromStep: 12,
   },
   {
@@ -35,14 +39,14 @@ export const NAV_ITEMS = [
     group: "administration",
     label: "Promotion",
     path: "/promotion",
-    roles: ["admin", "principal"],
+    permission: "promotion.view",
     availableFromStep: 12,
   },
   {
     key: "approvals",
     label: "Approvals",
     path: "/approvals",
-    roles: ["admin"], // Cashier cancellation requests; the Principal is read-only
+    permission: "cancellation.decide",
     availableFromStep: 8,
   },
   {
@@ -50,7 +54,7 @@ export const NAV_ITEMS = [
     group: "fees",
     label: "Collect Fee",
     path: "/collect-fee",
-    roles: ["cashier", "admin"],
+    permission: "receipt.collect",
     availableFromStep: 4,
   },
   {
@@ -66,7 +70,7 @@ export const NAV_ITEMS = [
     group: "fees",
     label: "Fees & Receipts",
     path: "/fees-receipts",
-    roles: ["admin"],
+    permission: "receipt.export",
     availableFromStep: 5,
   },
   {
@@ -75,7 +79,7 @@ export const NAV_ITEMS = [
     label: "Fees Database",
     path: "/fees-database",
     // Everyone can LOOK; the Cashier sees it read-only (no export, no changes).
-    roles: ["admin", "principal", "cashier"],
+    permission: "feesdb.view",
     availableFromStep: 6,
   },
   {
@@ -84,7 +88,7 @@ export const NAV_ITEMS = [
     label: "Rebate & Concession",
     path: "/rebates",
     // Admin gives, imports and reverses; the Principal can look and export. Not for the Cashier.
-    roles: ["admin", "principal"],
+    permission: "rebate.view",
     availableFromStep: 8,
   },
   {
@@ -93,7 +97,7 @@ export const NAV_ITEMS = [
     label: "Transport Fees",
     path: "/transport",
     // Everyone can look (the Cashier needs it at the counter); only the Admin changes it.
-    roles: ROLES,
+    permission: "transport.view",
     availableFromStep: 8,
   },
   {
@@ -101,7 +105,7 @@ export const NAV_ITEMS = [
     group: "students",
     label: "Student Directory",
     path: "/students",
-    roles: ROLES,
+    permission: "student.read",
     availableFromStep: 3,
   },
   {
@@ -110,7 +114,7 @@ export const NAV_ITEMS = [
     label: "New Admissions",
     path: "/new-admissions",
     // Admin and Cashier enter forms and collect fees; only the Admin decides. Principal can look.
-    roles: ROLES,
+    permission: "admission.view",
     availableFromStep: 12,
   },
   {
@@ -118,7 +122,7 @@ export const NAV_ITEMS = [
     group: "students",
     label: "Transfer Certificate",
     path: "/transfer-certificate",
-    roles: ["admin", "principal", "cashier"], // Principal and Cashier can only look
+    permission: "certificate.view",
     availableFromStep: 8,
   },
   {
@@ -126,7 +130,7 @@ export const NAV_ITEMS = [
     group: "students",
     label: "Bonafide Certificate",
     path: "/bonafide-certificate",
-    roles: ["admin", "principal", "cashier"], // Principal and Cashier can only look
+    permission: "certificate.view",
     availableFromStep: 8,
   },
   // Examination Module: planned, not built yet. Each page says "Coming soon".
@@ -181,7 +185,7 @@ export const NAV_ITEMS = [
     group: "staff",
     label: "Employee Management",
     path: "/employees",
-    roles: ["admin", "principal"], // the Principal only looks
+    permission: "employee.read",
     availableFromStep: 12,
   },
   {
@@ -189,7 +193,7 @@ export const NAV_ITEMS = [
     group: "staff",
     label: "Staff & Payroll Management",
     path: "/payroll",
-    roles: ["admin", "principal"], // the Principal only looks
+    permission: "payroll.read",
     availableFromStep: 13,
   },
   {
@@ -198,7 +202,7 @@ export const NAV_ITEMS = [
     label: "Cashbook",
     path: "/cashbook",
     // The school's daily notebook as a report. Everyone can look; only the Admin edits settings.
-    roles: ROLES,
+    permission: "cashbook.view",
     availableFromStep: 8,
   },
   {
@@ -207,7 +211,7 @@ export const NAV_ITEMS = [
     label: "Expense Vouchers",
     path: "/expense-vouchers",
     // Admin makes vouchers and reversal requests; the Principal views. The Cashier has no expense screen.
-    roles: ["admin", "principal"],
+    permission: "accounts.view",
     availableFromStep: 6,
   },
   {
@@ -216,7 +220,7 @@ export const NAV_ITEMS = [
     label: "Payments",
     path: "/payments",
     // Payments made against expense vouchers. Same access as the vouchers.
-    roles: ["admin", "principal"],
+    permission: "accounts.view",
     availableFromStep: 6,
   },
   {
@@ -225,7 +229,7 @@ export const NAV_ITEMS = [
     label: "Petty Cash",
     path: "/petty-cash",
     // The Cashier has no petty cash screen (removed 2026-10-29).
-    roles: ["admin", "principal"],
+    permission: "accounts.view",
     availableFromStep: 6,
   },
   {
@@ -234,7 +238,7 @@ export const NAV_ITEMS = [
     label: "Bank & Cash",
     path: "/bank-cash",
     // The Cashier has no Bank & Cash screen and no PIN (removed 2026-10-29).
-    roles: ["admin", "principal"],
+    permission: "accounts.view",
     availableFromStep: 6,
   },
   {
@@ -242,7 +246,7 @@ export const NAV_ITEMS = [
     group: "reports",
     label: "MIS",
     path: "/reports",
-    roles: ["admin", "principal"],
+    permission: "report.view",
     availableFromStep: 12,
   },
   {
@@ -250,7 +254,7 @@ export const NAV_ITEMS = [
     group: "reports",
     label: "Audit Trail",
     path: "/audit-log",
-    roles: ["admin", "principal"],
+    permission: "audit.view",
     availableFromStep: 12,
   },
   {
@@ -258,7 +262,7 @@ export const NAV_ITEMS = [
     group: "administration",
     label: "Classes & Sections",
     path: "/classes",
-    roles: ["admin"],
+    permission: "class.manage",
     availableFromStep: 3,
   },
   {
@@ -267,7 +271,7 @@ export const NAV_ITEMS = [
     label: "Fee Structure",
     path: "/fee-structure",
     // Cashier and Principal can only LOOK at the chart; only Admin can change it.
-    roles: ["admin", "principal", "cashier"],
+    permission: "feestructure.view",
     availableFromStep: 3,
   },
   {
@@ -275,7 +279,7 @@ export const NAV_ITEMS = [
     group: "administration",
     label: "Data Import",
     path: "/data-import",
-    roles: ["admin"],
+    permission: "student.import",
     availableFromStep: 3,
   },
   {
@@ -283,7 +287,7 @@ export const NAV_ITEMS = [
     group: "administration",
     label: "Users & Permissions",
     path: "/users-settings",
-    roles: ["admin"],
+    permission: "user.manage",
     availableFromStep: 6,
   },
   {
@@ -292,10 +296,14 @@ export const NAV_ITEMS = [
     label: "System Settings",
     path: "/system-settings",
     // Backup & Restore and other system-wide settings. Admin only.
-    roles: ["admin"],
+    permission: "backup.manage",
     availableFromStep: 12,
   },
 ];
+/** Every item with its roles taken from the permission map (items without a permission list roles by hand). */
+export const NAV_ITEMS = RAW_NAV_ITEMS.map((i) =>
+  i.permission ? { ...i, roles: rolesWith(i.permission) } : i,
+);
 /** Sidebar categories, in the order they appear. Items without a group (Dashboard, Approvals) stand alone. */
 export const NAV_GROUPS = [
   { key: "fees", label: "Fee Management" },

@@ -6,7 +6,7 @@ import {
   matchVillage,
   prevMonth,
 } from "@erp/shared";
-import { requireRole } from "../middleware/requireRole.js";
+import { requirePermission } from "../middleware/requirePermission.js";
 import { recordAudit } from "../services/audit.js";
 import { postPlans } from "../services/feePlan.js";
 import { AppError, notFound } from "../utils/errors.js";
@@ -48,8 +48,8 @@ const stateOf = (s) =>
  */
 export function transportRouter(deps, authenticate) {
   const router = Router();
-  const view = [authenticate, requireRole("admin", "principal", "cashier")];
-  const adminOnly = [authenticate, requireRole("admin")];
+  const view = [authenticate, requirePermission("transport.view")];
+  const adminOnly = [authenticate, requirePermission("transport.manage")];
   const wrap = (fn) => async (req, res, next) => {
     try {
       await fn(req, res);

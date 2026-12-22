@@ -8,7 +8,7 @@ import {
   sessionStartYear,
   todayIst,
 } from "@erp/shared";
-import { requireRole } from "../middleware/requireRole.js";
+import { requirePermission } from "../middleware/requirePermission.js";
 import { recordAudit } from "../services/audit.js";
 import {
   groupReceipts,
@@ -73,7 +73,7 @@ export function receiptImportRouter(deps, authenticate) {
   router.post(
     "/receipt-import",
     authenticate,
-    requireRole("admin"),
+    requirePermission("receipt.import"),
     express.raw({ type: "application/octet-stream", limit: "5mb" }),
     async (req, res, next) => {
       try {

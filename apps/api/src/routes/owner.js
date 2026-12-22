@@ -1,6 +1,10 @@
 import { Router } from "express";
 import rateLimit from "express-rate-limit";
-import { OWNER_SCHOOL_ID, ROLES, passwordProblem } from "@erp/shared";
+import {
+  ASSIGNABLE_ROLES,
+  OWNER_SCHOOL_ID,
+  passwordProblem,
+} from "@erp/shared";
 import { z } from "zod";
 import { sharedAccountProblem } from "../services/ownerGuard.js";
 import { removeUserSafely } from "../services/userRemoval.js";
@@ -50,14 +54,14 @@ const userBody = z
   .object({
     name: z.string().trim().min(2, "Enter the name").max(80),
     email: z.string().trim().toLowerCase().email("Enter a valid email"),
-    role: z.enum(ROLES),
+    role: z.enum(ASSIGNABLE_ROLES),
     password,
   })
   .superRefine(strongFor((b) => b.role));
 const userPatch = z
   .object({
     name: z.string().trim().min(2).max(80).optional(),
-    role: z.enum(ROLES).optional(),
+    role: z.enum(ASSIGNABLE_ROLES).optional(),
     isActive: z.boolean().optional(),
   })
   .strict()

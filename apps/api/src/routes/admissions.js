@@ -15,7 +15,7 @@ import {
   todayIst,
   streamAmount,
 } from "@erp/shared";
-import { requireRole } from "../middleware/requireRole.js";
+import { requirePermission } from "../middleware/requirePermission.js";
 import { assertClassAllowed } from "./students.js";
 import { recordAudit } from "../services/audit.js";
 import {
@@ -157,9 +157,9 @@ export function shapeAdmission(
  */
 export function admissionsRouter(deps, authenticate) {
   const router = Router();
-  const look = [authenticate, requireRole("admin", "principal", "cashier")];
-  const enter = [authenticate, requireRole("admin", "cashier")];
-  const adminOnly = [authenticate, requireRole("admin")];
+  const look = [authenticate, requirePermission("admission.view")];
+  const enter = [authenticate, requirePermission("admission.enter")];
+  const adminOnly = [authenticate, requirePermission("admission.decide")];
   const wrap = (fn) => async (req, res, next) => {
     try {
       await fn(req, res);

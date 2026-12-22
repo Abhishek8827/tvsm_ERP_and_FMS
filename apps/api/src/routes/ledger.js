@@ -10,7 +10,7 @@ import {
   moduleDues,
   todayIst,
 } from "@erp/shared";
-import { requireRole } from "../middleware/requireRole.js";
+import { requirePermission } from "../middleware/requirePermission.js";
 import { recordAudit } from "../services/audit.js";
 import { chargesForStudent, postPlans } from "../services/feePlan.js";
 import { advancesFor } from "../services/advances.js";
@@ -47,7 +47,7 @@ export function ledgerRouter(deps, authenticate) {
   router.post(
     "/students/:id/fee-plan",
     authenticate,
-    requireRole("admin"),
+    requirePermission("student.feeplan.write"),
     async (req, res, next) => {
       try {
         const { fy } = planBody.parse(req.body);
@@ -89,7 +89,7 @@ export function ledgerRouter(deps, authenticate) {
   router.get(
     "/students/:id/ledger",
     authenticate,
-    requireRole("admin", "principal", "cashier"),
+    requirePermission("student.fee.view"),
     async (req, res, next) => {
       try {
         const { fy, asOf } = ledgerQuery.parse(req.query);
@@ -173,7 +173,7 @@ export function ledgerRouter(deps, authenticate) {
   router.post(
     "/fee-plan/apply",
     authenticate,
-    requireRole("admin"),
+    requirePermission("student.feeplan.write"),
     async (req, res, next) => {
       try {
         const body = applyBody.parse(req.body);

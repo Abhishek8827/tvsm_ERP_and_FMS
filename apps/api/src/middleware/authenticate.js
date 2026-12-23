@@ -112,6 +112,8 @@ export function createAuthenticate(deps) {
         );
       }
 
+      // The school's access switches (a few extra rights, set by the Admin). No store: none are on.
+      const access = (await deps.accessStore?.enabledKeys(user.tenantId)) ?? [];
       req.user = {
         id: user._id,
         uid: decoded.uid,
@@ -120,6 +122,7 @@ export function createAuthenticate(deps) {
         photo: user.photo ?? null,
         role: user.role,
         tenantId: user.tenantId,
+        access,
       };
       next();
     } catch (err) {

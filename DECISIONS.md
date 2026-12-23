@@ -267,3 +267,12 @@ See the Step 1 report for the list with the step each one blocks.
 - **Accountant, read side now:** dashboard overview, receipts, fee views, transport (view only), staff records (view only), cashbook, expenses, petty cash, bank and cash, reports, audit log. Write side comes later: P3, P4, P5. **[dev default, owner did not answer]** view-only for staff records and transport.
 - **`passwordMin(role)` throws for an unknown role** (no fallback to the Admin length), as ROLES.md section 5 says. The old test that expected the fallback was replaced.
 - **Known gaps between ROLES.md and code, left as is:** Cashier add/edit student (code: Admin only); Accountant cancellation request (P4), receipts menu (P3) and payroll prepare (P5).
+
+## 2026-12-23: access switches, P1b (owner)
+
+- The Admin of each school can switch a few extra rights on or off. Owner answers: Accountant may edit staff records and transport settings, Cashier may add and edit students, each editable (on or off) by the Admin; a plain toggle is enough (no reason needed).
+- **Only a fixed list can be switched** (`ACCESS_RULES` in `packages/shared`): Cashier student add/edit, Accountant staff edit, Accountant transport edit. Money-critical rights (receipt cancel, cashbook, payroll approval) are never switchable. A switch only adds a right to the role it names, never to the Admin or the Principal; the Principal stays view-only whatever the switches say. Teacher is out of scope until P2.
+- **Default is off** for every school. For TVSM the Admin turns the three on in the page (no data migration).
+- Switches are stored per school (`AccessRules`) and cached for 5 seconds on the server, so a change applies within seconds. Changing a switch is written to the audit log (what and when, no values).
+- **[dev decision]** Bulk delete of students was split out of `student.write` into `student.delete` (Admin only), so a Cashier with student edit cannot delete students.
+- Staff edit includes salary lines and leave/reactivate; Bank and IFSC stay visible to the Admin only. Student edit includes status change and fee start month.

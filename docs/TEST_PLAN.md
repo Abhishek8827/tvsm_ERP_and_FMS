@@ -55,6 +55,8 @@ Money tests (must pass before release):
 
 Built in P1: `packages/shared/src/permissions.test.js` (map rules, nav follows the map) and `apps/api/src/middleware/requirePermission.test.js` (unknown role and Owner refused everywhere; Principal refused on every write permission; Teacher only `school.view`; a static check that only `routes/owner.js` uses `requireRole`). Route-by-route Accountant tests come with P3.
 
+Built in P1b: `apps/api/src/routes/accessRules.test.js` (only the Admin changes switches; on lets the Cashier edit, off refuses again; a switch gives only its own right; the Principal is refused with every switch on; bulk delete never switchable), `apps/api/src/services/accessStore.db.test.js` (real database, runs in CI), and the shared `canWith` tests.
+
 ## 3. Manual test checklist (per release)
 
 Run on staging with fake school data. Mark each step pass or fail.

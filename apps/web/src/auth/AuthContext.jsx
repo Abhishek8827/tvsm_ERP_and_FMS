@@ -7,6 +7,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { canWith } from "@erp/shared";
 import { api, configureAuth } from "../api/client";
 import { rememberSchoolId } from "./rememberedSchool";
 import { useIdleTimeout } from "./useIdleTimeout";
@@ -234,6 +235,9 @@ export function AuthProvider({ service, idleMs = IDLE_TIMEOUT_MS, children }) {
       status,
       user,
       role: user?.role ?? null,
+      /** True when the role holds the permission, counting the school's access switches. */
+      canDo: (permission) =>
+        canWith(user?.role, permission, user?.access ?? []),
       notice,
       loadError,
       reconnecting,

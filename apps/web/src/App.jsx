@@ -7,7 +7,7 @@ import {
   useNavigate,
   useParams,
 } from "react-router-dom";
-import { SOFTWARE, navForRole, can } from "@erp/shared";
+import { SOFTWARE, navForRole } from "@erp/shared";
 import { useAuth } from "./auth/AuthContext";
 import { ClassSetupGate } from "./components/ClassSetupGate";
 import { Button, ErrorState } from "./components/ui";
@@ -110,6 +110,11 @@ const NewAdmissions = lazy(() =>
 const SystemSettings = lazy(() =>
   import("./pages/SystemSettings").then(({ SystemSettings }) => ({
     default: SystemSettings,
+  })),
+);
+const AccessControl = lazy(() =>
+  import("./pages/AccessControl").then(({ AccessControl }) => ({
+    default: AccessControl,
   })),
 );
 const UsersSettings = lazy(() =>
@@ -296,6 +301,7 @@ export function App() {
   const {
     status,
     role,
+    canDo,
     loadError,
     retry,
     reconnecting,
@@ -390,6 +396,7 @@ export function App() {
                 i.key !== "bonafide-certificate" &&
                 i.key !== "approvals" &&
                 i.key !== "users-settings" &&
+                i.key !== "access-control" &&
                 i.key !== "system-settings" &&
                 i.key !== "new-admissions" &&
                 i.key !== "session" &&
@@ -398,19 +405,19 @@ export function App() {
             .map((i) => (
               <Route key={i.key} path={i.path} element={<ComingSoon />} />
             ))}
-          {can(role, "accounts.view") && (
+          {canDo("accounts.view") && (
             <Route path="/petty-cash" element={<PettyCash />} />
           )}
-          {can(role, "accounts.view") && (
+          {canDo("accounts.view") && (
             <Route path="/bank-cash" element={<BankCash />} />
           )}
-          {can(role, "accounts.view") && (
+          {canDo("accounts.view") && (
             <Route path="/expense-vouchers" element={<ExpenseVouchers />} />
           )}
-          {can(role, "accounts.view") && (
+          {canDo("accounts.view") && (
             <Route path="/payments" element={<ExpensePayments />} />
           )}
-          {can(role, "accounts.view") && (
+          {canDo("accounts.view") && (
             <Route path="/expense-vouchers/:id" element={<ExpenseVoucher />} />
           )}
           {/* old addresses (bookmarks, old links) */}
@@ -424,15 +431,15 @@ export function App() {
             path="/fees-database/students/:id"
             element={<StudentFeeDetails />}
           />
-          {can(role, "rebate.view") && (
+          {canDo("rebate.view") && (
             <Route path="/rebates" element={<Rebates />} />
           )}
           <Route path="/transport" element={<Transport />} />
           <Route path="/cashbook" element={<Cashbook />} />
-          {can(role, "report.view") && (
+          {canDo("report.view") && (
             <Route path="/reports" element={<Reports />} />
           )}
-          {can(role, "audit.view") && (
+          {canDo("audit.view") && (
             <Route path="/audit-log" element={<AuditLog />} />
           )}
           <Route
@@ -443,72 +450,75 @@ export function App() {
             path="/bonafide-certificate"
             element={<BonafideCertificate />}
           />
-          {can(role, "session.view") && (
+          {canDo("session.view") && (
             <Route path="/session" element={<Session />} />
           )}
-          {can(role, "promotion.view") && (
+          {canDo("promotion.view") && (
             <Route path="/promotion" element={<Promotion />} />
           )}
-          {can(role, "cancellation.decide") && (
+          {canDo("cancellation.decide") && (
             <Route path="/approvals" element={<Approvals />} />
           )}
-          {can(role, "user.manage") && (
+          {canDo("access.manage") && (
+            <Route path="/access-control" element={<AccessControl />} />
+          )}
+          {canDo("user.manage") && (
             <Route path="/users-settings" element={<UsersSettings />} />
           )}
-          {can(role, "class.manage") && (
+          {canDo("class.manage") && (
             <Route path="/classes" element={<ClassSetup />} />
           )}
-          {can(role, "backup.manage") && (
+          {canDo("backup.manage") && (
             <Route path="/system-settings" element={<SystemSettings />} />
           )}
           <Route path="/new-admissions" element={<NewAdmissions />} />
           <Route path="/students" element={<Students />} />
-          {can(role, "employee.read") && (
+          {canDo("employee.read") && (
             <Route path="/employees" element={<Employees />} />
           )}
-          {can(role, "payroll.read") && (
+          {canDo("payroll.read") && (
             <Route path="/payroll" element={<Payroll />} />
           )}
-          {can(role, "employee.read") && (
+          {canDo("employee.read") && (
             <Route path="/employees/:id" element={<EmployeeProfile />} />
           )}
           <Route path="/students/:id" element={<StudentProfile />} />
           <Route path="/fee-structure" element={<FeeStructure />} />
           <Route path="/receipts/:id" element={<ReceiptView />} />
-          {can(role, "receipt.cancel.request") && (
+          {canDo("receipt.cancel.request") && (
             <Route path="/receipts" element={<Receipts />} />
           )}
-          {can(role, "receipt.export") && (
+          {canDo("receipt.export") && (
             <Route path="/fees-receipts" element={<Receipts />} />
           )}
-          {can(role, "receipt.collect") && (
+          {canDo("receipt.collect") && (
             <Route path="/collect-fee" element={<CollectFee />} />
           )}
-          {can(role, "student.import") && (
+          {canDo("student.import") && (
             <Route path="/data-import" element={<DataImport />} />
           )}
-          {can(role, "student.import") && (
+          {canDo("student.import") && (
             <Route path="/data-import/students" element={<ImportStudents />} />
           )}
-          {can(role, "student.import") && (
+          {canDo("student.import") && (
             <Route path="/data-import/old-fees" element={<ImportOldFees />} />
           )}
-          {can(role, "student.import") && (
+          {canDo("student.import") && (
             <Route
               path="/data-import/receipts/:kind"
               element={<ImportReceipts />}
             />
           )}
-          {can(role, "employee.write") && (
+          {canDo("employee.write") && (
             <Route path="/employees/new" element={<EmployeeForm />} />
           )}
-          {can(role, "employee.write") && (
+          {canDo("employee.write") && (
             <Route path="/employees/:id/edit" element={<EmployeeForm />} />
           )}
-          {can(role, "student.write") && (
+          {canDo("student.write") && (
             <Route path="/students/new" element={<StudentForm />} />
           )}
-          {can(role, "student.write") && (
+          {canDo("student.write") && (
             <Route path="/students/:id/edit" element={<StudentForm />} />
           )}
           <Route path="*" element={<Navigate to="/" replace />} />

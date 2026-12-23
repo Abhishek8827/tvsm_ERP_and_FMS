@@ -192,8 +192,9 @@ function LeaveDialog({ id, joiningDate, onClose, onSaved }) {
 /** One employee: details, salary history, documents checklist. Principal only looks. */
 export function EmployeeProfile() {
   const { id } = useParams();
-  const { role } = useAuth();
-  const isAdmin = role === "admin";
+  const { role, canDo } = useAuth();
+  const isAdmin = role === "admin"; // bank details are for the Admin only
+  const canWrite = canDo("employee.write");
   const { notify } = useToast();
   const queryClient = useQueryClient();
   const [dialog, setDialog] = useState(null); // 'salary' | 'leave'
@@ -268,7 +269,7 @@ export function EmployeeProfile() {
           >
             Back to list
           </Link>
-          {isAdmin && (
+          {canWrite && (
             <>
               <Link
                 to={`/employees/${id}/edit`}
@@ -328,7 +329,7 @@ export function EmployeeProfile() {
         title="Salary history"
         subtitle="Monthly gross. A line applies from its month until the next line starts."
         actions={
-          isAdmin && (
+          canWrite && (
             <Button onClick={() => setDialog("salary")}>
               Add salary change
             </Button>
@@ -382,7 +383,7 @@ export function EmployeeProfile() {
               <input
                 type="checkbox"
                 checked={e.documents.includes(d.key)}
-                disabled={!isAdmin || docs.isPending}
+                disabled={!canWrite || docs.isPending}
                 onChange={() => toggleDoc(d.key)}
               />
               {d.label}

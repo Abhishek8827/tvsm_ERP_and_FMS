@@ -128,3 +128,47 @@ describe("the menu follows the map", () => {
     expect(ac).not.toContain("users-settings");
   });
 });
+
+describe("access switches", () => {
+  it("only Cashier and Accountant pairs are switchable, never money-critical or Admin/Principal", async () => {
+    const { ACCESS_RULES, PERMISSIONS } = await import("./permissions.js");
+    for (const r of ACCESS_RULES) {
+      expect(["cashier", "accountant"]).toContain(r.role);
+      expect(PERMISSIONS[r.permission]).toBeDefined();
+      expect(PERMISSIONS[r.permission]).not.toContain(r.role);
+    }
+    const perms = ACCESS_RULES.map((r) => r.permission);
+    for (const p of perms)
+      expect(p).not.toMatch(
+        /cancel|cashbook|payroll|money|expense|student\.delete/,
+      );
+  });
+  it("canWith adds a right only for the named role and only when the key is on", async () => {
+    const { canWith } = await import("./permissions.js");
+    expect(canWith("cashier", "student.write", [])).toBe(false);
+    expect(canWith("cashier", "student.write", ["cashier.student.write"])).toBe(
+      true,
+    );
+    expect(
+      canWith("accountant", "student.write", ["cashier.student.write"]),
+    ).toBe(false);
+    expect(
+      canWith("principal", "student.write", ["cashier.student.write"]),
+    ).toBe(false);
+    expect(
+      canWith("cashier", "student.delete", ["cashier.student.write"]),
+    ).toBe(false);
+    expect(
+      canWith("accountant", "employee.write", ["accountant.employee.write"]),
+    ).toBe(true);
+    expect(
+      canWith("accountant", "transport.manage", [
+        "accountant.transport.manage",
+      ]),
+    ).toBe(true);
+    expect(canWith("admin", "student.write", [])).toBe(true);
+    expect(canWith("owner", "student.write", ["cashier.student.write"])).toBe(
+      false,
+    );
+  });
+});

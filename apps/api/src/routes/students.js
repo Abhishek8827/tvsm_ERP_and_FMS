@@ -206,6 +206,7 @@ export function studentsRouter(deps, authenticate) {
   const router = Router();
   const read = [authenticate, requirePermission("student.read")];
   const write = [authenticate, requirePermission("student.write")];
+  const del = [authenticate, requirePermission("student.delete")];
 
   router.get("/students", ...read, async (req, res, next) => {
     try {
@@ -231,7 +232,7 @@ export function studentsRouter(deps, authenticate) {
   // One audit entry per student is written BEFORE anything is removed (critical: if the audit
   // cannot be saved, nothing is deleted). Step 4 must also refuse to delete a student who has
   // receipts, because receipts are immutable.
-  router.post("/students/bulk-delete", ...write, async (req, res, next) => {
+  router.post("/students/bulk-delete", ...del, async (req, res, next) => {
     try {
       const { ids, reason } = bulkDeleteBody.parse(req.body);
       const tenantId = req.user.tenantId;

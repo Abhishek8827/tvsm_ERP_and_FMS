@@ -50,7 +50,7 @@ const Row = ({ label, value }) => (
 /** One student: details + this year's fee ledger. Admin can post the year's fee plan. */
 export function StudentProfile() {
   const { id } = useParams();
-  const { role } = useAuth();
+  const { role, canDo } = useAuth();
   const { notify } = useToast();
   const queryClient = useQueryClient();
   const fy = getFinancialYear(new Date());
@@ -121,7 +121,7 @@ export function StudentProfile() {
           )}
           {s.isRTE && <Badge tone="info">RTE</Badge>}
           {s.usesTransport && <Badge>Bus: {s.village}</Badge>}
-          {role === "admin" && (
+          {canDo("student.write") && (
             <Link
               to={`/students/${id}/edit`}
               className="inline-flex min-h-10 items-center rounded-lg border border-line px-4 text-sm"

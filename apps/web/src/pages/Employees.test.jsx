@@ -7,7 +7,16 @@ import { ToastProvider } from "../components/ui";
 import { Employees } from "./Employees";
 
 vi.mock("../api/client", () => ({ api: vi.fn() }));
-vi.mock("../auth/AuthContext", () => ({ useAuth: () => ({ role: mockRole }) }));
+let mockAccess = []; // the school's access switches that are ON
+vi.mock("../auth/AuthContext", async () => {
+  const { canWith } = await import("@erp/shared");
+  return {
+    useAuth: () => ({
+      role: mockRole,
+      canDo: (p) => canWith(mockRole, p, mockAccess),
+    }),
+  };
+});
 import { api } from "../api/client";
 
 let mockRole = "admin";
@@ -37,6 +46,7 @@ const urls = () => api.mock.calls.map((c) => String(c[0]));
 
 describe("Employees list", () => {
   beforeEach(() => {
+    mockAccess = [];
     mockRole = "admin";
     api.mockReset();
   });

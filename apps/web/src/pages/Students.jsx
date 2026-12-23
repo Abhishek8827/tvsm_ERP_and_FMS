@@ -62,7 +62,8 @@ function SortHeader({ label, field, sort, dir, onSort }) {
 
 /** Students list: server-side search, filters, sorting and pages (stays fast with 1,500+ students). */
 export function Students() {
-  const { role } = useAuth();
+  const { role, canDo } = useAuth();
+  const canEdit = canDo("student.write"); // Admin, or the Cashier when the Admin switched it on
   const { notify } = useToast();
   const queryClient = useQueryClient();
   const isAdmin = role === "admin";
@@ -304,7 +305,7 @@ export function Students() {
             Collect
           </Link>
         )}
-        {isAdmin && (
+        {canEdit && (
           <Link
             className="text-brand hover:underline"
             to={`/students/${s.id}/edit`}
@@ -330,7 +331,7 @@ export function Students() {
               Delete selected ({selected.length})
             </Button>
           )}
-          {isAdmin && (
+          {canEdit && (
             <Link
               to="/students/new"
               className="inline-flex min-h-10 items-center rounded-lg bg-brand px-4 text-sm font-medium text-white hover:bg-brand-dark"

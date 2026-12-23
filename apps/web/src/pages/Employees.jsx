@@ -31,8 +31,8 @@ export { dateText };
 
 /** Employee list: search, filters and pages on the server. Admin adds and edits; Principal only looks. */
 export function Employees() {
-  const { role } = useAuth();
-  const isAdmin = role === "admin";
+  const { canDo } = useAuth();
+  const isAdmin = canDo("employee.write"); // can add and edit staff (Admin, or Accountant when switched on)
   const [search, setSearch] = useState("");
   const [group, setGroup] = useState("");
   const [status, setStatus] = useState("active");

@@ -291,6 +291,14 @@ const RAW_NAV_ITEMS = [
     availableFromStep: 6,
   },
   {
+    key: "access-control",
+    group: "administration",
+    label: "Access control",
+    path: "/access-control",
+    permission: "access.manage",
+    availableFromStep: 6,
+  },
+  {
     key: "system-settings",
     group: "system",
     label: "System Settings",

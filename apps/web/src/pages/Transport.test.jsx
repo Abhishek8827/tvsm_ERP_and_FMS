@@ -8,7 +8,16 @@ import { Transport } from "./Transport";
 
 vi.mock("../api/client", () => ({ api: vi.fn() }));
 let mockRole = "admin";
-vi.mock("../auth/AuthContext", () => ({ useAuth: () => ({ role: mockRole }) }));
+let mockAccess = []; // the school's access switches that are ON
+vi.mock("../auth/AuthContext", async () => {
+  const { canWith } = await import("@erp/shared");
+  return {
+    useAuth: () => ({
+      role: mockRole,
+      canDo: (p) => canWith(mockRole, p, mockAccess),
+    }),
+  };
+});
 import { api } from "../api/client";
 
 const row = (o = {}) => ({
@@ -48,6 +57,7 @@ function route(map) {
 
 describe("Transport screen", () => {
   beforeEach(() => {
+    mockAccess = [];
     api.mockReset();
     mockRole = "admin";
   });

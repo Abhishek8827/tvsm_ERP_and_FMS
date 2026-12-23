@@ -62,8 +62,8 @@ const refresh = async (qc) => {
  * The Admin can stop it from a month. Everyone else can only look.
  */
 export function Transport() {
-  const { role } = useAuth();
-  const isAdmin = role === "admin";
+  const { canDo } = useAuth();
+  const isAdmin = canDo("transport.manage"); // Admin, or Accountant when switched on
   const [search, setSearch] = useState("");
   const [q, setQ] = useState("");
   const [state, setState] = useState("");

@@ -7,7 +7,16 @@ import { ToastProvider } from "../components/ui";
 import { Students } from "./Students";
 
 vi.mock("../api/client", () => ({ api: vi.fn() }));
-vi.mock("../auth/AuthContext", () => ({ useAuth: () => ({ role: mockRole }) }));
+let mockAccess = []; // the school's access switches that are ON
+vi.mock("../auth/AuthContext", async () => {
+  const { canWith } = await import("@erp/shared");
+  return {
+    useAuth: () => ({
+      role: mockRole,
+      canDo: (p) => canWith(mockRole, p, mockAccess),
+    }),
+  };
+});
 import { api } from "../api/client";
 
 let mockRole = "admin";
@@ -57,6 +66,7 @@ const urls = () => api.mock.calls.map((c) => String(c[0]));
 
 describe("Students list", () => {
   beforeEach(() => {
+    mockAccess = [];
     mockRole = "admin";
     api.mockReset();
     api.mockImplementation(async (url) => {
@@ -171,5 +181,14 @@ describe("Students list", () => {
     expect(screen.queryByLabelText("Select Asha")).toBeNull();
     expect(screen.queryByText("Add student")).toBeNull();
     expect(screen.queryByText("Edit")).toBeNull();
+  });
+  it("Cashier gets Add student and Edit when the Admin switched it on, but still no delete", async () => {
+    mockRole = "cashier";
+    mockAccess = ["cashier.student.write"];
+    show();
+    await screen.findByText("Asha");
+    expect(screen.getByText("Add student")).toBeInTheDocument();
+    expect(screen.getAllByText("Edit").length).toBeGreaterThan(0);
+    expect(screen.queryByLabelText("Select Asha")).toBeNull();
   });
 });

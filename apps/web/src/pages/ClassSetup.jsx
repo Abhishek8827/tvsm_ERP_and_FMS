@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { applyClassSetup } from "@erp/shared";
 import { api } from "../api/client";
+import { ClassTeachersCard } from "../components/ClassTeachersCard";
 import {
   Button,
   Card,
@@ -51,10 +52,13 @@ export function ClassSetup() {
       />
     );
   return (
-    <ClassForm
-      initial={setup.data.classes}
-      initialStreams={setup.data.streams ?? []}
-    />
+    <div className="flex flex-col gap-4">
+      <ClassForm
+        initial={setup.data.classes}
+        initialStreams={setup.data.streams ?? []}
+      />
+      <ClassTeachersCard classes={setup.data.classes} />
+    </div>
   );
 }
 

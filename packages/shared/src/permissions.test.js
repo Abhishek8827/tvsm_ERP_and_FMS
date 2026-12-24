@@ -8,7 +8,7 @@ import {
 import { ASSIGNABLE_ROLES, NAV_ITEMS, ROLES, navForRole } from "./roles.js";
 
 describe("roles", () => {
-  it("has the five school roles; Teacher cannot be given to a new login until P2", () => {
+  it("has the five school roles, all assignable", () => {
     expect(ROLES).toEqual([
       "admin",
       "principal",
@@ -16,12 +16,7 @@ describe("roles", () => {
       "accountant",
       "teacher",
     ]);
-    expect(ASSIGNABLE_ROLES).toEqual([
-      "admin",
-      "principal",
-      "cashier",
-      "accountant",
-    ]);
+    expect(ASSIGNABLE_ROLES).toEqual(ROLES);
   });
 });
 
@@ -91,9 +86,13 @@ describe("the permission map", () => {
     ])
       expect(can("accountant", p), p).toBe(false);
   });
-  it("Teacher holds only the school name for now; everything else arrives with P2", () => {
+  it("Teacher holds only the school name and the two own-class permissions", () => {
     const held = PERMISSION_NAMES.filter((n) => can("teacher", n));
-    expect(held).toEqual(["school.view"]);
+    expect(held).toEqual([
+      "school.view",
+      "teacher.view",
+      "teacher.student.edit",
+    ]);
   });
   it("Admin-only controls stay Admin-only", () => {
     for (const p of [
@@ -120,8 +119,11 @@ describe("the menu follows the map", () => {
     for (const item of NAV_ITEMS.filter((i) => i.permission))
       for (const r of item.roles) expect(can(r, item.permission)).toBe(true);
   });
-  it("Teacher sees no school screens yet; Accountant has no collect-fee or approvals", () => {
-    expect(navForRole("teacher").map((i) => i.key)).toEqual(["dashboard"]);
+  it("Teacher sees only Dashboard and My Class; Accountant has no collect-fee or approvals", () => {
+    expect(navForRole("teacher").map((i) => i.key)).toEqual([
+      "dashboard",
+      "my-class",
+    ]);
     const ac = navForRole("accountant").map((i) => i.key);
     expect(ac).not.toContain("collect-fee");
     expect(ac).not.toContain("approvals");

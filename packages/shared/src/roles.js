@@ -2,9 +2,8 @@ import { z } from "zod";
 import { rolesWith } from "./permissions.js";
 /** One role per account (confirmed). Separate accounts for separate roles. */
 export const ROLES = ["admin", "principal", "cashier", "accountant", "teacher"];
-/** Roles the Admin may give to a new login. Teacher joins with P2 (own-class scope); until then a
- *  Teacher login would see nothing useful, so it cannot be created. */
-export const ASSIGNABLE_ROLES = ROLES.filter((r) => r !== "teacher");
+/** Roles the Admin may give to a new login. A Teacher login must also be linked to a staff record. */
+export const ASSIGNABLE_ROLES = ROLES;
 /** The platform Owner: not a school role, so not in ROLES. Has only the Owner panel. */
 export const OWNER_ROLE = "owner";
 /** The School ID the Owner types at sign-in. No school may use it. */
@@ -25,6 +24,13 @@ const RAW_NAV_ITEMS = [
     path: "/",
     roles: ROLES,
     availableFromStep: 1,
+  },
+  {
+    key: "my-class",
+    label: "My Class",
+    path: "/my-class",
+    permission: "teacher.view",
+    availableFromStep: 6,
   },
   {
     key: "session",

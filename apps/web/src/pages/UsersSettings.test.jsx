@@ -105,3 +105,47 @@ describe("Users & Settings: edit and delete", () => {
     );
   });
 });
+
+describe("Users & Settings: Teacher login", () => {
+  it("a Teacher needs a staff record; the choice is sent with the new login", async () => {
+    const user = userEvent.setup();
+    show();
+    api.mockImplementation(async (url, opts) => {
+      if (opts?.method) return { ok: true };
+      if (url.startsWith("/api/employees"))
+        return { rows: [{ id: "e1", name: "Mrs Rao", empCode: "T-07" }], total: 1 }; // prettier-ignore
+      return { rows, total: 2 };
+    });
+    await screen.findByText("Ravi Cashier");
+    await user.click(screen.getByRole("button", { name: "Add user" }));
+    await user.type(screen.getByLabelText("Full name"), "Mrs Rao");
+    await user.type(screen.getByLabelText(/Email/), "rao@x.com");
+    await user.type(screen.getByLabelText("Password"), "Password-123");
+    await user.selectOptions(screen.getByLabelText("Role"), "teacher");
+    const create = screen.getByRole("button", { name: "Create user" });
+    expect(create).toBeDisabled(); // no staff record chosen yet
+    await user.selectOptions(await screen.findByLabelText("Staff record of this teacher"), "e1"); // prettier-ignore
+    expect(create).toBeEnabled();
+    await user.click(create);
+    await waitFor(() =>
+      expect(api).toHaveBeenCalledWith("/api/users", {
+        method: "POST",
+        body: { name: "Mrs Rao", email: "rao@x.com", role: "teacher", employeeId: "e1", password: "Password-123" }, // prettier-ignore
+      }),
+    );
+  });
+  it("other roles never send a staff record", async () => {
+    const user = userEvent.setup();
+    show();
+    await screen.findByText("Ravi Cashier");
+    await user.click(screen.getByRole("button", { name: "Add user" }));
+    await user.type(screen.getByLabelText("Full name"), "New Cashier");
+    await user.type(screen.getByLabelText(/Email/), "c@x.com");
+    await user.type(screen.getByLabelText("Password"), "Password-123");
+    await user.click(screen.getByRole("button", { name: "Create user" }));
+    await waitFor(() => {
+      const call = api.mock.calls.find((c) => c[0] === "/api/users" && c[1]?.method === "POST"); // prettier-ignore
+      expect(call[1].body).not.toHaveProperty("employeeId");
+    });
+  });
+});

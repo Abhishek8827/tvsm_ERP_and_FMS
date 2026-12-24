@@ -111,6 +111,10 @@ Two accounts, two emails, two passwords. Example: a teacher who also collects fe
 
 P1 (2026-12-22): the permission map is built and enforced on every school route. Teacher scope (P2) and Accountant writes (P3 to P5) are not built.
 
+## 11. Teacher (P2)
+
+Built 2026-12-24. A Teacher login is linked to an active teaching staff record. The Admin sets the class teacher of each section (one section has one class teacher; one teacher has one section). The Teacher uses only the `/api/teacher` routes (My Class). The class is worked out on the server. A student outside the class is a 404. The Teacher edits only name, father's name, mother's name, mobile and address; fee amounts are read-only. A Teacher with no class, no staff link or a staff record marked left sees nothing. Cashier student edit (switch) cannot change status or fee start.
+
 ## 10. Access switches (P1b)
 
 The Admin opens Access control and switches these on or off for the school (default off): Cashier can add and edit students; Accountant can edit staff records; Accountant can edit transport settings. Bulk delete of students, money rights and everything for the Principal can never be switched.

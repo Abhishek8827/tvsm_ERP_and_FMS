@@ -42,7 +42,7 @@ describe("Classes & sections screen", () => {
     api.mockReset();
     api.mockImplementation(
       async (url, opts) =>
-      opts?.method === "PUT" ? { classes: opts.body.classes.map((c) => ({ ...c, standardLabel: std[c.key], label: c.label || std[c.key], sections: c.sections, students: 0 })) } : { classes, streams }, // prettier-ignore
+      url === "/api/class-teachers" && !opts ? { rows: [] } : url.startsWith("/api/employees") ? { rows: [] } : opts?.method === "PUT" ? { classes: opts.body.classes.map((c) => ({ ...c, standardLabel: std[c.key], label: c.label || std[c.key], sections: c.sections, students: 0 })) } : { classes, streams }, // prettier-ignore
     );
   });
   afterEach(resetClassSetup);
@@ -83,6 +83,7 @@ describe("Classes & sections screen", () => {
   });
   it("shows the server's reason when a class with students cannot be switched off", async () => {
     api.mockImplementation(async (url, opts) => {
+      if (url === "/api/class-teachers" || url.startsWith("/api/employees")) return { rows: [] }; // prettier-ignore
       if (opts?.method === "PUT")
         throw Object.assign(new Error("1st has 4 active students, so it cannot be switched off."), { status: 409 }); // prettier-ignore
       return { classes, streams };

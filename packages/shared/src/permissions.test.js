@@ -56,7 +56,7 @@ describe("the permission map", () => {
     expect(can("cashier", "employee.read")).toBe(false);
     expect(can("cashier", "audit.view")).toBe(false);
   });
-  it("Accountant: reads the accounts side now, cannot collect fees, cannot approve anything, cannot write yet", () => {
+  it("Accountant: reads the accounts side now, cannot collect fees, cannot approve anything, writes only the accounts side", () => {
     for (const p of [
       "accounts.view",
       "cashbook.view",
@@ -68,6 +68,10 @@ describe("the permission map", () => {
       "student.fee.view",
       "employee.read",
       "transport.view",
+      "expense.write",
+      "petty.write",
+      "transfer.write",
+      "receipt.export",
     ])
       expect(can("accountant", p), p).toBe(true);
     for (const p of [
@@ -81,8 +85,10 @@ describe("the permission map", () => {
       "user.manage",
       "rebate.manage",
       "feestructure.manage",
-      "expense.write", // arrives with P3
-      "petty.write", // arrives with P3
+      "expense.reverse", // owner 2026-12-24: Admin only
+      "money.opening.set",
+      "bank.manage",
+      "expensehead.manage",
     ])
       expect(can("accountant", p), p).toBe(false);
   });

@@ -3,6 +3,7 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { canWith } from "@erp/shared";
 import { ApiError } from "../api/client";
 import { ToastProvider } from "../components/ui";
 import { BankCash } from "./BankCash";
@@ -17,7 +18,11 @@ vi.mock("../api/client", async (orig) => ({
 }));
 let role = "admin";
 vi.mock("../auth/AuthContext", () => ({
-  useAuth: () => ({ role, user: { name: "T" } }),
+  useAuth: () => ({
+    role,
+    user: { name: "T" },
+    canDo: (p) => canWith(role, p, []),
+  }),
 }));
 import { api } from "../api/client";
 
@@ -147,6 +152,19 @@ describe("Expenses register", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("the Accountant can make vouchers and pay, but has no Heads tab", async () => {
+    role = "accountant";
+    route(lists);
+    show(<ExpenseVouchers />, "/expense-vouchers");
+    await screen.findByText("EXP-FY2026-27/0001");
+    expect(
+      screen.getByRole("button", { name: "New voucher" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("tab", { name: "Heads" }),
+    ).not.toBeInTheDocument();
+  });
+
   it("the Principal sees the register but cannot make vouchers or heads", async () => {
     role = "principal";
     route(lists);
@@ -210,38 +228,8 @@ describe("Expenses register", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("Admin can approve or reject a voucher left waiting, right from the row", async () => {
-    route({
-      ...lists,
-      "/api/vouchers/v1/approve": voucher({ status: "approved" }),
-      "/api/vouchers/v1/reject": voucher({ status: "rejected" }),
-    });
-    show(<ExpenseVouchers />, "/expense-vouchers");
-    await screen.findByText("EXP-FY2026-27/0001");
-    await userEvent.click(screen.getByRole("button", { name: "Approve" }));
-    const dlg = within(await screen.findByRole("dialog"));
-    await userEvent.click(dlg.getByRole("button", { name: "Approve" }));
-    await vi.waitFor(() =>
-      expect(
-        api.mock.calls.some(
-          (c) => c[0] === "/api/vouchers/v1/approve" && c[1]?.method === "POST",
-        ),
-      ).toBe(true),
-    );
-    // Reject needs a reason.
-    await userEvent.click(screen.getByRole("button", { name: "Reject" }));
-    const rej = within(await screen.findByRole("dialog"));
-    expect(rej.getByRole("button", { name: "Reject" })).toBeDisabled();
-    await userEvent.type(rej.getByRole("textbox"), "Not needed");
-    await userEvent.click(rej.getByRole("button", { name: "Reject" }));
-    await vi.waitFor(() => {
-      const c = api.mock.calls.find((x) => x[0] === "/api/vouchers/v1/reject");
-      expect(c[1].body).toEqual({ reason: "Not needed" });
-    });
-  });
-
-  it("the Principal is read-only: no Approve or Reject on a pending voucher row", async () => {
-    role = "principal";
+  it("nobody gets Approve or Reject any more, not even the Admin (direct entry)", async () => {
+    role = "admin";
     route(lists);
     show(<ExpenseVouchers />, "/expense-vouchers");
     await screen.findByText("EXP-FY2026-27/0001");
@@ -264,7 +252,6 @@ describe("Expenses register", () => {
         id: "v2",
         number: "EXP-FY2026-27/0002",
       }),
-      "/api/vouchers/v2/approve": voucher({ id: "v2", status: "approved" }),
     });
     show(<ExpenseVouchers />, "/expense-vouchers");
     await userEvent.click(
@@ -293,17 +280,13 @@ describe("Expenses register", () => {
       payeeName: "Sharma Stores",
       amountPaise: 900050,
     });
-    // The Admin asks and approves in one go (the Principal is read-only).
-    await vi.waitFor(() =>
-      expect(
-        api.mock.calls.some(
-          (c) => c[0] === "/api/vouchers/v2/approve" && c[1]?.method === "POST",
-        ),
-      ).toBe(true),
+    // Direct entry: there is no approve call after saving.
+    expect(api.mock.calls.some((c) => String(c[0]).includes("/approve"))).toBe(
+      false,
     );
   });
 
-  it("Save & pay saves, approves and opens the payment window for that voucher", async () => {
+  it("Save & pay saves and opens the payment window for that voucher", async () => {
     route({
       ...lists,
       "/api/expense-heads": {
@@ -318,6 +301,7 @@ describe("Expenses register", () => {
         ...voucher(),
         id: "v2",
         number: "EXP-FY2026-27/0002",
+        status: "approved",
       }),
     });
     show(<ExpenseVouchers />, "/expense-vouchers");
@@ -385,28 +369,6 @@ describe("Expenses register", () => {
 });
 
 describe("Voucher page", () => {
-  it("Admin can reject a voucher left waiting; rejecting needs a reason", async () => {
-    route({
-      "/api/vouchers/v1/reject": voucher({ status: "rejected" }),
-      "/api/vouchers/v1/approve": voucher({ status: "approved" }),
-      "/api/vouchers/v1": voucher(),
-    });
-    show(<ExpenseVoucher />, "/expense-vouchers/v1");
-    await userEvent.click(
-      await screen.findByRole("button", { name: "Reject" }),
-    );
-    const dlg = within(await screen.findByRole("dialog"));
-    expect(dlg.getByRole("button", { name: "Reject" })).toBeDisabled();
-    await userEvent.type(dlg.getByLabelText(/Reason/), "Not needed");
-    await userEvent.click(dlg.getByRole("button", { name: "Reject" }));
-    await vi.waitFor(() =>
-      expect(api).toHaveBeenCalledWith(
-        "/api/vouchers/v1/reject",
-        expect.objectContaining({ body: { reason: "Not needed" } }),
-      ),
-    );
-  });
-
   it("the Principal cannot approve and nobody can pay a voucher that is not approved yet", async () => {
     role = "principal";
     route({ "/api/vouchers/v1": voucher() });

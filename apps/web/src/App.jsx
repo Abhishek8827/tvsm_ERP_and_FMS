@@ -112,6 +112,14 @@ const SystemSettings = lazy(() =>
     default: SystemSettings,
   })),
 );
+const MyClass = lazy(() =>
+  import("./pages/MyClass").then(({ MyClass }) => ({ default: MyClass })),
+);
+const MyClassStudent = lazy(() =>
+  import("./pages/MyClassStudent").then(({ MyClassStudent }) => ({
+    default: MyClassStudent,
+  })),
+);
 const AccessControl = lazy(() =>
   import("./pages/AccessControl").then(({ AccessControl }) => ({
     default: AccessControl,
@@ -397,6 +405,7 @@ export function App() {
                 i.key !== "approvals" &&
                 i.key !== "users-settings" &&
                 i.key !== "access-control" &&
+                i.key !== "my-class" &&
                 i.key !== "system-settings" &&
                 i.key !== "new-admissions" &&
                 i.key !== "session" &&
@@ -458,6 +467,12 @@ export function App() {
           )}
           {canDo("cancellation.decide") && (
             <Route path="/approvals" element={<Approvals />} />
+          )}
+          {canDo("teacher.view") && (
+            <>
+              <Route path="/my-class" element={<MyClass />} />
+              <Route path="/my-class/:id" element={<MyClassStudent />} />
+            </>
           )}
           {canDo("access.manage") && (
             <Route path="/access-control" element={<AccessControl />} />

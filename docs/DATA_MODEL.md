@@ -38,16 +38,16 @@ Last updated: 2026-12-13
 
 ## 2. Proposed changes (not built yet)
 
-| Change                                                                               | Where                              | Why                                       |
-| ------------------------------------------------------------------------------------ | ---------------------------------- | ----------------------------------------- |
-| Add `accountant`, `teacher` to roles                                                 | `packages/shared` roles, User enum | New roles                                 |
-| `User.employeeId` (optional, links to Employee)                                      | User                               | Teacher scope and staff link              |
-| `ClassSetup.sections[].classTeacherEmployeeId`                                       | ClassSetup                         | Teacher's own classes                     |
-| `Student.photo` (storage reference)                                                  | Student                            | Teacher photo edit. Storage decision open |
-| `PayrollRun.status`: draft, sent, approved, rejected                                 | PayrollRun                         | Approval                                  |
-| `PayrollRun.approvedBy`, `approvedAt`, `rejectReason`                                | PayrollRun                         | Audit of approval                         |
-| `Licence` (plan, student limit, expiry, history)                                     | School or new                      | Licence rules                             |
-| `ReceiptCancellation.requestedBy`, `decidedBy` (roles: cashier or accountant, admin) | ReceiptCancellation                | Request and decision audit                |
+| Change                                                                                                                                          | Where                              | Why                                       |
+| ----------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------- | ----------------------------------------- |
+| Add `accountant`, `teacher` to roles                                                                                                            | `packages/shared` roles, User enum | New roles                                 |
+| `User.employeeId` (optional, links to Employee)                                                                                                 | User                               | Teacher scope and staff link              |
+| `ClassTeacher` (class, section, employeeId): built as its own collection, not inside ClassSetup. `ClassSetup.sections[].classTeacherEmployeeId` | ClassSetup                         | Teacher's own classes                     |
+| `Student.photo` (storage reference)                                                                                                             | Student                            | Teacher photo edit. Storage decision open |
+| `PayrollRun.status`: draft, sent, approved, rejected                                                                                            | PayrollRun                         | Approval                                  |
+| `PayrollRun.approvedBy`, `approvedAt`, `rejectReason`                                                                                           | PayrollRun                         | Audit of approval                         |
+| `Licence` (plan, student limit, expiry, history)                                                                                                | School or new                      | Licence rules                             |
+| `ReceiptCancellation.requestedBy`, `decidedBy` (roles: cashier or accountant, admin)                                                            | ReceiptCancellation                | Request and decision audit                |
 
 Check each against the current file before changing. Remove `CertificateRequest` only after the approvals removal is merged and verified.
 

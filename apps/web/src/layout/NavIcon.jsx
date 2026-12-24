@@ -63,6 +63,7 @@ const ICONS = {
   "data-import": Upload,
   "users-settings": Users,
   "access-control": ShieldCheck,
+  "my-class": GraduationCap,
   "new-admissions": UserPlus,
   "system-settings": Settings,
   "audit-log": FileClock,

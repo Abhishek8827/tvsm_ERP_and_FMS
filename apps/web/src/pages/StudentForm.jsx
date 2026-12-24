@@ -13,6 +13,7 @@ import {
   streamLabel,
 } from "@erp/shared";
 import { api } from "../api/client";
+import { useAuth } from "../auth/AuthContext";
 import {
   Button,
   Card,
@@ -69,7 +70,7 @@ const ALL_CLASS_OPTIONS = CLASSES.map((c) => ({
 const blank = (label) => [{ value: "", label }];
 
 /** Turns the form into what the API accepts: empty boxes are left out. */
-function toPayload(form, editing) {
+function toPayload(form, editing, isAdmin = true) {
   const out = {};
   for (const [k, v] of Object.entries(form)) {
     if (v === "" || v === null) {
@@ -82,16 +83,24 @@ function toPayload(form, editing) {
   // Editing: fields cleared by the Admin must be sent as empty so they are really cleared.
   if (editing && !form.stream) out.stream = null;
   if (editing && !form.feeStartSession) out.feeStartSession = null;
+  // Status and fee start belong to the Admin (the server refuses a Cashier who changes them).
+  if (editing && !isAdmin) {
+    delete out.status;
+    delete out.inactiveReason;
+    delete out.feeStartSession;
+  }
   return out;
 }
 
-/** Add / edit one student. Admin only (the API enforces it too). */
+/** Add / edit one student: the Admin, or a Cashier when the Admin switched it on (the API enforces it). */
 export function StudentForm() {
   const { id } = useParams();
   const editing = Boolean(id);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { notify } = useToast();
+  const isAdmin = useAuth().role === "admin";
+  const showAdminOnly = isAdmin || !editing; // status and fee start: Admin only when editing
   const [form, setForm] = useState(null);
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState("");
@@ -187,7 +196,7 @@ export function StudentForm() {
     try {
       await api(editing ? `/api/students/${id}` : "/api/students", {
         method: editing ? "PATCH" : "POST",
-        body: toPayload(form, editing),
+        body: toPayload(form, editing, isAdmin),
       });
       await queryClient.invalidateQueries({ queryKey: ["students"] });
       // The saved copy used to fill this form must be dropped, or the next Edit shows old values.
@@ -401,16 +410,18 @@ export function StudentForm() {
             />
             RTE student
           </label>
-          <Select
-            label="Fees start from"
-            options={[
-              { value: "", label: `This session (${fy})` },
-              { value: nextFy(fy), label: `Next session (${nextFy(fy)})` },
-            ]}
-            value={form.feeStartSession}
-            onChange={set("feeStartSession")}
-            error={err("feeStartSession")}
-          />
+          {showAdminOnly && (
+            <Select
+              label="Fees start from"
+              options={[
+                { value: "", label: `This session (${fy})` },
+                { value: nextFy(fy), label: `Next session (${nextFy(fy)})` },
+              ]}
+              value={form.feeStartSession}
+              onChange={set("feeStartSession")}
+              error={err("feeStartSession")}
+            />
+          )}
           <p className="text-xs text-ink-muted sm:col-span-2">
             School bus: enter the student in the Transport module (village comes
             from the address).
@@ -418,31 +429,33 @@ export function StudentForm() {
         </div>
       </Card>
 
-      <Card title="Status">
-        <div className="grid gap-3 sm:grid-cols-2">
-          <Select
-            label="Status"
-            options={[
-              { value: "active", label: "Active" },
-              { value: "inactive", label: "Inactive" },
-            ]}
-            value={form.status}
-            onChange={set("status")}
-          />
-          {form.status === "inactive" && (
+      {showAdminOnly && (
+        <Card title="Status">
+          <div className="grid gap-3 sm:grid-cols-2">
             <Select
-              label="Why inactive?"
-              options={blank("Choose").concat([
-                { value: "left_with_tc", label: "Left with TC" },
-                { value: "left_without_tc", label: "Left without TC" },
-              ])}
-              value={form.inactiveReason}
-              onChange={set("inactiveReason")}
-              error={err("inactiveReason")}
+              label="Status"
+              options={[
+                { value: "active", label: "Active" },
+                { value: "inactive", label: "Inactive" },
+              ]}
+              value={form.status}
+              onChange={set("status")}
             />
-          )}
-        </div>
-      </Card>
+            {form.status === "inactive" && (
+              <Select
+                label="Why inactive?"
+                options={blank("Choose").concat([
+                  { value: "left_with_tc", label: "Left with TC" },
+                  { value: "left_without_tc", label: "Left without TC" },
+                ])}
+                value={form.inactiveReason}
+                onChange={set("inactiveReason")}
+                error={err("inactiveReason")}
+              />
+            )}
+          </div>
+        </Card>
+      )}
 
       {formError && (
         <p role="alert" className="text-sm text-danger">

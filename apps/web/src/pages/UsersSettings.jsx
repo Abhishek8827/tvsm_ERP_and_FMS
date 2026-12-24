@@ -21,6 +21,7 @@ import { dateTimeText } from "../lib/dates";
 const ROLE_OPTIONS = [
   { value: "cashier", label: "Cashier" },
   { value: "accountant", label: "Accountant" },
+  { value: "teacher", label: "Teacher" },
   { value: "principal", label: "Principal" },
   { value: "admin", label: "Admin" },
 ];
@@ -169,18 +170,60 @@ export function UsersSettings() {
 
 const pwError = (role, p) => passwordProblem(role, p);
 
+/** A Teacher login points to one active teaching staff record (it decides which class they see). */
+function TeacherStaffSelect({ value, onChange, error }) {
+  const staff = useQuery({
+    queryKey: ["employees", "teaching-active"],
+    queryFn: () =>
+      api("/api/employees?group=teaching&status=active&pageSize=100"),
+  });
+  const options = [
+    {
+      value: "",
+      label: staff.isPending ? "Loading staff..." : "Choose the staff member",
+    },
+    ...(staff.data?.rows ?? []).map((e) => ({
+      value: e.id,
+      label: e.empCode ? `${e.name} (${e.empCode})` : e.name,
+    })),
+  ];
+  return (
+    <>
+      <Select
+        label="Staff record of this teacher"
+        options={options}
+        value={value}
+        onChange={onChange}
+        error={error}
+      />
+      {staff.isError && (
+        <p role="alert" className="text-sm text-danger">
+          Could not load the staff list. {staff.error.message}
+        </p>
+      )}
+    </>
+  );
+}
+
 function CreateDialog({ onClose, onDone }) {
   const { notify } = useToast();
   const [f, setF] = useState({
     name: "",
     email: "",
     role: "cashier",
+    employeeId: "",
     password: "",
   });
   const [fields, setFields] = useState({});
   const set = (k) => (e) => setF((x) => ({ ...x, [k]: e.target.value }));
   const save = useMutation({
-    mutationFn: () => api("/api/users", { method: "POST", body: f }),
+    mutationFn: () => {
+      const { employeeId, ...rest } = f;
+      return api("/api/users", {
+        method: "POST",
+        body: f.role === "teacher" ? { ...rest, employeeId } : rest,
+      });
+    },
     onSuccess: () => onDone("User created."),
     onError: (e) => {
       setFields(e.fields ?? {});
@@ -190,7 +233,8 @@ function CreateDialog({ onClose, onDone }) {
   const ready =
     f.name.trim().length >= 2 &&
     /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(f.email) &&
-    !pwError(f.role, f.password);
+    !pwError(f.role, f.password) &&
+    (f.role !== "teacher" || f.employeeId !== "");
   return (
     <Dialog
       open
@@ -235,6 +279,13 @@ function CreateDialog({ onClose, onDone }) {
           value={f.role}
           onChange={set("role")}
         />
+        {f.role === "teacher" && (
+          <TeacherStaffSelect
+            value={f.employeeId}
+            onChange={set("employeeId")}
+            error={fields.employeeId}
+          />
+        )}
         <Input
           label="Password"
           type="password"
@@ -305,9 +356,12 @@ function EditDialog({ user, onClose, onDone }) {
   const { notify } = useToast();
   const [name, setName] = useState(user.name);
   const [role, setRole] = useState(user.role);
+  const [employeeId, setEmployeeId] = useState(user.employeeId ?? "");
   const body = {};
   if (name.trim() !== user.name) body.name = name.trim();
   if (role !== user.role) body.role = role;
+  if (role === "teacher" && employeeId && employeeId !== user.employeeId)
+    body.employeeId = employeeId;
   const save = useMutation({
     mutationFn: () => api(`/api/users/${user.id}`, { method: "PATCH", body }),
     onSuccess: () =>
@@ -331,7 +385,11 @@ function EditDialog({ user, onClose, onDone }) {
             Cancel
           </Button>
           <Button
-            disabled={Object.keys(body).length === 0 || name.trim().length < 2}
+            disabled={
+              Object.keys(body).length === 0 ||
+              name.trim().length < 2 ||
+              (role === "teacher" && !employeeId)
+            }
             loading={save.isPending}
             onClick={() => save.mutate()}
           >
@@ -352,6 +410,12 @@ function EditDialog({ user, onClose, onDone }) {
           value={role}
           onChange={(e) => setRole(e.target.value)}
         />
+        {role === "teacher" && (
+          <TeacherStaffSelect
+            value={employeeId}
+            onChange={(e) => setEmployeeId(e.target.value)}
+          />
+        )}
       </div>
     </Dialog>
   );

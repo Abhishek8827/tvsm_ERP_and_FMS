@@ -62,12 +62,19 @@ export function makeUserStore() {
       const doc = await User.create({ ...data, tenantId });
       return doc.toObject();
     },
-    update: (tenantId, id, data) =>
-      User.findOneAndUpdate(
-        { tenantId, _id: id },
-        { $set: data },
-        { returnDocument: "after" },
-      ).lean(),
+    update(tenantId, id, data) {
+      // employeeId: null means "remove the link" (a missing field, never a stored null, so the
+      // one-staff-one-login index stays correct).
+      const { employeeId, ...rest } = data;
+      const change = { $set: rest };
+      if (employeeId === null) change.$unset = { employeeId: "" };
+      else if (employeeId !== undefined) change.$set.employeeId = employeeId;
+      return User.findOneAndUpdate({ tenantId, _id: id }, change, {
+        returnDocument: "after",
+      }).lean();
+    },
+    findByEmployeeId: (tenantId, employeeId) =>
+      User.findOne({ tenantId, employeeId }).lean(),
     countActiveAdmins: (tenantId) =>
       User.countDocuments({ tenantId, role: "admin", isActive: true }),
     /**
@@ -241,6 +248,12 @@ export function onBusFilter(onBus) {
   return onBus ? on : { $nor: [on] };
 }
 
+/** A Teacher's class as a database filter. A class without sections matches a missing section. */
+const scopeFilter = ({ classKey, section }) => ({
+  classKey,
+  section: section ? section : { $in: [null, ""] },
+});
+
 export function makeStudentStore() {
   return {
     /**
@@ -313,11 +326,13 @@ export function makeStudentStore() {
       leftFy,
       sort,
       dir,
+      scope, // a Teacher's { classKey, section }: forces the class, whatever else was asked
     }) {
       const base = { tenantId };
       if (leftFy) base.leftFy = leftFy;
       if (classKey) base.classKey = classKey;
       if (section) base.section = section;
+      if (scope) Object.assign(base, scopeFilter(scope));
       addTextSearch(base, q);
       const REASONS = ["left_with_tc", "left_without_tc", "passed_out"];
       const filter = !status
@@ -365,7 +380,7 @@ export function makeStudentStore() {
         Student.countDocuments({ ...base, status: "inactive" }),
         Student.distinct("section", {
           tenantId,
-          ...(classKey ? { classKey } : {}),
+          ...(scope ? scopeFilter(scope) : classKey ? { classKey } : {}),
         }),
       ]);
       return {
@@ -382,7 +397,12 @@ export function makeStudentStore() {
         .lean();
       return new Map(rows.map((r) => [r.admissionNo, r._id]));
     },
-    findById: (tenantId, id) => Student.findOne({ tenantId, _id: id }).lean(),
+    findById: (tenantId, id, scope) =>
+      Student.findOne({
+        tenantId,
+        _id: id,
+        ...(scope ? scopeFilter(scope) : {}),
+      }).lean(),
     findManyByIds: (tenantId, ids) =>
       Student.find({ tenantId, _id: { $in: ids } })
         .select("admissionNo name classKey")

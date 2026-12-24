@@ -20,6 +20,8 @@ const userSchema = new mongoose.Schema(
     // Profile photo: a small JPEG/PNG/WebP as a data URL (the web page shrinks it first).
     photo: { type: String },
     lastLoginAt: { type: Date },
+    // A Teacher login is linked to a staff record (it decides which class they may see).
+    employeeId: { type: mongoose.Schema.Types.ObjectId },
   },
   { timestamps: true },
 );
@@ -27,5 +29,10 @@ const userSchema = new mongoose.Schema(
 userSchema.index({ tenantId: 1, firebaseUid: 1 }, { unique: true });
 userSchema.index({ tenantId: 1, email: 1 }, { unique: true });
 userSchema.index({ tenantId: 1, role: 1, isActive: 1 });
+// One staff member, one login: two Teacher logins cannot share a staff record.
+userSchema.index(
+  { tenantId: 1, employeeId: 1 },
+  { unique: true, partialFilterExpression: { employeeId: { $exists: true } } },
+);
 
 export const User = mongoose.models.User ?? mongoose.model("User", userSchema);

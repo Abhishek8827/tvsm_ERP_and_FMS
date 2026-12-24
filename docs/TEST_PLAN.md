@@ -57,6 +57,8 @@ Built in P1: `packages/shared/src/permissions.test.js` (map rules, nav follows t
 
 Built in P1b: `apps/api/src/routes/accessRules.test.js` (only the Admin changes switches; on lets the Cashier edit, off refuses again; a switch gives only its own right; the Principal is refused with every switch on; bulk delete never switchable), `apps/api/src/services/accessStore.db.test.js` (real database, runs in CI), and the shared `canWith` tests.
 
+Built in P2: `apps/api/src/routes/teacher.test.js` (own class only, 404 outside, locked fields refused, fees readable, Teacher refused on every other route), `classTeachers.test.js`, teacher-link cases in `users.test.js`, and `services/teacherScope.db.test.js` (real database: scope filter, one-teacher-one-section, one login per staff record; runs in CI).
+
 ## 3. Manual test checklist (per release)
 
 Run on staging with fake school data. Mark each step pass or fail.

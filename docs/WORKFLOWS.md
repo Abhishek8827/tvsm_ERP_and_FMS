@@ -20,7 +20,7 @@ Checks: the Owner account is never changed by school actions. The Owner's school
 3. Create the financial year and the session (June to March).
 4. Set up bank accounts (one or more) and which account receives each payment mode.
 5. Classes, sections, and streams (11th and 12th).
-6. Assign a class teacher to each section (OPEN: confirm).
+6. Assign a class teacher to each section on the Classes page (decided 2026-12-24: one section has one class teacher, and one teacher has one section only).
 7. Fee heads and fee structure per class (monthly, quarterly, yearly, as the school decides). Save a draft, then Finalize to lock it. Later changes: Admin only, with a preview and a reason.
 8. Import students from the Excel template. Check counts and totals against the old records.
 9. Import old dues (carry-forward), split into "School fees" and "Transport".
@@ -32,7 +32,7 @@ Checks: the Owner account is never changed by school actions. The Owner's school
 
 1. Students and Staff > Users > Add user.
 2. Enter name, email (unique across the platform), role, and password (minimum per role, see ROLES.md).
-3. For a teacher, link the login to the staff record (User.employeeId). OPEN: how the link is chosen.
+3. For a teacher, pick the staff record from a list of active teaching staff (User.employeeId). One staff record, one login (decided 2026-12-24).
 4. Save. The system writes an audit entry. The person signs in with School ID, email, and password.
 5. To give a second role, create a second account with a second email.
 
@@ -122,8 +122,8 @@ Rebate (sibling and every rebate type):
 
 ## W14. Teacher edits a student's basic details
 
-1. Teacher opens Students. The list shows only their class (class teacher).
-2. Opens a student. Edits name, parents' names, phone, address, or photo.
+1. Teacher opens My Class. The list shows only the section where they are class teacher. The class comes from the server (login, staff record, class teacher), never from the browser.
+2. Opens a student. Edits name, parents' names, phone or address (photo comes with P8). Fee amounts are shown read-only.
 3. Clicks Save. Server checks the teacher's class and the field list. Locked fields are refused.
 4. Audit entry: what changed and when. Never the values.
 

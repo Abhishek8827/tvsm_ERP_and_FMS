@@ -27,7 +27,7 @@ export const PERMISSIONS = {
   "receipt.collect": [A, C],
   "receipt.view": [A, P, C, AC], // list and open a receipt
   "receipt.reprint": [A, C],
-  "receipt.export": [A],
+  "receipt.export": [A, AC],
   "receipt.cancel.request": [C], // P4: Accountant too
   "receipt.cancel": [A],
   "receipt.import": [A],
@@ -73,10 +73,10 @@ export const PERMISSIONS = {
   "money.opening.set": [A],
   "bank.manage": [A],
   "expensehead.manage": [A],
-  "expense.write": [A], // P3: Accountant (direct)
-  "expense.reverse": [A], // P3: Accountant (direct)
-  "petty.write": [A], // P3: Accountant
-  "transfer.write": [A], // P3: Accountant (deposit to bank)
+  "expense.write": [A, AC], // P3: Accountant (direct)
+  "expense.reverse": [A], // owner 2026-12-24: Admin only (Accountant does not reverse)
+  "petty.write": [A, AC],
+  "transfer.write": [A, AC], // deposit to bank
   "cashbook.view": [A, P, AC], // not the Cashier (owner, 2026-12-13)
   "cashbook.manage": [A],
   "report.view": [A, P, AC],

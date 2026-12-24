@@ -42,7 +42,8 @@ const dateTime = (iso) => dateTimeText(iso);
  * that still count, pages from the server. The Admin can also export the filtered list to Excel.
  */
 export function Receipts() {
-  const { role } = useAuth();
+  const { canDo } = useAuth();
+  const canExport = canDo("receipt.export");
   const { notify } = useToast();
   const today = todayIst();
   const [from, setFrom] = useState(today);
@@ -186,9 +187,9 @@ export function Receipts() {
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-semibold text-ink">
-          {role === "admin" ? "Fees & Receipts" : "Receipts"}
+          {canExport ? "Fees & Receipts" : "Receipts"}
         </h1>
-        {role === "admin" && (
+        {canExport && (
           <Button
             variant="secondary"
             loading={exporting}

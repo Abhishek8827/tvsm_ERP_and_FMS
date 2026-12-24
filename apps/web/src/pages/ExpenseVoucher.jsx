@@ -110,11 +110,11 @@ function AdjustmentDialog({ voucher, open, onClose }) {
 
 export function ExpenseVoucher() {
   const { id } = useParams();
-  const { role } = useAuth();
+  const { role, canDo } = useAuth();
   const { notify } = useToast();
   const queryClient = useQueryClient();
   const [dialog, setDialog] = useState(null); // 'pay' | 'adjust'
-  const [acting, setActing] = useState(null); // { kind: 'approve' | 'reject' | 'reverse-payment' | 'cancel-voucher', paymentId? }
+  const [acting, setActing] = useState(null); // { kind: 'reverse-payment' | 'cancel-voucher', paymentId? }
   const [reason, setReason] = useState("");
   const query = useQuery({
     queryKey: ["voucher", id],
@@ -145,26 +145,15 @@ export function ExpenseVoucher() {
   };
   const act = useMutation({
     mutationFn: () => {
-      if (acting.kind === "approve")
-        return api(`/api/vouchers/${id}/approve`, { method: "POST", body: {} });
-      if (acting.kind === "reject")
-        return api(`/api/vouchers/${id}/reject`, {
-          method: "POST",
-          body: { reason },
-        });
       return askAndApprove();
     },
     onSuccess: (out) =>
       done(
-        acting.kind === "approve"
-          ? "Voucher approved."
-          : acting.kind === "reject"
-            ? "Voucher rejected."
-            : out?.approveError
-              ? `Saved, but approving it failed: ${errorText(out.approveError)} Approve it in Expenses > Reversal requests.`
-              : acting.kind === "cancel-voucher"
-                ? "Voucher cancelled."
-                : "Payment reversed.",
+        out?.approveError
+          ? `Saved, but approving it failed: ${errorText(out.approveError)} Approve it in Expenses > Reversal requests.`
+          : acting.kind === "cancel-voucher"
+            ? "Voucher cancelled."
+            : "Payment reversed.",
       ),
     onError: (e) => notify(errorText(e), "error"),
   });
@@ -180,7 +169,8 @@ export function ExpenseVoucher() {
   const isAdmin = role === "admin";
   const openReversal = (target) =>
     v.reversals.some((r) => r.status === "requested" && r.targetId === target);
-  const canPay = isAdmin && v.status === "approved" && v.balanceDuePaise > 0;
+  const canPay =
+    canDo("expense.write") && v.status === "approved" && v.balanceDuePaise > 0;
   const canCancel =
     isAdmin &&
     v.status === "approved" &&
@@ -226,16 +216,6 @@ export function ExpenseVoucher() {
     },
   ];
   const titles = {
-    approve: [
-      "Approve this voucher?",
-      "After approval the Admin can pay it.",
-      "Approve",
-    ],
-    reject: [
-      "Reject this voucher?",
-      "The Admin will see your reason. A rejected voucher cannot be paid.",
-      "Reject",
-    ],
     "reverse-payment": [
       "Reverse this payment?",
       "The money goes back to the account. The payment stays in the record, marked reversed.",
@@ -247,7 +227,7 @@ export function ExpenseVoucher() {
       "Cancel voucher",
     ],
   };
-  const [t, d, c] = titles[acting?.kind ?? "approve"];
+  const [t, d, c] = titles[acting?.kind ?? "reverse-payment"];
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -318,27 +298,6 @@ export function ExpenseVoucher() {
         <StatCard label="Balance due" value={money(v.balanceDuePaise)} />
       </div>
       <div className="flex flex-wrap gap-2">
-        {isAdmin && v.status === "pending" && (
-          <>
-            <Button
-              onClick={() => {
-                setReason("");
-                setActing({ kind: "approve" });
-              }}
-            >
-              Approve
-            </Button>
-            <Button
-              variant="danger"
-              onClick={() => {
-                setReason("");
-                setActing({ kind: "reject" });
-              }}
-            >
-              Reject
-            </Button>
-          </>
-        )}
         {canPay && (
           <Button onClick={() => setDialog("pay")}>Record payment</Button>
         )}
@@ -395,8 +354,8 @@ export function ExpenseVoucher() {
         title={t}
         description={d}
         confirmLabel={c}
-        tone={acting?.kind === "reject" ? "danger" : "primary"}
-        requireReason={acting != null && acting.kind !== "approve"}
+        tone="primary"
+        requireReason={acting != null}
         onReasonChange={setReason}
         loading={act.isPending}
         onConfirm={() => act.mutate()}

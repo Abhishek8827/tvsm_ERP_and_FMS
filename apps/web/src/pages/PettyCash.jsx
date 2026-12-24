@@ -293,11 +293,11 @@ function RegisterView({ isAdmin }) {
 }
 
 export function PettyCash() {
-  const { role } = useAuth();
+  const { canDo } = useAuth();
   return (
     <div className="flex flex-col gap-4">
       <PageHeader title="Petty Cash" />
-      <RegisterView isAdmin={role === "admin"} />
+      <RegisterView isAdmin={canDo("petty.write")} />
     </div>
   );
 }

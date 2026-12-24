@@ -640,62 +640,6 @@ export function moneyRouter(deps, authenticate) {
     }),
   );
   router.post(
-    "/vouchers/:id/approve",
-    authenticate,
-    requirePermission("expense.write"),
-    wrap(async (req, res) => {
-      const id = objectId.parse(req.params.id);
-      const v = await store().decideVoucher({
-        tenantId: tenant(req),
-        id,
-        decision: "approve",
-        user: req.user,
-        audit: audit(req, (x) => ({
-          action: "approve",
-          entity: "expense_voucher",
-          entityId: String(x._id),
-          newValue: { number: x.number, amountPaise: x.amountPaise },
-        })),
-      });
-      if (!v)
-        throw new AppError(
-          "NOT_PENDING",
-          409,
-          "This voucher is not waiting for a decision.",
-        );
-      res.json(shapeVoucher(v));
-    }),
-  );
-  router.post(
-    "/vouchers/:id/reject",
-    authenticate,
-    requirePermission("expense.write"),
-    wrap(async (req, res) => {
-      const id = objectId.parse(req.params.id);
-      const { reason } = reasonBody.parse(req.body);
-      const v = await store().decideVoucher({
-        tenantId: tenant(req),
-        id,
-        decision: "reject",
-        reason,
-        user: req.user,
-        audit: audit(req, (x) => ({
-          action: "reject",
-          entity: "expense_voucher",
-          entityId: String(x._id),
-          reason,
-        })),
-      });
-      if (!v)
-        throw new AppError(
-          "NOT_PENDING",
-          409,
-          "This voucher is not waiting for a decision.",
-        );
-      res.json(shapeVoucher(v));
-    }),
-  );
-  router.post(
     "/vouchers/:id/adjustments",
     authenticate,
     requirePermission("expense.write"),

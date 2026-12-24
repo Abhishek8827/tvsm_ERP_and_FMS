@@ -44,14 +44,14 @@ describe.skipIf(!haveDb)("teacher scope (real database)", () => {
     const base = { tenantId: "t1", page: 1, pageSize: 50, sort: "admissionNo", dir: "asc", status: "active" }; // prettier-ignore
     const own = await store.list({ ...base, scope });
     expect(own.rows.map((s) => s.admissionNo)).toEqual(["1", "2"]);
-    // a class or section asked for in the filters cannot widen the scope
+    // a class or section asked for in the filters cannot move the scope to another class
     const wide = await store.list({
       ...base,
       scope,
       classKey: "6",
       section: "B",
     });
-    expect(wide.rows.map((s) => s.admissionNo)).toEqual([]);
+    expect(wide.rows.map((s) => s.admissionNo)).toEqual(["1", "2"]); // still only the own class
     expect(await store.findById("t1", a1._id, scope)).not.toBeNull();
     for (const s of [b, six, other]) expect(await store.findById("t1", s._id, scope)).toBeNull(); // prettier-ignore
     expect(await store.findById("t2", a2._id, scope)).toBeNull();

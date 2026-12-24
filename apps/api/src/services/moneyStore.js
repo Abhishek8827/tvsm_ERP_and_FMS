@@ -642,7 +642,11 @@ export function makeMoneyStore() {
               particulars: input.particulars.trim(),
               amountPaise: input.amountPaise,
               ...(staff ? { staff } : {}),
-              status: "pending",
+              // Direct entry (decision W10/F-01): no approval step, the voucher goes straight into the books.
+              status: "approved",
+              decidedBy: String(user.id),
+              decidedByName: user.name,
+              decidedAt: new Date(),
               idempotencyKey,
               ...byUser(user),
             },
@@ -652,29 +656,6 @@ export function makeMoneyStore() {
         const voucher = created.toObject();
         if (audit) await audit(voucher, session);
         return { voucher, replay: false };
-      });
-    },
-    /** Principal decision. Only a pending voucher can be decided, and only once. */
-    async decideVoucher({ tenantId, id, decision, reason, user, audit }) {
-      if (decision === "reject")
-        checkReason(reason, "Write the reason for rejecting.");
-      return runTxn(tenantId, async (session) => {
-        const voucher = await ExpenseVoucher.findOneAndUpdate(
-          { tenantId, _id: id, status: "pending" },
-          {
-            $set: {
-              status: decision === "approve" ? "approved" : "rejected",
-              decidedBy: String(user.id),
-              decidedByName: user.name,
-              decidedAt: new Date(),
-              ...(decision === "reject" && { rejectionReason: reason.trim() }),
-            },
-          },
-          { returnDocument: "after", session },
-        ).lean();
-        if (!voucher) return null;
-        if (audit) await audit(voucher, session);
-        return voucher;
       });
     },
     async addAdjustment({ tenantId, id, input, user, audit }) {

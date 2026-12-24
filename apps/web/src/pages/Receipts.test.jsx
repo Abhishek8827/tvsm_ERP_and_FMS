@@ -3,12 +3,15 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { canWith } from "@erp/shared";
 import { ToastProvider } from "../components/ui";
 import { Receipts } from "./Receipts";
 
 vi.mock("../api/client", () => ({ api: vi.fn() }));
 let role = "cashier";
-vi.mock("../auth/AuthContext", () => ({ useAuth: () => ({ role }) }));
+vi.mock("../auth/AuthContext", () => ({
+  useAuth: () => ({ role, canDo: (p) => canWith(role, p, []) }),
+}));
 import { api } from "../api/client";
 
 const list = {
@@ -106,6 +109,15 @@ describe("Receipts list", () => {
 
   it("admin can export", async () => {
     role = "admin";
+    api.mockResolvedValue(list);
+    show();
+    expect(
+      await screen.findByRole("button", { name: /export to excel/i }),
+    ).toBeInTheDocument();
+  });
+
+  it("the Accountant can export too", async () => {
+    role = "accountant";
     api.mockResolvedValue(list);
     show();
     expect(

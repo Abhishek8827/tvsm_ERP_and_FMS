@@ -92,13 +92,9 @@ const voucherOf = (T, headId, amountPaise = rs(10000)) =>
     user,
   });
 const approved = async (T, headId, amountPaise) => {
+  // Direct entry: a new voucher is already approved, there is no second step.
   const { voucher } = await voucherOf(T, headId, amountPaise);
-  return store.decideVoucher({
-    tenantId: T,
-    id: voucher._id,
-    decision: "approve",
-    user: principal,
-  });
+  return voucher;
 };
 const pay = (T, v, extra = {}) =>
   store.createPayment({
@@ -494,37 +490,17 @@ describe.skipIf(!haveDb)("money store on a real database", () => {
     expect((await store.getVoucher(T, unpaid._id)).status).toBe("cancelled");
   });
 
-  it("rejecting a voucher needs a reason and works once", async () => {
+  it("a new voucher goes straight into the books: approved at once, by the person who made it, and payable", async () => {
     const T = fresh();
     const { headId } = await setup(T);
     const { voucher } = await voucherOf(T, headId);
-    expect(
-      await rule(
-        store.decideVoucher({
-          tenantId: T,
-          id: voucher._id,
-          decision: "reject",
-          reason: "",
-          user: principal,
-        }),
-      ),
-    ).toBe("TEXT_REQUIRED");
-    const r = await store.decideVoucher({
-      tenantId: T,
-      id: voucher._id,
-      decision: "reject",
-      reason: "Not needed",
-      user: principal,
-    });
-    expect(r.status).toBe("rejected");
-    expect(
-      await store.decideVoucher({
-        tenantId: T,
-        id: voucher._id,
-        decision: "approve",
-        user: principal,
-      }),
-    ).toBeNull();
+    expect(voucher.status).toBe("approved");
+    expect(voucher.decidedByName).toBe(user.name);
+    expect(String(voucher.decidedBy)).toBe(String(user.id));
+    expect(voucher.decidedAt).toBeInstanceOf(Date);
+    const paid = await pay(T, voucher);
+    expect(paid.payment.amountPaise).toBe(rs(4000));
+    expect(store.decideVoucher).toBeUndefined();
   });
 
   it("the opening balance can be set only once; the ledger cannot be edited or deleted", async () => {

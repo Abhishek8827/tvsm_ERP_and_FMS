@@ -4,11 +4,11 @@ Status values: Not started / In progress / Built (not verified) / Verified / Don
 Only "Done" means the phase is finished. A phase is Done when its Definition of Done is met (CLAUDE.md) and the owner approves.
 Last updated: 2026-12-22
 
-## Current phase: P2 (Teacher scope)
+## Current phase: P3 (Accountant screens)
 
-On `feat/p2-teacher-scope`, stacked on P1b (PR #65) and P1 (PR #64). Built, not verified in a browser.
+On `feat/p3-accountant-screens`, stacked on P2 (PR #66), P1b (PR #65) and P1 (PR #64). P3: the Accountant writes expenses, petty cash, bank moves and exports receipts, all direct; no voucher approval; expense reversal stays Admin-only. Built, not verified in a browser.
 Done: Teacher can be assigned; the Admin links a Teacher login to a staff record and sets class teachers on the Classes page; My Class screens (list, one student, edit five details, fee amounts read-only); Teacher dashboard card; Cashier with the student switch cannot change status or fee start.
-Not done: photo (P8); P3 to P5 (Accountant money writes).
+Not done: photo (P8); P4 and P5.
 P1 (#64) and P1b (#65) wait for the owner to merge.
 
 ## Earlier: B9 (year change and dues)
@@ -30,7 +30,7 @@ Not verified: a browser click-through on the live site. Children admitted for ne
 | P0. Verify baseline                  | Stop-the-line fixes (audit B1 to B5, W15, U1, U3, U4, U5, U10, U11), warnings, second-school isolation test.                                        | Built (not verified) |
 | P1. Roles and permission map         | Add `accountant` and `teacher` roles. Build the permission map. Explicit password minimums. Remove Cashbook from Cashier. Permission test table.    | Not started          |
 | P2. Teacher scope                    | Class teacher per section. User to Employee link. Own-class list and detail. Basic edit with locked fields.                                         | Not started          |
-| P3. Accountant screens               | Expenses, reversal, deposit to bank, receipts (all), accounts reports. Confirm direct entry rules.                                                  | Not started          |
+| P3. Accountant screens               | Expenses, reversal, deposit to bank, receipts (all), accounts reports. Confirm direct entry rules.                                                  | Built (not verified) |
 | P4. Cancellation requests            | Cashier and Accountant request. Admin approve or reject. Admin direct cancel. Verify existing code (kept from main).                                | Not started          |
 | P5. Payroll approval                 | Accountant prepares and sends. Admin approves. Payment only after approval.                                                                         | Not started          |
 | P6. Security hardening               | Known weak points (SECURITY.md section 8). Per-user rate limits. Import size limit. Hard reset decision and change. Generated protected-route list. | Not started          |

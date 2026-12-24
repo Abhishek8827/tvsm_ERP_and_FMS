@@ -30,7 +30,10 @@ beforeEach(() => {
     sessionStore: { isClosed: async () => false },
     userStore: { findByFirebaseUid: async (_t, uid) => users[uid], touchLogin: async () => {} }, // prettier-ignore
     auditStore: { append: async (e) => audit.push(e) },
-    studentStore: { findById: async () => null }, // a write that passes the guard ends in 404
+    studentStore: {
+      findById: async (_t, id) =>
+        id === "s2" ? { _id: "s2", status: "active" } : null, // s1: not found, s2: an active student
+    },
     employeeStore: { findById: async () => null },
     accessStore: {
       enabledKeys: async () => [...on],
@@ -104,5 +107,23 @@ describe("Access control switches", () => {
     await put("admin", "cashier.student.write", { enabled: true });
     const me = await request(app).get("/api/auth/me").set(as("cashier"));
     expect(me.body.user.access).toEqual(["cashier.student.write"]);
+  });
+
+  it("a Cashier with the student switch on cannot change status or fee start, but may send them back unchanged", async () => {
+    await put("admin", "cashier.student.write", { enabled: true });
+    const edit = (who, body) => request(app).patch("/api/students/s2").set(as(who)).send(body); // prettier-ignore
+    for (const body of [
+      { status: "inactive", inactiveReason: "left_with_tc" },
+      { feeStartSession: "2027-28" },
+    ]) {
+      // prettier-ignore
+      const r = await edit("cashier", body);
+      expect(r.status).toBe(403);
+      expect(r.body.error.message).toMatch(/Only the Admin/);
+    }
+    // the edit form always sends the status; an unchanged one is not a change
+    expect((await edit("cashier", { name: "Asha", status: "active" })).status).not.toBe(403); // prettier-ignore
+    // the Admin is never stopped by this rule
+    expect((await edit("admin", { status: "inactive", inactiveReason: "left_with_tc" })).status).not.toBe(403); // prettier-ignore
   });
 });

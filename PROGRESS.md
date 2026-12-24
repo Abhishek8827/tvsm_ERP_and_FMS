@@ -4,11 +4,12 @@ Status values: Not started / In progress / Built (not verified) / Verified / Don
 Only "Done" means the phase is finished. A phase is Done when its Definition of Done is met (CLAUDE.md) and the owner approves.
 Last updated: 2026-12-22
 
-## Current phase: P1b (access switches)
+## Current phase: P2 (Teacher scope)
 
-On `feat/p1b-access-rules`, stacked on P1 (`feat/p1-roles-permissions`, PR #64). Built, not verified in a browser.
-Done: the Admin's "Access control" page with 3 switches (Cashier add/edit students; Accountant edit staff records; Accountant edit transport settings). The server reads the school's switches on every request. Bulk delete of students got its own permission (`student.delete`, Admin only, never switchable).
-Not done: Teacher scope (P2); Accountant money writes (P3 to P5). TVSM's three switches are NOT turned on yet: the Admin does it on the page (3 clicks).
+On `feat/p2-teacher-scope`, stacked on P1b (PR #65) and P1 (PR #64). Built, not verified in a browser.
+Done: Teacher can be assigned; the Admin links a Teacher login to a staff record and sets class teachers on the Classes page; My Class screens (list, one student, edit five details, fee amounts read-only); Teacher dashboard card; Cashier with the student switch cannot change status or fee start.
+Not done: photo (P8); P3 to P5 (Accountant money writes).
+P1 (#64) and P1b (#65) wait for the owner to merge.
 
 ## Earlier: B9 (year change and dues)
 

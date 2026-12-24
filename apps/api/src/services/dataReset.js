@@ -26,6 +26,7 @@ import { SchoolProfile } from "../models/SchoolProfile.js";
 import { SessionYear } from "../models/SessionYear.js";
 import { SettingsLock } from "../models/SettingsLock.js";
 import { AccessRules } from "../models/AccessRules.js";
+import { ClassTeacher } from "../models/ClassTeacher.js";
 import { ExpensePayment } from "../models/ExpensePayment.js";
 import { ExpenseReversal } from "../models/ExpenseReversal.js";
 import { ExpenseVoucher } from "../models/ExpenseVoucher.js";
@@ -147,6 +148,12 @@ export const PLAN = [
     model: AccessRules,
     action: "keep",
     why: "the Admin's access switches stay",
+  },
+  {
+    name: "ClassTeacher",
+    model: ClassTeacher,
+    action: "keep",
+    why: "which staff member is class teacher of each section",
   },
   {
     name: "AdmissionSettings",

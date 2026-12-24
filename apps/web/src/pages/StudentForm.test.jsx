@@ -12,6 +12,10 @@ import {
 import { ToastProvider } from "../components/ui";
 import { StudentForm } from "./StudentForm";
 
+let mockRole = "admin";
+vi.mock("../auth/AuthContext", () => ({
+  useAuth: () => ({ role: mockRole }),
+}));
 vi.mock("../api/client", () => ({ api: vi.fn() }));
 import { api } from "../api/client";
 
@@ -37,6 +41,7 @@ function show(path, client) {
 
 describe("StudentForm", () => {
   beforeEach(() => {
+    mockRole = "admin";
     api.mockReset();
     api.mockRejectedValue(new Error("no fee chart")); // fee-structure lookup is optional here
   });
@@ -194,5 +199,27 @@ describe("StudentForm: next-year admission", () => {
         }),
       ),
     );
+  });
+
+  it("a Cashier editing a student does not see or send status and fee start", async () => {
+    mockRole = "cashier";
+    api.mockImplementation(async (path, opts) => {
+      if (path === "/api/students/s1" && opts?.method === "PATCH") return {};
+      if (path === "/api/students/s1")
+        return { id: "s1", admissionNo: "7", name: "Asha", classKey: "1", status: "active", contactNo: "9876543210" }; // prettier-ignore
+      throw new Error("no fee chart");
+    });
+    show("/students/s1/edit");
+    const box = await screen.findByDisplayValue("9876543210");
+    expect(screen.queryByText("Status")).toBeNull();
+    expect(screen.queryByLabelText("Fees start from")).toBeNull();
+    await userEvent.clear(box);
+    await userEvent.type(box, "9123456789");
+    await userEvent.click(screen.getByRole("button", { name: /save/i }));
+    await vi.waitFor(() => expect(api).toHaveBeenCalledWith("/api/students/s1", expect.anything())); // prettier-ignore
+    const body = api.mock.calls.find((c) => c[1]?.method === "PATCH")[1].body;
+    expect(body.status).toBeUndefined();
+    expect(body.feeStartSession).toBeUndefined();
+    expect(body.inactiveReason).toBeUndefined();
   });
 });

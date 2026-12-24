@@ -62,6 +62,9 @@ export const PERMISSIONS = {
   "rebate.manage": [A],
   "transport.view": [A, P, C, AC],
   "transport.manage": [A],
+  // ---- Teacher (own class only, through the /api/teacher routes: the class comes from the server)
+  "teacher.view": [T], // own class list, one student, fee amounts (read-only)
+  "teacher.student.edit": [T], // only TEACHER_EDIT_FIELDS
   // ---- Certificates
   "certificate.view": [A, P, C],
   "certificate.manage": [A],
@@ -139,3 +142,19 @@ export function canWith(role, permission, enabledKeys = []) {
       enabledKeys.includes(r.key),
   );
 }
+
+/** The only student fields a Teacher may change (docs/ROLES.md section 3). Photo comes with P8. */
+export const TEACHER_EDIT_FIELDS = [
+  "name",
+  "fatherName",
+  "motherName",
+  "contactNo",
+  "address",
+];
+
+/** Student fields only the Admin may change. A Cashier with the student-edit switch on may not. */
+export const ADMIN_ONLY_STUDENT_FIELDS = [
+  "status",
+  "inactiveReason",
+  "feeStartSession",
+];

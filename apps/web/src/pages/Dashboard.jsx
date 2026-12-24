@@ -8,6 +8,7 @@ import { useState } from "react";
 import {
   Badge,
   Card,
+  EmptyState,
   ErrorState,
   Select,
   Spinner,
@@ -381,6 +382,49 @@ function FundTile({ icon, label, value, extra }) {
   );
 }
 
+/** Teacher: my class and how many students it has. */
+function TeacherClassCard() {
+  const mine = useQuery({
+    queryKey: ["teacher-class"],
+    queryFn: () => api("/api/teacher/class"),
+  });
+  return (
+    <Card title="My class">
+      {mine.isPending && <Spinner label="Loading your class" />}
+      {mine.isError && (
+        <ErrorState
+          message={mine.error.message}
+          onRetry={() => void mine.refetch()}
+        />
+      )}
+      {mine.data && !mine.data.assigned && (
+        <EmptyState
+          title="No class is assigned to you yet"
+          description="Ask the Admin to make you the class teacher of a section."
+        />
+      )}
+      {mine.data?.assigned && (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-ink">
+            <b>
+              {mine.data.classLabel}
+              {mine.data.section ? ` - ${mine.data.section}` : ""}
+            </b>
+            : {mine.data.activeStudents} active student
+            {mine.data.activeStudents === 1 ? "" : "s"}
+          </p>
+          <Link
+            to="/my-class"
+            className="text-sm font-medium text-brand hover:underline"
+          >
+            Open my class
+          </Link>
+        </div>
+      )}
+    </Card>
+  );
+}
+
 /** Admin and Principal: funds, fees, class-wise students and what is waiting, all from real records. */
 function Overview() {
   const q = useQuery({
@@ -532,6 +576,7 @@ export function Dashboard() {
               </div>
             </>
           )}
+          {role === "teacher" && <TeacherClassCard />}
           {can(role, "dashboard.overview") && <Overview />}
           <Card title="System status">
             {health.isPending && (

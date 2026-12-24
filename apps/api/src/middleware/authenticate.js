@@ -122,6 +122,7 @@ export function createAuthenticate(deps) {
         photo: user.photo ?? null,
         role: user.role,
         tenantId: user.tenantId,
+        employeeId: user.employeeId ? String(user.employeeId) : null,
         access,
       };
       next();

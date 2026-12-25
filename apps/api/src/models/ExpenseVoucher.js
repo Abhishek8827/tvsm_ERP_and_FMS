@@ -5,9 +5,10 @@ import { sessionLockPlugin } from "../services/sessionLock.js";
 registerGlobalPlugins();
 
 /**
- * School expense voucher (Rs 500 or more). Amount, head, payee and particulars never change after
- * creation. Only the workflow fields move: status (pending -> approved / rejected, or cancelled
- * by an approved reversal) and the append-only `adjustments` list.
+ * School expense voucher (Rs 500 or more). The head never changes. Date, payee and particulars can be
+ * edited, and the amount too (Admin only) while nothing is paid or adjusted. There is no reversal or
+ * cancel any more; `adjustments` is append-only. Old vouchers may still carry status pending,
+ * rejected or cancelled from before P3.
  */
 const adjustmentSchema = new mongoose.Schema(
   {

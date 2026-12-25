@@ -5,6 +5,7 @@ import {
   AUTHORISERS,
   ExpenseRuleError,
   PAY_MODES,
+  can,
   getFinancialYear,
   todayIst,
 } from "@erp/shared";
@@ -70,6 +71,15 @@ const voucherBody = z.object({
   amountPaise: paise,
   staff: staffInput.optional(),
 });
+const voucherEditBody = z
+  .object({
+    date: dateField,
+    payeeName: text(80),
+    particulars: text(300),
+    amountPaise: paise,
+  })
+  .partial()
+  .strict();
 const paymentBody = z.object({
   date: dateField,
   amountPaise: paise,
@@ -92,7 +102,6 @@ const pettyBody = z.object({
   amountPaise: paise,
 });
 const reasonText = text(300).min(3, "Write the reason");
-const reasonBody = z.object({ reason: text(300).min(3, "Write the reason") });
 
 const shapeVoucher = (v) => ({
   id: String(v._id),
@@ -296,14 +305,6 @@ export function moneyRouter(deps, authenticate) {
     requirePermission("accounts.view"),
     wrap(async (req, res) => {
       res.json(await store().overview(tenant(req)));
-    }),
-  );
-  router.get(
-    "/money/pending",
-    authenticate,
-    requirePermission("accounts.view"),
-    wrap(async (req, res) => {
-      res.json(await store().pendingCounts(tenant(req)));
     }),
   );
   router.post(
@@ -639,6 +640,49 @@ export function moneyRouter(deps, authenticate) {
       res.status(replay ? 200 : 201).json({ ...shapeVoucher(voucher), replay });
     }),
   );
+  // Fix the details of a voucher (no reversal exists any more). Field names only go to the audit log.
+  router.patch(
+    "/vouchers/:id",
+    authenticate,
+    requirePermission("expense.write"),
+    wrap(async (req, res) => {
+      const body = voucherEditBody.parse(req.body);
+      if (Object.keys(body).length === 0)
+        throw new AppError("NOTHING_TO_CHANGE", 400, "Nothing to change.");
+      if (body.date) noFuture(body.date);
+      if (
+        body.amountPaise !== undefined &&
+        !can(req.user.role, "expense.amount.edit")
+      )
+        throw new AppError(
+          "FORBIDDEN",
+          403,
+          "Only the Admin can change a voucher amount.",
+        );
+      const id = objectId.parse(req.params.id);
+      const out = notFoundIfNull(
+        await store().updateVoucher({
+          tenantId: tenant(req),
+          id,
+          patch: body,
+          audit: (saved, session, changed) =>
+            recordAudit(
+              deps,
+              req,
+              {
+                action: "update",
+                entity: "expense_voucher",
+                entityId: String(saved._id),
+                reason: `Edited: ${changed.join(", ")}`,
+              },
+              { critical: true, session },
+            ),
+        }),
+        "Voucher",
+      );
+      res.json({ ...shapeVoucher(out.voucher), changed: out.changed });
+    }),
+  );
   router.post(
     "/vouchers/:id/adjustments",
     authenticate,
@@ -718,92 +762,6 @@ export function moneyRouter(deps, authenticate) {
     }),
   );
 
-  // ----- reversals: Admin asks (reason compulsory) and approves -----
-  router.get(
-    "/expense-reversals",
-    authenticate,
-    requirePermission("accounts.view"),
-    wrap(async (req, res) => {
-      const { status } = z
-        .object({
-          status: z.enum(["requested", "approved", "rejected"]).optional(),
-        })
-        .parse(req.query);
-      const rows = await store().listReversals({
-        tenantId: tenant(req),
-        status,
-      });
-      res.json({ rows: rows.map(shapeReversal) });
-    }),
-  );
-  router.post(
-    "/expense-reversals",
-    authenticate,
-    requirePermission("expense.reverse"),
-    wrap(async (req, res) => {
-      const body = z
-        .object({
-          kind: z.enum(["payment", "voucher"]),
-          targetId: objectId,
-          reason: text(300),
-        })
-        .parse(req.body);
-      const row = notFoundIfNull(
-        await store().requestReversal({
-          tenantId: tenant(req),
-          ...body,
-          user: req.user,
-          audit: audit(req, (r) => ({
-            action: "create",
-            entity: "expense_reversal",
-            entityId: String(r._id),
-            newValue: {
-              kind: r.kind,
-              voucherNumber: r.voucherNumber,
-              amountPaise: r.amountPaise,
-            },
-            reason: body.reason,
-          })),
-        }),
-        "Entry",
-      );
-      res.status(201).json(shapeReversal(row));
-    }),
-  );
-  for (const decision of ["approve", "reject"]) {
-    router.post(
-      `/expense-reversals/:id/${decision}`,
-      authenticate,
-      requirePermission("expense.reverse"),
-      wrap(async (req, res) => {
-        const { reason } =
-          decision === "reject"
-            ? reasonBody.parse(req.body)
-            : { reason: undefined };
-        const row = await store().decideReversal({
-          tenantId: tenant(req),
-          id: objectId.parse(req.params.id),
-          decision,
-          note: reason,
-          user: req.user,
-          audit: audit(req, (r) => ({
-            action: decision,
-            entity: "expense_reversal",
-            entityId: String(r._id),
-            reason,
-          })),
-        });
-        if (!row)
-          throw new AppError(
-            "NOT_PENDING",
-            409,
-            "This request is not waiting for a decision.",
-          );
-        res.json(shapeReversal(row));
-      }),
-    );
-  }
-
   // ----- petty cash -----
   router.get(
     "/petty/summary",
@@ -858,34 +816,6 @@ export function moneyRouter(deps, authenticate) {
       res.status(replay ? 200 : 201).json({ ...shapePetty(entry), replay });
     }),
   );
-  router.post(
-    "/petty/:id/reverse",
-    authenticate,
-    requirePermission("petty.write"),
-    wrap(async (req, res) => {
-      const { reason } = reasonBody.parse(req.body);
-      const e = await store().reversePetty({
-        tenantId: tenant(req),
-        id: objectId.parse(req.params.id),
-        reason,
-        user: req.user,
-        audit: audit(req, (x) => ({
-          action: "cancel",
-          entity: "petty_entry",
-          entityId: String(x._id),
-          reason,
-        })),
-      });
-      if (!e)
-        throw new AppError(
-          "NOT_FOUND",
-          404,
-          "Entry not found or already reversed.",
-        );
-      res.json(shapePetty(e));
-    }),
-  );
-
   // ----- transfers (cash <-> bank, bank <-> bank, cash -> petty top-up) -----
   router.get(
     "/transfers",

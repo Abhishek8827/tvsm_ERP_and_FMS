@@ -12,7 +12,6 @@ import { errorText, parseRupees, todayInput } from "../lib/rupees";
 import {
   Badge,
   Button,
-  ConfirmDialog,
   Dialog,
   Input,
   Pagination,
@@ -148,15 +147,11 @@ function EntryDialog({ open, onClose }) {
 }
 
 function RegisterView({ isAdmin }) {
-  const { notify } = useToast();
-  const queryClient = useQueryClient();
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(25);
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [adding, setAdding] = useState(false);
-  const [reversing, setReversing] = useState(null);
-  const [reason, setReason] = useState("");
   const balance = useQuery({
     queryKey: ["petty", "summary"],
     queryFn: () => api("/api/petty/summary"),
@@ -168,20 +163,6 @@ function RegisterView({ isAdmin }) {
         `/api/petty?${new URLSearchParams({ page, pageSize, ...(from && { from }), ...(to && { to }) })}`,
       ),
     placeholderData: keepPreviousData,
-  });
-  const reverse = useMutation({
-    mutationFn: () =>
-      api(`/api/petty/${reversing}/reverse`, {
-        method: "POST",
-        body: { reason },
-      }),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["petty"] });
-      await queryClient.invalidateQueries({ queryKey: ["money"] });
-      notify("Entry reversed. The amount is back in petty cash.", "success");
-      setReversing(null);
-    },
-    onError: (e) => notify(errorText(e), "error"),
   });
   const d = list.data;
   const columns = [
@@ -204,16 +185,6 @@ function RegisterView({ isAdmin }) {
           <Badge tone="danger" title={e.reversalReason ?? ""}>
             Reversed
           </Badge>
-        ) : isAdmin ? (
-          <Button
-            variant="secondary"
-            onClick={() => {
-              setReason("");
-              setReversing(e.id);
-            }}
-          >
-            Reverse
-          </Button>
         ) : null,
     },
   ];
@@ -276,18 +247,6 @@ function RegisterView({ isAdmin }) {
       {isAdmin && (
         <EntryDialog open={adding} onClose={() => setAdding(false)} />
       )}
-      <ConfirmDialog
-        open={!!reversing}
-        tone="danger"
-        title="Reverse this petty cash entry?"
-        description="The entry stays on record, marked Reversed, and the amount goes back to petty cash."
-        confirmLabel="Reverse entry"
-        requireReason
-        onReasonChange={setReason}
-        loading={reverse.isPending}
-        onConfirm={() => reverse.mutate()}
-        onCancel={() => setReversing(null)}
-      />
     </div>
   );
 }

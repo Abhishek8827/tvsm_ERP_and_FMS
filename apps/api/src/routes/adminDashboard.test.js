@@ -38,7 +38,6 @@ function build(forFees = async () => [], charges = []) {
     auditStore: { append: async () => {} },
     moneyStore: {
       overview: async () => ({ cashPaise: 1, pettyPaise: 2, banks: [] }),
-      pendingCounts: async () => ({ vouchers: 3, reversals: 1 }),
     },
     studentStore: { forFees },
     feeStore: { get: async () => null },
@@ -89,8 +88,6 @@ describe("dashboard overview", () => {
       .set(as("admin"));
     expect(r.body.today).toEqual({ paise: 1000, count: 3 });
     expect(r.body.pending).toEqual({
-      vouchers: 3,
-      reversals: 1,
       cancellations: 4,
       unlinkedPayers: 2,
     });

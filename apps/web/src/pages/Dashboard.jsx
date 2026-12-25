@@ -525,25 +525,11 @@ function Overview() {
               to="/approvals"
             />
             <WaitingRow
-              icon="wallet"
-              label="Expense vouchers"
-              count={d.pending.vouchers}
-              caption="awaiting approval"
-              to="/approvals"
-            />
-            <WaitingRow
               icon="cap"
               label="New students paid, not linked"
               count={d.pending.unlinkedPayers ?? 0}
               caption="admit them to link the receipt to a student"
               to="/new-admissions"
-            />
-            <WaitingRow
-              icon="refresh"
-              label="Reversal requests"
-              count={d.pending.reversals}
-              caption="awaiting a decision"
-              to="/approvals"
             />
           </div>
         </Card>

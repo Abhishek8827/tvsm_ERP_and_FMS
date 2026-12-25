@@ -296,3 +296,12 @@ See the Step 1 report for the list with the step each one blocks.
 - **Old vouchers still waiting** (made before P3) are left as they are, shown as "Old (not approved)". They are not in the books. No migration was run.
 - Cashier keeps the cash-in-hand balance on the dashboard (owner: keep it).
 - Still OPEN: a second-person check for payments and reversals (audit B7).
+
+## 2026-12-24: No reversals for money entries (owner)
+
+- Expense reversal, payment reversal, voucher cancel and petty-cash reverse are removed from the whole system. Routes return 404. The Reversal requests tab, the waiting cards and the permission `expense.reverse` are gone. Old reversal records stay readable as history.
+- Receipt cancellation (P4) is **not** touched. Rebate reversal is **not** touched.
+- Voucher details can be edited (date, payee, particulars). The amount only by the Admin and only while nothing is paid and no adjustment exists (new permission `expense.amount.edit`). A staff voucher keeps payee and amount. The audit log names the fields only.
+- A wrong payment cannot be undone. Wrong bank: use a transfer between accounts. Wrong amount paid: OPEN.
+- Year close no longer counts waiting vouchers (nobody can approve them any more). Old waiting vouchers stay as they are.
+- OPEN: payroll re-finalise at a lower net used to say "reverse the paid voucher first" (P5 to decide).

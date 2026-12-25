@@ -12,44 +12,44 @@ One person with two jobs uses two accounts with two different emails. One accoun
 
 Key: Y = yes, V = view only, N = no, D = direct (no approval), R = request (Admin approves), OWN = own classes only, LATER = not built yet.
 
-| Feature                                 | Admin           | Cashier        | Accountant           | Teacher                    | Principal    |
-| --------------------------------------- | --------------- | -------------- | -------------------- | -------------------------- | ------------ |
-| Collect fee, print receipt              | Y               | Y              | N                    | N                          | V            |
-| Cancel receipt                          | D               | R              | R                    | N                          | N            |
-| Approve or reject cancellation          | Y               | N              | N                    | N                          | N            |
-| Expenses (create, pay)                  | Y               | N              | Y (D)                | N                          | V            |
-| Reverse expense                         | Y (D)           | N              | N (owner 2026-12-24) | N                          | V            |
-| Petty cash                              | Y               | N              | Y                    | N                          | V            |
-| Cash entries, deposit to bank           | Y               | N              | Y                    | N                          | V            |
-| Cash-in-hand balance                    | Y               | Y              | Y                    | N                          | V            |
-| Bank accounts (setup)                   | Y               | N              | V                    | N                          | V            |
-| Cashbook, day book, ledgers             | Y               | N              | Y                    | N                          | V            |
-| Payroll: prepare and send               | Y               | N              | Y                    | N                          | V            |
-| Payroll: approve before payment         | Y               | N              | N                    | N                          | V            |
-| Payroll: record payment                 | Not in product  | N              | N                    | N                          | N            |
-| Staff records (employees)               | Y               | N              | V (OPEN item 5)      | N                          | V            |
-| Add student                             | Y               | Y (data entry) | N                    | N                          | V            |
-| Edit student, full                      | Y               | Y (data entry) | N                    | N                          | V            |
-| Edit student, basic details (see 3)     | Y               | Y              | N                    | Y (OWN)                    | V            |
-| Change scholar or admission number      | Y (see 4a)      | N              | N                    | N                          | N            |
-| Student fee details                     | Y (full)        | Y (collect)    | V                    | V amounts (OWN, read-only) | V            |
-| Fee structure                           | Y (change)      | V              | V                    | N                          | V            |
-| Fees database                           | Y               | V              | V                    | N                          | V            |
-| Concession: enter and request           | Y               | R              | N                    | N                          | V            |
-| Rebates and concessions: approve        | Y               | N              | N                    | N                          | V            |
-| Receipts list                           | Y               | Y              | Y (all receipts)     | N                          | V            |
-| Accounts reports                        | Y               | N              | Y                    | N                          | Y (download) |
-| Fee and receipt reports                 | Y               | Y              | Y                    | N                          | Y (download) |
-| Transfer Certificate, Bonafide (issue)  | Y               | V              | N                    | N                          | V            |
-| New admissions (enter)                  | Y               | Y              | V                    | N                          | V            |
-| New admissions (decide)                 | Y               | N              | V                    | N                          | V            |
-| Transport fee settings                  | Y               | V              | V (confirm P1)       | N                          | V            |
-| Session and promotion                   | Y               | N              | N                    | N                          | V            |
-| Users and settings                      | Y               | N              | N                    | N                          | N            |
-| Audit trail                             | Y               | N              | V                    | N                          | V            |
-| Hard reset (Owner only, see 5a)         | N               | N              | N                    | N                          | N            |
-| Marks, admit cards, results, time table | LATER           | N              | N                    | LATER (OWN)                | LATER        |
-| Attendance                              | LATER (via API) | N              | N                    | LATER (OWN, view)          | LATER        |
+| Feature                                 | Admin           | Cashier        | Accountant       | Teacher                    | Principal    |
+| --------------------------------------- | --------------- | -------------- | ---------------- | -------------------------- | ------------ |
+| Collect fee, print receipt              | Y               | Y              | N                | N                          | V            |
+| Cancel receipt                          | D               | R              | R                | N                          | N            |
+| Approve or reject cancellation          | Y               | N              | N                | N                          | N            |
+| Expenses (create, pay)                  | Y               | N              | Y (D)            | N                          | V            |
+| Reverse expense                         | N (removed)     | N              | N (removed)      | N                          | V            |
+| Petty cash                              | Y               | N              | Y                | N                          | V            |
+| Cash entries, deposit to bank           | Y               | N              | Y                | N                          | V            |
+| Cash-in-hand balance                    | Y               | Y              | Y                | N                          | V            |
+| Bank accounts (setup)                   | Y               | N              | V                | N                          | V            |
+| Cashbook, day book, ledgers             | Y               | N              | Y                | N                          | V            |
+| Payroll: prepare and send               | Y               | N              | Y                | N                          | V            |
+| Payroll: approve before payment         | Y               | N              | N                | N                          | V            |
+| Payroll: record payment                 | Not in product  | N              | N                | N                          | N            |
+| Staff records (employees)               | Y               | N              | V (OPEN item 5)  | N                          | V            |
+| Add student                             | Y               | Y (data entry) | N                | N                          | V            |
+| Edit student, full                      | Y               | Y (data entry) | N                | N                          | V            |
+| Edit student, basic details (see 3)     | Y               | Y              | N                | Y (OWN)                    | V            |
+| Change scholar or admission number      | Y (see 4a)      | N              | N                | N                          | N            |
+| Student fee details                     | Y (full)        | Y (collect)    | V                | V amounts (OWN, read-only) | V            |
+| Fee structure                           | Y (change)      | V              | V                | N                          | V            |
+| Fees database                           | Y               | V              | V                | N                          | V            |
+| Concession: enter and request           | Y               | R              | N                | N                          | V            |
+| Rebates and concessions: approve        | Y               | N              | N                | N                          | V            |
+| Receipts list                           | Y               | Y              | Y (all receipts) | N                          | V            |
+| Accounts reports                        | Y               | N              | Y                | N                          | Y (download) |
+| Fee and receipt reports                 | Y               | Y              | Y                | N                          | Y (download) |
+| Transfer Certificate, Bonafide (issue)  | Y               | V              | N                | N                          | V            |
+| New admissions (enter)                  | Y               | Y              | V                | N                          | V            |
+| New admissions (decide)                 | Y               | N              | V                | N                          | V            |
+| Transport fee settings                  | Y               | V              | V (confirm P1)   | N                          | V            |
+| Session and promotion                   | Y               | N              | N                | N                          | V            |
+| Users and settings                      | Y               | N              | N                | N                          | N            |
+| Audit trail                             | Y               | N              | V                | N                          | V            |
+| Hard reset (Owner only, see 5a)         | N               | N              | N                | N                          | N            |
+| Marks, admit cards, results, time table | LATER           | N              | N                | LATER (OWN)                | LATER        |
+| Attendance                              | LATER (via API) | N              | N                | LATER (OWN, view)          | LATER        |
 
 ## 3. Teacher rules (exact)
 

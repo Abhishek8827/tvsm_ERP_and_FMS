@@ -28,11 +28,20 @@ const as = (t) => ({ Authorization: `Bearer ${t}` });
 const id = (n) => `${String(n).padStart(24, "0")}`;
 const stu = (n, o = {}) => ({ _id: id(n), admissionNo: String(n), name: `Kid ${n}`, nameLower: `kid ${n}`, classKey: "5", section: "A", status: "active", dateOfBirth: "2015-01-01", caste: "X", aadhaar: "123412341234", ...o }); // prettier-ignore
 let students;
+let charges;
 let audit;
 let app;
 const inScope = (s, sc) => !sc || (s.classKey === sc.classKey && (s.section || "") === (sc.section || "")); // prettier-ignore
 
+const chg = (cid, n, head, amountPaise) => ({ _id: cid, studentId: id(n), head, period: "Jun", dueDate: "2026-06-10", amountPaise }); // prettier-ignore
 beforeEach(() => {
+  charges = [
+    chg("c1", 1, "tuition", 100000),
+    chg("c2", 1, "transport", 20000),
+    chg("c3", 2, "tuition", 100000),
+    chg("c4", 3, "tuition", 777700), // another section
+    chg("c5", 4, "tuition", 888800), // another class
+  ];
   audit = [];
   students = [stu(1), stu(2), stu(3, { section: "B" }), stu(4, { classKey: "6" }), stu(5, { status: "inactive" })]; // prettier-ignore
   app = createApp(env, createLogger("silent"), {
@@ -67,13 +76,56 @@ beforeEach(() => {
       },
     },
     feeStore: { get: async () => null },
-    chargeStore: { listForStudent: async () => [] },
-    receiptStore: { listForStudent: async () => [] },
+    chargeStore: { listForStudent: async (_t, sid) => charges.filter((c) => c.studentId === sid) }, // prettier-ignore
+    receiptStore: { listForStudent: async (_t, sid) => (sid === id(1) ? [{ lines: [{ chargeId: "c1", amountPaise: 40000 }] }] : []) }, // prettier-ignore
     advanceStore: makeFakeAdvanceStore(),
   });
 });
 const get = (who, url) => request(app).get(url).set(as(who));
 const patch = (who, sid, body) => request(app).patch(`/api/teacher/students/${sid}`).set(as(who)).send(body); // prettier-ignore
+
+describe("Teacher class-wide fee list", () => {
+  it("shows billed, paid and due head by head for own class only, with class totals", async () => {
+    const r = await get("teacherA", "/api/teacher/fees?fy=2026-27");
+    expect(r.status).toBe(200);
+    expect(r.body.rows.map((x) => x.admissionNo)).toEqual(["1", "2"]);
+    expect(r.body.rows[0]).toMatchObject({ billed: 120000, paid: 40000, due: 80000 });
+    expect(r.body.rows[0].heads).toEqual([
+      { head: "tuition", label: "Tuition Fees", billed: 100000, paid: 40000, due: 60000 },
+      { head: "transport", label: "Transport Fees", billed: 20000, paid: 0, due: 20000 },
+    ]);
+    expect(r.body.classTotals).toEqual({ billed: 220000, paid: 40000, due: 180000 });
+    expect(r.body.total).toBe(2);
+    // nothing of the other section or class leaks, not even in the totals
+    expect(JSON.stringify(r.body)).not.toMatch(/777700|888800|Kid 3|Kid 4|Kid 5/);
+  }); // prettier-ignore
+  it("search narrows the rows but not the class totals; paging works", async () => {
+    const r = await get("teacherA", "/api/teacher/fees?fy=2026-27&q=kid 2");
+    expect(r.body.rows.map((x) => x.admissionNo)).toEqual(["2"]);
+    expect(r.body.total).toBe(1);
+    expect(r.body.classTotals.billed).toBe(220000);
+    const p2 = await get("teacherA", "/api/teacher/fees?fy=2026-27&page=2&pageSize=1");
+    expect(p2.body.rows.map((x) => x.admissionNo)).toEqual(["2"]);
+  }); // prettier-ignore
+  it("a class or section in the query changes nothing", async () => {
+    const r = await get("teacherA", "/api/teacher/fees?fy=2026-27&classKey=6&section=B");
+    expect(r.body.rows.map((x) => x.admissionNo)).toEqual(["1", "2"]);
+  }); // prettier-ignore
+  it("a Teacher with no class, a leaver, or no staff link gets an empty list", async () => {
+    for (const who of ["teacherB", "teacherC", "teacherNoLink"]) {
+      const r = await get(who, "/api/teacher/fees?fy=2026-27");
+      expect(r.status, who).toBe(200);
+      expect(r.body.rows, who).toEqual([]);
+      expect(r.body.classTotals, who).toEqual({ billed: 0, paid: 0, due: 0 });
+    }
+  }); // prettier-ignore
+  it("every other role is refused, and a bad year is a 400", async () => {
+    for (const who of ["admin", "principal", "cashier"])
+      expect((await get(who, "/api/teacher/fees")).status, who).toBe(403);
+    expect((await request(app).get("/api/teacher/fees")).status).toBe(401);
+    expect((await get("teacherA", "/api/teacher/fees?fy=26")).status).toBe(400);
+  });
+});
 
 describe("Teacher own-class routes", () => {
   it("lists only own class and section, active first, with a small student shape", async () => {

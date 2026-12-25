@@ -305,3 +305,8 @@ See the Step 1 report for the list with the step each one blocks.
 - A wrong payment cannot be undone. Wrong bank: use a transfer between accounts. Wrong amount paid: OPEN.
 - Year close no longer counts waiting vouchers (nobody can approve them any more). Old waiting vouchers stay as they are.
 - OPEN: payroll re-finalise at a lower net used to say "reverse the paid voucher first" (P5 to decide).
+
+## 2026-12-25: Teacher class-wide fee list (owner)
+
+- My Class has a Fees tab: every own-class student with billed, paid and due, head by head, and class totals. Read-only. Route `GET /api/teacher/fees`; the class comes from the server only. Up to 100 students are counted (a class is far smaller; a banner appears otherwise).
+- The figures come from the same ledger code as the Admin screens.

@@ -113,7 +113,7 @@ P1 (2026-12-22): the permission map is built and enforced on every school route.
 
 ## 11. Teacher (P2)
 
-Built 2026-12-24. A Teacher login is linked to an active teaching staff record. The Admin sets the class teacher of each section (one section has one class teacher; one teacher has one section). The Teacher uses only the `/api/teacher` routes (My Class). The class is worked out on the server. A student outside the class is a 404. The Teacher edits only name, father's name, mother's name, mobile and address; fee amounts are read-only. A Teacher with no class, no staff link or a staff record marked left sees nothing. Cashier student edit (switch) cannot change status or fee start.
+Built 2026-12-24. A Teacher login is linked to an active teaching staff record. The Admin sets the class teacher of each section (one section has one class teacher; one teacher has one section). The Teacher uses only the `/api/teacher` routes (My Class). The class is worked out on the server. A student outside the class is a 404. The Teacher edits only name, father's name, mother's name, mobile and address; fee amounts are read-only: one student at a time, and a class-wide list (My Class > Fees tab: billed, paid and due per student, head by head, plus class totals; owner 2026-12-25). A Teacher with no class, no staff link or a staff record marked left sees nothing. Cashier student edit (switch) cannot change status or fee start.
 
 ## 10. Access switches (P1b)
 

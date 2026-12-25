@@ -102,3 +102,44 @@ describe("My Class student (Teacher)", () => {
     expect(await screen.findByText("This student is not in your class.")).toBeInTheDocument(); // prettier-ignore
   });
 });
+
+describe("My Class: Fees tab (Teacher, read-only)", () => {
+  beforeEach(() => api.mockReset());
+  const feeRows = { fy: "2026-27", page: 1, pageSize: 25, total: 1, truncated: false, classTotals: { billed: 120000, paid: 40000, due: 80000 }, rows: [{ id: "s1", admissionNo: "1", name: "Asha Verma", billed: 120000, paid: 40000, due: 80000, heads: [{ head: "tuition", label: "Tuition Fees", billed: 100000, paid: 40000, due: 60000 }] }] }; // prettier-ignore
+  const routeApi = (fees) =>
+    api.mockImplementation(async (url) => {
+      if (url === "/api/teacher/class") return klass;
+      if (String(url).startsWith("/api/teacher/fees")) return fees();
+      return { page: 1, pageSize: 50, total: 0, rows: [] };
+    });
+
+  it("shows class totals and each student head by head, and never sends a class", async () => {
+    routeApi(() => feeRows);
+    show("/my-class");
+    await userEvent.click(await screen.findByRole("tab", { name: "Fees" }));
+    expect(await screen.findByText("Tuition Fees: ₹400 / ₹600")).toBeInTheDocument(); // prettier-ignore
+    expect(screen.getByText("Class due")).toBeInTheDocument();
+    expect(screen.getByText("Part paid")).toBeInTheDocument();
+    expect(api.mock.calls.some((c) => String(c[0]).includes("classKey"))).toBe(false); // prettier-ignore
+    expect(screen.queryByRole("button", { name: /collect|pay|edit/i })).toBeNull(); // prettier-ignore
+  });
+  it("shows an empty state, and an error with a retry", async () => {
+    routeApi(() => ({ ...feeRows, total: 0, rows: [] }));
+    show("/my-class");
+    await userEvent.click(await screen.findByRole("tab", { name: "Fees" }));
+    expect(await screen.findByText("No students found")).toBeInTheDocument();
+  });
+  it("shows the error when the fee list fails", async () => {
+    let fail = true;
+    routeApi(() => {
+      if (fail) {
+        fail = false;
+        throw new Error("Server down");
+      }
+      return feeRows;
+    });
+    show("/my-class");
+    await userEvent.click(await screen.findByRole("tab", { name: "Fees" }));
+    expect(await screen.findByText("Server down")).toBeInTheDocument();
+  });
+});

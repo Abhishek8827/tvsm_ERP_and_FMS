@@ -50,6 +50,7 @@ Money tests (must pass before release):
 - Receipt numbers: 50 parallel receipts, no gaps, no duplicates.
 - Idempotency: same key twice, one receipt.
 - Cancellation: approve, and cash and bank balances match.
+- Teacher fee list: own class only (query class ignored), head-wise figures, class totals, empty for no class, 403 for other roles.
 - Voucher edit: details change, amount locked after a payment, staff vouchers keep payee and amount, a failing audit rolls back. No reversal route exists (404).
 - Payroll: re-finalise at a lower net is refused while a higher paid voucher exists.
 

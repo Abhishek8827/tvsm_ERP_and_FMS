@@ -4,13 +4,11 @@ import { Link, useParams } from "react-router-dom";
 import { formatINR } from "@erp/shared";
 import { api } from "../api/client";
 import { useAuth } from "../auth/AuthContext";
-import { approveAfter } from "../lib/approveAfter";
 import { errorText, parseRupees } from "../lib/rupees";
 import {
   Badge,
   Button,
   Card,
-  ConfirmDialog,
   Dialog,
   ErrorState,
   Input,
@@ -108,54 +106,119 @@ function AdjustmentDialog({ voucher, open, onClose }) {
   );
 }
 
-export function ExpenseVoucher() {
-  const { id } = useParams();
-  const { role, canDo } = useAuth();
+function EditDialog({ voucher, canEditAmount, open, onClose }) {
   const { notify } = useToast();
   const queryClient = useQueryClient();
-  const [dialog, setDialog] = useState(null); // 'pay' | 'adjust'
-  const [acting, setActing] = useState(null); // { kind: 'reverse-payment' | 'cancel-voucher', paymentId? }
-  const [reason, setReason] = useState("");
+  const [f, setF] = useState({
+    date: voucher.date,
+    payeeName: voucher.payeeName,
+    particulars: voucher.particulars,
+    amount: String(voucher.amountPaise / 100),
+  });
+  const [errors, setErrors] = useState({});
+  const amount = parseRupees(f.amount);
+  const save = useMutation({
+    mutationFn: () => {
+      // Send only what changed, so the audit log names only those fields.
+      const body = {};
+      if (f.date !== voucher.date) body.date = f.date;
+      if (!voucher.staff && f.payeeName.trim() !== voucher.payeeName)
+        body.payeeName = f.payeeName.trim();
+      if (f.particulars.trim() !== voucher.particulars)
+        body.particulars = f.particulars.trim();
+      if (canEditAmount && amount.paise !== voucher.amountPaise)
+        body.amountPaise = amount.paise;
+      return api(`/api/vouchers/${voucher.id}`, { method: "PATCH", body });
+    },
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({
+        queryKey: ["voucher", voucher.id],
+      });
+      await queryClient.invalidateQueries({ queryKey: ["vouchers"] });
+      notify("Voucher updated.", "success");
+      onClose();
+    },
+    onError: (e) => {
+      setErrors(e.fields ?? {});
+      notify(errorText(e), "error");
+    },
+  });
+  const ready =
+    f.date &&
+    f.particulars.trim().length >= 3 &&
+    (voucher.staff || f.payeeName.trim().length >= 2) &&
+    (!canEditAmount || (amount.paise > 0 && !amount.error));
+  return (
+    <Dialog
+      open={open}
+      title="Edit voucher details"
+      onClose={onClose}
+      footer={
+        <>
+          <Button
+            variant="secondary"
+            onClick={onClose}
+            disabled={save.isPending}
+          >
+            Cancel
+          </Button>
+          <Button
+            loading={save.isPending}
+            disabled={!ready}
+            onClick={() => save.mutate()}
+          >
+            Save changes
+          </Button>
+        </>
+      }
+    >
+      <div className="flex flex-col gap-3">
+        <Input
+          label="Date"
+          type="date"
+          value={f.date}
+          error={errors.date}
+          onChange={(e) => setF((p) => ({ ...p, date: e.target.value }))}
+        />
+        <Input
+          label="Payee name"
+          value={f.payeeName}
+          disabled={!!voucher.staff}
+          error={errors.payeeName}
+          onChange={(e) => setF((p) => ({ ...p, payeeName: e.target.value }))}
+        />
+        <Input
+          label="Particulars"
+          value={f.particulars}
+          error={errors.particulars}
+          onChange={(e) => setF((p) => ({ ...p, particulars: e.target.value }))}
+        />
+        {canEditAmount ? (
+          <Input
+            label="Amount (₹)"
+            inputMode="decimal"
+            value={f.amount}
+            error={amount.error ?? errors.amountPaise}
+            onChange={(e) => setF((p) => ({ ...p, amount: e.target.value }))}
+          />
+        ) : (
+          <p className="text-sm text-ink-muted">
+            The amount cannot be changed here. Use "Add adjustment" to reduce
+            what is still due.
+          </p>
+        )}
+      </div>
+    </Dialog>
+  );
+}
+
+export function ExpenseVoucher() {
+  const { id } = useParams();
+  const { canDo } = useAuth();
+  const [dialog, setDialog] = useState(null); // 'pay' | 'adjust' | 'edit'
   const query = useQuery({
     queryKey: ["voucher", id],
     queryFn: () => api(`/api/vouchers/${id}`),
-  });
-  const done = async (message) => {
-    await queryClient.invalidateQueries({ queryKey: ["voucher", id] });
-    await queryClient.invalidateQueries({ queryKey: ["vouchers"] });
-    await queryClient.invalidateQueries({ queryKey: ["expense-reversals"] });
-    await queryClient.invalidateQueries({ queryKey: ["money"] });
-    notify(message, "success");
-    setActing(null);
-  };
-  // The Admin asks for a reversal and approves it in one go (the Principal is read-only).
-  const askAndApprove = async () => {
-    const r = await api("/api/expense-reversals", {
-      method: "POST",
-      body:
-        acting.kind === "cancel-voucher"
-          ? { kind: "voucher", targetId: id, reason }
-          : { kind: "payment", targetId: acting.paymentId, reason },
-    });
-    const { approveError } = await approveAfter(
-      r,
-      `/api/expense-reversals/${r.id}/approve`,
-    );
-    return { approveError };
-  };
-  const act = useMutation({
-    mutationFn: () => {
-      return askAndApprove();
-    },
-    onSuccess: (out) =>
-      done(
-        out?.approveError
-          ? `Saved, but approving it failed: ${errorText(out.approveError)} Approve it in Expenses > Reversal requests.`
-          : acting.kind === "cancel-voucher"
-            ? "Voucher cancelled."
-            : "Payment reversed.",
-      ),
-    onError: (e) => notify(errorText(e), "error"),
   });
   if (query.isPending) return <Spinner label="Loading voucher" />;
   if (query.isError)
@@ -166,17 +229,14 @@ export function ExpenseVoucher() {
       />
     );
   const v = query.data;
-  const isAdmin = role === "admin";
-  const openReversal = (target) =>
-    v.reversals.some((r) => r.status === "requested" && r.targetId === target);
   const canPay =
     canDo("expense.write") && v.status === "approved" && v.balanceDuePaise > 0;
-  const canCancel =
-    isAdmin &&
-    v.status === "approved" &&
-    v.payments.every((p) => p.status === "reversed") &&
-    v.adjustments.length === 0 &&
-    !openReversal(v.id);
+  const canEdit = canDo("expense.write") && v.status === "approved";
+  const canEditAmount =
+    canDo("expense.amount.edit") &&
+    !v.staff &&
+    v.payments.length === 0 &&
+    v.adjustments.length === 0;
 
   const payCols = [
     { key: "sno", header: "S.No", render: (p) => p.seq },
@@ -198,36 +258,9 @@ export function ExpenseVoucher() {
       key: "st",
       header: "",
       render: (p) =>
-        p.status === "reversed" ? (
-          <Badge tone="danger">Reversed</Badge>
-        ) : openReversal(p.id) ? (
-          <Badge tone="warning">Reversal requested</Badge>
-        ) : isAdmin ? (
-          <Button
-            variant="secondary"
-            onClick={() => {
-              setReason("");
-              setActing({ kind: "reverse-payment", paymentId: p.id });
-            }}
-          >
-            Reverse payment
-          </Button>
-        ) : null,
+        p.status === "reversed" ? <Badge tone="danger">Reversed</Badge> : null,
     },
   ];
-  const titles = {
-    "reverse-payment": [
-      "Reverse this payment?",
-      "The money goes back to the account. The payment stays in the record, marked reversed.",
-      "Reverse payment",
-    ],
-    "cancel-voucher": [
-      "Cancel this voucher?",
-      "Only an unpaid voucher can be cancelled. It stays in the record, marked cancelled.",
-      "Cancel voucher",
-    ],
-  };
-  const [t, d, c] = titles[acting?.kind ?? "reverse-payment"];
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -306,15 +339,9 @@ export function ExpenseVoucher() {
             Add adjustment
           </Button>
         )}
-        {canCancel && (
-          <Button
-            variant="secondary"
-            onClick={() => {
-              setReason("");
-              setActing({ kind: "cancel-voucher" });
-            }}
-          >
-            Cancel voucher
+        {canEdit && (
+          <Button variant="secondary" onClick={() => setDialog("edit")}>
+            Edit details
           </Button>
         )}
       </div>
@@ -349,18 +376,14 @@ export function ExpenseVoucher() {
       {dialog === "adjust" && (
         <AdjustmentDialog voucher={v} open onClose={() => setDialog(null)} />
       )}
-      <ConfirmDialog
-        open={!!acting}
-        title={t}
-        description={d}
-        confirmLabel={c}
-        tone="primary"
-        requireReason={acting != null}
-        onReasonChange={setReason}
-        loading={act.isPending}
-        onConfirm={() => act.mutate()}
-        onCancel={() => setActing(null)}
-      />
+      {dialog === "edit" && (
+        <EditDialog
+          voucher={v}
+          canEditAmount={canEditAmount}
+          open
+          onClose={() => setDialog(null)}
+        />
+      )}
     </div>
   );
 }

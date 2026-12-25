@@ -68,14 +68,14 @@ Last updated: 2026-12-13
 
 ## F. Accounts
 
-| ID   | Requirement                                                          | Acceptance                                   |
-| ---- | -------------------------------------------------------------------- | -------------------------------------------- |
-| F-01 | Expenses by Admin or Accountant go directly into the books.          | No approval step.                            |
-| F-02 | Expense reversal by Admin or Accountant, directly, with reason.      | Original stays visible, marked reversed.     |
-| F-03 | Cash in hand and deposit to bank.                                    | Balances move correctly.                     |
-| F-04 | Cheques recorded as a payment method (number, bank, date).           | No cheque clearing status needed.            |
-| F-05 | Cashbook, day book, ledgers, bank book.                              | Totals reconcile with receipts and payments. |
-| F-06 | Cashier cannot see expenses, petty cash, bank and cash, or cashbook. | 403 on those routes.                         |
+| ID   | Requirement                                                                                  | Acceptance                                   |
+| ---- | -------------------------------------------------------------------------------------------- | -------------------------------------------- |
+| F-01 | Expenses by Admin or Accountant go directly into the books.                                  | No approval step.                            |
+| F-02 | No expense reversal. Voucher details can be edited (amount: Admin only, before any payment). | Edit audit names fields only.                |
+| F-03 | Cash in hand and deposit to bank.                                                            | Balances move correctly.                     |
+| F-04 | Cheques recorded as a payment method (number, bank, date).                                   | No cheque clearing status needed.            |
+| F-05 | Cashbook, day book, ledgers, bank book.                                                      | Totals reconcile with receipts and payments. |
+| F-06 | Cashier cannot see expenses, petty cash, bank and cash, or cashbook.                         | 403 on those routes.                         |
 
 ## G. Payroll
 

@@ -52,7 +52,6 @@ function makeStore() {
       banks: [],
       unassignedReceiptsPaise: 0,
     })),
-    pendingCounts: async () => ({ vouchers: 0, reversals: 0 }),
     setOpening: async () => doc,
     listBanks: async () => [
       { _id: ID, name: "IDFC", last4: "1234", defaultForModes: ["upi"] },
@@ -78,23 +77,22 @@ function makeStore() {
     listVouchers: list,
     getVoucher: async () => doc,
     createVoucher: vi.fn(async () => ({ voucher: doc, replay: false })),
-    decideVoucher: vi.fn(async () => doc),
     addAdjustment: async () => doc,
     createPayment: vi.fn(async () => ({
       payment: { ...doc, seq: 1 },
       replay: false,
     })),
     listPayments: list,
-    listReversals: async () => [],
-    requestReversal: async () => doc,
-    decideReversal: async () => doc,
+    updateVoucher: vi.fn(async () => ({
+      voucher: doc,
+      changed: ["particulars"],
+    })),
     pettySummary: async () => ({ balancePaise: 4200, last: [] }),
     listPetty: list,
     createPetty: vi.fn(async () => ({
       entry: { ...doc, seq: 1 },
       replay: false,
     })),
-    reversePetty: async () => ({ ...doc, seq: 1 }),
     listTransfers: list,
     createTransfer: async () => ({ transferId: "k".repeat(10), replay: false }),
   };
@@ -162,7 +160,6 @@ const petty = {
 // [method, path, body, who is allowed]
 const MATRIX = [
   ["get", "/money/overview", null, ["admin", "principal", "accountant"]],
-  ["get", "/money/pending", null, ["admin", "principal", "accountant"]],
   [
     "post",
     "/money/opening",
@@ -193,30 +190,16 @@ const MATRIX = [
     ["admin", "accountant"],
   ],
   ["post", `/vouchers/${ID}/payments`, payment, ["admin", "accountant"]],
+  [
+    "patch",
+    `/vouchers/${ID}`,
+    { particulars: "Chairs and tables" },
+    ["admin", "accountant"],
+  ],
   ["get", "/expense-payments", null, ["admin", "principal", "accountant"]],
-  ["get", "/expense-reversals", null, ["admin", "principal", "accountant"]],
-  [
-    "post",
-    "/expense-reversals",
-    { kind: "payment", targetId: ID, reason: "Wrong payee" },
-    ["admin"],
-  ],
-  ["post", `/expense-reversals/${ID}/approve`, {}, ["admin"]],
-  [
-    "post",
-    `/expense-reversals/${ID}/reject`,
-    { reason: "Not valid" },
-    ["admin"],
-  ],
   ["get", "/petty/summary", null, ["admin", "principal", "accountant"]],
   ["get", "/petty", null, ["admin", "principal", "accountant"]],
   ["post", "/petty", petty, ["admin", "accountant"]],
-  [
-    "post",
-    `/petty/${ID}/reverse`,
-    { reason: "Entered twice" },
-    ["admin", "accountant"],
-  ],
   ["get", "/transfers", null, ["admin", "principal", "accountant"]],
   [
     "post",
@@ -258,7 +241,6 @@ describe("what the Cashier can and cannot see", () => {
       ["get", "/petty/summary"],
       ["get", "/petty"],
       ["get", "/money/overview"],
-      ["get", "/money/pending"],
       ["get", "/transfers"],
     ])
       expect((await send(app, method, path, "cashier")).status, path).toBe(403);
@@ -381,13 +363,8 @@ describe("input checks", () => {
     );
   });
 
-  it("an Accountant cannot reverse an expense, set the opening balance, set up banks or heads", async () => {
+  it("the Accountant cannot set the opening balance, set up banks or heads", async () => {
     for (const [method, path, body] of [
-      [
-        "post",
-        "/expense-reversals",
-        { kind: "payment", targetId: ID, reason: "Wrong payee" },
-      ],
       ["post", "/banks", { name: "IDFC", openingPaise: 100000 }],
       ["post", "/expense-heads", { name: "Stationery" }],
     ])
@@ -395,6 +372,38 @@ describe("input checks", () => {
         (await send(ctx.app, method, path, "accountant", body)).status,
         path,
       ).toBe(403);
+  });
+
+  it("reversal doors are gone for everyone, including the Admin", async () => {
+    for (const [method, path] of [
+      ["post", "/expense-reversals"],
+      ["get", "/expense-reversals"],
+      ["post", `/expense-reversals/${ID}/approve`],
+      ["post", `/petty/${ID}/reverse`],
+      ["get", "/money/pending"],
+    ])
+      expect(
+        (await send(ctx.app, method, path, "admin", { reason: "x" })).status,
+        path,
+      ).toBe(404);
+  });
+
+  it("only the Admin may change an amount; the Accountant gets 403, the Admin 200", async () => {
+    const body = { amountPaise: 90000 };
+    expect(
+      (await send(ctx.app, "patch", `/vouchers/${ID}`, "accountant", body))
+        .status,
+    ).toBe(403);
+    expect(
+      (await send(ctx.app, "patch", `/vouchers/${ID}`, "admin", body)).status,
+    ).toBe(200);
+  });
+
+  it("an edit with nothing in it, or with a field that may not change (head), is refused", async () => {
+    for (const body of [{}, { headId: ID2 }, { status: "approved" }])
+      expect(
+        (await send(ctx.app, "patch", `/vouchers/${ID}`, "admin", body)).status,
+      ).toBe(400);
   });
 });
 

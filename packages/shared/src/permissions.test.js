@@ -85,7 +85,7 @@ describe("the permission map", () => {
       "user.manage",
       "rebate.manage",
       "feestructure.manage",
-      "expense.reverse", // owner 2026-12-24: Admin only
+      "expense.amount.edit", // owner 2026-12-24: Admin only
       "money.opening.set",
       "bank.manage",
       "expensehead.manage",

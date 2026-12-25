@@ -1,5 +1,4 @@
 import { randomUUID } from "node:crypto";
-import { ExpenseVoucher } from "../models/ExpenseVoucher.js";
 import { ReceiptCancellation } from "../models/ReceiptCancellation.js";
 import { SessionYear } from "../models/SessionYear.js";
 
@@ -32,11 +31,12 @@ export function makeSessionStore() {
     },
     /** Counts that must be zero before a year can be closed. */
     async pendingCounts(tenantId) {
-      const [pendingCancellations, pendingVouchers] = await Promise.all([
-        ReceiptCancellation.countDocuments({ tenantId, status: "requested" }),
-        ExpenseVoucher.countDocuments({ tenantId, status: "pending" }),
-      ]);
-      return { pendingCancellations, pendingVouchers };
+      // Vouchers need no approval any more (P3), so only receipt cancellations can hold up a close.
+      const pendingCancellations = await ReceiptCancellation.countDocuments({
+        tenantId,
+        status: "requested",
+      });
+      return { pendingCancellations, pendingVouchers: 0 };
     },
     /**
      * Starts (or resumes) the close operation. One closeId per operation; a retry after a failure

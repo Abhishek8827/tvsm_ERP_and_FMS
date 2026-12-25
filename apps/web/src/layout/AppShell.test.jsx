@@ -8,7 +8,7 @@ import { AppShell } from "./AppShell";
 
 const signOutMock = vi.fn();
 let role = "admin";
-let pending = { cancellations: 0, vouchers: 0, reversals: 0 };
+let pending = { cancellations: 0 };
 const searchBody = {
   students: [
     {
@@ -281,14 +281,14 @@ describe("Shell", () => {
   });
 
   it("the bell opens Approvals and shows a red dot only when something is waiting (Admin only)", async () => {
-    pending = { cancellations: 0, vouchers: 0, reversals: 0 };
+    pending = { cancellations: 0 };
     const view = at("/");
     expect(
       await screen.findByRole("link", { name: /nothing waiting/ }),
     ).toHaveAttribute("href", "/approvals");
     expect(screen.queryByTestId("bell-dot")).toBeNull();
     view.unmount();
-    pending = { cancellations: 1, vouchers: 2, reversals: 0 };
+    pending = { cancellations: 3 };
     at("/");
     expect(
       await screen.findByRole("link", { name: /3 waiting for a decision/ }),
@@ -298,8 +298,6 @@ describe("Shell", () => {
   it("the bell also warns about new students who paid but are not linked to a student yet", async () => {
     pending = {
       cancellations: 0,
-      vouchers: 0,
-      reversals: 0,
       unlinkedPayers: 2,
     };
     at("/");

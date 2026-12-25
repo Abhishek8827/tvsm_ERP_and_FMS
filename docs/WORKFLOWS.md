@@ -98,11 +98,12 @@ Rebate (sibling and every rebate type):
 3. Pay it: choose the bank account or cash, and for a cheque, the cheque number. Payment is one transaction.
 4. The voucher and the payment are immutable. Corrections use W11.
 
-## W11. Reverse an expense (Admin only)
+## W11. Fix an expense voucher (no reversal exists; owner 2026-12-24)
 
-1. Open the voucher or payment. Click "Reverse". Enter a reason.
-2. System writes a reversal entry and updates the books in one transaction. No approval.
-3. The original stays visible, marked reversed. Audit entry written.
+1. Open the voucher. Click "Edit details". Admin or Accountant can change date, payee and particulars (a staff voucher keeps its payee).
+2. The amount can be changed only by the Admin, and only while nothing is paid and no adjustment exists. After that, use "Add adjustment".
+3. A wrong payment cannot be undone. A payment from the wrong bank is fixed with a transfer between the two accounts. A wrong amount paid is OPEN: the owner has not decided.
+4. The audit entry names the fields changed, never the values.
 
 ## W12. Deposit cash to bank (Admin or Accountant)
 
@@ -117,7 +118,7 @@ Rebate (sibling and every rebate type):
 2. Accountant checks the run and clicks "Send for approval".
 3. Admin reviews the run and approves, or rejects with a reason.
 4. The product records the approval only. Payroll payment is not recorded in the product.
-5. Re-finalising at a lower net is blocked while a paid salary voucher is above the new net. Reverse the paid voucher first.
+5. Re-finalising at a lower net is blocked while a paid salary voucher is above the new net. The paid voucher cannot be reversed any more (OPEN: what the owner wants here, P5).
 6. Changes after approval require a new run.
 
 ## W14. Teacher edits a student's basic details

@@ -42,7 +42,7 @@ Last updated: 2026-12-13
 - One email, one account: an Owner and a school login never share a sign-in account. The "Separate login" repair was **removed on 2026-12-20** (owner decision): it let an email be swapped on a person who already has history. Never change the Owner's account from a school action; a school action on a shared account is refused.
 - Bulk student delete: Admin only, audited before the delete.
 - Session close and promotion: Admin retypes own password. No settings PIN.
-- Accepted risk (audit B7): one person (Admin or Accountant) can enter, pay and reverse an expense with no second approval. The owner accepts this; the audit log is the only check.
+- Accepted risk (audit B7): one person (Admin or Accountant) can enter and pay an expense with no second approval. The owner accepts this; the audit log is the only check.
 - Encrypted backups use a passphrase the owner keeps outside the system.
 - Owner MFA: later.
 

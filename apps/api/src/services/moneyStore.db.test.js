@@ -27,7 +27,6 @@ const receipts = makeReceiptStore();
 const FY = "2026-27";
 const rs = (n) => n * 100;
 const user = { id: "u1", name: "Admin" };
-const principal = { id: "p1", name: "Principal" };
 let n = 0;
 const fresh = () => `t${(n += 1)}-${Date.now()}`; // every test gets its own tenant
 const key = () => `key-${(n += 1)}-${Math.random().toString(36).slice(2)}`;
@@ -338,7 +337,7 @@ describe.skipIf(!haveDb)("money store on a real database", () => {
     );
   });
 
-  it('paying a voucher under "Petty Cash" is an expense for the school and fills the petty fund; reversing it takes it back', async () => {
+  it('paying a voucher under "Petty Cash" is an expense for the school and fills the petty fund', async () => {
     const T = fresh();
     await setup(T, { cash: rs(10000), bank: 0, petty: 0 });
     const before = await store.overview(T);
@@ -355,20 +354,9 @@ describe.skipIf(!haveDb)("money store on a real database", () => {
       idempotencyKey: key(),
       user,
     }); // prettier-ignore
-    // Reverse the top-up: petty may go below zero when it was already spent (the Principal's rule).
-    const payment = (
-      await store.listPayments({ tenantId: T, page: 1, pageSize: 5 })
-    ).rows[0];
-    const req = await store.requestReversal({ tenantId: T, kind: 'payment', targetId: payment._id, reason: 'Wrong head', user }); // prettier-ignore
-    await store.decideReversal({
-      tenantId: T,
-      id: req._id,
-      decision: "approve",
-      user: principal,
-    });
     const end = await store.overview(T);
-    expect(end.cashPaise).toBe(rs(10000));
-    expect(end.pettyPaise).toBe(rs(2000) - rs(300) - rs(2000));
+    expect(end.cashPaise).toBe(rs(8000));
+    expect(end.pettyPaise).toBe(rs(2000) - rs(300));
   });
 
   it("fee receipts add to cash / the chosen bank, and a cancelled receipt stops counting", async () => {
@@ -404,90 +392,59 @@ describe.skipIf(!haveDb)("money store on a real database", () => {
     expect((await store.overview(T)).banks[0].balancePaise).toBe(0);
   });
 
-  it("a payment reversal needs a reason, is approved by the Principal, and restores the balance", async () => {
+  it("a voucher's details can be fixed; the amount only while nothing is paid or adjusted; a staff voucher keeps payee and amount", async () => {
     const T = fresh();
-    const { headId } = await setup(T, { cash: rs(5000) });
-    const v = await approved(T, headId, rs(2000));
-    const { payment } = await pay(T, v, { amountPaise: rs(2000) });
-    expect(
-      await rule(
-        store.requestReversal({
-          tenantId: T,
-          kind: "payment",
-          targetId: payment._id,
-          reason: "",
-          user,
-        }),
-      ),
-    ).toBe("TEXT_REQUIRED");
-    const req = await store.requestReversal({
+    const { headId } = await setup(T, { cash: rs(9000) });
+    const { voucher } = await voucherOf(T, headId, rs(2000));
+    const fixed = await store.updateVoucher({
       tenantId: T,
-      kind: "payment",
-      targetId: payment._id,
-      reason: "Wrong payee",
-      user,
+      id: voucher._id,
+      patch: { payeeName: "Sharma Traders", amountPaise: rs(2500) },
     });
+    expect(fixed.changed.sort()).toEqual(["amountPaise", "payeeName"]);
+    expect(fixed.voucher.amountPaise).toBe(rs(2500));
+    expect(fixed.voucher.number).toBe(voucher.number); // the number never moves
+    // A change that is not a change touches nothing.
     expect(
-      await rule(
-        store.requestReversal({
-          tenantId: T,
-          kind: "payment",
-          targetId: payment._id,
-          reason: "again",
-          user,
-        }),
-      ),
-    ).toBe("ALREADY_REQUESTED");
-    expect((await store.overview(T)).cashPaise).toBe(rs(3000)); // still paid until approved
-    await store.decideReversal({
+      (await store.updateVoucher({ tenantId: T, id: voucher._id, patch: { payeeName: "Sharma Traders" } })).changed, // prettier-ignore
+    ).toEqual([]);
+    // Under Rs 500 is still refused.
+    expect(
+      await rule(store.updateVoucher({ tenantId: T, id: voucher._id, patch: { amountPaise: rs(100) } })), // prettier-ignore
+    ).toBe("USE_PETTY_CASH");
+    // After a payment the amount is locked, the other details are not.
+    await pay(T, fixed.voucher, { amountPaise: rs(1000) });
+    expect(
+      await rule(store.updateVoucher({ tenantId: T, id: voucher._id, patch: { amountPaise: rs(3000) } })), // prettier-ignore
+    ).toBe("AMOUNT_LOCKED");
+    const again = await store.updateVoucher({
       tenantId: T,
-      id: req._id,
-      decision: "approve",
-      user: principal,
+      id: voucher._id,
+      patch: { particulars: "Chairs and tables" },
     });
-    expect((await store.overview(T)).cashPaise).toBe(rs(5000));
-    expect((await store.getVoucher(T, v._id)).balanceDuePaise).toBe(rs(2000));
+    expect(again.voucher.particulars).toBe("Chairs and tables");
+    // A voucher of another school is not found.
     expect(
-      await store.decideReversal({
-        tenantId: T,
-        id: req._id,
-        decision: "approve",
-        user: principal,
-      }),
+      await store.updateVoucher({ tenantId: fresh(), id: voucher._id, patch: { particulars: "Other school" } }), // prettier-ignore
     ).toBeNull();
   });
 
-  it("an unpaid approved voucher can be cancelled; one with a payment cannot", async () => {
+  it("a failing audit rolls a voucher edit back", async () => {
     const T = fresh();
     const { headId } = await setup(T);
-    const paid = await approved(T, headId);
-    await pay(T, paid);
-    expect(
-      await rule(
-        store.requestReversal({
-          tenantId: T,
-          kind: "voucher",
-          targetId: paid._id,
-          reason: "mistake",
-          user,
-        }),
-      ),
-    ).toBe("NOT_CANCELLABLE");
-    const unpaid = await approved(T, headId);
-    const req = await store.requestReversal({
-      tenantId: T,
-      kind: "voucher",
-      targetId: unpaid._id,
-      reason: "mistake",
-      user,
-    });
-    await store.decideReversal({
-      tenantId: T,
-      id: req._id,
-      decision: "approve",
-      user: principal,
-    });
-    expect((await store.getVoucher(T, unpaid._id)).status).toBe("cancelled");
+    const { voucher } = await voucherOf(T, headId, rs(2000));
+    await expect(
+      store.updateVoucher({
+        tenantId: T,
+        id: voucher._id,
+        patch: { particulars: "Changed" },
+        audit: async () => {
+          throw new Error("audit down");
+        },
+      }),
+    ).rejects.toThrow("audit down");
+    const after = await store.getVoucher(T, voucher._id);
+    expect(after.particulars).toBe(voucher.particulars);
   });
 
   it("a new voucher goes straight into the books: approved at once, by the person who made it, and payable", async () => {
@@ -500,7 +457,6 @@ describe.skipIf(!haveDb)("money store on a real database", () => {
     expect(voucher.decidedAt).toBeInstanceOf(Date);
     const paid = await pay(T, voucher);
     expect(paid.payment.amountPaise).toBe(rs(4000));
-    expect(store.decideVoucher).toBeUndefined();
   });
 
   it("the opening balance can be set only once; the ledger cannot be edited or deleted", async () => {

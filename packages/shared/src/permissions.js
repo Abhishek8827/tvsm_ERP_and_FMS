@@ -74,7 +74,7 @@ export const PERMISSIONS = {
   "bank.manage": [A],
   "expensehead.manage": [A],
   "expense.write": [A, AC], // P3: Accountant (direct)
-  "expense.reverse": [A], // owner 2026-12-24: Admin only (Accountant does not reverse)
+  "expense.amount.edit": [A], // owner 2026-12-24: only the Admin changes a voucher amount (nothing paid yet)
   "petty.write": [A, AC],
   "transfer.write": [A, AC], // deposit to bank
   "cashbook.view": [A, P, AC], // not the Cashier (owner, 2026-12-13)

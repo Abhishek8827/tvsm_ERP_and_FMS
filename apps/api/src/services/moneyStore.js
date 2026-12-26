@@ -6,6 +6,7 @@ import {
   balancesFrom,
   checkAdjustment,
   checkPayment,
+  checkRefund,
   checkPettyEntry,
   checkTransfer,
   checkVoucherInput,
@@ -17,6 +18,7 @@ import { BankAccount } from "../models/BankAccount.js";
 import { Counter } from "../models/Counter.js";
 import { ExpenseHead } from "../models/ExpenseHead.js";
 import { ExpensePayment } from "../models/ExpensePayment.js";
+import { ExpenseRefund } from "../models/ExpenseRefund.js";
 import { ExpenseReversal } from "../models/ExpenseReversal.js";
 import { ExpenseVoucher } from "../models/ExpenseVoucher.js";
 import { LedgerEntry } from "../models/LedgerEntry.js";
@@ -123,6 +125,11 @@ async function computeBalances(tenantId, session = null) {
     unassignedPaise,
   };
 }
+
+// Paid on a payment = what was paid minus what the payee gave back.
+const NET_PAID = {
+  $subtract: ["$amountPaise", { $ifNull: ["$refundedPaise", 0] }],
+};
 
 const ledger = (tenantId, user, rows) =>
   rows.map((r) => ({
@@ -790,7 +797,7 @@ export function makeMoneyStore() {
             status: "active",
           },
         },
-        { $group: { _id: "$voucherId", paise: { $sum: "$amountPaise" } } },
+        { $group: { _id: "$voucherId", paise: { $sum: NET_PAID } } },
       ]);
       const out = new Map();
       for (const p of pays) {
@@ -847,7 +854,7 @@ export function makeMoneyStore() {
             status: "active",
           },
         },
-        { $group: { _id: "$voucherId", paise: { $sum: "$amountPaise" } } },
+        { $group: { _id: "$voucherId", paise: { $sum: NET_PAID } } },
       ]);
       const paid = new Map(paidRows.map((p) => [String(p._id), p.paise]));
       return {
@@ -884,7 +891,7 @@ export function makeMoneyStore() {
             voucherId: { $in: vouchers.map((v) => v._id) },
           },
         },
-        { $group: { _id: "$voucherId", paise: { $sum: "$amountPaise" } } },
+        { $group: { _id: "$voucherId", paise: { $sum: NET_PAID } } },
       ]);
       const paid = new Map(paidRows.map((r) => [String(r._id), r.paise]));
       const byHead = new Map();
@@ -910,19 +917,21 @@ export function makeMoneyStore() {
         _id: id,
       }).lean();
       if (!voucher) return null;
-      const [payments, reversals] = await Promise.all([
+      const [payments, reversals, refunds] = await Promise.all([
         ExpensePayment.find({ tenantId, voucherId: id })
           .sort({ seq: 1 })
           .lean(),
         ExpenseReversal.find({ tenantId, voucherId: id })
           .sort({ createdAt: -1 })
           .lean(),
+        ExpenseRefund.find({ tenantId, voucherId: id }).sort({ seq: 1 }).lean(),
       ]);
       return {
         ...voucher,
         ...voucherFigures({ voucher, payments }),
         payments,
         reversals,
+        refunds,
       };
     },
 
@@ -1027,6 +1036,118 @@ export function makeMoneyStore() {
         );
         if (audit) await audit(payment, session);
         return { payment, replay: false };
+      });
+    },
+    /**
+     * A refund received: the payee gave back money from one payment. Cash or bank goes up, the paid
+     * figure of the voucher goes down, and the payment keeps a counter that can never pass its amount.
+     */
+    async createRefund({
+      tenantId,
+      fy,
+      voucherId,
+      paymentId,
+      input,
+      idempotencyKey,
+      user,
+      audit,
+    }) {
+      return runTxn(tenantId, async (session) => {
+        const existing = await ExpenseRefund.findOne({
+          tenantId,
+          idempotencyKey,
+        })
+          .session(session)
+          .lean();
+        if (existing) return { refund: existing, replay: true };
+        const payment = await ExpensePayment.findOne({
+          tenantId,
+          _id: paymentId,
+          voucherId,
+        })
+          .session(session)
+          .lean();
+        if (!payment) return null;
+        if (await isPettyHead(tenantId, payment.headName))
+          fail(
+            "PETTY_REFUND_UNSUPPORTED",
+            "A payment under the Petty Cash head cannot be refunded here.",
+          );
+        const { account } = checkRefund({ payment, input });
+        let bank = null;
+        if (input.mode === "bank") {
+          bank = await BankAccount.findOne({
+            tenantId,
+            _id: input.bankId,
+            active: true,
+          })
+            .session(session)
+            .lean();
+          if (!bank)
+            fail("BANK_NOT_FOUND", "Choose an active bank account.", "bankId");
+        }
+        // The guard is in the update itself, so two refunds at once can never pass the payment.
+        const bumped = await ExpensePayment.updateOne(
+          {
+            tenantId,
+            _id: paymentId,
+            status: "active",
+            $expr: {
+              $lte: [
+                {
+                  $add: [{ $ifNull: ["$refundedPaise", 0] }, input.amountPaise],
+                },
+                "$amountPaise",
+              ],
+            },
+          },
+          { $inc: { refundedPaise: input.amountPaise } },
+          { session },
+        );
+        if (bumped.modifiedCount !== 1)
+          fail(
+            "OVER_REFUND",
+            "The refund is more than what is left of this payment.",
+            "amountPaise",
+          );
+        const seq = await nextSeq(tenantId, `exprefund:${fy}`, session);
+        const [created] = await ExpenseRefund.create(
+          [
+            {
+              tenantId,
+              fy,
+              seq,
+              voucherId,
+              voucherNumber: payment.voucherNumber,
+              paymentId,
+              date: input.date,
+              mode: input.mode,
+              bankId: bank ? String(bank._id) : undefined,
+              bankName: bank?.name,
+              amountPaise: input.amountPaise,
+              reason: input.reason.trim(),
+              returnedBy: (input.returnedBy ?? "").trim(),
+              idempotencyKey,
+              ...byUser(user),
+            },
+          ],
+          { session },
+        );
+        const refund = created.toObject();
+        await LedgerEntry.create(
+          ledger(tenantId, user, [
+            {
+              account,
+              amountPaise: input.amountPaise,
+              type: "payment_refund",
+              refId: String(paymentId),
+              note: payment.voucherNumber,
+            },
+          ]),
+          { session, ordered: true },
+        );
+        if (audit) await audit(refund, session);
+        return { refund, replay: false };
       });
     },
     async listPayments({ tenantId, q, from, to, page, pageSize }) {

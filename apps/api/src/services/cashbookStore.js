@@ -11,7 +11,7 @@ import { Receipt } from "../models/Receipt.js";
 import { ReceiptCancellation } from "../models/ReceiptCancellation.js";
 import { SPLIT_STAGES } from "./receiptSplits.js";
 
-const EXPENSE_TYPES = ["expense_payment", "payment_reversal"];
+const EXPENSE_TYPES = ["expense_payment", "payment_reversal", "payment_refund"];
 
 /** Cancelled receipts never counted as money (same rule as the bank / cash balances). */
 const cancelledIds = async (tenantId) =>

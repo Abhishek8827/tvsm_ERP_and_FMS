@@ -21,6 +21,7 @@ export const LEDGER_TYPES = [
   "petty_topup_reversal", // that payment was reversed
   "expense_payment",
   "payment_reversal",
+  "payment_refund", // the payee gave back money from an expense payment
 ];
 const ledgerSchema = new mongoose.Schema(
   {

@@ -22,6 +22,9 @@ const paymentSchema = new mongoose.Schema(
     bankId: { type: String },
     bankName: { type: String },
     amountPaise: { type: Number, required: true, min: 1 },
+    // Total given back so far (refunds received). Only this counter and `status` ever move; every
+    // refund is also kept as its own ExpenseRefund record.
+    refundedPaise: { type: Number, default: 0, min: 0 },
     authorisedBy: {
       type: String,
       enum: ["President", "Vice President"],

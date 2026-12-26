@@ -194,20 +194,10 @@ export function makeRebateStore() {
         status: "active",
       }));
     },
-    // Reversing is allowed once; the record stays, it just stops counting.
-    reverse: ({ tenantId, id, reason, user }) =>
-      Rebate.findOneAndUpdate(
-        { tenantId, _id: id, status: "active" },
-        {
-          $set: {
-            status: "reversed",
-            reversedReason: reason,
-            reversedAt: new Date(),
-            reversedByName: user.name,
-          },
-        },
-        { returnDocument: "after" },
-      ).lean(),
+    // Delete (owner 2026-12-25): the rebate stops counting and its record is erased, whatever its status.
+    // A rebate is a concession, not a receipt, so nothing else points to it. Returns the deleted row or null.
+    remove: ({ tenantId, id }) =>
+      Rebate.findOneAndDelete({ tenantId, _id: id }).lean(),
   };
 }
 

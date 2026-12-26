@@ -87,8 +87,7 @@ export function Rebates() {
   const [mode, setMode] = useState("list"); // 'list' | 'import'
   const [giving, setGiving] = useState(false);
   const [headsOpen, setHeadsOpen] = useState(false);
-  const [reversing, setReversing] = useState(null);
-  const [reason, setReason] = useState("");
+  const [deleting, setDeleting] = useState(null);
   const [search, setSearch] = useState("");
   const [q, setQ] = useState("");
   const [type, setType] = useState("");
@@ -117,12 +116,8 @@ export function Rebates() {
     queryFn: () => api(`/api/rebates?${qs({ page, pageSize })}`),
     placeholderData: keepPreviousData,
   });
-  const reverse = useMutation({
-    mutationFn: () =>
-      api(`/api/rebates/${reversing.id}/reverse`, {
-        method: "POST",
-        body: { reason },
-      }),
+  const remove = useMutation({
+    mutationFn: () => api(`/api/rebates/${deleting.id}`, { method: "DELETE" }),
     onSuccess: async () => {
       for (const key of [
         "rebates",
@@ -132,8 +127,8 @@ export function Rebates() {
         "dashboard",
       ])
         await queryClient.invalidateQueries({ queryKey: [key] });
-      notify("Rebate reversed.", "success");
-      setReversing(null);
+      notify("Rebate deleted.", "success");
+      setDeleting(null);
     },
     onError: (e) => notify(errorText(e), "error"),
   });
@@ -234,18 +229,11 @@ export function Rebates() {
     columns.push({
       key: "act",
       header: "",
-      render: (r) =>
-        r.status === "active" ? (
-          <Button
-            variant="secondary"
-            onClick={() => {
-              setReason("");
-              setReversing(r);
-            }}
-          >
-            Reverse
-          </Button>
-        ) : null,
+      render: (r) => (
+        <Button variant="secondary" onClick={() => setDeleting(r)}>
+          Delete
+        </Button>
+      ),
     });
 
   return (
@@ -381,16 +369,14 @@ export function Rebates() {
       {giving && <GiveDialog onClose={() => setGiving(false)} />}
       {headsOpen && <RebateHeadsDialog onClose={() => setHeadsOpen(false)} />}
       <ConfirmDialog
-        open={!!reversing}
-        title="Reverse this rebate?"
-        description="The student's fees go back up by this amount. The rebate stays in the list as reversed."
-        confirmLabel="Reverse rebate"
+        open={!!deleting}
+        title="Delete this rebate?"
+        description="The student's fees go back up by this amount and the rebate is erased for good. This cannot be undone."
+        confirmLabel="Delete rebate"
         tone="danger"
-        loading={reverse.isPending}
-        requireReason
-        onReasonChange={setReason}
-        onConfirm={() => reverse.mutate()}
-        onCancel={() => setReversing(null)}
+        loading={remove.isPending}
+        onConfirm={() => remove.mutate()}
+        onCancel={() => setDeleting(null)}
       />
     </div>
   );

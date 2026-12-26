@@ -77,9 +77,10 @@ export function checkVoucherInput({ amountPaise, payeeName, particulars }) {
 
 /** Voucher amount minus payments that still count minus adjustments. */
 export function voucherFigures({ voucher, payments }) {
+  // Money paid, minus what the payee gave back (refunds received) on a payment.
   const paid = payments
     .filter((p) => p.status !== "reversed")
-    .reduce((s, p) => s + p.amountPaise, 0);
+    .reduce((s, p) => s + p.amountPaise - (p.refundedPaise ?? 0), 0);
   const adjusted = (voucher.adjustments ?? []).reduce(
     (s, a) => s + a.amountPaise,
     0,
@@ -190,3 +191,28 @@ export function checkReason(reason, message = "A reason is required.") {
 /** Voucher number: EXP-FY2026-27/0001 */
 export const voucherNumber = (fy, seq) =>
   `EXP-FY${fy}/${String(seq).padStart(4, "0")}`;
+
+/** A refund received: the payee gives back money from one payment of a voucher. */
+export function checkRefund({ payment, input }) {
+  const { amountPaise, mode, bankId, reason, date } = input;
+  if (!payment || payment.status !== "active")
+    fail("NOT_REFUNDABLE", "Only a payment that still counts can be refunded.");
+  positivePaise(amountPaise, "amountPaise", "Refund");
+  const left = payment.amountPaise - (payment.refundedPaise ?? 0);
+  if (amountPaise > left)
+    fail(
+      "OVER_REFUND",
+      "The refund is more than what is left of this payment.",
+      "amountPaise",
+    );
+  if (!PAY_MODES.includes(mode))
+    fail("BAD_MODE", "Choose Cash or Bank.", "mode");
+  if (mode === "bank" && !bankId)
+    fail("BANK_REQUIRED", "Choose the bank account.", "bankId");
+  if (mode === "cash" && bankId)
+    fail("BAD_MODE", "A cash refund has no bank account.", "bankId");
+  needText(reason, "reason", "Write why the money came back.", 3);
+  if (typeof date === "string" && date < payment.date)
+    fail("BAD_DATE", "The refund cannot be dated before the payment.", "date");
+  return { account: mode === "bank" ? `bank:${bankId}` : "cash", left };
+}

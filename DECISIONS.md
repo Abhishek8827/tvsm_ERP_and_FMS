@@ -310,3 +310,9 @@ See the Step 1 report for the list with the step each one blocks.
 
 - My Class has a Fees tab: every own-class student with billed, paid and due, head by head, and class totals. Read-only. Route `GET /api/teacher/fees`; the class comes from the server only. Up to 100 students are counted (a class is far smaller; a banner appears otherwise).
 - The figures come from the same ledger code as the Admin screens.
+
+## 2026-12-26: Refund received (owner)
+
+- A wrong amount paid is fixed with "Refund received" on a payment: parts allowed, Admin and Accountant, direct entry, never edited or deleted. The closed-year lock covers refunds too (same lock as payments; not yet tested in a closed year).
+- Money goes into cash or a chosen bank. Paid goes down and balance due goes up. Reports and the cashbook show it as "refund received", not as income.
+- A payment under the Petty Cash head cannot be refunded this way (it also topped up the petty fund). OPEN if the owner wants that.

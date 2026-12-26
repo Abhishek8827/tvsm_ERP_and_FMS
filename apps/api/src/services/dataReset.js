@@ -28,6 +28,7 @@ import { SettingsLock } from "../models/SettingsLock.js";
 import { AccessRules } from "../models/AccessRules.js";
 import { ClassTeacher } from "../models/ClassTeacher.js";
 import { ExpensePayment } from "../models/ExpensePayment.js";
+import { ExpenseRefund } from "../models/ExpenseRefund.js";
 import { ExpenseReversal } from "../models/ExpenseReversal.js";
 import { ExpenseVoucher } from "../models/ExpenseVoucher.js";
 import { FeeStructure } from "../models/FeeStructure.js";
@@ -215,6 +216,7 @@ export const PLAN = [
   { name: "PromotionRun", model: PromotionRun, action: "wipe" },
   { name: "ExpenseVoucher", model: ExpenseVoucher, action: "wipe" },
   { name: "ExpensePayment", model: ExpensePayment, action: "wipe" },
+  { name: "ExpenseRefund", model: ExpenseRefund, action: "wipe" },
   { name: "ExpenseReversal", model: ExpenseReversal, action: "wipe" },
   { name: "PettyEntry", model: PettyEntry, action: "wipe" },
   {

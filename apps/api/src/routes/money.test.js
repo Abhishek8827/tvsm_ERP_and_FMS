@@ -75,9 +75,18 @@ function makeStore() {
     updateHead: async () => ({ _id: ID, name: "Stationery", active: false }),
     deleteHead: async () => ({ _id: ID, name: "Stationery" }),
     listVouchers: list,
-    getVoucher: async () => doc,
+    getVoucher: async () => ({
+      ...doc,
+      payments: [],
+      reversals: [],
+      refunds: [],
+    }),
     createVoucher: vi.fn(async () => ({ voucher: doc, replay: false })),
     addAdjustment: async () => doc,
+    createRefund: vi.fn(async () => ({
+      refund: { ...doc, seq: 1, amountPaise: 1000 },
+      replay: false,
+    })),
     createPayment: vi.fn(async () => ({
       payment: { ...doc, seq: 1 },
       replay: false,
@@ -151,6 +160,12 @@ const payment = {
   bankId: ID,
   authorisedBy: "President",
 };
+const refund = {
+  date: "2026-06-02",
+  amountPaise: 1000,
+  mode: "cash",
+  reason: "Paid twice by mistake",
+};
 const petty = {
   date: "2026-06-01",
   payeeName: "Raju",
@@ -190,6 +205,12 @@ const MATRIX = [
     ["admin", "accountant"],
   ],
   ["post", `/vouchers/${ID}/payments`, payment, ["admin", "accountant"]],
+  [
+    "post",
+    `/vouchers/${ID}/payments/${ID}/refunds`,
+    refund,
+    ["admin", "accountant"],
+  ],
   [
     "patch",
     `/vouchers/${ID}`,
@@ -276,6 +297,7 @@ describe("input checks", () => {
     for (const [path, body] of [
       ["/vouchers", voucher],
       [`/vouchers/${ID}/payments`, payment],
+      [`/vouchers/${ID}/payments/${ID}/refunds`, refund],
       ["/petty", petty],
       ["/transfers", { from: "cash", to: "petty", amountPaise: 100 }],
     ])

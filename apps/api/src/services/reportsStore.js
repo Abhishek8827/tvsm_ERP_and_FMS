@@ -12,7 +12,7 @@ import { ReceiptCancellation } from "../models/ReceiptCancellation.js";
 import { ReportSettings } from "../models/ReportSettings.js";
 import { SPLIT_STAGES, splitsOf } from "./receiptSplits.js";
 
-const EXPENSE_TYPES = ["expense_payment", "payment_reversal"];
+const EXPENSE_TYPES = ["expense_payment", "payment_reversal", "payment_refund"];
 const accountOf = (r) =>
   r.mode === "cash"
     ? "cash"
@@ -229,10 +229,10 @@ export function makeReportsStore() {
         date: { $lte: asOn },
         voucherId: { $in: approved.map((row) => row._id) },
       })
-        .select("voucherId amountPaise")
+        .select("voucherId amountPaise refundedPaise")
         .lean();
       const paidTotal = paid.reduce(
-        (sum, row) => sum + (row.amountPaise ?? 0),
+        (sum, row) => sum + (row.amountPaise ?? 0) - (row.refundedPaise ?? 0),
         0,
       );
       return Math.max(0, approvedTotal - paidTotal);
@@ -284,6 +284,7 @@ export function makeReportsStore() {
         petty_topup_reversal: "Petty cash top-up reversed",
         expense_payment: "Expense paid",
         payment_reversal: "Expense payment reversed",
+        payment_refund: "Expense refund received",
       };
       return [
         // One Day Book line per payment, so each account's money is on its own line.

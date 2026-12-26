@@ -19,6 +19,7 @@ import {
 } from "../components/ui";
 import { StatusBadge } from "./Expenses";
 import { PaymentDialog } from "./PayVoucherDialog";
+import { RefundDialog } from "./RefundDialog";
 
 const money = (p) => formatINR(p ?? 0, { hideZeroPaise: true });
 
@@ -215,6 +216,7 @@ function EditDialog({ voucher, canEditAmount, open, onClose }) {
 export function ExpenseVoucher() {
   const { id } = useParams();
   const { canDo } = useAuth();
+  const [refunding, setRefunding] = useState(null);
   const [dialog, setDialog] = useState(null); // 'pay' | 'adjust' | 'edit'
   const query = useQuery({
     queryKey: ["voucher", id],
@@ -253,12 +255,24 @@ export function ExpenseVoucher() {
       align: "right",
       render: (p) => money(p.amountPaise),
     },
+    {
+      key: "refunded",
+      header: "Refunded",
+      align: "right",
+      render: (p) => (p.refundedPaise > 0 ? money(p.refundedPaise) : "-"),
+    },
     { key: "by", header: "Approved by", render: (p) => p.approvedBy || "-" },
     {
       key: "st",
       header: "",
       render: (p) =>
-        p.status === "reversed" ? <Badge tone="danger">Reversed</Badge> : null,
+        p.status === "reversed" ? (
+          <Badge tone="danger">Reversed</Badge>
+        ) : canPay && p.amountPaise > (p.refundedPaise ?? 0) ? (
+          <Button variant="secondary" onClick={() => setRefunding(p)}>
+            Refund received
+          </Button>
+        ) : null,
     },
   ];
   return (
@@ -358,6 +372,20 @@ export function ExpenseVoucher() {
           }
         />
       </Card>
+      {v.refunds.length > 0 && (
+        <Card title="Refunds received">
+          <ul className="flex flex-col gap-2 text-sm">
+            {v.refunds.map((r) => (
+              <li key={r.id}>
+                <b>{money(r.amountPaise)}</b> on {r.date},{" "}
+                {r.mode === "bank" ? `bank: ${r.bankName ?? ""}` : "cash"} -{" "}
+                {r.reason}
+                {r.returnedBy ? ` (${r.returnedBy})` : ""}
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
       {v.adjustments.length > 0 && (
         <Card title="Adjustments">
           <ul className="flex flex-col gap-2 text-sm">
@@ -372,6 +400,14 @@ export function ExpenseVoucher() {
       )}
       {dialog === "pay" && (
         <PaymentDialog voucher={v} open onClose={() => setDialog(null)} />
+      )}
+      {refunding && (
+        <RefundDialog
+          voucher={v}
+          payment={refunding}
+          open
+          onClose={() => setRefunding(null)}
+        />
       )}
       {dialog === "adjust" && (
         <AdjustmentDialog voucher={v} open onClose={() => setDialog(null)} />

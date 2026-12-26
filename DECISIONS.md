@@ -316,3 +316,8 @@ See the Step 1 report for the list with the step each one blocks.
 - A wrong amount paid is fixed with "Refund received" on a payment: parts allowed, Admin and Accountant, direct entry, never edited or deleted. The closed-year lock covers refunds too (same lock as payments; not yet tested in a closed year).
 - Money goes into cash or a chosen bank. Paid goes down and balance due goes up. Reports and the cashbook show it as "refund received", not as income.
 - A payment under the Petty Cash head cannot be refunded this way (it also topped up the petty fund). OPEN if the owner wants that.
+
+## 2026-12-25: Rebates are deleted, not reversed (owner)
+
+- The rebate reversal is removed. The Admin deletes any rebate (active or an old reversed one) with a confirm click and no reason. The record is erased (Option B), so the old amount is not kept anywhere; the audit log says only that a rebate was deleted and when.
+- A rebate is a concession, not a receipt, so no receipt points to it. The closed-year lock still blocks deleting a rebate of a closed year.

@@ -6,7 +6,7 @@ Last updated: 2026-12-22
 
 ## Current phase: P3 (Accountant screens)
 
-On `feat/p3-accountant-screens`, stacked on P2 (PR #66), P1b (PR #65) and P1 (PR #64). P3: the Accountant writes expenses, petty cash, bank moves and exports receipts, all direct; no voucher approval. P3b: all money reversals removed; voucher details can be edited. P3c: refund received. Built, not verified in a browser.
+On `feat/p3-accountant-screens`, stacked on P2 (PR #66), P1b (PR #65) and P1 (PR #64). P3: the Accountant writes expenses, petty cash, bank moves and exports receipts, all direct; no voucher approval. P3b: all money reversals removed; voucher details can be edited. P3c: refund received. P2c: rebate delete. Built, not verified in a browser.
 Done: Teacher can be assigned; the Admin links a Teacher login to a staff record and sets class teachers on the Classes page; My Class screens (list, one student, edit five details, fee amounts read-only); Teacher dashboard card; Cashier with the student switch cannot change status or fee start.
 Not done: photo (P8); P4 and P5.
 P1 (#64) and P1b (#65) wait for the owner to merge.

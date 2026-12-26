@@ -64,7 +64,7 @@ describe("Rebates screen", () => {
     expect(screen.getByText("Last month")).toBeInTheDocument();
     expect(screen.getByText("BC")).toBeInTheDocument();
   });
-  it("the Principal can look and export but cannot give, import or reverse", async () => {
+  it("the Principal can look and export but cannot give, import or delete", async () => {
     mockRole = "principal";
     route({ "/api/rebates?": list });
     show();
@@ -72,7 +72,7 @@ describe("Rebates screen", () => {
     expect(
       screen.getByRole("button", { name: "Export to Excel" }),
     ).toBeInTheDocument();
-    for (const n of ["Give rebate", "Import from Excel", "Reverse"])
+    for (const n of ["Give rebate", "Import from Excel", "Delete"])
       expect(screen.queryByRole("button", { name: n })).toBeNull();
   });
   it("shows an empty state and an error state", async () => {
@@ -285,21 +285,23 @@ describe("Rebates screen", () => {
       api.mock.calls.some((c) => String(c[0]).endsWith("commit=true")),
     ).toBe(true);
   });
-  it("reversing needs a reason", async () => {
+  it("Delete asks to confirm, needs no reason, and sends a DELETE", async () => {
     route({
       "/api/rebates?": list,
-      "/api/rebates/r1/reverse": rebate({ status: "reversed" }),
+      "/api/rebates/r1": {},
     });
     show();
     await userEvent.click(
-      await screen.findByRole("button", { name: "Reverse" }),
+      await screen.findByRole("button", { name: "Delete" }),
     );
     const dlg = within(await screen.findByRole("dialog"));
-    const go = dlg.getByRole("button", { name: "Reverse rebate" });
-    expect(go).toBeDisabled();
-    await userEvent.type(dlg.getByRole("textbox"), "Given by mistake");
-    await userEvent.click(go);
-    const post = api.mock.calls.find((c) => String(c[0]).endsWith("/reverse"));
-    expect(post[1].body).toEqual({ reason: "Given by mistake" });
+    expect(dlg.queryByRole("textbox")).toBeNull();
+    await userEvent.click(dlg.getByRole("button", { name: "Delete rebate" }));
+    await vi.waitFor(() =>
+      expect(api.mock.calls.some((c) => c[1]?.method === "DELETE")).toBe(true),
+    );
+    const del = api.mock.calls.find((c) => c[1]?.method === "DELETE");
+    expect(del[0]).toBe("/api/rebates/r1");
+    expect(screen.queryByRole("button", { name: "Reverse" })).toBeNull();
   });
 });

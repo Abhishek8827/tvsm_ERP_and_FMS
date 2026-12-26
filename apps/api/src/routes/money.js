@@ -89,6 +89,14 @@ const paymentBody = z.object({
   details: text(200).optional(),
   remark: text(200).optional(),
 });
+const refundBody = z.object({
+  date: dateField,
+  amountPaise: paise,
+  mode: z.enum(PAY_MODES),
+  bankId: objectId.optional(),
+  reason: text(200).min(3, "Write why the money came back"),
+  returnedBy: text(80).optional(),
+});
 const adjustmentBody = z.object({
   amountPaise: paise,
   reason: text(200).min(3, "Write the reason"),
@@ -152,7 +160,19 @@ const shapePayment = (p) => ({
   approvedBy: [p.approvedByName, p.authorisedBy].filter(Boolean).join(" / "),
   authorisedBy: p.authorisedBy,
   remark: p.remark,
+  refundedPaise: p.refundedPaise ?? 0,
   status: p.status,
+});
+const shapeRefund = (r) => ({
+  id: String(r._id),
+  seq: r.seq,
+  paymentId: String(r.paymentId),
+  date: r.date,
+  mode: r.mode,
+  bankName: r.bankName ?? null,
+  amountPaise: r.amountPaise,
+  reason: r.reason,
+  returnedBy: r.returnedBy,
 });
 const shapePetty = (e) => ({
   id: String(e._id),
@@ -602,6 +622,7 @@ export function moneyRouter(deps, authenticate) {
         ...shapeVoucher(v),
         payments: v.payments.map(shapePayment),
         reversals: v.reversals.map(shapeReversal),
+        refunds: v.refunds.map(shapeRefund),
       });
     }),
   );
@@ -742,6 +763,44 @@ export function moneyRouter(deps, authenticate) {
       res
         .status(out.replay ? 200 : 201)
         .json({ ...shapePayment(out.payment), replay: out.replay });
+    }),
+  );
+  // A refund received: the payee gave money back from one payment (replaces reversing a payment).
+  router.post(
+    "/vouchers/:id/payments/:paymentId/refunds",
+    authenticate,
+    requirePermission("expense.write"),
+    rateLimit({ windowMs: 60_000, limit: 60 }),
+    wrap(async (req, res) => {
+      const key = idemKey.parse(req.get("Idempotency-Key"));
+      const input = refundBody.parse(req.body);
+      noFuture(input.date);
+      const out = notFoundIfNull(
+        await store().createRefund({
+          tenantId: tenant(req),
+          fy: getFinancialYear(new Date()),
+          voucherId: objectId.parse(req.params.id),
+          paymentId: objectId.parse(req.params.paymentId),
+          input,
+          idempotencyKey: key,
+          user: req.user,
+          // What happened and when, never the amounts.
+          audit: audit(req, (r) => ({
+            action: "create",
+            entity: "expense_refund",
+            entityId: String(r._id),
+          })),
+        }),
+        "Payment",
+      );
+      res.status(out.replay ? 200 : 201).json({
+        id: String(out.refund._id),
+        seq: out.refund.seq,
+        voucherNumber: out.refund.voucherNumber,
+        date: out.refund.date,
+        amountPaise: out.refund.amountPaise,
+        replay: out.replay,
+      });
     }),
   );
   router.get(

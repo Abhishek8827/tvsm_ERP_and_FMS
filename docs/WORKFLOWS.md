@@ -102,8 +102,15 @@ Rebate (sibling and every rebate type):
 
 1. Open the voucher. Click "Edit details". Admin or Accountant can change date, payee and particulars (a staff voucher keeps its payee).
 2. The amount can be changed only by the Admin, and only while nothing is paid and no adjustment exists. After that, use "Add adjustment".
-3. A wrong payment cannot be undone. A payment from the wrong bank is fixed with a transfer between the two accounts. A wrong amount paid is OPEN: the owner has not decided.
+3. A wrong payment cannot be undone. A payment from the wrong bank is fixed with a transfer between the two accounts. A wrong amount paid is fixed with "Refund received" (W11b).
 4. The audit entry names the fields changed, never the values.
+
+## W11b. Refund received (owner 2026-12-25)
+
+1. The payee gives back money from a payment (paid twice, too much). Open the voucher. On the payment click "Refund received".
+2. Enter date, amount (up to what is left of that payment, in parts if needed), where the money came back (cash or a bank), why, and optionally who returned it.
+3. Cash or bank goes up. The voucher's paid figure goes down and its balance due goes up again. The cashbook shows "refund received".
+4. A refund cannot be edited or deleted. A payment under the Petty Cash head cannot be refunded this way. Admin or Accountant, direct entry, one Idempotency-Key per refund.
 
 ## W12. Deposit cash to bank (Admin or Accountant)
 

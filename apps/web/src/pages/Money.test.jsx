@@ -48,7 +48,7 @@ function show(ui, path = "/") {
 const voucher = (over = {}) => ({
   id: 'v1', number: 'EXP-FY2026-27/0001', date: '2026-06-01', headName: 'Repairs', payeeName: 'Sharma',
   particulars: 'Chairs', amountPaise: 1000000, status: 'pending', paidPaise: 0, adjustedPaise: 0,
-  balanceDuePaise: 1000000, adjustments: [], payments: [], reversals: [], createdByName: 'Admin', ...over,
+  balanceDuePaise: 1000000, adjustments: [], payments: [], reversals: [], refunds: [], createdByName: 'Admin', ...over,
 }); // prettier-ignore
 const route = (map) =>
   api.mockImplementation(async (url, opts) => {
@@ -505,6 +505,60 @@ describe("Voucher page: edit details (no reversal any more)", () => {
     route({ "/api/vouchers/v1": voucher({ status: "approved" }) });
     await open();
     expect(screen.queryByRole("button", { name: "Edit details" })).toBeNull();
+  });
+});
+
+describe("Voucher page: refund received", () => {
+  const paid = voucher({
+    status: "approved",
+    paidPaise: 400000,
+    balanceDuePaise: 600000,
+    payments: [
+      { id: "p1", seq: 1, date: "2026-06-02", mode: "cash", amountPaise: 100000, refundedPaise: 0, status: "active" },
+    ],
+  }); // prettier-ignore
+  const open = async () => {
+    show(<ExpenseVoucher />, "/expense-vouchers/v1");
+    await screen.findByRole("heading", { name: "EXP-FY2026-27/0001" });
+  };
+
+  it("sends one refund with the payment, an idempotency key and the chosen account", async () => {
+    route({
+      "/api/banks/options": { banks: [] },
+      "/api/vouchers/v1/payments/p1/refunds": { id: "r1", replay: false },
+      "/api/vouchers/v1": paid,
+    });
+    await open();
+    await userEvent.click(screen.getByRole("button", { name: "Refund received" })); // prettier-ignore
+    const dlg = within(await screen.findByRole("dialog"));
+    await userEvent.type(dlg.getByLabelText("Amount (₹)"), "300");
+    await userEvent.type(dlg.getByLabelText("Why did the money come back?"), "Paid twice"); // prettier-ignore
+    await userEvent.click(dlg.getByRole("button", { name: "Record refund" }));
+    await vi.waitFor(() =>
+      expect(api.mock.calls.some((c) => c[1]?.method === "POST")).toBe(true),
+    );
+    const post = api.mock.calls.find((c) => c[1]?.method === "POST");
+    expect(post[0]).toBe("/api/vouchers/v1/payments/p1/refunds");
+    expect(post[1].body).toMatchObject({ amountPaise: 30000, mode: "cash", reason: "Paid twice" }); // prettier-ignore
+    expect(post[1].idempotencyKey).toBeTruthy();
+  });
+  it("shows refunds already received, and no button when the payment is fully refunded", async () => {
+    route({
+      "/api/vouchers/v1": voucher({
+        ...paid,
+        payments: [{ ...paid.payments[0], refundedPaise: 100000 }],
+        refunds: [{ id: "r1", seq: 1, paymentId: "p1", date: "2026-06-03", mode: "cash", bankName: null, amountPaise: 100000, reason: "Paid twice", returnedBy: "Sharma" }],
+      }),
+    }); // prettier-ignore
+    await open();
+    expect(screen.getByText("Refunds received")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Refund received" })).toBeNull(); // prettier-ignore
+  });
+  it("the Principal has no refund button", async () => {
+    role = "principal";
+    route({ "/api/vouchers/v1": paid });
+    await open();
+    expect(screen.queryByRole("button", { name: "Refund received" })).toBeNull(); // prettier-ignore
   });
 });
 

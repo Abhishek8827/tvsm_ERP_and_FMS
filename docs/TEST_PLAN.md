@@ -27,12 +27,12 @@ pnpm --filter @erp/web test
 
 For every route, one row per role:
 
-| Route                                 | Owner | Admin | Cashier | Accountant | Teacher | Principal |
-| ------------------------------------- | ----- | ----- | ------- | ---------- | ------- | --------- |
-| POST /receipts                        | 403   | 201   | 201     | 403        | 403     | 403       |
-| POST /receipts/:id/cancel             | 403   | 200   | 403     | 403        | 403     | 403       |
-| POST /receipt-cancellations (request) | 403   | 403   | 201     | 201        | 403     | 403       |
-| ...                                   |       |       |         |            |         |           |
+| Route                             | Owner | Admin | Cashier | Accountant | Teacher | Principal |
+| --------------------------------- | ----- | ----- | ------- | ---------- | ------- | --------- |
+| POST /receipts                    | 403   | 201   | 201     | 403        | 403     | 403       |
+| POST /receipts/:id/cancel         | 403   | 200   | 403     | 403        | 403     | 403       |
+| POST /receipts/:id/cancel-request | 403   | 403   | 201     | 201        | 403     | 403       |
+| ...                               |       |       |         |            |         |           |
 
 Fill the table from docs/ROLES.md. A route not in the table fails the build. (Target: add this check to CI.)
 

@@ -2,7 +2,7 @@
 
 Status values: Not started / In progress / Built (not verified) / Verified / Done.
 Only "Done" means the phase is finished. A phase is Done when its Definition of Done is met (CLAUDE.md) and the owner approves.
-Last updated: 2026-12-22
+Last updated: 2026-12-28
 
 ## Current phase: P3 (Accountant screens)
 
@@ -10,6 +10,10 @@ On `feat/p3-accountant-screens`, stacked on P2 (PR #66), P1b (PR #65) and P1 (PR
 Done: Teacher can be assigned; the Admin links a Teacher login to a staff record and sets class teachers on the Classes page; My Class screens (list, one student, edit five details, fee amounts read-only); Teacher dashboard card; Cashier with the student switch cannot change status or fee start.
 Not done: photo (P8); P4 and P5.
 P1 (#64) and P1b (#65) wait for the owner to merge.
+
+## P4 (in review): Accountant can request a receipt cancellation
+
+On `feat/p4-accountant-cancel-request`, stacked on P2c. The existing request, approve, reject and direct-cancel code was checked against W7 to W9. Added: Accountant permission and button, role tests, and a real DB test for the approve path.
 
 ## Earlier: B9 (year change and dues)
 
@@ -31,7 +35,7 @@ Not verified: a browser click-through on the live site. Children admitted for ne
 | P1. Roles and permission map         | Add `accountant` and `teacher` roles. Build the permission map. Explicit password minimums. Remove Cashbook from Cashier. Permission test table.    | Not started          |
 | P2. Teacher scope                    | Class teacher per section. User to Employee link. Own-class list and detail. Basic edit with locked fields.                                         | Not started          |
 | P3. Accountant screens               | Expenses, reversal, deposit to bank, receipts (all), accounts reports. Confirm direct entry rules.                                                  | Built (not verified) |
-| P4. Cancellation requests            | Cashier and Accountant request. Admin approve or reject. Admin direct cancel. Verify existing code (kept from main).                                | Not started          |
+| P4. Cancellation requests            | Cashier and Accountant request. Admin approve or reject. Admin direct cancel. Verify existing code (kept from main).                                | Built (not verified) |
 | P5. Payroll approval                 | Accountant prepares and sends. Admin approves. Payment only after approval.                                                                         | Not started          |
 | P6. Security hardening               | Known weak points (SECURITY.md section 8). Per-user rate limits. Import size limit. Hard reset decision and change. Generated protected-route list. | Not started          |
 | P7. Licence and limits               | Plan, student limit, expiry, read-only when expired.                                                                                                | Not started          |

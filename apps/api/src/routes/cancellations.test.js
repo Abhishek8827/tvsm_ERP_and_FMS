@@ -89,10 +89,17 @@ describe("receipt cancellation approvals", () => {
       (await request(app).get("/api/receipt-cancellations").set(as("cashier")))
         .status,
     ).toBe(403);
+    expect(
+      (
+        await request(app)
+          .get("/api/receipt-cancellations")
+          .set(as("accountant"))
+      ).status,
+    ).toBe(403);
   });
-  it("only the Admin decides (Principal and Cashier get 403)", async () => {
+  it("only the Admin decides (Principal, Cashier, Accountant, Teacher get 403)", async () => {
     const { app, rows } = build();
-    for (const who of ["principal", "cashier"]) {
+    for (const who of ["principal", "cashier", "accountant", "teacher"]) {
       expect(
         (
           await request(app)

@@ -50,6 +50,12 @@ describe("the permission map", () => {
     expect(can("cashier", "receipt.collect")).toBe(true);
     expect(can("cashier", "receipt.cancel.request")).toBe(true);
     expect(can("cashier", "receipt.cancel")).toBe(false);
+    expect(can("accountant", "receipt.cancel.request")).toBe(true);
+    expect(can("accountant", "receipt.cancel")).toBe(false);
+    expect(can("accountant", "cancellation.decide")).toBe(false);
+    expect(can("accountant", "cancellation.view")).toBe(false);
+    for (const r of ["principal", "teacher"])
+      expect(can(r, "receipt.cancel.request")).toBe(false);
     expect(can("cashier", "cashbook.view")).toBe(false);
     expect(can("cashier", "accounts.view")).toBe(false);
     expect(can("cashier", "payroll.read")).toBe(false);

@@ -79,7 +79,7 @@ Deleting a rebate (owner 2026-12-25): the Admin clicks Delete on the Rebates scr
 1. Open the receipt. Click "Request cancellation".
 2. Enter the reason (required).
 3. The request goes to the Admin's Approvals list. The receipt stays valid until approved.
-4. Cashier or Accountant sees the request status.
+4. Cashier or Accountant sees the request status on the receipt. The Accountant does not get the Admin's Approvals list.
 
 ## W8. Approve or reject a cancellation (Admin)
 

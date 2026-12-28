@@ -310,7 +310,7 @@ export function ReceiptView() {
   const { id } = useParams();
   const location = useLocation();
   const navigate = useNavigate();
-  const { role } = useAuth();
+  const { role, canDo } = useAuth();
   const { notify } = useToast();
   const queryClient = useQueryClient();
   const [cancelOpen, setCancelOpen] = useState(false);
@@ -496,11 +496,12 @@ export function ReceiptView() {
               Send on WhatsApp
             </Button>
           )}
-          {r.status === "valid" && (role === "admin" || role === "cashier") && (
-            <Button variant="danger" onClick={() => setCancelOpen(true)}>
-              {role === "admin" ? "Cancel receipt" : "Request cancellation"}
-            </Button>
-          )}
+          {r.status === "valid" &&
+            (role === "admin" || canDo("receipt.cancel.request")) && (
+              <Button variant="danger" onClick={() => setCancelOpen(true)}>
+                {role === "admin" ? "Cancel receipt" : "Request cancellation"}
+              </Button>
+            )}
           {role === "cashier" && (
             <Link
               to="/collect-fee"

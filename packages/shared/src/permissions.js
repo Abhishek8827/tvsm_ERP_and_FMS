@@ -28,7 +28,7 @@ export const PERMISSIONS = {
   "receipt.view": [A, P, C, AC], // list and open a receipt
   "receipt.reprint": [A, C],
   "receipt.export": [A, AC],
-  "receipt.cancel.request": [C], // P4: Accountant too
+  "receipt.cancel.request": [C, AC],
   "receipt.cancel": [A],
   "receipt.import": [A],
   "cancellation.view": [A, P],

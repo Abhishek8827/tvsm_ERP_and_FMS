@@ -8,7 +8,8 @@ import { AppShell } from "./AppShell";
 
 const signOutMock = vi.fn();
 let role = "admin";
-let pending = { cancellations: 0 };
+let pending = { unlinkedPayers: 0 };
+let certTotal = 0;
 const searchBody = {
   students: [
     {
@@ -31,7 +32,11 @@ const searchBody = {
 };
 vi.mock("../api/client", () => ({
   api: vi.fn(async (url) =>
-    String(url).startsWith("/api/search") ? searchBody : { pending },
+    String(url).startsWith("/api/search")
+      ? searchBody
+      : String(url).startsWith("/api/certificate-requests")
+        ? { total: certTotal, rows: [] }
+        : { pending },
   ),
 }));
 vi.mock("../auth/AuthContext", () => ({
@@ -66,6 +71,7 @@ describe("Shell", () => {
   beforeEach(() => {
     loadTvsmProfile();
     role = "admin";
+    certTotal = 0;
     try {
       localStorage.clear();
       localStorage.setItem("erp.navCollapsed", "false"); // the sidebar starts as icons only; these tests need it open
@@ -281,14 +287,15 @@ describe("Shell", () => {
   });
 
   it("the bell opens Approvals and shows a red dot only when something is waiting (Admin only)", async () => {
-    pending = { cancellations: 0 };
+    pending = { unlinkedPayers: 0 };
     const view = at("/");
     expect(
       await screen.findByRole("link", { name: /nothing waiting/ }),
     ).toHaveAttribute("href", "/approvals");
     expect(screen.queryByTestId("bell-dot")).toBeNull();
     view.unmount();
-    pending = { cancellations: 3 };
+    // a certificate request waiting is the only thing left that needs a decision
+    certTotal = 3;
     at("/");
     expect(
       await screen.findByRole("link", { name: /3 waiting for a decision/ }),
@@ -296,10 +303,7 @@ describe("Shell", () => {
     expect(screen.getByTestId("bell-dot")).toBeInTheDocument();
   });
   it("the bell also warns about new students who paid but are not linked to a student yet", async () => {
-    pending = {
-      cancellations: 0,
-      unlinkedPayers: 2,
-    };
+    pending = { unlinkedPayers: 2 };
     at("/");
     const bell = await screen.findByRole("link", {
       name: /2 new students paid but not linked/,

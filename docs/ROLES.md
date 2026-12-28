@@ -15,8 +15,7 @@ Key: Y = yes, V = view only, N = no, D = direct (no approval), R = request (Admi
 | Feature                                 | Admin           | Cashier        | Accountant       | Teacher                    | Principal    |
 | --------------------------------------- | --------------- | -------------- | ---------------- | -------------------------- | ------------ |
 | Collect fee, print receipt              | Y               | Y              | N                | N                          | V            |
-| Cancel receipt                          | D               | R              | R                | N                          | N            |
-| Approve or reject cancellation          | Y               | N              | N                | N                          | N            |
+| Cancel receipt (same day only)          | D               | D              | D                | N                          | N            |
 | Expenses (create, pay)                  | Y               | N              | Y (D)            | N                          | V            |
 | Reverse expense                         | N (removed)     | N              | N (removed)      | N                          | V            |
 | Petty cash                              | Y               | N              | Y                | N                          | V            |
@@ -61,7 +60,7 @@ Key: Y = yes, V = view only, N = no, D = direct (no approval), R = request (Admi
 
 ## 4. Server rules (the permission map)
 
-1. Every route declares its permission name, such as `receipt.cancel.request`, `student.basic.edit`, `payroll.approve`.
+1. Every route declares its permission name, such as `receipt.cancel`, `student.basic.edit`, `payroll.approve`.
 2. One map (in `packages/shared`) lists which roles hold each permission. Routes check the map, not hand-written role lists.
 3. The check happens on the server. The UI hides buttons, but that is not security.
 4. Teacher scope is applied in the database query (only own classes), not only in the response.

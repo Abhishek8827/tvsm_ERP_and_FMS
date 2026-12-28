@@ -55,7 +55,7 @@ function build(forFees = async () => [], charges = []) {
           { kind: "school", mode: "upi", paise: 300, count: 1 },
         ],
       }),
-      countPendingCancellations: async () => 4,
+      cancelledOn: async () => ({ count: 2, totalPaise: 5000 }),
     },
     rebateStore: { activeForStudents: async () => [] },
     admissionStore: { countUnlinkedPaid: async () => 2 },
@@ -88,9 +88,9 @@ describe("dashboard overview", () => {
       .set(as("admin"));
     expect(r.body.today).toEqual({ paise: 1000, count: 3 });
     expect(r.body.pending).toEqual({
-      cancellations: 4,
       unlinkedPayers: 2,
     });
+    expect(r.body.cancelledToday).toEqual({ count: 2, totalPaise: 5000 });
     expect(r.body.funds.cashPaise).toBe(1);
   });
 });

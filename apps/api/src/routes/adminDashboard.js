@@ -82,7 +82,7 @@ export function adminDashboardRouter(deps, authenticate) {
         const tenantId = req.user.tenantId;
         const fy = getFinancialYear(new Date());
         const today = todayIst();
-        const [funds, rows, todayReceipts, cancellations, unlinked] =
+        const [funds, rows, todayReceipts, cancelledToday, unlinked] =
           await Promise.all([
             deps.moneyStore.overview(tenantId),
             buildFeeRows({
@@ -99,7 +99,7 @@ export function adminDashboardRouter(deps, authenticate) {
               page: 1,
               pageSize: 1,
             }),
-            deps.receiptStore.countPendingCancellations(tenantId),
+            deps.receiptStore.cancelledOn({ tenantId, date: today }),
             deps.admissionStore?.countUnlinkedPaid(tenantId) ?? 0,
           ]);
         const byClass = new Map();
@@ -134,7 +134,9 @@ export function adminDashboardRouter(deps, authenticate) {
           classes: CLASS_KEYS.filter((k) => byClass.has(k)).map((k) =>
             byClass.get(k),
           ),
-          pending: { cancellations, unlinkedPayers: unlinked },
+          pending: { unlinkedPayers: unlinked },
+          // Safeguard (owner 2026-12-28): receipts cancelled today, so the Admin sees them the same evening.
+          cancelledToday,
           // The store returns groups (kind x mode); a total of only what still counts is summed here.
           today: {
             paise: todayReceipts.groups.reduce((n, g) => n + g.paise, 0),

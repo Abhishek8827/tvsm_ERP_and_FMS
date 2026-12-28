@@ -59,12 +59,12 @@ Last updated: 2026-12-13
 
 ## E. Cancellations
 
-| ID   | Requirement                                                                                     | Acceptance                                 |
-| ---- | ----------------------------------------------------------------------------------------------- | ------------------------------------------ |
-| E-01 | Cashier and Accountant can request cancellation with a reason, from a month it chooses forward. | Request visible to Admin.                  |
-| E-02 | Admin approves or rejects. Rejection needs a reason.                                            | Both audited.                              |
-| E-03 | Admin cancels directly.                                                                         | Same effects as approval.                  |
-| E-04 | Approval writes reversal entries in one transaction.                                            | Cash and bank balances match after cancel. |
+| ID   | Requirement                                                                               | Acceptance                                    |
+| ---- | ----------------------------------------------------------------------------------------- | --------------------------------------------- |
+| E-01 | Admin, Cashier and Accountant cancel a receipt directly, with a reason. No approval step. | Receipt marked cancelled at once.             |
+| E-02 | Cancel only on the day the receipt was issued (IST), for every role including the Admin.  | Later days are refused (409) by the server.   |
+| E-03 | The receipt number stays in the sequence, marked cancelled. Its payments stop counting.   | Totals, dues and balances match after cancel. |
+| E-04 | The Admin can see every cancellation: who, when, why. Dashboard shows "cancelled today".  | Receipts list, Cancelled filter, dashboard.   |
 
 ## F. Accounts
 

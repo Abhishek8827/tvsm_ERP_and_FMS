@@ -52,7 +52,7 @@ const RAW_NAV_ITEMS = [
     key: "approvals",
     label: "Approvals",
     path: "/approvals",
-    permission: "cancellation.decide",
+    permission: "certificate.manage",
     availableFromStep: 8,
   },
   {

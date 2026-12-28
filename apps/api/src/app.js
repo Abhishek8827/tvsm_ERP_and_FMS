@@ -24,7 +24,6 @@ import { promotionRouter } from "./routes/promotion.js";
 import { sessionRouter } from "./routes/session.js";
 import { hardResetRouter } from "./routes/hardReset.js";
 import { authRouter } from "./routes/auth.js";
-import { cancellationsRouter } from "./routes/cancellations.js";
 import { cashbookRouter } from "./routes/cashbook.js";
 import { classesRouter } from "./routes/classes.js";
 import { certificatesRouter } from "./routes/certificates.js";
@@ -81,7 +80,6 @@ const PROTECTED_PREFIXES = [
   "/api/old-dues",
   "/api/petty",
   "/api/rebates",
-  "/api/receipt-cancellations",
   "/api/receipts",
   "/api/reports",
   "/api/search",
@@ -172,7 +170,6 @@ export function createApp(env, logger, auth) {
       transportRouter,
       ledgerRouter,
       receiptsRouter,
-      cancellationsRouter,
       rebatesRouter,
       oldDuesImportRouter,
       receiptImportRouter,

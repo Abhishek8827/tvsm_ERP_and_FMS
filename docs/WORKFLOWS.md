@@ -55,7 +55,7 @@ Checks: the Owner account is never changed by school actions. The Owner's school
 5. Any amount is accepted until session end. More than the dues becomes advance credit, which is non-refundable. At year close an unused advance (money left after a fee was reduced) is carried to the next year as "Advance adjusted": it pays Old Fees of the same module first, then the oldest dues; school and bus stay apart; it is not money received. There is no late fee.
 6. Confirm. The system writes the receipt with the next number for the financial year, in one transaction, with an Idempotency-Key. Repeating the same request does not create a second receipt.
 7. Print the receipt. Optionally share a WhatsApp message to the parent (wa.me link now, Cloud API later).
-8. The receipt is immutable from here. Any correction is a cancellation or a reversal (W7 to W9).
+8. The receipt is immutable from here. Any correction is a cancellation or a reversal (W7).
 
 Checks: receipt total equals the sum of payment lines. Receipt numbers have no gaps. Cashier cannot change an issued receipt.
 
@@ -74,24 +74,17 @@ Rebate (sibling and every rebate type):
 
 Deleting a rebate (owner 2026-12-25): the Admin clicks Delete on the Rebates screen and confirms. No reason is asked. The rebate stops counting at once (the student owes the amount again) and its record is erased for good, whatever its status. There is no rebate reversal any more. The audit log records that a rebate was deleted and when, never the amount.
 
-## W7. Request a receipt cancellation (Cashier or Accountant)
+## W7. Cancel a receipt (Admin, Cashier or Accountant)
 
-1. Open the receipt. Click "Request cancellation".
-2. Enter the reason (required).
-3. The request goes to the Admin's Approvals list. The receipt stays valid until approved.
-4. Cashier or Accountant sees the request status on the receipt. The Accountant does not get the Admin's Approvals list.
+Owner decision 2026-12-28: no approval step.
 
-## W8. Approve or reject a cancellation (Admin)
+1. Open the receipt. Click "Cancel receipt". Enter the reason (required) and confirm.
+2. The receipt is cancelled at once. The number stays in the sequence, marked CANCELLED. Its payments stop counting, so those fees become payable again.
+3. Only on the day the receipt was issued (IST), for every role including the Admin. On a later day the button is hidden and the server refuses.
+4. Who cancelled, when and why is saved and written to the audit log.
+5. The Admin watches: "Receipts cancelled today" on the dashboard, and the Receipts list with the Cancelled filter.
 
-1. Open Approvals. Read the reason and the receipt.
-2. Approve: the receipt is cancelled, and reversal entries are written in one transaction. The receipt number stays in the sequence, marked cancelled.
-3. Reject: the reason for rejection is required. The receipt stays valid.
-4. Both decisions are audited with who and when.
-
-## W9. Admin cancels a receipt directly
-
-1. Open the receipt. Click "Cancel receipt". Enter a reason.
-2. Same effects as W8, with no request step.
+W8 (approve or reject a cancellation) and W9 (Admin direct cancel) were removed. A mistake found on a later day is OPEN: the owner has not yet said how to correct it.
 
 ## W10. Record an expense (Admin or Accountant)
 

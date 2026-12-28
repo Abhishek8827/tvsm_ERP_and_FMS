@@ -59,12 +59,7 @@ const idemKey = z
     "Idempotency-Key must be 8-100 letters, digits, - or _",
   );
 
-const statusOf = (c) =>
-  c?.status === "cancelled"
-    ? "cancelled"
-    : c?.status === "requested"
-      ? "cancel_requested"
-      : "valid";
+const statusOf = (c) => (c?.status === "cancelled" ? "cancelled" : "valid");
 
 const dateField = z
   .string()
@@ -120,23 +115,14 @@ const shapeReceipt = (r, extra = {}) => ({
   cashierName: r.cashierName ?? null,
   issuedAt: r.issuedAt,
   status: r.status ?? statusOf(r.cancellation),
-  cancellation: r.cancellation
-    ? {
-        status: r.cancellation.status,
-        reason: r.cancellation.reason,
-        requestedByName: r.cancellation.requestedByName ?? null,
-        decidedByName: r.cancellation.decidedByName ?? null,
-      }
-    : null,
-  // A request the Principal refused: the Cashier sees who, when and why. Only while the receipt
-  // has no open or approved request (a new request replaces it).
-  rejection:
-    r.rejection && !r.cancellation
+  // Who cancelled the receipt, when and why (the Admin watches these).
+  cancellation:
+    r.cancellation?.status === "cancelled"
       ? {
-          reason: r.rejection.decisionNote ?? null,
-          requestedReason: r.rejection.reason,
-          decidedByName: r.rejection.decidedByName ?? null,
-          decidedAt: r.rejection.decidedAt ?? null,
+          status: "cancelled",
+          reason: r.cancellation.reason,
+          decidedByName: r.cancellation.decidedByName ?? null,
+          decidedAt: r.cancellation.decidedAt ?? null,
         }
       : null,
   ...extra,
@@ -627,60 +613,9 @@ export function receiptsRouter(deps, authenticate) {
     },
   );
 
-  // The Cashier asks for a receipt to be cancelled. Approval is built in Step 8.
-  router.post(
-    "/receipts/:id/cancel-request",
-    authenticate,
-    requirePermission("receipt.cancel.request"),
-    async (req, res, next) => {
-      try {
-        const { reason } = cancelBody.parse(req.body);
-        const tenantId = req.user.tenantId;
-        const r = await deps.receiptStore.findById(
-          tenantId,
-          objectId.parse(req.params.id),
-        );
-        if (!r) throw notFound("Receipt");
-        const made = await deps.receiptStore.requestCancel({
-          tenantId,
-          receipt: r,
-          reason,
-          user: req.user,
-          audit: (saved, session) =>
-            recordAudit(
-              deps,
-              req,
-              {
-                action: "create",
-                entity: "receipt_cancellation",
-                entityId: String(saved._id),
-                newValue: {
-                  receiptId: String(r._id),
-                  number: r.number,
-                  status: "requested",
-                },
-                reason,
-              },
-              { critical: true, session },
-            ),
-        });
-        if (!made)
-          throw new AppError(
-            "ALREADY_CANCELLING",
-            409,
-            "This receipt is already cancelled or already has a cancellation request.",
-          );
-        res
-          .status(201)
-          .json({ id: String(made._id), status: "cancel_requested" });
-      } catch (err) {
-        next(err);
-      }
-    },
-  );
-
-  // The Admin cancels directly, without a second approval. The receipt itself is never edited;
-  // its payments simply stop counting, so the fees become payable again.
+  // Admin, Cashier or Accountant cancels directly, with no approval, but only on the day the receipt
+  // was issued (IST); the store refuses later days for every role. The receipt itself is never
+  // edited; its payments simply stop counting, so the fees become payable again.
   router.post(
     "/receipts/:id/cancel",
     authenticate,

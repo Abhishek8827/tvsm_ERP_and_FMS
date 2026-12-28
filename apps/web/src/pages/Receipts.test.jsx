@@ -35,7 +35,6 @@ const list = {
       mode: "upi",
       totalPaise: 150000,
       status: "valid",
-      rejection: { reason: "Amount is correct" },
     },
     {
       id: "r2",
@@ -47,6 +46,11 @@ const list = {
       mode: "cash",
       totalPaise: 100000,
       status: "cancelled",
+      cancellation: {
+        reason: "Wrong student",
+        decidedByName: "Ramesh",
+        decidedAt: "2026-06-10T06:30:00Z",
+      },
     },
   ],
 };
@@ -79,13 +83,35 @@ describe("Receipts list", () => {
     const row = screen.getByText("Diya Verma").closest("tr");
     expect(within(row).getByText("Cancelled")).toBeInTheDocument();
     expect(screen.getByText("1 receipts")).toBeInTheDocument();
-    // A request the Principal refused shows why, right in the list.
+    // The Admin can see who cancelled a receipt, when and why, right in the list.
     expect(
-      screen.getByText("Cancel rejected: Amount is correct"),
+      within(row).getByText(/Wrong student \(by Ramesh/),
     ).toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: /export/i }),
     ).not.toBeInTheDocument();
+  });
+
+  it("opens already filtered to cancelled receipts when the Admin comes from the dashboard", async () => {
+    api.mockResolvedValue(list);
+    render(
+      <QueryClientProvider
+        client={
+          new QueryClient({ defaultOptions: { queries: { retry: false } } })
+        }
+      >
+        <ToastProvider>
+          <MemoryRouter initialEntries={["/fees-receipts?status=cancelled"]}>
+            <Receipts />
+          </MemoryRouter>
+        </ToastProvider>
+      </QueryClientProvider>,
+    );
+    await vi.waitFor(() =>
+      expect(api.mock.calls.some(([u]) => u.includes("status=cancelled"))).toBe(
+        true,
+      ),
+    );
   });
 
   it("sends the filters to the server", async () => {

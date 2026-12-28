@@ -28,7 +28,7 @@ export function NotificationBell({ compact = false, className = "" }) {
   if (role !== "admin") return null;
   const p = q.data?.pending;
   const certCount = certs.data?.total ?? certs.data?.rows?.length ?? 0;
-  const approvals = (p ? (p.cancellations ?? 0) : 0) + certCount;
+  const approvals = certCount;
   const unlinked = p?.unlinkedPayers ?? 0; // new students who paid but are not admitted yet
   const waiting = approvals + unlinked;
   const note = [

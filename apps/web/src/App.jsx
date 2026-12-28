@@ -465,7 +465,7 @@ export function App() {
           {canDo("promotion.view") && (
             <Route path="/promotion" element={<Promotion />} />
           )}
-          {canDo("cancellation.decide") && (
+          {canDo("certificate.manage") && (
             <Route path="/approvals" element={<Approvals />} />
           )}
           {canDo("teacher.view") && (
@@ -500,7 +500,7 @@ export function App() {
           <Route path="/students/:id" element={<StudentProfile />} />
           <Route path="/fee-structure" element={<FeeStructure />} />
           <Route path="/receipts/:id" element={<ReceiptView />} />
-          {canDo("receipt.cancel.request") && (
+          {canDo("receipt.cancel") && (
             <Route path="/receipts" element={<Receipts />} />
           )}
           {canDo("receipt.export") && (

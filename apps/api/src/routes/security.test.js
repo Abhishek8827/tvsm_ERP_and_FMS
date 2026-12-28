@@ -139,7 +139,6 @@ describe("sign-in checks", () => {
       ["put", "/api/reports/settings"],
       ["get", "/api/audit-log"],
       ["post", `/api/tc/${ID}/print`],
-      ["post", `/api/receipts/${ID}/cancel`],
       ["post", "/api/vouchers"],
     ];
     for (const [m, p] of tries)

@@ -1,6 +1,7 @@
 import request from "supertest";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { buildCharges, receiptNumber } from "@erp/shared";
+import { buildCharges, isSameIstDay, receiptNumber } from "@erp/shared";
+import { AppError } from "../utils/errors.js";
 import { createApp } from "../app.js";
 import { loadEnv } from "../config/env.js";
 import { createLogger } from "../utils/logger.js";
@@ -149,20 +150,11 @@ function build({
       findById: async (_t, id) => {
         const r = receipts.find((x) => x._id === id);
         if (!r) return null;
-        // Same as the real store: an open / approved request shows as `cancellation`; a refused
-        // one shows as `rejection` only while there is no open or approved request.
+        // Same as the real store: a cancelled receipt carries its `cancellation`.
         const live = cancellations.find(
-          (c) =>
-            c.receiptId === id && ["requested", "cancelled"].includes(c.status),
+          (c) => c.receiptId === id && c.status === "cancelled",
         );
-        const rejected = cancellations.filter(
-          (c) => c.receiptId === id && c.status === "rejected",
-        );
-        return {
-          ...r,
-          cancellation: live ?? null,
-          rejection: live ? null : (rejected.at(-1) ?? null),
-        };
+        return { ...r, cancellation: live ?? null };
       },
       list: async ({ kind, page, pageSize }) => {
         const rows = receipts
@@ -194,21 +186,14 @@ function build({
         };
       },
       listAll: async () => receipts.map((r) => ({ ...r, status: "valid" })),
-      requestCancel: async ({ receipt, reason, user, audit: log }) => {
-        if (cancellations.some((c) => c.receiptId === String(receipt._id)))
-          return null;
-        const c = {
-          _id: `q${cancellations.length + 1}`,
-          receiptId: String(receipt._id),
-          status: "requested",
-          reason,
-          requestedByName: user.name,
-        };
-        if (log) await log(c);
-        cancellations.push(c);
-        return c;
-      },
       cancelDirect: async ({ receipt, reason, user, audit: log }) => {
+        // Same rule as the real store: only on the IST day the receipt was issued.
+        if (!isSameIstDay(receipt.issuedAt, new Date()))
+          throw new AppError(
+            "CANCEL_ONLY_SAME_DAY",
+            409,
+            "A receipt can be cancelled only on the day it was issued.",
+          );
         const live = cancellations.find(
           (c) => c.receiptId === String(receipt._id),
         );
@@ -587,67 +572,37 @@ describe("collecting fees", () => {
     ).toBe(400);
   });
 
-  it("Accountant can ask for a cancellation (reason needed) but cannot cancel; the request shows on the receipt", async () => {
-    const { app } = build();
-    const id = (await collect(app, { input: { newPaise: rs(1000) } })).body.id;
-    const post = (who, path) =>
-      request(app)
-        .post(`/api/receipts/${id}/${path}`)
-        .set(as(who))
-        .send({ reason: "Wrong student" });
-    expect((await post("accountant", "cancel")).status).toBe(403);
-    expect((await post("accountant", "cancel-request")).status).toBe(201);
-    expect((await post("accountant", "cancel-request")).status).toBe(409);
-    expect(
-      (await request(app).get(`/api/receipts/${id}`).set(as("accountant"))).body
-        .status,
-    ).toBe("cancel_requested");
-  });
-
-  it("Cashier can only ask for a cancellation (reason needed, once); Admin cancels directly; nobody else", async () => {
+  it("Admin, Cashier and Accountant cancel a receipt directly (reason needed, once); Principal and Teacher cannot", async () => {
     const { app, audit } = build();
-    const id = (await collect(app, { input: { newPaise: rs(1000) } })).body.id;
-    const ask = (who, reason) =>
+    const cancel = (id, who, reason = "Wrong student") =>
       request(app)
-        .post(`/api/receipts/${id}/cancel-request`)
+        .post(`/api/receipts/${id}/cancel`)
         .set(as(who))
         .send({ reason });
-    expect((await ask("admin", "wrong amount")).status).toBe(403);
-    expect((await ask("principal", "wrong amount")).status).toBe(403);
-    expect((await ask("teacher", "wrong amount")).status).toBe(403);
-    expect((await ask("accountant", "x")).status).toBe(400);
-    expect((await ask("cashier", "x")).status).toBe(400);
-    expect((await ask("cashier", "Wrong student")).status).toBe(201);
-    expect((await ask("cashier", "Wrong student")).status).toBe(409);
-    expect(
-      (await request(app).get(`/api/receipts/${id}`).set(as("cashier"))).body
-        .status,
-    ).toBe("cancel_requested");
+    const fresh = async () =>
+      (await collect(app, { input: { newPaise: rs(1000) } })).body.id;
+    const first = await fresh();
+    expect((await cancel(first, "principal")).status).toBe(403);
+    expect((await cancel(first, "teacher")).status).toBe(403);
+    expect((await cancel(first, "cashier", "x")).status).toBe(400);
+    // the old request route is gone
     expect(
       (
         await request(app)
-          .post(`/api/receipts/${id}/cancel`)
+          .post(`/api/receipts/${first}/cancel-request`)
           .set(as("cashier"))
-          .send({ reason: "ok ok" })
+          .send({ reason: "Wrong student" })
       ).status,
-    ).toBe(403);
-    const done = await request(app)
-      .post(`/api/receipts/${id}/cancel`)
-      .set(as("admin"))
-      .send({ reason: "Wrong student" });
-    expect(done.status).toBe(200);
-    expect(
-      (await request(app).get(`/api/receipts/${id}`).set(as("principal"))).body
-        .status,
-    ).toBe("cancelled");
-    expect(
-      (
-        await request(app)
-          .post(`/api/receipts/${id}/cancel`)
-          .set(as("admin"))
-          .send({ reason: "again" })
-      ).status,
-    ).toBe(409);
+    ).toBe(404);
+    for (const who of ["cashier", "accountant", "admin"]) {
+      const id = who === "cashier" ? first : await fresh();
+      expect((await cancel(id, who)).status, who).toBe(200);
+      expect(
+        (await request(app).get(`/api/receipts/${id}`).set(as("principal")))
+          .body.status,
+      ).toBe("cancelled");
+      expect((await cancel(id, who, "again")).status).toBe(409);
+    }
     expect(
       audit.some(
         (e) =>
@@ -658,32 +613,24 @@ describe("collecting fees", () => {
     ).toBe(true);
   });
 
-  it("after the Principal rejects a request, the Cashier sees who refused it and why", async () => {
-    const { app, cancellations } = build();
+  it("a receipt of an earlier day cannot be cancelled by anyone, not even the Admin", async () => {
+    const { app, receipts } = build();
     const id = (await collect(app, { input: { newPaise: rs(1000) } })).body.id;
-    cancellations.push({
-      _id: 'q9', receiptId: id, status: 'rejected', reason: 'Wrong student',
-      decisionNote: 'Student is correct, amount is right', decidedByName: 'Principal', decidedAt: new Date(),
-    }); // prettier-ignore
-    const r = await request(app).get(`/api/receipts/${id}`).set(as("cashier"));
-    expect(r.body.status).toBe("valid");
-    expect(r.body.rejection).toMatchObject({
-      reason: "Student is correct, amount is right",
-      requestedReason: "Wrong student",
-      decidedByName: "Principal",
-    });
-    // A new request replaces the old refusal.
-    cancellations.push({
-      _id: "q10",
-      receiptId: id,
-      status: "requested",
-      reason: "Again",
-    });
-    const again = await request(app)
-      .get(`/api/receipts/${id}`)
-      .set(as("cashier"));
-    expect(again.body.rejection).toBeNull();
-    expect(again.body.status).toBe("cancel_requested");
+    receipts.find((r) => r._id === id).issuedAt = new Date(
+      Date.now() - 36 * 3600 * 1000,
+    );
+    for (const who of ["admin", "cashier", "accountant"]) {
+      const r = await request(app)
+        .post(`/api/receipts/${id}/cancel`)
+        .set(as(who))
+        .send({ reason: "Wrong student" });
+      expect(r.status, who).toBe(409);
+      expect(r.body.error.code).toBe("CANCEL_ONLY_SAME_DAY");
+    }
+    expect(
+      (await request(app).get(`/api/receipts/${id}`).set(as("admin"))).body
+        .status,
+    ).toBe("valid");
   });
 
   it("only the Admin can export; it is audited", async () => {

@@ -72,6 +72,8 @@ Rebate (sibling and every rebate type):
 2. If not, the rebate is cancelled and the remaining fees move to next year's old dues.
 3. Rebate timing and the bill line that carries it: OPEN.
 
+Deleting a rebate (owner 2026-12-25): the Admin clicks Delete on the Rebates screen and confirms. No reason is asked. The rebate stops counting at once (the student owes the amount again) and its record is erased for good, whatever its status. There is no rebate reversal any more. The audit log records that a rebate was deleted and when, never the amount.
+
 ## W7. Request a receipt cancellation (Cashier or Accountant)
 
 1. Open the receipt. Click "Request cancellation".

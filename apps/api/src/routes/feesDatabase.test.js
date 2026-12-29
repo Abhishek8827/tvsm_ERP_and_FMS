@@ -120,7 +120,7 @@ function build({ charges: custom, bus = false, receipts = [] } = {}) {
         return doc;
       },
       listForStudent: async () => rebates,
-      reverse: async () => null,
+      remove: async (a) => (a.id === ID ? { _id: ID } : null),
     },
   };
   return {
@@ -154,7 +154,7 @@ describe("Fees Database", () => {
     expect(all.body.totals.billedPaise).toBe(200000);
     expect(all.body.rows.find((r) => r.name === "Asha").planPosted).toBe(true);
   });
-  it("only the Admin can add or reverse a rebate; reason is compulsory", async () => {
+  it("only the Admin can add or delete a rebate; reason is compulsory to add", async () => {
     const { app } = build();
     const body = {
       fy: "2026-27",
@@ -172,12 +172,7 @@ describe("Fees Database", () => {
         ).status,
       ).toBe(403);
       expect(
-        (
-          await request(app)
-            .post(`/api/rebates/${ID}/reverse`)
-            .set(as(who))
-            .send({ reason: "xx yy" })
-        ).status,
+        (await request(app).delete(`/api/rebates/${ID}`).set(as(who))).status,
       ).toBe(403);
     }
     const noReason = await request(app)
@@ -185,6 +180,21 @@ describe("Fees Database", () => {
       .set(as("admin"))
       .send({ ...body, reason: "" });
     expect(noReason.status).toBe(400);
+  });
+
+  it("the Admin deletes a rebate with no reason; the audit names it without values; reverse is gone; an unknown rebate is 404", async () => {
+    const { app, audit } = build();
+    const done = await request(app)
+      .delete(`/api/rebates/${ID}`)
+      .set(as("admin"));
+    expect(done.status).toBe(204);
+    const gone = await request(app).post(`/api/rebates/${ID}/reverse`).set(as("admin")).send({ reason: "xx yy" }); // prettier-ignore
+    expect(gone.status).toBe(404);
+    const other = await request(app).delete(`/api/rebates/${"b".repeat(24)}`).set(as("admin")); // prettier-ignore
+    expect(other.status).toBe(404);
+    const row = audit.find((a) => a.action === "delete");
+    expect(row).toMatchObject({ entity: "rebate", entityId: ID });
+    expect(JSON.stringify(row)).not.toMatch(/amount|totalPaise|reason/i);
   });
 
   it("there is no late-fee waiver and no late-fee column any more", async () => {

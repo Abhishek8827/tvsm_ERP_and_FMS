@@ -112,9 +112,6 @@ const rebateBody = z.object({
     .optional(),
   reason: z.string().trim().min(3, "Write the reason").max(300),
 });
-const reverseBody = z.object({
-  reason: z.string().trim().min(3, "Write the reason").max(300),
-});
 
 const shapeRebate = (r) => ({
   id: String(r._id),
@@ -560,32 +557,25 @@ export function feesDatabaseRouter(deps, authenticate) {
     }),
   );
 
-  router.post(
-    "/rebates/:id/reverse",
+  // Delete a rebate (any status). The audit log keeps what and when, never the amounts.
+  router.delete(
+    "/rebates/:id",
     authenticate,
     requirePermission("rebate.manage"),
     wrap(async (req, res) => {
-      const { reason } = reverseBody.parse(req.body);
       const id = objectId.parse(req.params.id);
-      const done = await deps.rebateStore.reverse({
+      const done = await deps.rebateStore.remove({
         tenantId: req.user.tenantId,
         id,
-        reason,
-        user: req.user,
       });
-      if (!done)
-        throw new AppError(
-          "NOT_FOUND",
-          404,
-          "Rebate not found or already reversed.",
-        );
+      if (!done) throw new AppError("NOT_FOUND", 404, "Rebate not found.");
       await recordAudit(
         deps,
         req,
-        { action: "cancel", entity: "rebate", entityId: id, reason },
+        { action: "delete", entity: "rebate", entityId: id },
         { critical: true },
       );
-      res.json(shapeRebate(done));
+      res.status(204).end();
     }),
   );
 

@@ -12,6 +12,8 @@ import { requireRole } from "../middleware/requireRole.js";
 import { AppError, notFound, requireStrongPassword } from "../utils/errors.js";
 
 // Length depends on the role, so it is checked once the role is known.
+// A Teacher login needs a staff record, so only the school Admin can make one.
+const OWNER_ASSIGNABLE_ROLES = ASSIGNABLE_ROLES.filter((r) => r !== "teacher");
 const password = z.string().max(128);
 const strongFor = (role) => (b, ctx) => {
   const problem = passwordProblem(
@@ -54,14 +56,14 @@ const userBody = z
   .object({
     name: z.string().trim().min(2, "Enter the name").max(80),
     email: z.string().trim().toLowerCase().email("Enter a valid email"),
-    role: z.enum(ASSIGNABLE_ROLES),
+    role: z.enum(OWNER_ASSIGNABLE_ROLES),
     password,
   })
   .superRefine(strongFor((b) => b.role));
 const userPatch = z
   .object({
     name: z.string().trim().min(2).max(80).optional(),
-    role: z.enum(ASSIGNABLE_ROLES).optional(),
+    role: z.enum(OWNER_ASSIGNABLE_ROLES).optional(),
     isActive: z.boolean().optional(),
   })
   .strict()

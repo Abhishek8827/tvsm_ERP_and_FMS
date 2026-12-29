@@ -4,12 +4,12 @@ Status values: Not started / In progress / Built (not verified) / Verified / Don
 Only "Done" means the phase is finished. A phase is Done when its Definition of Done is met (CLAUDE.md) and the owner approves.
 Last updated: 2026-12-22
 
-## Current phase: P1 (roles and permission map)
+## Current phase: P2 (Teacher scope)
 
-On `feat/p1-roles-permissions`. Built, not verified in a browser.
-Done: one permission map in `packages/shared/src/permissions.js`; every school route uses `requirePermission(name)` (only `routes/owner.js` keeps `requireRole("owner")`); Accountant role is assignable (read-only for now); Teacher exists in the map with `school.view` only and is hidden from the role lists until P2; the Cashier no longer sees the Cashbook; an unknown role fails password checks.
-Not done (later phases): Accountant writes (P3 expenses, cash, deposit; P4 cancellation requests; P5 payroll prepare); Teacher scope (P2).
-B8, advance carry-forward, forgot password and the Owners screen are merged on main.
+On `feat/p2-teacher-scope`, stacked on P1b (PR #65) and P1 (PR #64). Built, not verified in a browser.
+Done: Teacher can be assigned; the Admin links a Teacher login to a staff record and sets class teachers on the Classes page; My Class screens (list, one student, edit five details, fee amounts read-only); Teacher dashboard card; Cashier with the student switch cannot change status or fee start.
+Not done: photo (P8); P3 to P5 (Accountant money writes).
+P1 (#64) and P1b (#65) wait for the owner to merge.
 
 ## Earlier: B9 (year change and dues)
 

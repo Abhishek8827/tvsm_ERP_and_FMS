@@ -26,9 +26,11 @@ describe("data cleaner plan", () => {
   it("keeps users, fee structure, expense heads, admission session and certificate settings, as the owner decided", () => {
     expect(names("keep").sort()).toEqual(
       [
+        "AccessRules",
         "AdmissionSettings",
         "CertificateSettings",
         "ClassSetup",
+        "ClassTeacher",
         "Employee",
         "EmployeeSalary",
         "PayrollAttendance",

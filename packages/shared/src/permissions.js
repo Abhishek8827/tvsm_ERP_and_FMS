@@ -37,7 +37,8 @@ export const PERMISSIONS = {
   "banks.options": [A, P, C, AC], // bank names for cheque and UPI entries
   // ---- Students, classes, admissions
   "student.read": [A, P, C],
-  "student.write": [A],
+  "student.write": [A], // add and edit one student. Cashier: only if the school switches it on (ACCESS_RULES)
+  "student.delete": [A], // bulk delete: never switchable
   "student.import": [A],
   "student.fee.view": [A, P, C, AC], // fee details, ledger, old-fee lines of one student
   "student.feeplan.write": [A],
@@ -61,6 +62,9 @@ export const PERMISSIONS = {
   "rebate.manage": [A],
   "transport.view": [A, P, C, AC],
   "transport.manage": [A],
+  // ---- Teacher (own class only, through the /api/teacher routes: the class comes from the server)
+  "teacher.view": [T], // own class list, one student, fee amounts (read-only)
+  "teacher.student.edit": [T], // only TEACHER_EDIT_FIELDS
   // ---- Certificates
   "certificate.view": [A, P, C],
   "certificate.manage": [A],
@@ -88,6 +92,7 @@ export const PERMISSIONS = {
   "backup.manage": [A],
   "settingslock.manage": [A],
   "system.hardreset": [A],
+  "access.manage": [A], // the Access control switches
 };
 
 export const PERMISSION_NAMES = Object.keys(PERMISSIONS);
@@ -97,3 +102,59 @@ export function can(role, permission) {
   return PERMISSIONS[permission]?.includes(role) === true;
 }
 export const rolesWith = (permission) => PERMISSIONS[permission] ?? [];
+
+/**
+ * Access switches (P1b). The Admin of each school can give one extra right to one role, or take it
+ * away again. Only the pairs listed here can be switched: nothing money-critical (receipt cancel,
+ * cashbook, payroll approval) and never for the Admin or the Principal. A switch can only ADD a
+ * right to the role named in the rule; it never removes a right the map already gives.
+ */
+export const ACCESS_RULES = [
+  {
+    key: "cashier.student.write",
+    role: C,
+    permission: "student.write",
+    label: "Cashier can add and edit students",
+  },
+  {
+    key: "accountant.employee.write",
+    role: AC,
+    permission: "employee.write",
+    label: "Accountant can edit staff records",
+  },
+  {
+    key: "accountant.transport.manage",
+    role: AC,
+    permission: "transport.manage",
+    label: "Accountant can edit transport settings",
+  },
+];
+
+export const ACCESS_RULE_KEYS = ACCESS_RULES.map((r) => r.key);
+
+/** `can`, plus the switches that are ON for the school (a list of rule keys). */
+export function canWith(role, permission, enabledKeys = []) {
+  if (can(role, permission)) return true;
+  return ACCESS_RULES.some(
+    (r) =>
+      r.role === role &&
+      r.permission === permission &&
+      enabledKeys.includes(r.key),
+  );
+}
+
+/** The only student fields a Teacher may change (docs/ROLES.md section 3). Photo comes with P8. */
+export const TEACHER_EDIT_FIELDS = [
+  "name",
+  "fatherName",
+  "motherName",
+  "contactNo",
+  "address",
+];
+
+/** Student fields only the Admin may change. A Cashier with the student-edit switch on may not. */
+export const ADMIN_ONLY_STUDENT_FIELDS = [
+  "status",
+  "inactiveReason",
+  "feeStartSession",
+];

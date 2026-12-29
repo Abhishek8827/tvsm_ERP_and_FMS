@@ -17,6 +17,9 @@ import { auditLogRouter } from "./routes/auditLog.js";
 import { ownerRouter } from "./routes/owner.js";
 import { backupRouter } from "./routes/backup.js";
 import { settingsLockRouter } from "./routes/settingsLock.js";
+import { accessRulesRouter } from "./routes/accessRules.js";
+import { teacherRouter } from "./routes/teacher.js";
+import { classTeachersRouter } from "./routes/classTeachers.js";
 import { promotionRouter } from "./routes/promotion.js";
 import { sessionRouter } from "./routes/session.js";
 import { hardResetRouter } from "./routes/hardReset.js";
@@ -52,6 +55,9 @@ const PROTECTED_PREFIXES = [
   "/api/audit-log",
   "/api/backup",
   "/api/settings-lock",
+  "/api/access-rules",
+  "/api/teacher",
+  "/api/class-teachers",
   "/api/session",
   "/api/promotion",
   "/api/system",
@@ -181,6 +187,9 @@ export function createApp(env, logger, auth) {
       auditLogRouter,
       backupRouter,
       settingsLockRouter,
+      accessRulesRouter,
+      teacherRouter,
+      classTeachersRouter,
       sessionRouter,
       promotionRouter,
       hardResetRouter,

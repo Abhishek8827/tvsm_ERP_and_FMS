@@ -267,3 +267,23 @@ See the Step 1 report for the list with the step each one blocks.
 - **Accountant, read side now:** dashboard overview, receipts, fee views, transport (view only), staff records (view only), cashbook, expenses, petty cash, bank and cash, reports, audit log. Write side comes later: P3, P4, P5. **[dev default, owner did not answer]** view-only for staff records and transport.
 - **`passwordMin(role)` throws for an unknown role** (no fallback to the Admin length), as ROLES.md section 5 says. The old test that expected the fallback was replaced.
 - **Known gaps between ROLES.md and code, left as is:** Cashier add/edit student (code: Admin only); Accountant cancellation request (P4), receipts menu (P3) and payroll prepare (P5).
+
+## 2026-12-23: access switches, P1b (owner)
+
+- The Admin of each school can switch a few extra rights on or off. Owner answers: Accountant may edit staff records and transport settings, Cashier may add and edit students, each editable (on or off) by the Admin; a plain toggle is enough (no reason needed).
+- **Only a fixed list can be switched** (`ACCESS_RULES` in `packages/shared`): Cashier student add/edit, Accountant staff edit, Accountant transport edit. Money-critical rights (receipt cancel, cashbook, payroll approval) are never switchable. A switch only adds a right to the role it names, never to the Admin or the Principal; the Principal stays view-only whatever the switches say. Teacher is out of scope until P2.
+- **Default is off** for every school. For TVSM the Admin turns the three on in the page (no data migration).
+- Switches are stored per school (`AccessRules`) and cached for 5 seconds on the server, so a change applies within seconds. Changing a switch is written to the audit log (what and when, no values).
+- **[dev decision]** Bulk delete of students was split out of `student.write` into `student.delete` (Admin only), so a Cashier with student edit cannot delete students.
+- Staff edit includes salary lines and leave/reactivate; Bank and IFSC stay visible to the Admin only. Student edit includes status change and fee start month.
+
+## 2026-12-24: Teacher scope, P2 (owner)
+
+- A Teacher uses only their own routes (`/api/teacher/...`), never the Admin student routes. The class comes from the server: login, staff record, class teacher of one section. Nothing about the class is read from the browser.
+- **One teacher, one section; one section, one class teacher.** Enforced by unique indexes and a clear message.
+- **Teacher login** is linked to an active teaching staff record, chosen from a list; one staff record can have one login. The Owner cannot create Teacher logins (they need a staff record); the school Admin does.
+- A student outside the class is a 404. A Teacher with no class, no staff link, or a left staff record sees nothing.
+- Teacher may edit name, father's name, mother's name, mobile, address. Anything else is refused with a 400 naming the field. Audit records field names only.
+- Teacher sees a small student view (no date of birth, caste, IDs, bank, transport) and read-only fee amounts.
+- **Cashier narrowing (owner):** with the student switch on, a Cashier cannot change status or fee start. Accountant staff edit keeps salary lines and leave (owner: "Accountant can also edit staff").
+- **[dev decision]** Class teachers are stored in their own collection (`ClassTeacher`), so the Classes save does not touch them.

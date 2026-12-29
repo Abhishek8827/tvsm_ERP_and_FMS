@@ -1,4 +1,4 @@
-import { PERMISSIONS, can } from "@erp/shared";
+import { PERMISSIONS, canWith } from "@erp/shared";
 import { AppError } from "../utils/errors.js";
 
 /**
@@ -14,7 +14,7 @@ export function requirePermission(permission) {
       return next(
         new AppError("UNAUTHENTICATED", 401, "Please sign in to continue."),
       );
-    if (!can(req.user.role, permission))
+    if (!canWith(req.user.role, permission, req.user.access))
       return next(
         new AppError(
           "FORBIDDEN",

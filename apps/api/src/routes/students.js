@@ -2,6 +2,7 @@ import { Router } from "express";
 import { z } from "zod";
 import { STUDENT_CLEARABLE, clearableShape, onlySent } from "../utils/patch.js";
 import {
+  ADMIN_ONLY_STUDENT_FIELDS,
   CLASS_KEYS,
   STREAMS,
   STREAM_CLASSES,
@@ -51,7 +52,7 @@ const bulkDeleteBody = z.object({
 });
 
 const text = (max = 100) => z.string().trim().max(max);
-const studentFields = z.object({
+export const studentFields = z.object({
   admissionNo: text(20).min(1, "Admission number is required"),
   name: text().min(1, "Name is required"),
   fatherName: text().optional(),
@@ -206,6 +207,7 @@ export function studentsRouter(deps, authenticate) {
   const router = Router();
   const read = [authenticate, requirePermission("student.read")];
   const write = [authenticate, requirePermission("student.write")];
+  const del = [authenticate, requirePermission("student.delete")];
 
   router.get("/students", ...read, async (req, res, next) => {
     try {
@@ -231,7 +233,7 @@ export function studentsRouter(deps, authenticate) {
   // One audit entry per student is written BEFORE anything is removed (critical: if the audit
   // cannot be saved, nothing is deleted). Step 4 must also refuse to delete a student who has
   // receipts, because receipts are immutable.
-  router.post("/students/bulk-delete", ...write, async (req, res, next) => {
+  router.post("/students/bulk-delete", ...del, async (req, res, next) => {
     try {
       const { ids, reason } = bulkDeleteBody.parse(req.body);
       const tenantId = req.user.tenantId;
@@ -365,6 +367,20 @@ export function studentsRouter(deps, authenticate) {
         req.params.id,
       );
       if (!before) throw notFound("Student");
+      // Status and the fee start move money and certificates: the Admin only, even when a Cashier
+      // has been given student editing through the access switch. A form that sends the same value
+      // back is fine; only a real change is refused.
+      if (req.user.role !== "admin") {
+        const changed = ADMIN_ONLY_STUDENT_FIELDS.filter(
+          (k) => k in data && (data[k] ?? null) !== (before[k] ?? null),
+        );
+        if (changed.length > 0)
+          throw new AppError(
+            "FORBIDDEN",
+            403,
+            "Only the Admin can change the status or the fee start of a student.",
+          );
+      }
       checkRules({ ...before, ...data });
       // Only when the class or section is being changed: other edits never fail on an old class.
       if ("classKey" in data || "section" in data || "stream" in data)

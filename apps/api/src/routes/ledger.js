@@ -36,6 +36,75 @@ const ledgerQuery = z.object({
 });
 
 /**
+ * One student's fee ledger for a year, as the browser shows it. All maths in integer paise on the
+ * server. Used by the ledger route and by the Teacher's read-only view of own-class fees.
+ */
+export async function buildLedger(deps, tenantId, student, { fy, asOf }) {
+  const chart = await deps.feeStore.get(tenantId, fy);
+  const [rows, receipts, advances] = await Promise.all([
+    deps.chargeStore.listForStudent(tenantId, student._id, fy),
+    deps.receiptStore.listForStudent(tenantId, student._id, fy),
+    advancesFor(deps, tenantId, student._id, fy),
+  ]);
+  const charges = rows.map((c) => ({
+    id: String(c._id),
+    head: c.head,
+    period: c.period,
+    dueDate: c.dueDate,
+    amount: c.amountPaise,
+    revision: c.revisionPaise ?? 0,
+  }));
+  const day = asOf ?? todayIst();
+  const config = chart ?? undefined;
+  const dues = computeDues({
+    charges,
+    credits: creditsFromReceipts(receipts),
+    asOf: day,
+    config,
+    advances,
+  });
+  // School and transport have separate receipts.
+  const school = moduleDues({
+    kind: "school",
+    charges,
+    receipts,
+    asOf: day,
+    config,
+    advances,
+  });
+  const transport = moduleDues({
+    kind: "transport",
+    charges,
+    receipts,
+    asOf: day,
+    config,
+    advances,
+  });
+  return {
+    fy,
+    student: {
+      id: String(student._id),
+      name: student.name,
+      admissionNo: student.admissionNo,
+    },
+    ...dues,
+    // Names of the school's own fee heads, for the month table.
+    // ...and the new name of a standard head the school has renamed (others keep their usual name).
+    headLabels: {
+      ...Object.fromEntries(customHeadsOf(config).map((h) => [h.key, h.label])),
+      ...Object.fromEntries(
+        SETTABLE_HEADS.filter((k) => isRenamed(k, config)).map((k) => [
+          k,
+          builtinHeadLabel(k, config),
+        ]),
+      ),
+    },
+    planPosted: charges.length > 0,
+    modules: { school: school.totals, transport: transport.totals },
+  };
+}
+
+/**
  * Student fee plan and ledger.
  *  - POST  /students/:id/fee-plan  (Admin) posts the year's charges from the fee chart.
  *  - GET   /students/:id/ledger    (all roles) shows charges and dues as of a day.
@@ -99,70 +168,7 @@ export function ledgerRouter(deps, authenticate) {
           req.params.id,
         );
         if (!student) throw notFound("Student");
-        const chart = await deps.feeStore.get(tenantId, fy);
-        const [rows, receipts, advances] = await Promise.all([
-          deps.chargeStore.listForStudent(tenantId, student._id, fy),
-          deps.receiptStore.listForStudent(tenantId, student._id, fy),
-          advancesFor(deps, tenantId, student._id, fy),
-        ]);
-        const charges = rows.map((c) => ({
-          id: String(c._id),
-          head: c.head,
-          period: c.period,
-          dueDate: c.dueDate,
-          amount: c.amountPaise,
-          revision: c.revisionPaise ?? 0,
-        }));
-        const day = asOf ?? todayIst();
-        const config = chart ?? undefined;
-        const dues = computeDues({
-          charges,
-          credits: creditsFromReceipts(receipts),
-          asOf: day,
-          config,
-          advances,
-        });
-        // School and transport have separate receipts.
-        const school = moduleDues({
-          kind: "school",
-          charges,
-          receipts,
-          asOf: day,
-          config,
-          advances,
-        });
-        const transport = moduleDues({
-          kind: "transport",
-          charges,
-          receipts,
-          asOf: day,
-          config,
-          advances,
-        });
-        res.json({
-          fy,
-          student: {
-            id: String(student._id),
-            name: student.name,
-            admissionNo: student.admissionNo,
-          },
-          ...dues,
-          // Names of the school's own fee heads, for the month table.
-          // ...and the new name of a standard head the school has renamed (others keep their usual name).
-          headLabels: {
-            ...Object.fromEntries(
-              customHeadsOf(config).map((h) => [h.key, h.label]),
-            ),
-            ...Object.fromEntries(
-              SETTABLE_HEADS.filter((k) => isRenamed(k, config)).map((k) => [
-                k,
-                builtinHeadLabel(k, config),
-              ]),
-            ),
-          },
-          planPosted: charges.length > 0,
-          modules: { school: school.totals, transport: transport.totals },
-        });
+        res.json(await buildLedger(deps, tenantId, student, { fy, asOf }));
       } catch (err) {
         next(err);
       }

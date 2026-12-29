@@ -32,7 +32,7 @@ describe("requirePermission", () => {
   });
   it("the Principal is refused on every write permission", () => {
     const writes = PERMISSION_NAMES.filter((p) =>
-      /\.(write|manage|collect|import|decide|cancel|set|reverse|enter|settings|close|reprint|request)(\.|$)/.test(
+      /\.(write|manage|collect|import|decide|cancel|set|reverse|enter|settings|close|reprint|request|edit)(\.|$)/.test(
         p,
       ),
     );
@@ -40,9 +40,11 @@ describe("requirePermission", () => {
     for (const p of writes)
       expect(run(p, { role: "principal" })).not.toBe("next");
   });
-  it("the Teacher is allowed only school.view", () => {
+  it("the Teacher is allowed only school.view and the two own-class permissions", () => {
     for (const p of PERMISSION_NAMES)
-      expect(run(p, { role: "teacher" }) === "next").toBe(p === "school.view");
+      expect(run(p, { role: "teacher" }) === "next").toBe(
+        ["school.view", "teacher.view", "teacher.student.edit"].includes(p),
+      );
   });
   it("every known role gets a clean allow or 403 for every permission", () => {
     for (const role of ROLES)

@@ -21,6 +21,16 @@ const mk = (id, role, extra = {}) => ({
   ...extra,
 });
 
+const E1 = "1".repeat(24); // active teaching staff
+const E2 = "2".repeat(24); // active teaching staff
+const E_LEFT = "3".repeat(24);
+const E_ADMIN_STAFF = "4".repeat(24); // active, but not teaching staff
+const EMPLOYEES = {
+  [E1]: { status: "active", group: "teaching" },
+  [E2]: { status: "active", group: "teaching" },
+  [E_LEFT]: { status: "left", group: "teaching" },
+  [E_ADMIN_STAFF]: { status: "active", group: "admin" },
+};
 let db;
 let fbCalls;
 let audit;
@@ -70,6 +80,8 @@ beforeEach(() => {
     touchLogin: async () => {},
     findById: async (_t, id) => db.find((u) => u._id === id) ?? null,
     findByEmail: async (_t, e) => db.find((u) => u.email === e) ?? null,
+    findByEmployeeId: async (_t, e) =>
+      db.find((u) => u.employeeId === e) ?? null,
     create: async (_t, d) => {
       const u = { ...d, _id: `u${db.length + 1}`, tenantId: TENANT };
       db.push(u);
@@ -93,6 +105,9 @@ beforeEach(() => {
     verifyToken: async (t) => ({ uid: t, role: t, tenantId: TENANT }),
     sessionStore: { isClosed: async () => false }, // closed-session guard asks this on every write
     userStore,
+    employeeStore: {
+      findById: async (_t, id) => EMPLOYEES[id] ?? null,
+    },
     firebaseAuth,
     auditStore: { append: async (e) => audit.push(e) },
   });
@@ -293,5 +308,51 @@ describe("Admin users module", () => {
       .set(as("admin"));
     expect(second.status).toBe(200);
     expect(db.some((u) => u._id === "cashier")).toBe(false);
+  });
+
+  it("a Teacher login must be linked to active teaching staff; the link is saved and returned", async () => {
+    const teacher = {
+      ...good,
+      email: "t@x.com",
+      role: "teacher",
+      name: "Teacher One",
+    };
+    const none = await request(app)
+      .post("/api/users")
+      .set(as("admin"))
+      .send(teacher);
+    expect(none.status).toBe(400);
+    for (const bad of [E_LEFT, E_ADMIN_STAFF, "9".repeat(24)]) {
+      const r = await request(app).post("/api/users").set(as("admin")).send({ ...teacher, employeeId: bad }); // prettier-ignore
+      expect(r.status, bad).toBe(400);
+    }
+    expect(fbCalls).toEqual([]); // nothing was made in Firebase for a refused teacher
+    const ok = await request(app).post("/api/users").set(as("admin")).send({ ...teacher, employeeId: E1 }); // prettier-ignore
+    expect(ok.status).toBe(201);
+    expect(ok.body.employeeId).toBe(E1);
+    expect(fbCalls).toContainEqual(["claims", "fb-t@x.com", "teacher"]);
+  });
+  it("one staff record, one login; a non-Teacher cannot carry a staff link", async () => {
+    const teacher = {
+      ...good,
+      email: "t@x.com",
+      role: "teacher",
+      employeeId: E1,
+    };
+    await request(app).post("/api/users").set(as("admin")).send(teacher);
+    const again = await request(app).post("/api/users").set(as("admin")).send({ ...teacher, email: "t2@x.com" }); // prettier-ignore
+    expect(again.status).toBe(409);
+    const cashier = await request(app).post("/api/users").set(as("admin")).send({ ...good, email: "c2@x.com", employeeId: E2 }); // prettier-ignore
+    expect(cashier.status).toBe(400);
+  });
+  it("changing a person to Teacher needs a staff link, and leaving Teacher removes it", async () => {
+    const need = await request(app).patch("/api/users/cashier").set(as("admin")).send({ role: "teacher" }); // prettier-ignore
+    expect(need.status).toBe(400);
+    const to = await request(app).patch("/api/users/cashier").set(as("admin")).send({ role: "teacher", employeeId: E2 }); // prettier-ignore
+    expect(to.status).toBe(200);
+    expect(to.body.employeeId).toBe(E2);
+    const back = await request(app).patch("/api/users/cashier").set(as("admin")).send({ role: "cashier" }); // prettier-ignore
+    expect(back.body.employeeId).toBeNull();
+    expect(db.find((u) => u._id === "cashier").employeeId ?? null).toBeNull();
   });
 });

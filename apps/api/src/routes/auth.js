@@ -58,7 +58,7 @@ export function authRouter(deps, authenticate) {
     } catch (err) {
       return next(err);
     }
-    const { id, email, name, photo, role, tenantId } = req.user;
+    const { id, email, name, photo, role, tenantId, access } = req.user;
     res.json({
       user: {
         id: String(id),
@@ -67,6 +67,7 @@ export function authRouter(deps, authenticate) {
         photo: photo ?? null,
         role,
         tenantId,
+        access: access ?? [],
       },
     });
   });

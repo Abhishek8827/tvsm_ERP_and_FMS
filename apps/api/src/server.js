@@ -28,6 +28,8 @@ import { makeClassSetupStore } from "./services/classSetupStore.js";
 import { makePromotionStore } from "./services/promotionStore.js";
 import { makeSessionStore } from "./services/sessionStore.js";
 import { makeSettingsLockStore } from "./services/settingsLock.js";
+import { makeAccessStore } from "./services/accessStore.js";
+import { makeClassTeacherStore } from "./services/classTeacherStore.js";
 import { makeReportsStore } from "./services/reportsStore.js";
 import { makeCertificateStore } from "./services/certificateStore.js";
 import { makeSchoolStore } from "./services/schoolStore.js";
@@ -80,6 +82,8 @@ async function main() {
         cashbookStore: makeCashbookStore(),
         classSetupStore: makeClassSetupStore(),
         settingsLockStore: makeSettingsLockStore(),
+        accessStore: makeAccessStore(),
+        classTeacherStore: makeClassTeacherStore(),
         sessionStore: makeSessionStore(),
         promotionStore: makePromotionStore(),
         reportsStore: makeReportsStore(),

@@ -13,14 +13,20 @@ const listQuery = z.object({
 });
 // Length depends on the role, so it is checked with requireStrongPassword once the role is known.
 const password = z.string().max(128);
+const objectId = /^[a-f\d]{24}$/i;
 const createBody = z
   .object({
     name: z.string().trim().min(2, "Enter the name").max(80),
     email: z.string().trim().toLowerCase().email("Enter a valid email"),
     role: z.enum(ASSIGNABLE_ROLES),
+    employeeId: z.string().regex(objectId, "Pick a staff member").optional(),
     password,
   })
   .superRefine((b, ctx) => {
+    if (b.role === "teacher" && !b.employeeId)
+      ctx.addIssue({ code: "custom", path: ["employeeId"], message: "Pick the staff record of this teacher" }); // prettier-ignore
+    if (b.role !== "teacher" && b.employeeId)
+      ctx.addIssue({ code: "custom", path: ["employeeId"], message: "Only a Teacher login is linked to a staff record" }); // prettier-ignore
     const problem = passwordProblem(b.role, b.password);
     if (problem)
       ctx.addIssue({ code: "custom", path: ["password"], message: problem });
@@ -29,6 +35,7 @@ const patchBody = z
   .object({
     name: z.string().trim().min(2).max(80).optional(),
     role: z.enum(ASSIGNABLE_ROLES).optional(),
+    employeeId: z.string().regex(objectId, "Pick a staff member").optional(),
     isActive: z.boolean().optional(),
   })
   .strict() // an email (or anything else) is refused, never silently ignored
@@ -40,6 +47,7 @@ const shape = (u) => ({
   name: u.name,
   email: u.email,
   role: u.role,
+  employeeId: u.employeeId ? String(u.employeeId) : null,
   isActive: u.isActive,
   lastLoginAt: u.lastLoginAt ?? null,
 });
@@ -54,6 +62,25 @@ const shape = (u) => ({
  */
 export function usersRouter(deps, authenticate) {
   const router = Router();
+  /** The staff record a Teacher login points to: active teaching staff, not used by another login. */
+  const checkTeacherLink = async (tenantId, employeeId, selfId) => {
+    const emp = await deps.employeeStore.findById(tenantId, employeeId);
+    if (!emp || emp.status !== "active" || emp.group !== "teaching")
+      throw new AppError(
+        "VALIDATION_ERROR",
+        400,
+        "Pick an active teaching staff member.",
+        { employeeId: "Not an active teacher" },
+      );
+    const used = await deps.userStore.findByEmployeeId(tenantId, employeeId);
+    if (used && String(used._id) !== String(selfId))
+      throw new AppError(
+        "DUPLICATE",
+        409,
+        "This staff member already has a login.",
+        { employeeId: "Already linked" },
+      );
+  };
   const admin = [authenticate, requirePermission("user.manage")];
   const fb = () => {
     if (!deps.firebaseAuth)
@@ -95,6 +122,8 @@ export function usersRouter(deps, authenticate) {
       const body = createBody.parse(req.body);
       const tenantId = req.user.tenantId;
       const auth = fb();
+      if (body.role === "teacher")
+        await checkTeacherLink(tenantId, body.employeeId);
       if (await deps.userStore.findByEmail(tenantId, body.email))
         throw new AppError(
           "DUPLICATE",
@@ -133,6 +162,7 @@ export function usersRouter(deps, authenticate) {
           email: body.email,
           name: body.name,
           role: body.role,
+          ...(body.employeeId ? { employeeId: body.employeeId } : {}),
           isActive: true,
         });
         await recordAudit(deps, req, {
@@ -175,12 +205,37 @@ export function usersRouter(deps, authenticate) {
           409,
           "At least one active Admin must remain.",
         );
+      // Teacher logins carry a staff link; any other role must not.
+      const nextRole = body.role ?? before.role;
+      const change = { ...body };
+      if (nextRole === "teacher") {
+        const link = body.employeeId ?? before.employeeId;
+        if (!link)
+          throw new AppError(
+            "VALIDATION_ERROR",
+            400,
+            "Pick the staff record of this teacher.",
+            { employeeId: "Required for a Teacher" },
+          );
+        if (body.role === "teacher" || body.employeeId)
+          await checkTeacherLink(tenantId, String(link), before._id);
+        change.employeeId = String(link);
+      } else {
+        if (body.employeeId)
+          throw new AppError(
+            "VALIDATION_ERROR",
+            400,
+            "Only a Teacher login is linked to a staff record.",
+            { employeeId: "Not for this role" },
+          );
+        change.employeeId = null; // moving away from Teacher removes the link
+      }
       const auth = fb();
       await refuseSharedAccount(auth, before, tenantId);
       const updated = await deps.userStore.update(
         tenantId,
         req.params.id,
-        body,
+        change,
       );
       // Keep Firebase in step with our database (claims are only a hint, the DB wins).
       await auth.setCustomUserClaims(before.firebaseUid, {

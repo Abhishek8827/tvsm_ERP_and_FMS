@@ -321,3 +321,9 @@ See the Step 1 report for the list with the step each one blocks.
 
 - The rebate reversal is removed. The Admin deletes any rebate (active or an old reversed one) with a confirm click and no reason. The record is erased (Option B), so the old amount is not kept anywhere; the audit log says only that a rebate was deleted and when.
 - A rebate is a concession, not a receipt, so no receipt points to it. The closed-year lock still blocks deleting a rebate of a closed year.
+
+## 2026-12-28: Accountant can request a receipt cancellation (owner, P4)
+
+- `receipt.cancel.request` is now Cashier and Accountant. The Admin still approves, rejects or cancels directly; the Accountant cannot decide or cancel.
+- The Accountant does not see the Admin's cancellation list (`cancellation.view` stays Admin and Principal). They see the request status on the receipt.
+- The reason stays required for every role (existing rule, W7). Owner answered "no" to the question about the Accountant's reason; read as "no change to the rule", flagged in the P4 report for confirmation.

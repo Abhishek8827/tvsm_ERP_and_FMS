@@ -189,6 +189,52 @@ describe.skipIf(!haveDb)("receipt store on a real database", () => {
     );
   });
 
+  it("approving a request cancels the receipt: number stays, it stops counting, a failed audit rolls it back, a second approve does nothing", async () => {
+    const sid = new mongoose.Types.ObjectId();
+    const { receipt } = await issue(sid, "school", "k-approve");
+    const asked = await store.requestCancel({
+      tenantId: T,
+      receipt,
+      reason: "Wrong student",
+      user: { id: "ac1", name: "Accountant" },
+    });
+    const admin = { id: "a1", name: "Admin" };
+    await expect(
+      store.decideCancellation({
+        tenantId: T,
+        id: asked._id,
+        decision: "approve",
+        user: admin,
+        audit: async () => {
+          throw new Error("audit down");
+        },
+      }),
+    ).rejects.toThrow("audit down");
+    expect((await store.findById(T, receipt._id)).cancellation.status).toBe(
+      "requested",
+    );
+    expect(await store.listForStudent(T, sid, FY)).toHaveLength(1);
+    const done = await store.decideCancellation({
+      tenantId: T,
+      id: asked._id,
+      decision: "approve",
+      user: admin,
+    });
+    expect(done.status).toBe("cancelled");
+    const after = await store.findById(T, receipt._id);
+    expect(after.number).toBe(receipt.number);
+    expect(after.cancellation.status).toBe("cancelled");
+    expect(await store.listForStudent(T, sid, FY)).toHaveLength(0);
+    expect(
+      await store.decideCancellation({
+        tenantId: T,
+        id: asked._id,
+        decision: "approve",
+        user: admin,
+      }),
+    ).toBeNull();
+  });
+
   it("a refused request is returned to the Cashier with the Principal note, and a new request replaces it", async () => {
     const sid = new mongoose.Types.ObjectId();
     const { receipt } = await issue(sid, "school", "k-reject");

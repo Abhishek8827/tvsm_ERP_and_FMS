@@ -10,7 +10,10 @@ import { ReceiptView } from "./ReceiptView";
 vi.mock("../api/client", () => ({ api: vi.fn() }));
 vi.mock("../lib/printHtml", () => ({ printHtml: vi.fn().mockResolvedValue() }));
 let role = "cashier";
-vi.mock("../auth/AuthContext", () => ({ useAuth: () => ({ role }) }));
+vi.mock("../auth/AuthContext", () => ({
+  useAuth: () => ({ role, canDo: (p) => canWith(role, p, []) }),
+}));
+import { canWith } from "@erp/shared";
 import { api } from "../api/client";
 import { printHtml } from "../lib/printHtml";
 
@@ -301,6 +304,23 @@ describe("Receipt view", () => {
     show();
     await screen.findAllByText(/Old Dues/);
     expect(screen.queryByText(/Advance adjusted/)).not.toBeInTheDocument();
+  });
+
+  it("the Accountant also sees Request cancellation; the Principal does not", async () => {
+    api.mockResolvedValue(receipt);
+    role = "accountant";
+    const first = show();
+    expect(
+      await screen.findByRole("button", { name: "Request cancellation" }),
+    ).toBeInTheDocument();
+    first.unmount();
+    role = "principal";
+    show();
+    await screen.findAllByText(/Old Dues/);
+    expect(
+      screen.queryByRole("button", { name: "Request cancellation" }),
+    ).not.toBeInTheDocument();
+    role = "cashier";
   });
 
   it("cashier requests cancellation with a reason; admin cancels directly", async () => {

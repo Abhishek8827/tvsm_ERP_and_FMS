@@ -13,7 +13,7 @@ const env = loadEnv({
   DEFAULT_TENANT_ID: TENANT,
 });
 const users = Object.fromEntries(
-  ["admin", "principal", "cashier"].map((r) => [
+  ["admin", "principal", "cashier", "accountant", "teacher"].map((r) => [
     r,
     {
       _id: r,
@@ -587,6 +587,23 @@ describe("collecting fees", () => {
     ).toBe(400);
   });
 
+  it("Accountant can ask for a cancellation (reason needed) but cannot cancel; the request shows on the receipt", async () => {
+    const { app } = build();
+    const id = (await collect(app, { input: { newPaise: rs(1000) } })).body.id;
+    const post = (who, path) =>
+      request(app)
+        .post(`/api/receipts/${id}/${path}`)
+        .set(as(who))
+        .send({ reason: "Wrong student" });
+    expect((await post("accountant", "cancel")).status).toBe(403);
+    expect((await post("accountant", "cancel-request")).status).toBe(201);
+    expect((await post("accountant", "cancel-request")).status).toBe(409);
+    expect(
+      (await request(app).get(`/api/receipts/${id}`).set(as("accountant"))).body
+        .status,
+    ).toBe("cancel_requested");
+  });
+
   it("Cashier can only ask for a cancellation (reason needed, once); Admin cancels directly; nobody else", async () => {
     const { app, audit } = build();
     const id = (await collect(app, { input: { newPaise: rs(1000) } })).body.id;
@@ -597,6 +614,8 @@ describe("collecting fees", () => {
         .send({ reason });
     expect((await ask("admin", "wrong amount")).status).toBe(403);
     expect((await ask("principal", "wrong amount")).status).toBe(403);
+    expect((await ask("teacher", "wrong amount")).status).toBe(403);
+    expect((await ask("accountant", "x")).status).toBe(400);
     expect((await ask("cashier", "x")).status).toBe(400);
     expect((await ask("cashier", "Wrong student")).status).toBe(201);
     expect((await ask("cashier", "Wrong student")).status).toBe(409);

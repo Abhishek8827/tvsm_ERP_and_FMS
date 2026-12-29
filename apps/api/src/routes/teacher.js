@@ -2,6 +2,7 @@ import { Router } from "express";
 import { z } from "zod";
 import {
   TEACHER_EDIT_FIELDS,
+  builtinHeadLabel,
   getFinancialYear,
   resolveClassSetup,
 } from "@erp/shared";
@@ -20,6 +21,16 @@ const listQuery = z.object({
   sort: z.enum(["admissionNo", "name"]).default("admissionNo"),
   dir: z.enum(["asc", "desc"]).default("asc"),
 });
+const feeListQuery = z.object({
+  fy: z
+    .string()
+    .regex(/^\d{4}-\d{2}$/)
+    .optional(),
+  q: z.string().trim().max(60).optional(),
+  page: z.coerce.number().int().min(1).default(1),
+  pageSize: z.coerce.number().int().min(1).max(100).default(25),
+});
+const CLASS_FEE_CAP = 100; // a class is far smaller; the cap only protects the server
 const feesQuery = z.object({
   fy: z
     .string()
@@ -132,6 +143,99 @@ export function teacherRouter(deps, authenticate) {
   router.get("/teacher/students/:id", ...view, async (req, res, next) => {
     try {
       res.json(shapeForTeacher(await ownStudent(req)));
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  // Class-wide fee list, read-only: for each own-class student, billed / paid / due, head by head.
+  router.get("/teacher/fees", ...view, async (req, res, next) => {
+    try {
+      const {
+        fy = getFinancialYear(new Date()),
+        q,
+        page,
+        pageSize,
+      } = feeListQuery.parse(req.query);
+      const scope = await resolveTeacherScope(deps, req.user);
+      const empty = { billed: 0, paid: 0, due: 0 };
+      if (!scope)
+        return res.json({
+          fy,
+          page,
+          pageSize,
+          total: 0,
+          rows: [],
+          classTotals: empty,
+          truncated: false,
+        });
+      const tenantId = req.user.tenantId;
+      const { rows: students, total } = await deps.studentStore.list({
+        tenantId,
+        status: "active",
+        sort: "admissionNo",
+        dir: "asc",
+        page: 1,
+        pageSize: CLASS_FEE_CAP,
+        scope,
+      });
+      const all = await Promise.all(
+        students.map(async (s) => {
+          const ledger = await buildLedger(deps, tenantId, s, {
+            fy,
+            asOf: undefined,
+          });
+          const heads = new Map();
+          for (const inst of ledger.instalments ?? [])
+            for (const it of inst.items) {
+              const h = heads.get(it.head) ?? {
+                head: it.head,
+                label:
+                  ledger.headLabels?.[it.head] ??
+                  builtinHeadLabel(it.head) ??
+                  it.head,
+                billed: 0,
+                paid: 0,
+                due: 0,
+              };
+              h.billed += it.amount;
+              h.paid += it.paid;
+              h.due += it.due;
+              heads.set(it.head, h);
+            }
+          return {
+            id: String(s._id),
+            admissionNo: s.admissionNo,
+            name: s.name,
+            billed: ledger.totals.billed,
+            paid: ledger.totals.paid,
+            due: ledger.totals.outstanding,
+            heads: [...heads.values()],
+          };
+        }),
+      );
+      const sum = (rows, k) => rows.reduce((t, r) => t + r[k], 0);
+      const needle = (q ?? "").toLowerCase();
+      const matching = needle
+        ? all.filter(
+            (r) =>
+              r.name.toLowerCase().includes(needle) ||
+              String(r.admissionNo).toLowerCase().includes(needle),
+          )
+        : all;
+      res.json({
+        fy,
+        page,
+        pageSize,
+        total: matching.length,
+        rows: matching.slice((page - 1) * pageSize, page * pageSize),
+        classTotals: {
+          billed: sum(all, "billed"),
+          paid: sum(all, "paid"),
+          due: sum(all, "due"),
+        },
+        truncated: total > CLASS_FEE_CAP,
+      });
     } catch (err) {
       next(err);
     }

@@ -114,14 +114,16 @@ W8 (approve or reject a cancellation) and W9 (Admin direct cancel) were removed.
 3. System moves the amount from cash in hand to the bank. Cash-in-hand must not go negative (OPEN: allowed or blocked?).
 4. Audit entry written.
 
-## W13. Payroll: prepare and approve
+## W13. Payroll: prepare and finalise
 
-1. Accountant opens Payroll and prepares the monthly run (attendance from eTime PDF until the API is ready).
-2. Accountant checks the run and clicks "Send for approval".
-3. Admin reviews the run and approves, or rejects with a reason.
-4. The product records the approval only. Payroll payment is not recorded in the product.
-5. Re-finalising at a lower net is blocked while a paid salary voucher is above the new net. The paid voucher cannot be reversed any more (OPEN: what the owner wants here, P5).
-6. Changes after approval require a new run.
+Owner decision 2026-12-28: no approval step.
+
+1. Admin or Accountant opens Payroll, sets the month's settings and uploads the attendance (eTime PDF until the API is ready).
+2. They enter leave, advances and extras, review the pay and click "Finalise month". The month is frozen and who and when are saved and audited.
+3. Excel and salary slips are available after finalising. The Principal can download Excel.
+4. Only the Admin can reopen a finalised month, with a reason. The old snapshot stays as history.
+5. The product records the run only. Payroll payment is not recorded in the product. A salary voucher cannot be more than the month's net pay, and a payment cannot be more than its voucher.
+6. The Admin dashboard shows the latest finalised month, by whom and when.
 
 ## W14. Teacher edits a student's basic details
 

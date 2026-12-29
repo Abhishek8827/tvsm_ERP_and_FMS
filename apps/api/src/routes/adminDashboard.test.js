@@ -59,6 +59,14 @@ function build(forFees = async () => [], charges = []) {
     },
     rebateStore: { activeForStudents: async () => [] },
     admissionStore: { countUnlinkedPaid: async () => 2 },
+    payrollStore: {
+      latestFinal: async () => ({
+        month: "2026-11",
+        finalizedAt: "2026-12-01T05:00:00Z",
+        finalizedByName: "Meena",
+        extra: "x",
+      }),
+    },
   };
   return createApp(env, createLogger("silent"), deps);
 }
@@ -91,6 +99,11 @@ describe("dashboard overview", () => {
       unlinkedPayers: 2,
     });
     expect(r.body.cancelledToday).toEqual({ count: 2, totalPaise: 5000 });
+    expect(r.body.payroll).toEqual({
+      month: "2026-11",
+      finalizedAt: "2026-12-01T05:00:00Z",
+      finalizedByName: "Meena",
+    });
     expect(r.body.funds.cashPaise).toBe(1);
   });
 });

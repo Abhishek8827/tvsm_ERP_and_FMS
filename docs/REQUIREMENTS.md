@@ -79,13 +79,13 @@ Last updated: 2026-12-13
 
 ## G. Payroll
 
-| ID   | Requirement                                   | Acceptance                                                 |
-| ---- | --------------------------------------------- | ---------------------------------------------------------- |
-| G-01 | Accountant prepares and sends the run.        | Status "sent for approval".                                |
-| G-02 | Admin approves or rejects.                    | Approval recorded. Payment is not recorded in the product. |
-| G-03 | Attendance from eTime PDF until API is ready. | Import works. Removed after API is live.                   |
-| G-04 | Salary and bank details: Admin only in full.  | Principal sees masked values.                              |
-| G-05 | No lower-net re-finalise over a paid voucher. | Blocked until the voucher is reversed.                     |
+| ID   | Requirement                                                                                                                       | Acceptance                                                   |
+| ---- | --------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| G-01 | Admin or Accountant prepares and finalises the run. No approval step.                                                             | Month frozen; who and when saved and audited.                |
+| G-02 | Only the Admin reopens a finalised month, with a reason.                                                                          | Accountant gets 403. Payment is not recorded in the product. |
+| G-03 | Attendance from eTime PDF until API is ready.                                                                                     | Import works. Removed after API is live.                     |
+| G-04 | Salary and bank details: Admin only in full.                                                                                      | Principal sees masked values.                                |
+| G-05 | A salary voucher cannot be more than the month's net pay (less vouchers already made); a payment cannot be more than its voucher. | Refused by the server (existing rules, kept).                |
 
 ## H. Certificates
 

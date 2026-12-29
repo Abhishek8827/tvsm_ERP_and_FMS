@@ -335,3 +335,11 @@ See the Step 1 report for the list with the step each one blocks.
 - Safeguard: the Admin sees every cancellation (who, when, why) in the Receipts list ("Cancelled" filter, also reached from the dashboard) and a "Receipts cancelled today" row on the dashboard. The Principal sees the dashboard row.
 - Waiting requests are closed by `cancellations:close` (dry run, backup, `--apply --backup-taken`). Old request records stay as history. The earlier P4 decision (Accountant requests) is replaced by this one.
 - OPEN: how to correct a wrong receipt found on a later day (no cancel, no reversal). Not built.
+
+## 2026-12-29: Payroll has no approval step (owner, P5)
+
+- The Accountant prepares AND finalises payroll. No "send for approval". Admin can also do everything. Principal and Cashier and Teacher cannot write.
+- The Accountant also edits payroll settings and CL opening, and gets the Excel payroll export. Only the Admin reopens a finalised month (reason required), new permission `payroll.reopen`.
+- Safeguard: the Admin dashboard shows the latest finalised month, by whom and when.
+- Owner: "do not allow payment more than the voucher". Kept as the existing rules (salary voucher not above net pay; payment not above voucher). The old "re-finalise at a lower net" block was only written in the docs, never in code, so nothing was removed. OPEN: whether a re-finalise below an already paid voucher needs its own block.
+- Wrong receipt found on a later day (P4b OPEN): owner says keep it wrong, decide later.

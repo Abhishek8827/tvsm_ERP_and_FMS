@@ -11,6 +11,10 @@ Done: Teacher can be assigned; the Admin links a Teacher login to a staff record
 Not done: photo (P8); P4 and P5.
 P1 (#64) and P1b (#65) wait for the owner to merge.
 
+## P5 (in review): payroll without approval
+
+On `feat/p5-payroll-accountant`, stacked on P4b (PR #73). Accountant prepares, finalises and exports payroll. Only the Admin reopens. The Admin dashboard shows the latest finalised month.
+
 ## P4b (in review): direct receipt cancellation, same day only
 
 On `feat/p4b-direct-cancel`, stacked on P4 (PR #72). The approval step is gone. Admin, Cashier and Accountant cancel a receipt directly, only on the day it was issued. The Admin sees cancellations (Receipts "Cancelled" filter, "Receipts cancelled today" on the dashboard). `cancellations:close` closes waiting requests (dry run first; not run on any database).
@@ -36,7 +40,7 @@ Not verified: a browser click-through on the live site. Children admitted for ne
 | P2. Teacher scope                    | Class teacher per section. User to Employee link. Own-class list and detail. Basic edit with locked fields.                                         | Not started          |
 | P3. Accountant screens               | Expenses, reversal, deposit to bank, receipts (all), accounts reports. Confirm direct entry rules.                                                  | Built (not verified) |
 | P4. Cancellation requests            | Cashier and Accountant request. Admin approve or reject. Admin direct cancel. Verify existing code (kept from main).                                | Built (not verified) |
-| P5. Payroll approval                 | Accountant prepares and sends. Admin approves. Payment only after approval.                                                                         | Not started          |
+| P5. Payroll approval                 | Accountant prepares and finalises, no approval. Admin reopens.                                                                                      | Built (not verified) |
 | P6. Security hardening               | Known weak points (SECURITY.md section 8). Per-user rate limits. Import size limit. Hard reset decision and change. Generated protected-route list. | Not started          |
 | P7. Licence and limits               | Plan, student limit, expiry, read-only when expired.                                                                                                | Not started          |
 | P8. Photos and documents             | Storage decision. Student photo.                                                                                                                    | Not started          |

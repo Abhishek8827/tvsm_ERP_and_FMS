@@ -41,7 +41,7 @@ Full rules are in docs/ROLES.md.
 | Expenses, petty cash, bank and cash, cheques (for payments) | Built                                                           |
 | Cashbook, day book, ledgers, reports                        | Built                                                           |
 | Transfer Certificate and Bonafide                           | Built                                                           |
-| Staff, salary, payroll                                      | Built, approval flow to be changed                              |
+| Staff, salary, payroll                                      | Built. Accountant prepares and finalises, no approval           |
 | Attendance                                                  | Later, via API from the attendance website (students and staff) |
 | Examination: marks, admit cards, results, time table        | Later                                                           |
 | WhatsApp notifications                                      | wa.me link now, Cloud API later                                 |
@@ -61,7 +61,7 @@ Full rules are in docs/ROLES.md.
 - A school can have one or more bank accounts. The school sets which account receives each payment mode (OPEN: see below).
 - Expenses and cash entries by Admin or Accountant go directly into the books. No approval.
 - Receipt cancellation (owner, 2026-12-28): Admin, Cashier and Accountant cancel directly, with a reason, and only on the day the receipt was issued (IST). No approval step. The Admin sees every cancellation (Receipts "Cancelled" filter, "Receipts cancelled today" on the dashboard). Every cancellation is logged.
-- Payroll: Accountant prepares and sends, Admin approves. Payment recording is not in the product.
+- Payroll (owner, 2026-12-28): Accountant (or Admin) prepares and finalises, no approval step. Only the Admin reopens a finalised month. The Admin dashboard shows which month was finalised, by whom and when. Payment recording is not in the product.
 - Reports: the income-group lines are labelled "School fees" and "Transport".
 
 ## 6. Pricing and licence (business rules)

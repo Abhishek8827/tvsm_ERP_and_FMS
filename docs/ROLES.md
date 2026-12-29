@@ -23,8 +23,8 @@ Key: Y = yes, V = view only, N = no, D = direct (no approval), R = request (Admi
 | Cash-in-hand balance                    | Y               | Y              | Y                | N                          | V            |
 | Bank accounts (setup)                   | Y               | N              | V                | N                          | V            |
 | Cashbook, day book, ledgers             | Y               | N              | Y                | N                          | V            |
-| Payroll: prepare and send               | Y               | N              | Y                | N                          | V            |
-| Payroll: approve before payment         | Y               | N              | N                | N                          | V            |
+| Payroll: prepare, finalise, export      | Y               | N              | Y                | N                          | V (Excel)    |
+| Payroll: reopen a finalised month       | Y               | N              | N                | N                          | N            |
 | Payroll: record payment                 | Not in product  | N              | N                | N                          | N            |
 | Staff records (employees)               | Y               | N              | V (OPEN item 5)  | N                          | V            |
 | Add student                             | Y               | Y (data entry) | N                | N                          | V            |
@@ -60,7 +60,7 @@ Key: Y = yes, V = view only, N = no, D = direct (no approval), R = request (Admi
 
 ## 4. Server rules (the permission map)
 
-1. Every route declares its permission name, such as `receipt.cancel`, `student.basic.edit`, `payroll.approve`.
+1. Every route declares its permission name, such as `receipt.cancel`, `student.basic.edit`, `payroll.reopen`.
 2. One map (in `packages/shared`) lists which roles hold each permission. Routes check the map, not hand-written role lists.
 3. The check happens on the server. The UI hides buttons, but that is not security.
 4. Teacher scope is applied in the database query (only own classes), not only in the response.
@@ -94,7 +94,7 @@ Existing shorter passwords keep working until changed. Every role must be listed
 
 - Admin: all modules.
 - Cashier: Dashboard, Collect Fee, Receipts, Students (data entry), New Admissions, Fees Database and Fee Structure (read-only), concession requests, fee and receipt reports, TC and Bonafide (read-only). No Cashbook, no Expenses, no Petty Cash, no Bank & Cash, no cash deposits.
-- Accountant: Dashboard, Receipts (all), Expenses, Petty Cash, Bank & Cash, Cashbook, Payroll (prepare), Accounts reports, Fee and receipt reports.
+- Accountant: Dashboard, Receipts (all), Expenses, Petty Cash, Bank & Cash, Cashbook, Payroll (prepare, finalise, export), Accounts reports, Fee and receipt reports.
 - Teacher: Dashboard (own class), Students (own class, basic edit), Class fee view. Later: marks, admit cards, results, attendance.
 - Principal: view everything in scope, download reports. No writes.
 

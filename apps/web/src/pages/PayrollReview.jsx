@@ -66,8 +66,8 @@ function DayTable({ rows }) {
 
 /** The month's pay worked out fresh from the saved attendance. Saves nothing. */
 export function PayrollReview({ month }) {
-  const { role } = useAuth();
-  const isAdmin = role === "admin";
+  const { canDo } = useAuth();
+  const canWrite = canDo("payroll.write");
   const { notify } = useToast();
   const qc = useQueryClient();
   const [group, setGroup] = useState("");
@@ -159,18 +159,18 @@ export function PayrollReview({ month }) {
             <Button variant="secondary" onClick={excel}>
               Download Excel
             </Button>
-            {isAdmin && (
-              <>
-                <Button
-                  variant="secondary"
-                  onClick={() => slips(allSlipsHtml(data.rows, month))}
-                >
-                  Print all salary slips
-                </Button>
-                <Button variant="secondary" onClick={() => setAsking("reopen")}>
-                  Reopen month
-                </Button>
-              </>
+            {canWrite && (
+              <Button
+                variant="secondary"
+                onClick={() => slips(allSlipsHtml(data.rows, month))}
+              >
+                Print all salary slips
+              </Button>
+            )}
+            {canDo("payroll.reopen") && (
+              <Button variant="secondary" onClick={() => setAsking("reopen")}>
+                Reopen month
+              </Button>
             )}
           </>
         ) : (
@@ -179,7 +179,7 @@ export function PayrollReview({ month }) {
             <span className="text-ink-muted">
               Excel and salary slips are available after the month is finalised.
             </span>
-            {isAdmin && (
+            {canWrite && (
               <Button
                 disabled={data.blockers?.length > 0}
                 onClick={() => setAsking("finalize")}
@@ -366,7 +366,7 @@ export function PayrollReview({ month }) {
                               ))}
                             </ul>
                           )}
-                          {data.finalized && isAdmin && s && (
+                          {data.finalized && canWrite && s && (
                             <Button
                               variant="secondary"
                               className="mb-3"

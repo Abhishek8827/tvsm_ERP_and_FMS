@@ -54,7 +54,7 @@ Money tests (must pass before release):
 - Refund received: money back into cash or bank, paid down and balance due up, parts allowed, never more than the payment (also when two run at once), same key replays, failing audit rolls back, another school gets 404.
 - Rebate delete: Admin only, no reason, 204, 404 for an unknown or other school rebate, audit without values, DB test that the concession stops counting.
 - Voucher edit: details change, amount locked after a payment, staff vouchers keep payee and amount, a failing audit rolls back. No reversal route exists (404).
-- Payroll: re-finalise at a lower net is refused while a higher paid voucher exists.
+- Payroll: Accountant finalises and exports; only the Admin reopens; Principal, Cashier and Teacher are refused on every write route; salary voucher cannot exceed net pay.
 
 Built in P1: `packages/shared/src/permissions.test.js` (map rules, nav follows the map) and `apps/api/src/middleware/requirePermission.test.js` (unknown role and Owner refused everywhere; Principal refused on every write permission; Teacher only `school.view`; a static check that only `routes/owner.js` uses `requireRole`). Route-by-route Accountant tests come with P3.
 
@@ -91,7 +91,7 @@ Accounts
 
 Payroll
 
-- [ ] Accountant sends a run. Admin approves.
+- [ ] Accountant uploads attendance, finalises the month and downloads Excel. No Reopen button for the Accountant. Admin sees Reopen and the dashboard line "Payroll ... finalised by ...".
 
 Certificates
 

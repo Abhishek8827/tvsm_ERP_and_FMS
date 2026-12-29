@@ -1,3 +1,4 @@
+import { canWith } from "@erp/shared";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -6,7 +7,12 @@ import { ToastProvider } from "../components/ui";
 import { PayrollReview } from "./PayrollReview";
 
 vi.mock("../api/client", () => ({ api: vi.fn() }));
-vi.mock("../auth/AuthContext", () => ({ useAuth: () => ({ role: mockRole }) }));
+vi.mock("../auth/AuthContext", () => ({
+  useAuth: () => ({
+    role: mockRole,
+    canDo: (p) => canWith(mockRole, p, []),
+  }),
+}));
 vi.mock("../lib/printHtml", () => ({
   printHtml: vi.fn(() => Promise.resolve()),
 }));
@@ -315,6 +321,27 @@ describe("Finalise, reopen, Excel and slips", () => {
     expect(
       screen.queryByRole("button", { name: "Print salary slip" }),
     ).toBeNull();
+  });
+  it("the Accountant can finalise, export and print slips, but cannot reopen", async () => {
+    mockRole = "accountant";
+    api.mockResolvedValue(finalData());
+    show();
+    await screen.findByText(/frozen/);
+    expect(
+      screen.getByRole("button", { name: "Download Excel" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Print all salary slips" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Reopen month" })).toBeNull();
+  });
+  it("the Accountant sees Finalise month on an open month", async () => {
+    mockRole = "accountant";
+    api.mockResolvedValue(data());
+    show();
+    expect(
+      await screen.findByRole("button", { name: "Finalise month" }),
+    ).toBeInTheDocument();
   });
   it("the Principal sees no Finalise button on an open month", async () => {
     mockRole = "principal";

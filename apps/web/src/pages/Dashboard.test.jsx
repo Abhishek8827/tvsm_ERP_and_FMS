@@ -181,6 +181,26 @@ describe("Dashboard (Admin)", () => {
     expect(row).toHaveTextContent("₹3,500");
   });
 
+  it("the Admin sees which payroll month was finalised, by whom and when", async () => {
+    const usual = api.getMockImplementation();
+    api.mockImplementation(async (url) =>
+      url === "/api/dashboard/overview"
+        ? {
+            ...overview,
+            payroll: {
+              month: "2026-11",
+              finalizedAt: "2026-12-01T05:00:00Z",
+              finalizedByName: "Meena",
+            },
+          }
+        : usual(url),
+    );
+    show(<Dashboard />);
+    expect(
+      await screen.findByText("2026-11 finalised by Meena on 01 Dec 2026"),
+    ).toBeInTheDocument();
+  });
+
   it("the AK mark is the page background now (see the shell), not a tile on the Dashboard", async () => {
     show(<Dashboard />);
     await screen.findByText("Funds");

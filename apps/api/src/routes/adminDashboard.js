@@ -82,10 +82,9 @@ export function adminDashboardRouter(deps, authenticate) {
         const tenantId = req.user.tenantId;
         const fy = getFinancialYear(new Date());
         const today = todayIst();
-        const [funds, pending, rows, todayReceipts, cancellations, unlinked] =
+        const [funds, rows, todayReceipts, cancellations, unlinked] =
           await Promise.all([
             deps.moneyStore.overview(tenantId),
-            deps.moneyStore.pendingCounts(tenantId),
             buildFeeRows({
               deps,
               tenantId,
@@ -135,7 +134,7 @@ export function adminDashboardRouter(deps, authenticate) {
           classes: CLASS_KEYS.filter((k) => byClass.has(k)).map((k) =>
             byClass.get(k),
           ),
-          pending: { ...pending, cancellations, unlinkedPayers: unlinked },
+          pending: { cancellations, unlinkedPayers: unlinked },
           // The store returns groups (kind x mode); a total of only what still counts is summed here.
           today: {
             paise: todayReceipts.groups.reduce((n, g) => n + g.paise, 0),

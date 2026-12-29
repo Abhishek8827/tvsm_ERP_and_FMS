@@ -64,7 +64,6 @@ beforeEach(() => {
 
 describe("Expenses register", () => {
   const lists = {
-    "/api/money/pending": { vouchers: 1, reversals: 0 },
     "/api/vouchers?": {
       rows: [voucher()],
       total: 1,
@@ -436,6 +435,79 @@ describe("Voucher page", () => {
   });
 });
 
+describe("Voucher page: edit details (no reversal any more)", () => {
+  const open = async () => {
+    show(<ExpenseVoucher />, "/expense-vouchers/v1");
+    await screen.findByRole("heading", { name: "EXP-FY2026-27/0001" });
+  };
+
+  it("nobody sees a Reverse payment or Cancel voucher button, not even the Admin", async () => {
+    route({
+      "/api/vouchers/v1": voucher({
+        status: "approved",
+        payments: [
+          { id: "p1", seq: 1, date: "2026-06-02", mode: "cash", amountPaise: 100000, status: "active" },
+        ],
+      }),
+    }); // prettier-ignore
+    await open();
+    expect(screen.queryByRole("button", { name: /reverse/i })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Cancel voucher" })).toBeNull();
+  });
+
+  it("the Admin can fix the amount of an unpaid voucher and only the changed field is sent", async () => {
+    route({
+      "/api/vouchers/v1": (url, opts) =>
+        opts?.method === "PATCH" ? voucher() : voucher({ status: "approved" }),
+    });
+    await open();
+    await userEvent.click(screen.getByRole("button", { name: "Edit details" }));
+    const dlg = within(await screen.findByRole("dialog"));
+    const amount = dlg.getByLabelText("Amount (₹)");
+    await userEvent.clear(amount);
+    await userEvent.type(amount, "1200");
+    await userEvent.click(dlg.getByRole("button", { name: "Save changes" }));
+    await vi.waitFor(() =>
+      expect(api.mock.calls.some((c) => c[1]?.method === "PATCH")).toBe(true),
+    );
+    const patch = api.mock.calls.find((c) => c[1]?.method === "PATCH");
+    expect(patch[0]).toBe("/api/vouchers/v1");
+    expect(patch[1].body).toEqual({ amountPaise: 120000 });
+  });
+
+  it("the Accountant can edit details but has no amount field", async () => {
+    role = "accountant";
+    route({ "/api/vouchers/v1": voucher({ status: "approved" }) });
+    await open();
+    await userEvent.click(screen.getByRole("button", { name: "Edit details" }));
+    const dlg = within(await screen.findByRole("dialog"));
+    expect(dlg.getByLabelText("Particulars")).toBeInTheDocument();
+    expect(dlg.queryByLabelText("Amount (₹)")).toBeNull();
+  });
+
+  it("once a payment exists even the Admin cannot edit the amount", async () => {
+    route({
+      "/api/vouchers/v1": voucher({
+        status: "approved",
+        payments: [
+          { id: "p1", seq: 1, date: "2026-06-02", mode: "cash", amountPaise: 100000, status: "active" },
+        ],
+      }),
+    }); // prettier-ignore
+    await open();
+    await userEvent.click(screen.getByRole("button", { name: "Edit details" }));
+    const dlg = within(await screen.findByRole("dialog"));
+    expect(dlg.queryByLabelText("Amount (₹)")).toBeNull();
+  });
+
+  it("the Principal has no Edit button", async () => {
+    role = "principal";
+    route({ "/api/vouchers/v1": voucher({ status: "approved" }) });
+    await open();
+    expect(screen.queryByRole("button", { name: "Edit details" })).toBeNull();
+  });
+});
+
 describe("Petty cash", () => {
   const summary = {
     balancePaise: 420000,
@@ -611,22 +683,20 @@ describe("Expense Vouchers and Payments pages (split)", () => {
     approvedBy: "Principal", status: "active", ...over,
   }); // prettier-ignore
 
-  it("Vouchers page has a Reversal requests section that shows the pending count", async () => {
+  it("Vouchers page has no Reversal requests tab and never asks for pending counts", async () => {
     route({
-      "/api/money/pending": { reversals: 3 },
       "/api/vouchers?": { rows: [], total: 0, totals: {} },
       "/api/expense-heads": { heads: [] },
-      "/api/expense-reversals": { rows: [], total: 0 },
     });
     show(<ExpenseVouchers />, "/expense-vouchers");
     expect(
       await screen.findByRole("heading", { name: "Expense Vouchers" }),
     ).toBeInTheDocument();
-    expect(
-      await screen.findByRole("tab", { name: "Reversal requests (3)" }),
-    ).toBeInTheDocument();
-    // payments are no longer a tab here
-    expect(screen.queryByRole("tab", { name: "Payments" })).toBeNull();
+    expect(screen.queryByRole("tablist")).toBeNull();
+    expect(screen.queryByText(/Reversal requests/)).toBeNull();
+    expect(api.mock.calls.every((c) => !String(c[0]).includes("pending"))).toBe(
+      true,
+    );
   });
 
   it("Payments page lists payments from the payments API only", async () => {
@@ -672,7 +742,6 @@ describe("Expense Vouchers and Payments pages (split)", () => {
   it("the Principal sees both pages read-only (no New voucher)", async () => {
     role = "principal";
     route({
-      "/api/money/pending": { reversals: 0 },
       "/api/vouchers?": { rows: [voucher()], total: 1, totals: {} },
       "/api/expense-heads": { heads: [] },
     });

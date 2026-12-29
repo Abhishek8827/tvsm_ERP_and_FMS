@@ -13,7 +13,6 @@ import { errorText, parseRupees, todayInput } from "../lib/rupees";
 import {
   Badge,
   Button,
-  ConfirmDialog,
   Dialog,
   FilterBar,
   Input,
@@ -561,145 +560,6 @@ function PaymentsTab() {
   );
 }
 
-/** Reversal requests: the Admin asks and approves (reason compulsory to reject); the Principal only looks. */
-function RequestsTab({ isAdmin }) {
-  const { notify } = useToast();
-  const queryClient = useQueryClient();
-  const [acting, setActing] = useState(null); // { id, decision }
-  const [reason, setReason] = useState("");
-  const query = useQuery({
-    queryKey: ["expense-reversals"],
-    queryFn: () => api("/api/expense-reversals"),
-  });
-  const decide = useMutation({
-    mutationFn: () =>
-      api(`/api/expense-reversals/${acting.id}/${acting.decision}`, {
-        method: "POST",
-        body: acting.decision === "reject" ? { reason } : {},
-      }),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["expense-reversals"] });
-      await queryClient.invalidateQueries({ queryKey: ["vouchers"] });
-      await queryClient.invalidateQueries({ queryKey: ["expense-payments"] });
-      await queryClient.invalidateQueries({ queryKey: ["money"] });
-      notify(
-        acting.decision === "approve"
-          ? "Reversal approved."
-          : "Reversal rejected.",
-        "success",
-      );
-      setActing(null);
-    },
-    onError: (e) => notify(errorText(e), "error"),
-  });
-  const tone = {
-    requested: "warning",
-    approved: "success",
-    rejected: "danger",
-  };
-  const columns = [
-    {
-      key: "v",
-      header: "Voucher no.",
-      render: (r) => (
-        <Link
-          className="text-brand hover:underline"
-          to={`/expense-vouchers/${r.voucherId}`}
-        >
-          {r.voucherNumber}
-        </Link>
-      ),
-    },
-    {
-      key: "kind",
-      header: "What",
-      render: (r) =>
-        r.kind === "payment" ? "Payment reversal" : "Voucher cancellation",
-    },
-    {
-      key: "amount",
-      header: "Amount",
-      align: "right",
-      render: (r) => money(r.amountPaise),
-    },
-    { key: "reason", header: "Reason", render: (r) => r.reason },
-    { key: "by", header: "Asked by", render: (r) => r.requestedByName ?? "-" },
-    {
-      key: "status",
-      header: "Status",
-      render: (r) => (
-        <Badge tone={tone[r.status]}>
-          {r.status === "requested"
-            ? "Waiting"
-            : r.status === "approved"
-              ? "Approved"
-              : "Rejected"}
-        </Badge>
-      ),
-    },
-    {
-      key: "act",
-      header: "",
-      render: (r) =>
-        isAdmin && r.status === "requested" ? (
-          <div className="flex gap-2">
-            <Button
-              onClick={() => {
-                setReason("");
-                setActing({ id: r.id, decision: "approve" });
-              }}
-            >
-              Approve
-            </Button>
-            <Button
-              variant="secondary"
-              onClick={() => {
-                setReason("");
-                setActing({ id: r.id, decision: "reject" });
-              }}
-            >
-              Reject
-            </Button>
-          </div>
-        ) : null,
-    },
-  ];
-  return (
-    <>
-      <Table
-        columns={columns}
-        rows={query.data?.rows}
-        rowKey={(r) => r.id}
-        loading={query.isPending}
-        error={query.isError ? query.error.message : undefined}
-        onRetry={() => void query.refetch()}
-        emptyTitle="No reversal requests"
-        emptyDescription="A wrong payment or voucher is corrected by a request with a reason. The Principal decides."
-      />
-      <ConfirmDialog
-        open={!!acting}
-        title={
-          acting?.decision === "approve"
-            ? "Approve this reversal?"
-            : "Reject this reversal?"
-        }
-        description={
-          acting?.decision === "approve"
-            ? "The payment amount goes back to the account it was paid from. This cannot be undone."
-            : "The payment stays as it is."
-        }
-        confirmLabel={acting?.decision === "approve" ? "Approve" : "Reject"}
-        tone={acting?.decision === "approve" ? "primary" : "danger"}
-        requireReason={acting?.decision === "reject"}
-        onReasonChange={setReason}
-        loading={decide.isPending}
-        onConfirm={() => decide.mutate()}
-        onCancel={() => setActing(null)}
-      />
-    </>
-  );
-}
-
 /** Head | Vouchers amount | Payments | Balance due. Click a head to see only its vouchers. */
 function HeadsOverview({ selected, onPick }) {
   const heads = useQuery({
@@ -779,44 +639,13 @@ function HeadsOverview({ selected, onPick }) {
   );
 }
 
-/** Expense Vouchers page: the vouchers, and the reversal requests as a second section. */
+/** Expense Vouchers page: every voucher. They go straight into the books, so there is nothing to approve. */
 export function ExpenseVouchers() {
-  const { role, canDo } = useAuth();
-  const isAdmin = role === "admin";
-  const canWrite = canDo("expense.write");
-  const [tab, setTab] = useState("vouchers");
-  const pending = useQuery({
-    queryKey: ["money", "pending"],
-    queryFn: () => api("/api/money/pending"),
-    refetchInterval: 60_000,
-  });
-  const tabs = [
-    ["vouchers", "Vouchers"],
-    [
-      "requests",
-      `Reversal requests${pending.data?.reversals ? ` (${pending.data.reversals})` : ""}`,
-    ],
-  ];
+  const { canDo } = useAuth();
   return (
     <div className="flex flex-col gap-4">
-      <PageHeader title="Expense Vouchers">
-        Every expense voucher, and requests to reverse a paid voucher.
-      </PageHeader>
-      <div role="tablist" className="flex flex-wrap gap-2 border-b border-line">
-        {tabs.map(([key, label]) => (
-          <button
-            key={key}
-            role="tab"
-            aria-selected={tab === key}
-            onClick={() => setTab(key)}
-            className={`-mb-px border-b-2 px-3 py-2 text-sm font-medium ${tab === key ? "border-brand text-brand" : "border-transparent text-ink-muted hover:text-ink"}`}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-      {tab === "vouchers" && <VouchersTab canWrite={canWrite} />}
-      {tab === "requests" && <RequestsTab isAdmin={isAdmin} />}
+      <PageHeader title="Expense Vouchers">Every expense voucher.</PageHeader>
+      <VouchersTab canWrite={canDo("expense.write")} />
     </div>
   );
 }

@@ -46,12 +46,13 @@ describe("Principal approvals", () => {
     });
   });
 
-  it("lists requests with the receipt facts, and shows the other waiting items", async () => {
+  it("lists requests with the receipt facts", async () => {
     show();
     expect(await screen.findByText("Wrong amount typed")).toBeInTheDocument();
     expect(screen.getByText("Asha (7)")).toBeInTheDocument();
-    expect(await screen.findByText("No vouchers waiting")).toBeInTheDocument();
-    expect(await screen.findByText(/waiting\./)).toBeInTheDocument();
+    // Vouchers and reversals no longer wait for anybody: no such cards.
+    expect(screen.queryByText("Expense vouchers")).toBeNull();
+    expect(screen.queryByText("Expense reversal requests")).toBeNull();
   });
 
   it("approve asks first, then calls the approve endpoint", async () => {

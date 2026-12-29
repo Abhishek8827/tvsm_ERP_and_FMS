@@ -170,105 +170,13 @@ function Cancellations() {
   );
 }
 
-/** Expense vouchers left waiting. The decision itself is made on the voucher page. */
-function PendingVouchers() {
-  const query = useQuery({
-    queryKey: ["vouchers", "pending-approvals"],
-    queryFn: () => api("/api/vouchers?status=pending&pageSize=50"),
-    refetchInterval: 60_000,
-  });
-  const columns = [
-    {
-      key: "no",
-      header: "Voucher no.",
-      render: (r) => (
-        <Link
-          className="font-medium text-brand hover:underline"
-          to={`/expense-vouchers/${r.id}`}
-        >
-          {r.number}
-        </Link>
-      ),
-    },
-    { key: "date", header: "Date", render: (r) => r.date },
-    {
-      key: "amt",
-      header: "Amount",
-      align: "right",
-      render: (r) => money(r.amountPaise),
-    },
-    { key: "head", header: "Head", render: (r) => r.headName },
-    { key: "payee", header: "Payee", render: (r) => r.payeeName },
-    {
-      key: "open",
-      header: "",
-      render: (r) => (
-        <Link
-          className="text-brand hover:underline"
-          to={`/expense-vouchers/${r.id}`}
-        >
-          Review and decide
-        </Link>
-      ),
-    },
-  ];
-  return (
-    <Card title="Expense vouchers">
-      <Table
-        columns={columns}
-        rows={query.data?.rows}
-        rowKey={(r) => r.id}
-        loading={query.isPending}
-        error={query.isError ? errorText(query.error) : null}
-        onRetry={() => void query.refetch()}
-        emptyTitle="No vouchers waiting"
-      />
-    </Card>
-  );
-}
-
-function PendingReversals() {
-  const query = useQuery({
-    queryKey: ["money", "pending"],
-    queryFn: () => api("/api/money/pending"),
-    refetchInterval: 60_000,
-  });
-  return (
-    <Card title="Expense reversal requests">
-      {query.isPending && <p className="text-sm text-ink-muted">Loading…</p>}
-      {query.isError && (
-        <p className="text-sm text-danger">{errorText(query.error)}</p>
-      )}
-      {query.data && (
-        <p className="text-sm">
-          {query.data.reversals === 0 ? (
-            "No reversal requests waiting."
-          ) : (
-            <>
-              <b>{query.data.reversals}</b> waiting.{" "}
-              <Link
-                className="text-brand hover:underline"
-                to="/expense-vouchers"
-              >
-                Open Expenses, "Reversal requests" tab
-              </Link>
-            </>
-          )}
-        </p>
-      )}
-    </Card>
-  );
-}
-
 /** Admin: everything that needs a decision, in one place (the Principal is read-only). */
 export function Approvals() {
   return (
     <div className="flex flex-col gap-4">
       <PageHeader title="Approvals" />
       <Cancellations />
-      <PendingVouchers />
       <PendingCertificates />
-      <PendingReversals />
     </div>
   );
 }

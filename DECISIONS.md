@@ -287,3 +287,12 @@ See the Step 1 report for the list with the step each one blocks.
 - Teacher sees a small student view (no date of birth, caste, IDs, bank, transport) and read-only fee amounts.
 - **Cashier narrowing (owner):** with the student switch on, a Cashier cannot change status or fee start. Accountant staff edit keeps salary lines and leave (owner: "Accountant can also edit staff").
 - **[dev decision]** Class teachers are stored in their own collection (`ClassTeacher`), so the Classes save does not touch them.
+
+## 2026-12-24: Accountant screens, P3 (owner)
+
+- The Accountant can make and pay expense vouchers, add adjustments, do petty cash (including reversing a petty entry), move money between cash and banks, and use the Fees & Receipts list with the Excel export. All of it goes directly into the books.
+- **Expense reversal stays Admin-only** (owner: "do not add expense reversal"). Opening balance, bank setup and expense heads stay Admin-only.
+- **No approval step for vouchers** (owner: "remove the approval also"). A new voucher is saved as approved, with the maker as the decider. The approve and reject routes and buttons are removed.
+- **Old vouchers still waiting** (made before P3) are left as they are, shown as "Old (not approved)". They are not in the books. No migration was run.
+- Cashier keeps the cash-in-hand balance on the dashboard (owner: keep it).
+- Still OPEN: a second-person check for payments and reversals (audit B7).

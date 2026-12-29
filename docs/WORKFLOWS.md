@@ -98,7 +98,7 @@ Rebate (sibling and every rebate type):
 3. Pay it: choose the bank account or cash, and for a cheque, the cheque number. Payment is one transaction.
 4. The voucher and the payment are immutable. Corrections use W11.
 
-## W11. Reverse an expense (Admin or Accountant)
+## W11. Reverse an expense (Admin only)
 
 1. Open the voucher or payment. Click "Reverse". Enter a reason.
 2. System writes a reversal entry and updates the books in one transaction. No approval.

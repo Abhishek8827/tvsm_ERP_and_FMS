@@ -396,14 +396,14 @@ function StaffView({ isAdmin }) {
 }
 
 export function BankCash() {
-  const { role } = useAuth();
+  const { canDo } = useAuth();
   return (
     <div className="flex flex-col gap-4">
       <PageHeader title="Bank & Cash">
         School cash and every bank account. Petty cash is a separate fund (see
         Petty Cash).
       </PageHeader>
-      <StaffView isAdmin={role === "admin"} />
+      <StaffView isAdmin={canDo("transfer.write")} />
     </div>
   );
 }

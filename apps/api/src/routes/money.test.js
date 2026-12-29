@@ -12,7 +12,7 @@ const env = loadEnv({
   DEFAULT_TENANT_ID: TENANT,
 });
 const users = Object.fromEntries(
-  ["admin", "principal", "cashier"].map((r) => [
+  ["admin", "principal", "cashier", "accountant"].map((r) => [
     r,
     {
       _id: r,
@@ -161,37 +161,40 @@ const petty = {
 };
 // [method, path, body, who is allowed]
 const MATRIX = [
-  ["get", "/money/overview", null, ["admin", "principal"]],
-  ["get", "/money/pending", null, ["admin", "principal"]],
+  ["get", "/money/overview", null, ["admin", "principal", "accountant"]],
+  ["get", "/money/pending", null, ["admin", "principal", "accountant"]],
   [
     "post",
     "/money/opening",
     { account: "cash", amountPaise: 100000 },
     ["admin"],
   ],
-  ["get", "/banks/options", null, ["admin", "principal", "cashier"]],
+  [
+    "get",
+    "/banks/options",
+    null,
+    ["admin", "principal", "cashier", "accountant"],
+  ],
   ["post", "/banks", { name: "IDFC", openingPaise: 100000 }, ["admin"]],
   ["patch", `/banks/${ID}`, { active: false }, ["admin"]],
-  ["get", "/expense-heads", null, ["admin", "principal"]],
-  ["get", "/expense-heads/summary", null, ["admin", "principal"]],
-  ["get", `/vouchers?headId=${ID}`, null, ["admin", "principal"]],
+  ["get", "/expense-heads", null, ["admin", "principal", "accountant"]],
+  ["get", "/expense-heads/summary", null, ["admin", "principal", "accountant"]],
+  ["get", `/vouchers?headId=${ID}`, null, ["admin", "principal", "accountant"]],
   ["post", "/expense-heads", { name: "Stationery" }, ["admin"]],
   ["patch", `/expense-heads/${ID}`, { active: false }, ["admin"]],
   ["delete", `/expense-heads/${ID}`, null, ["admin"]],
-  ["get", "/vouchers", null, ["admin", "principal"]],
-  ["get", `/vouchers/${ID}`, null, ["admin", "principal"]],
-  ["post", "/vouchers", voucher, ["admin"]],
-  ["post", `/vouchers/${ID}/approve`, {}, ["admin"]],
-  ["post", `/vouchers/${ID}/reject`, { reason: "Not needed" }, ["admin"]],
+  ["get", "/vouchers", null, ["admin", "principal", "accountant"]],
+  ["get", `/vouchers/${ID}`, null, ["admin", "principal", "accountant"]],
+  ["post", "/vouchers", voucher, ["admin", "accountant"]],
   [
     "post",
     `/vouchers/${ID}/adjustments`,
     { amountPaise: 100, reason: "Discount", remark: "Vendor agreed" },
-    ["admin"],
+    ["admin", "accountant"],
   ],
-  ["post", `/vouchers/${ID}/payments`, payment, ["admin"]],
-  ["get", "/expense-payments", null, ["admin", "principal"]],
-  ["get", "/expense-reversals", null, ["admin", "principal"]],
+  ["post", `/vouchers/${ID}/payments`, payment, ["admin", "accountant"]],
+  ["get", "/expense-payments", null, ["admin", "principal", "accountant"]],
+  ["get", "/expense-reversals", null, ["admin", "principal", "accountant"]],
   [
     "post",
     "/expense-reversals",
@@ -205,16 +208,21 @@ const MATRIX = [
     { reason: "Not valid" },
     ["admin"],
   ],
-  ["get", "/petty/summary", null, ["admin", "principal"]],
-  ["get", "/petty", null, ["admin", "principal"]],
-  ["post", "/petty", petty, ["admin"]],
-  ["post", `/petty/${ID}/reverse`, { reason: "Entered twice" }, ["admin"]],
-  ["get", "/transfers", null, ["admin", "principal"]],
+  ["get", "/petty/summary", null, ["admin", "principal", "accountant"]],
+  ["get", "/petty", null, ["admin", "principal", "accountant"]],
+  ["post", "/petty", petty, ["admin", "accountant"]],
+  [
+    "post",
+    `/petty/${ID}/reverse`,
+    { reason: "Entered twice" },
+    ["admin", "accountant"],
+  ],
+  ["get", "/transfers", null, ["admin", "principal", "accountant"]],
   [
     "post",
     "/transfers",
     { from: "cash", to: "petty", amountPaise: 100000 },
-    ["admin"],
+    ["admin", "accountant"],
   ],
 ];
 
@@ -223,7 +231,7 @@ describe("server-side permissions for expenses, petty cash and balances", () => 
     "%s %s is allowed only for %j roles",
     async (method, path, body, allowed) => {
       const { app } = build();
-      for (const who of ["admin", "principal", "cashier"]) {
+      for (const who of ["admin", "principal", "cashier", "accountant"]) {
         const r = await send(app, method, path, who, body);
         if (allowed.includes(who))
           expect([200, 201], `${who} should be allowed`).toContain(r.status);
@@ -323,31 +331,6 @@ describe("input checks", () => {
     expect(ctx.moneyStore.createVoucher).not.toHaveBeenCalled();
   });
 
-  it("rejecting needs a reason", async () => {
-    expect(
-      (await send(ctx.app, "post", `/vouchers/${ID}/reject`, "admin", {}))
-        .status,
-    ).toBe(400);
-    expect(
-      (
-        await send(ctx.app, "post", `/vouchers/${ID}/reject`, "admin", {
-          reason: "",
-        })
-      ).status,
-    ).toBe(400);
-    expect(
-      (
-        await send(
-          ctx.app,
-          "post",
-          `/expense-reversals/${ID}/reject`,
-          "admin",
-          {},
-        )
-      ).status,
-    ).toBe(400);
-  });
-
   it("a rule refusal from the store becomes a 422 with the field; replay returns 200", async () => {
     ctx.moneyStore.createPayment.mockRejectedValueOnce(
       new ExpenseRuleError(
@@ -377,23 +360,41 @@ describe("input checks", () => {
     );
   });
 
-  it("approving a voucher that is not pending is a 409", async () => {
-    ctx.moneyStore.decideVoucher.mockResolvedValueOnce(null);
-    expect(
-      (await send(ctx.app, "post", `/vouchers/${ID2}/approve`, "admin", {}))
-        .status,
-    ).toBe(409);
+  it("there is no approve or reject step any more (direct entry): both doors are gone", async () => {
+    for (const who of ["admin", "accountant", "principal"])
+      for (const act of ["approve", "reject"])
+        expect(
+          (
+            await send(ctx.app, "post", `/vouchers/${ID}/${act}`, who, {
+              reason: "x",
+            })
+          ).status,
+          `${who} ${act}`,
+        ).toBe(404);
   });
 
-  it("approvals and creations are audited with who and what", async () => {
-    await send(ctx.app, "post", `/vouchers/${ID}/approve`, "admin", {});
-    // The fake store does not call the audit callback, so we only check that routes pass one.
-    expect(ctx.moneyStore.decideVoucher.mock.calls[0][0].audit).toBeTypeOf(
+  it("an Accountant can make a voucher and the audit callback is passed", async () => {
+    const r = await send(ctx.app, "post", "/vouchers", "accountant", voucher);
+    expect(r.status).toBe(201);
+    expect(ctx.moneyStore.createVoucher.mock.calls.at(-1)[0].audit).toBeTypeOf(
       "function",
     );
-    expect(ctx.moneyStore.decideVoucher.mock.calls[0][0].decision).toBe(
-      "approve",
-    );
+  });
+
+  it("an Accountant cannot reverse an expense, set the opening balance, set up banks or heads", async () => {
+    for (const [method, path, body] of [
+      [
+        "post",
+        "/expense-reversals",
+        { kind: "payment", targetId: ID, reason: "Wrong payee" },
+      ],
+      ["post", "/banks", { name: "IDFC", openingPaise: 100000 }],
+      ["post", "/expense-heads", { name: "Stationery" }],
+    ])
+      expect(
+        (await send(ctx.app, method, path, "accountant", body)).status,
+        path,
+      ).toBe(403);
   });
 });
 

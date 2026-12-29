@@ -113,7 +113,8 @@ describe("Dashboard (Admin)", () => {
     noPlanStudents: 0,
     feePlan: null,
     classes: [],
-    pending: { cancellations: 0, vouchers: 0, reversals: 0 },
+    pending: { unlinkedPayers: 0 },
+    cancelledToday: { count: 0, totalPaise: 0 },
     today: { paise: 0, count: 0 },
   }; // prettier-ignore
   beforeEach(() => {
@@ -162,6 +163,22 @@ describe("Dashboard (Admin)", () => {
     expect(
       await screen.findByText(/2025-26 is not closed/),
     ).toBeInTheDocument();
+  });
+
+  it("the Admin sees how many receipts were cancelled today and how much, linked to the cancelled list", async () => {
+    const usual = api.getMockImplementation();
+    api.mockImplementation(async (url) =>
+      url === "/api/dashboard/overview"
+        ? { ...overview, cancelledToday: { count: 2, totalPaise: 350000 } }
+        : usual(url),
+    );
+    show(<Dashboard />);
+    const row = (await screen.findByText("Receipts cancelled today")).closest(
+      "a",
+    );
+    expect(row).toHaveAttribute("href", "/fees-receipts?status=cancelled");
+    expect(row).toHaveTextContent("2");
+    expect(row).toHaveTextContent("₹3,500");
   });
 
   it("the AK mark is the page background now (see the shell), not a tile on the Dashboard", async () => {

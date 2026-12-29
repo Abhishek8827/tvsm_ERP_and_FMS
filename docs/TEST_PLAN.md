@@ -30,8 +30,8 @@ For every route, one row per role:
 | Route                             | Owner | Admin | Cashier | Accountant | Teacher | Principal |
 | --------------------------------- | ----- | ----- | ------- | ---------- | ------- | --------- |
 | POST /receipts                    | 403   | 201   | 201     | 403        | 403     | 403       |
-| POST /receipts/:id/cancel         | 403   | 200   | 403     | 403        | 403     | 403       |
-| POST /receipts/:id/cancel-request | 403   | 403   | 201     | 201        | 403     | 403       |
+| POST /receipts/:id/cancel         | 403   | 200   | 200     | 200        | 403     | 403       |
+| POST /receipts/:id/cancel-request | 404   | 404   | 404     | 404        | 404     | 404       |
 | ...                               |       |       |         |            |         |           |
 
 Fill the table from docs/ROLES.md. A route not in the table fails the build. (Target: add this check to CI.)
@@ -49,7 +49,7 @@ Money tests (must pass before release):
 - Mixed payment: lines sum to amount.
 - Receipt numbers: 50 parallel receipts, no gaps, no duplicates.
 - Idempotency: same key twice, one receipt.
-- Cancellation: approve, and cash and bank balances match.
+- Cancellation: same day only (an earlier day is refused for every role), the receipt number stays, totals stop counting it, a failed audit rolls it back, cancelledOn counts it.
 - Teacher fee list: own class only (query class ignored), head-wise figures, class totals, empty for no class, 403 for other roles.
 - Refund received: money back into cash or bank, paid down and balance due up, parts allowed, never more than the payment (also when two run at once), same key replays, failing audit rolls back, another school gets 404.
 - Rebate delete: Admin only, no reason, 204, 404 for an unknown or other school rebate, audit without values, DB test that the concession stops counting.
@@ -78,8 +78,9 @@ Sign-in and roles
 Fees
 
 - [ ] Collect a fee, mixed cash and UPI. Receipt printed. WhatsApp share works (once built).
-- [ ] Cancel request by Cashier. Admin sees it and approves. Receipt cancelled.
-- [ ] Admin cancels a receipt directly.
+- [ ] Cashier cancels a receipt made today, with a reason. It shows CANCELLED at once.
+- [ ] A receipt of an earlier day has no cancel button (Admin too).
+- [ ] Admin dashboard shows "Receipts cancelled today"; clicking opens the Cancelled list with who, when and why.
 - [ ] Cashier requests a concession. Admin approves. It applies only after approval.
 
 Accounts

@@ -36,7 +36,7 @@ Full rules are in docs/ROLES.md.
 | Fee structure and fee heads (school-defined)                | Built                                                           |
 | Fee collection, receipts, mixed payments                    | Built                                                           |
 | Rebates and concessions                                     | Built                                                           |
-| Receipt cancellation (request and approve)                  | Built                                                           |
+| Receipt cancellation (direct, same day only)                | Built                                                           |
 | Old dues import (carry-forward)                             | Built                                                           |
 | Expenses, petty cash, bank and cash, cheques (for payments) | Built                                                           |
 | Cashbook, day book, ledgers, reports                        | Built                                                           |
@@ -60,7 +60,7 @@ Full rules are in docs/ROLES.md.
 - Cash is "cash in hand". A "deposit to bank" entry moves cash to a bank account and records the deposit details.
 - A school can have one or more bank accounts. The school sets which account receives each payment mode (OPEN: see below).
 - Expenses and cash entries by Admin or Accountant go directly into the books. No approval.
-- Receipt cancellation: Cashier and Accountant request, Admin approves or rejects. Admin can cancel directly. Every step is logged.
+- Receipt cancellation (owner, 2026-12-28): Admin, Cashier and Accountant cancel directly, with a reason, and only on the day the receipt was issued (IST). No approval step. The Admin sees every cancellation (Receipts "Cancelled" filter, "Receipts cancelled today" on the dashboard). Every cancellation is logged.
 - Payroll: Accountant prepares and sends, Admin approves. Payment recording is not in the product.
 - Reports: the income-group lines are labelled "School fees" and "Transport".
 

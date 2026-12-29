@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   financialYearRange,
   getFinancialYear,
+  isSameIstDay,
   istDateString,
   istStartOfDay,
   nextFy,
@@ -30,6 +31,22 @@ describe("getFinancialYear (April-March, IST)", () => {
   });
 });
 describe("IST day helpers", () => {
+  it("isSameIstDay compares IST calendar days, not UTC days, and accepts ISO text", () => {
+    // 11:59 pm IST and 12:01 am IST the next day are different days, though 2 minutes apart
+    expect(
+      isSameIstDay(
+        new Date("2026-12-28T18:29:00Z"),
+        new Date("2026-12-28T18:31:00Z"),
+      ),
+    ).toBe(false);
+    // 00:30 IST and 23:30 IST of the same IST day cross the UTC midnight and are still one day
+    expect(isSameIstDay("2026-12-27T19:00:00Z", "2026-12-28T18:00:00Z")).toBe(
+      true,
+    );
+    expect(isSameIstDay("2026-12-27T00:00:00Z", "2026-12-28T00:00:00Z")).toBe(
+      false,
+    );
+  });
   it("istDateString uses the IST calendar day", () => {
     expect(istDateString(new Date("2026-10-17T19:00:00Z"))).toBe("2026-10-18"); // 00:30 IST next day
     expect(istDateString(new Date("2026-10-17T18:29:00Z"))).toBe("2026-10-17");

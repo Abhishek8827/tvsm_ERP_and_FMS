@@ -327,3 +327,11 @@ See the Step 1 report for the list with the step each one blocks.
 - `receipt.cancel.request` is now Cashier and Accountant. The Admin still approves, rejects or cancels directly; the Accountant cannot decide or cancel.
 - The Accountant does not see the Admin's cancellation list (`cancellation.view` stays Admin and Principal). They see the request status on the receipt.
 - The reason stays required for every role (existing rule, W7). Owner answered "no" to the question about the Accountant's reason; read as "no change to the rule", flagged in the P4 report for confirmation.
+
+## 2026-12-28: Receipt cancellation is direct and same-day only (owner, P4b)
+
+- The approval step is removed ("too corporate for a local office"). Admin, Cashier and Accountant cancel a receipt directly, with a reason. Principal and Teacher cannot.
+- A receipt can be cancelled only on the day it was issued (IST), for every role including the Admin. Checked on the server.
+- Safeguard: the Admin sees every cancellation (who, when, why) in the Receipts list ("Cancelled" filter, also reached from the dashboard) and a "Receipts cancelled today" row on the dashboard. The Principal sees the dashboard row.
+- Waiting requests are closed by `cancellations:close` (dry run, backup, `--apply --backup-taken`). Old request records stay as history. The earlier P4 decision (Accountant requests) is replaced by this one.
+- OPEN: how to correct a wrong receipt found on a later day (no cancel, no reversal). Not built.

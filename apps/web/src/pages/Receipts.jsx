@@ -1,6 +1,6 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { classLabel, formatINR, todayIst } from "@erp/shared";
 import { api } from "../api/client";
 import { useAuth } from "../auth/AuthContext";
@@ -50,7 +50,11 @@ export function Receipts() {
   const [to, setTo] = useState(today);
   const [kind, setKind] = useState("");
   const [mode, setMode] = useState("");
-  const [status, setStatus] = useState("");
+  const [searchParams] = useSearchParams();
+  // The Admin dashboard links here with ?status=cancelled.
+  const [status, setStatus] = useState(
+    searchParams.get("status") === "cancelled" ? "cancelled" : "",
+  );
   const [search, setSearch] = useState("");
   const [q, setQ] = useState("");
   const [page, setPage] = useState(1);
@@ -167,16 +171,15 @@ export function Receipts() {
       header: "Status",
       render: (r) =>
         r.status === "cancelled" ? (
-          <Badge tone="danger">Cancelled</Badge>
-        ) : r.status === "cancel_requested" ? (
-          <Badge tone="warning">Cancel requested</Badge>
-        ) : r.rejection ? (
-          <span>
-            <Badge tone="success">Valid</Badge>
-            <span className="mt-1 block text-xs text-danger">
-              Cancel rejected: {r.rejection.reason || "no reason written"}
-            </span>
-          </span>
+          <div>
+            <Badge tone="danger">Cancelled</Badge>
+            <p className="mt-1 text-xs text-ink-muted">
+              {r.cancellation?.reason}
+              {r.cancellation?.decidedByName
+                ? ` (by ${r.cancellation.decidedByName}, ${dateTimeText(r.cancellation.decidedAt)})`
+                : ""}
+            </p>
+          </div>
         ) : (
           <Badge tone="success">Valid</Badge>
         ),

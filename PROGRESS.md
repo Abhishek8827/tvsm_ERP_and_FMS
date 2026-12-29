@@ -11,9 +11,9 @@ Done: Teacher can be assigned; the Admin links a Teacher login to a staff record
 Not done: photo (P8); P4 and P5.
 P1 (#64) and P1b (#65) wait for the owner to merge.
 
-## P4 (in review): Accountant can request a receipt cancellation
+## P4b (in review): direct receipt cancellation, same day only
 
-On `feat/p4-accountant-cancel-request`, stacked on P2c. The existing request, approve, reject and direct-cancel code was checked against W7 to W9. Added: Accountant permission and button, role tests, and a real DB test for the approve path.
+On `feat/p4b-direct-cancel`, stacked on P4 (PR #72). The approval step is gone. Admin, Cashier and Accountant cancel a receipt directly, only on the day it was issued. The Admin sees cancellations (Receipts "Cancelled" filter, "Receipts cancelled today" on the dashboard). `cancellations:close` closes waiting requests (dry run first; not run on any database).
 
 ## Earlier: B9 (year change and dues)
 

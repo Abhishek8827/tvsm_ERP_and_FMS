@@ -28,11 +28,8 @@ export const PERMISSIONS = {
   "receipt.view": [A, P, C, AC], // list and open a receipt
   "receipt.reprint": [A, C],
   "receipt.export": [A, AC],
-  "receipt.cancel.request": [C, AC],
-  "receipt.cancel": [A],
+  "receipt.cancel": [A, C, AC], // owner 2026-12-28: direct, same day only, no approval
   "receipt.import": [A],
-  "cancellation.view": [A, P],
-  "cancellation.decide": [A],
   "dues.view": [A, P, C], // the "what is due" helper on the collect screen
   "banks.options": [A, P, C, AC], // bank names for cheque and UPI entries
   // ---- Students, classes, admissions

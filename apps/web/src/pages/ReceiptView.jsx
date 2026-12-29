@@ -6,6 +6,7 @@ import {
   classLabel,
   formatINR,
   isCustomHead,
+  isSameIstDay,
   rupeesInWords,
 } from "@erp/shared";
 import { useSchool } from "../lib/school";
@@ -375,27 +376,17 @@ export function ReceiptView() {
 
   const cancelMutation = useMutation({
     mutationFn: () =>
-      api(
-        role === "admin"
-          ? `/api/receipts/${id}/cancel`
-          : `/api/receipts/${id}/cancel-request`,
-        {
-          method: "POST",
-          body: { reason },
-        },
-      ),
+      api(`/api/receipts/${id}/cancel`, {
+        method: "POST",
+        body: { reason },
+      }),
     onSuccess: async () => {
       setCancelOpen(false);
       await queryClient.invalidateQueries({ queryKey: ["receipt", id] });
       await queryClient.invalidateQueries({ queryKey: ["receipts"] });
       await queryClient.invalidateQueries({ queryKey: ["fees-database"] });
       await queryClient.invalidateQueries({ queryKey: ["dashboard"] });
-      notify(
-        role === "admin"
-          ? "Receipt cancelled."
-          : "Cancellation request sent for approval.",
-        "success",
-      );
+      notify("Receipt cancelled.", "success");
     },
     onError: (e) =>
       notify(
@@ -415,6 +406,10 @@ export function ReceiptView() {
   const r = receipt.data;
 
   const cancelled = r.status === "cancelled";
+  // Owner rule 2026-12-28: only on the day it was issued (IST), for every role. The server checks it too.
+  const sameDay = isSameIstDay(r.issuedAt, new Date());
+  const canCancelNow =
+    r.status === "valid" && canDo("receipt.cancel") && sameDay;
   const original = fresh && !printedOnce && !cancelled;
   const canReprint = role === "cashier" || role === "admin";
   const waHref = waLink(
@@ -496,12 +491,11 @@ export function ReceiptView() {
               Send on WhatsApp
             </Button>
           )}
-          {r.status === "valid" &&
-            (role === "admin" || canDo("receipt.cancel.request")) && (
-              <Button variant="danger" onClick={() => setCancelOpen(true)}>
-                {role === "admin" ? "Cancel receipt" : "Request cancellation"}
-              </Button>
-            )}
+          {canCancelNow && (
+            <Button variant="danger" onClick={() => setCancelOpen(true)}>
+              Cancel receipt
+            </Button>
+          )}
           {role === "cashier" && (
             <Link
               to="/collect-fee"
@@ -518,33 +512,16 @@ export function ReceiptView() {
           <span className="text-sm text-ink-muted">
             {r.cancellation?.reason}
             {r.cancellation?.decidedByName
-              ? ` (by ${r.cancellation.decidedByName})`
+              ? ` (by ${r.cancellation.decidedByName}, ${dateTimeText(r.cancellation.decidedAt)})`
               : ""}
           </span>
         </div>
       )}
-      {r.status === "valid" && r.rejection && (
-        <div
-          role="status"
-          className="no-print rounded-card border border-line bg-surface p-3 text-sm"
-        >
-          <Badge tone="danger">Cancellation rejected</Badge>
-          <p className="mt-2 text-ink">
-            {r.rejection.decidedByName ? `${r.rejection.decidedByName}: ` : ""}
-            {r.rejection.reason || "No reason was written."}
-          </p>
-          <p className="text-ink-muted">
-            Your request was: {r.rejection.requestedReason}
-          </p>
-        </div>
-      )}
-      {r.status === "cancel_requested" && (
-        <div className="no-print flex items-center gap-2">
-          <Badge tone="warning">Cancellation requested</Badge>
-          <span className="text-sm text-ink-muted">
-            Waiting for approval: {r.cancellation?.reason}
-          </span>
-        </div>
+      {r.status === "valid" && canDo("receipt.cancel") && !sameDay && (
+        <p className="no-print text-sm text-ink-muted">
+          This receipt can no longer be cancelled. A receipt can be cancelled
+          only on the day it was issued.
+        </p>
       )}
       <p className="no-print text-sm text-ink-muted">
         {original
@@ -571,15 +548,9 @@ export function ReceiptView() {
       <ConfirmDialog
         open={cancelOpen}
         tone="danger"
-        title={
-          role === "admin" ? "Cancel this receipt?" : "Request cancellation?"
-        }
-        description={
-          role === "admin"
-            ? "The receipt stays on record, marked CANCELLED, and its payments stop counting, so those fees become payable again. This is written to the audit log."
-            : "The receipt stays valid until it is approved. The reason is written to the audit log."
-        }
-        confirmLabel={role === "admin" ? "Cancel receipt" : "Send request"}
+        title="Cancel this receipt?"
+        description="The receipt stays on record, marked CANCELLED, and its payments stop counting, so those fees become payable again. It cannot be undone and is written to the audit log with your name."
+        confirmLabel="Cancel receipt"
         requireReason
         onReasonChange={setReason}
         loading={cancelMutation.isPending}

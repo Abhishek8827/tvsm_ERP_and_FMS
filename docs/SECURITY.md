@@ -38,7 +38,7 @@ Last updated: 2026-12-13
 ## 5. Dangerous actions
 
 - Hard reset (erases school data): Owner only, off in production by default. Since P0 no school role can run it (the server answers 403 `OWNER_ONLY`). The Owner's screen for it is not built yet (P6); the reset code and its locks (key, security answer, password, fresh backup, audit) are kept for that.
-- Receipt cancellation: request and approval (ROLES.md). Admin direct cancel is audited.
+- Receipt cancellation: direct, same IST day only, for Admin, Cashier and Accountant (ROLES.md). Every cancel is audited with who, when and the reason, and the Admin dashboard shows the day's cancellations. There is no approval, so this is the control.
 - One email, one account: an Owner and a school login never share a sign-in account. The "Separate login" repair was **removed on 2026-12-20** (owner decision): it let an email be swapped on a person who already has history. Never change the Owner's account from a school action; a school action on a shared account is refused.
 - Bulk student delete: Admin only, audited before the delete.
 - Session close and promotion: Admin retypes own password. No settings PIN.

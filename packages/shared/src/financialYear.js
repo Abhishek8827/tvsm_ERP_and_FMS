@@ -29,6 +29,10 @@ export function istDateString(date) {
   const { year, month, day } = toIstFields(date);
   return `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
 }
+/** True when two instants (Date or ISO text) fall on the same IST calendar day (receipts can be cancelled only on that day). */
+export function isSameIstDay(a, b) {
+  return istDateString(new Date(a)) === istDateString(new Date(b));
+}
 /** UTC instant of 00:00 IST on the given "YYYY-MM-DD". */
 export function istStartOfDay(dateString) {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateString);

@@ -16,7 +16,7 @@ import {
   Table,
 } from "../components/ui";
 import { EditOldFeesDialog } from "./EditOldFeesDialog";
-import { dateText } from "../lib/dates";
+import { dateText, dateTimeText } from "../lib/dates";
 
 const money = (p) => formatINR(p ?? 0, { hideZeroPaise: true });
 const MODE_LABEL = { cash: "Cash", upi: "UPI / QR" };
@@ -155,12 +155,10 @@ export function StudentFeeDetails() {
             <p className="mt-1 text-xs text-ink-muted">
               {r.cancellation?.reason}
               {r.cancellation?.decidedByName
-                ? ` (by ${r.cancellation.decidedByName})`
+                ? ` (by ${r.cancellation.decidedByName}${r.cancellation.decidedAt ? `, ${dateTimeText(r.cancellation.decidedAt)}` : ""})`
                 : ""}
             </p>
           </div>
-        ) : r.status === "cancel_requested" ? (
-          <Badge tone="warning">Cancellation requested</Badge>
         ) : (
           <Badge tone="success">Valid</Badge>
         ),

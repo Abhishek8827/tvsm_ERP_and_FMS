@@ -515,14 +515,18 @@ function Overview() {
       />
       <div className="grid items-start gap-4 lg:grid-cols-[24rem_minmax(0,1fr)]">
         <ClassStrength />
-        <Card title="Waiting for a decision" icon="doc">
+        <Card title="Watch and follow up" icon="doc">
           <div className="flex flex-col gap-3">
             <WaitingRow
               icon="receipt"
-              label="Receipt cancellations"
-              count={d.pending.cancellations}
-              caption="awaiting a decision"
-              to="/approvals"
+              label="Receipts cancelled today"
+              count={d.cancelledToday?.count ?? 0}
+              caption={
+                d.cancelledToday?.count
+                  ? `${money(d.cancelledToday.totalPaise)} removed from today's collection`
+                  : "none today"
+              }
+              to="/fees-receipts?status=cancelled"
             />
             <WaitingRow
               icon="cap"

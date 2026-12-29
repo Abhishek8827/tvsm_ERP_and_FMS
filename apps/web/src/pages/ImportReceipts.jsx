@@ -203,7 +203,7 @@ export function ImportReceipts() {
       <ConfirmDialog
         open={ask}
         title={`Import ${result?.ready ?? 0} receipts?`}
-        description={`Totalling ${formatINR(result?.totalPaise ?? 0, { hideZeroPaise: true })}. Receipts cannot be edited after this; a mistake is fixed by a cancellation the Principal approves.`}
+        description={`Totalling ${formatINR(result?.totalPaise ?? 0, { hideZeroPaise: true })}. Receipts cannot be edited after this; a mistake can be fixed only by cancelling the receipt on the day it was issued.`}
         confirmLabel="Import receipts"
         loading={send.isPending}
         onConfirm={() => send.mutate({ commit: "true" })}

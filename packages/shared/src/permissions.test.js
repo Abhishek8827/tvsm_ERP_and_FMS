@@ -48,14 +48,14 @@ describe("the permission map", () => {
   });
   it("Cashier: collects and reprints, no Cashbook, no accounts, no payroll, no student edit rights beyond today", () => {
     expect(can("cashier", "receipt.collect")).toBe(true);
-    expect(can("cashier", "receipt.cancel.request")).toBe(true);
-    expect(can("cashier", "receipt.cancel")).toBe(false);
-    expect(can("accountant", "receipt.cancel.request")).toBe(true);
-    expect(can("accountant", "receipt.cancel")).toBe(false);
-    expect(can("accountant", "cancellation.decide")).toBe(false);
-    expect(can("accountant", "cancellation.view")).toBe(false);
+    // owner 2026-12-28: no approval step; Admin, Cashier and Accountant cancel directly (same day only, checked on the server)
+    for (const r of ["admin", "cashier", "accountant"])
+      expect(can(r, "receipt.cancel"), r).toBe(true);
     for (const r of ["principal", "teacher"])
-      expect(can(r, "receipt.cancel.request")).toBe(false);
+      expect(can(r, "receipt.cancel"), r).toBe(false);
+    expect(PERMISSION_NAMES).not.toContain("receipt.cancel.request");
+    expect(PERMISSION_NAMES).not.toContain("cancellation.decide");
+    expect(PERMISSION_NAMES).not.toContain("cancellation.view");
     expect(can("cashier", "cashbook.view")).toBe(false);
     expect(can("cashier", "accounts.view")).toBe(false);
     expect(can("cashier", "payroll.read")).toBe(false);
@@ -82,8 +82,6 @@ describe("the permission map", () => {
       expect(can("accountant", p), p).toBe(true);
     for (const p of [
       "receipt.collect",
-      "receipt.cancel",
-      "cancellation.decide",
       "payroll.write",
       "payroll.read",
       "student.read",
@@ -112,8 +110,6 @@ describe("the permission map", () => {
       "backup.manage",
       "system.hardreset",
       "session.close",
-      "cancellation.decide",
-      "receipt.cancel",
       "feestructure.manage",
       "payroll.write",
       "employee.write",

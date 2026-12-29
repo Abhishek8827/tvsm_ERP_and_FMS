@@ -4,6 +4,7 @@ import {
   balancesFrom,
   checkAdjustment,
   checkPayment,
+  checkRefund,
   checkPettyEntry,
   checkTransfer,
   checkVoucherInput,
@@ -111,5 +112,72 @@ describe("transfers and balances", () => {
 
   it("voucher numbers look like EXP-FY2026-27/0001", () => {
     expect(voucherNumber("2026-27", 1)).toBe("EXP-FY2026-27/0001");
+  });
+});
+
+describe("refunds received", () => {
+  const payment = {
+    status: "active",
+    amountPaise: rs(1000),
+    refundedPaise: rs(200),
+    date: "2026-06-01",
+  };
+  const ok = {
+    amountPaise: rs(300),
+    mode: "cash",
+    reason: "Paid twice",
+    date: "2026-06-05",
+  };
+  it("takes a refund up to what is left of the payment, into cash or the chosen bank", () => {
+    expect(checkRefund({ payment, input: ok })).toEqual({
+      account: "cash",
+      left: rs(800),
+    });
+    expect(
+      checkRefund({
+        payment,
+        input: { ...ok, amountPaise: rs(800), mode: "bank", bankId: "b1" },
+      }).account,
+    ).toBe("bank:b1");
+  });
+  it("refuses more than is left, a dead payment, a bad mode, no reason, an early date", () => {
+    expect(
+      code(() =>
+        checkRefund({ payment, input: { ...ok, amountPaise: rs(801) } }),
+      ),
+    ).toBe("OVER_REFUND");
+    expect(
+      code(() =>
+        checkRefund({ payment: { ...payment, status: "reversed" }, input: ok }),
+      ),
+    ).toBe("NOT_REFUNDABLE");
+    expect(
+      code(() => checkRefund({ payment, input: { ...ok, mode: "upi" } })),
+    ).toBe("BAD_MODE");
+    expect(
+      code(() => checkRefund({ payment, input: { ...ok, mode: "bank" } })),
+    ).toBe("BANK_REQUIRED");
+    expect(
+      code(() => checkRefund({ payment, input: { ...ok, bankId: "b1" } })),
+    ).toBe("BAD_MODE");
+    expect(
+      code(() => checkRefund({ payment, input: { ...ok, reason: " " } })),
+    ).not.toBe(null);
+    expect(
+      code(() =>
+        checkRefund({ payment, input: { ...ok, date: "2026-05-31" } }),
+      ),
+    ).toBe("BAD_DATE");
+    expect(
+      code(() => checkRefund({ payment, input: { ...ok, amountPaise: 0 } })),
+    ).not.toBe(null);
+  });
+  it("a refund lowers the paid figure and raises the balance due again", () => {
+    const voucher = { amountPaise: rs(1000), adjustments: [] };
+    expect(voucherFigures({ voucher, payments: [payment] })).toEqual({
+      paidPaise: rs(800),
+      adjustedPaise: 0,
+      balanceDuePaise: rs(200),
+    });
   });
 });

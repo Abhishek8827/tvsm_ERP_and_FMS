@@ -9,7 +9,7 @@ import { TRANSPORT_HEAD_NAME } from "@erp/shared";
 import { splitsOf } from "./receiptSplits.js";
 
 const sum = (rows, f) => rows.reduce((n, r) => n + f(r), 0);
-const EXPENSE_TYPES = ["expense_payment", "payment_reversal"];
+const EXPENSE_TYPES = ["expense_payment", "payment_reversal", "payment_refund"];
 const BANK_PREFIX = "bank:";
 // 'bank:<id>' -> '<id>' (only a real prefix is cut); anything else -> null.
 const bankIdOf = (account) =>
@@ -81,7 +81,9 @@ export function buildCashbook({
   );
   const expenseRows = expenseEntries.map((e) => {
     const p = pay.get(String(e.refId));
-    const reversal = e.type === "payment_reversal";
+    const reversal =
+      e.type === "payment_reversal" || e.type === "payment_refund";
+    const refund = e.type === "payment_refund";
     return {
       id: String(e._id),
       voucherId: p?.voucherId ? String(p.voucherId) : null,
@@ -91,6 +93,7 @@ export function buildCashbook({
       // Positive = money spent; a reversal is shown as a negative expense (money came back).
       amountPaise: -e.amountPaise,
       reversal,
+      refund,
       by: p?.authorisedBy ?? "",
       account: e.account,
       mode: accountLabel(e.account),

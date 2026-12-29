@@ -65,3 +65,7 @@ Check each against the current file before changing. Remove `CertificateRequest`
 - Every schema change is a migration script, dry run first, with a backup taken before `--apply`.
 - Old records keep working (legacy statuses stay readable).
 - Migration results are written to the audit log.
+
+## ExpenseRefund (P3c)
+
+A refund received on an expense payment. Fields: fy, seq (gap-free per FY), voucherId, voucherNumber, paymentId, date, mode (cash or bank), bankId, bankName, amountPaise, reason, returnedBy, idempotencyKey, createdBy. Immutable. Each refund also adds one ledger entry of type `payment_refund` (money in, refId = the payment). `ExpensePayment.refundedPaise` is a running total that can never pass `amountPaise` (the guard is inside the update).

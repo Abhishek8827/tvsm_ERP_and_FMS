@@ -296,7 +296,11 @@ export function Cashbook() {
                     <EntityLink to={links.voucher(e.voucherId)}>
                       {e.voucherNo}
                     </EntityLink>
-                    {e.reversal && <Badge tone="warning">reversal</Badge>}
+                    {e.refund ? (
+                      <Badge tone="warning">refund received</Badge>
+                    ) : (
+                      e.reversal && <Badge tone="warning">reversal</Badge>
+                    )}
                   </span>,
                   e.head,
                   e.payee,

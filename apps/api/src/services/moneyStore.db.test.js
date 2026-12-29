@@ -429,6 +429,105 @@ describe.skipIf(!haveDb)("money store on a real database", () => {
     ).toBeNull();
   });
 
+  it("a refund received puts the money back, lowers paid, can be repeated up to the payment, and never passes it", async () => {
+    const T = fresh();
+    const { headId } = await setup(T, { cash: rs(9000) });
+    const { voucher } = await voucherOf(T, headId, rs(4000));
+    const { payment } = await pay(T, voucher); // Rs 4000 from cash
+    const refund = (extra, k = key()) =>
+      store.createRefund({
+        tenantId: T,
+        fy: FY,
+        voucherId: voucher._id,
+        paymentId: payment._id,
+        input: {
+          date: "2026-06-03",
+          amountPaise: rs(1000),
+          mode: "cash",
+          reason: "Paid twice",
+          ...extra,
+        },
+        idempotencyKey: k,
+        user,
+      });
+    const cashBefore = (await store.overview(T)).cashPaise;
+    const first = await refund({});
+    expect(first.refund.seq).toBe(1);
+    expect((await store.overview(T)).cashPaise).toBe(cashBefore + rs(1000));
+    const v = await store.getVoucher(T, voucher._id);
+    expect(v.paidPaise).toBe(rs(3000));
+    expect(v.balanceDuePaise).toBe(rs(1000));
+    expect(v.refunds).toHaveLength(1);
+    // The same key again changes nothing (replay).
+    const k = key();
+    const a = await refund({ amountPaise: rs(500) }, k);
+    const b = await refund({ amountPaise: rs(500) }, k);
+    expect(b.replay).toBe(true);
+    expect(String(b.refund._id)).toBe(String(a.refund._id));
+    expect((await store.overview(T)).cashPaise).toBe(cashBefore + rs(1500));
+    // More than what is left (4000 - 1500 = 2500) is refused and moves no money.
+    expect(await rule(refund({ amountPaise: rs(2501) }))).toBe("OVER_REFUND");
+    expect((await store.overview(T)).cashPaise).toBe(cashBefore + rs(1500));
+    // Two refunds at the same moment can never pass the payment: only one of them wins.
+    const race = await Promise.allSettled([
+      refund({ amountPaise: rs(2000) }),
+      refund({ amountPaise: rs(2000) }),
+    ]);
+    expect(race.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+    const end = await store.getVoucher(T, voucher._id);
+    expect(end.payments[0].refundedPaise).toBe(rs(3500));
+    expect(end.paidPaise).toBe(rs(500));
+    expect((await store.overview(T)).cashPaise).toBe(cashBefore + rs(3500));
+    // The lists and head summary show the same net figure.
+    const listed = (await store.listVouchers({ tenantId: T, page: 1, pageSize: 10 })).rows[0]; // prettier-ignore
+    expect(listed.paidPaise).toBe(rs(500));
+    expect((await store.headSummary(T))[0].paidPaise).toBe(rs(500));
+  });
+
+  it("a refund can go into a bank account; a wrong bank, another school's payment, and a dead payment are refused", async () => {
+    const T = fresh();
+    const { headId, bankId } = await setup(T, { cash: rs(9000) });
+    const { voucher } = await voucherOf(T, headId, rs(4000));
+    const { payment } = await pay(T, voucher);
+    const input = { date: "2026-06-03", amountPaise: rs(1000), mode: "bank", bankId, reason: "Returned" }; // prettier-ignore
+    const base = { tenantId: T, fy: FY, voucherId: voucher._id, paymentId: payment._id, user }; // prettier-ignore
+    const bankBefore = (await store.overview(T)).banks[0].balancePaise;
+    await store.createRefund({ ...base, input, idempotencyKey: key() });
+    expect((await store.overview(T)).banks[0].balancePaise).toBe(bankBefore + rs(1000)); // prettier-ignore
+    expect(
+      await rule(store.createRefund({ ...base, input: { ...input, bankId: String(new mongoose.Types.ObjectId()) }, idempotencyKey: key() })), // prettier-ignore
+    ).toBe("BANK_NOT_FOUND");
+    expect(
+      await store.createRefund({ ...base, tenantId: fresh(), input, idempotencyKey: key() }), // prettier-ignore
+    ).toBeNull();
+  });
+
+  it("a failing audit rolls a refund back completely", async () => {
+    const T = fresh();
+    const { headId } = await setup(T, { cash: rs(9000) });
+    const { voucher } = await voucherOf(T, headId, rs(4000));
+    const { payment } = await pay(T, voucher);
+    const cash = (await store.overview(T)).cashPaise;
+    await expect(
+      store.createRefund({
+        tenantId: T,
+        fy: FY,
+        voucherId: voucher._id,
+        paymentId: payment._id,
+        input: { date: "2026-06-03", amountPaise: rs(1000), mode: "cash", reason: "Returned" }, // prettier-ignore
+        idempotencyKey: key(),
+        user,
+        audit: async () => {
+          throw new Error("audit down");
+        },
+      }),
+    ).rejects.toThrow("audit down");
+    expect((await store.overview(T)).cashPaise).toBe(cash);
+    const v = await store.getVoucher(T, voucher._id);
+    expect(v.payments[0].refundedPaise ?? 0).toBe(0);
+    expect(v.refunds).toHaveLength(0);
+  });
+
   it("a failing audit rolls a voucher edit back", async () => {
     const T = fresh();
     const { headId } = await setup(T);

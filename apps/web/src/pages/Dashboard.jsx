@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { can, classLabel, formatINR } from "@erp/shared";
 import { api } from "../api/client";
 import { useAuth } from "../auth/AuthContext";
+import { dateText } from "../lib/dates";
 import { errorText } from "../lib/rupees";
 import { useState } from "react";
 import {
@@ -528,6 +529,17 @@ function Overview() {
               }
               to="/fees-receipts?status=cancelled"
             />
+            <div className="glass flex items-center gap-3 rounded-md p-3">
+              <IconTile name="doc" box="h-10 w-10" size={20} />
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-medium text-ink">Payroll</p>
+                <p className="text-xs text-ink-muted">
+                  {d.payroll
+                    ? `${d.payroll.month} finalised${d.payroll.finalizedByName ? ` by ${d.payroll.finalizedByName}` : ""} on ${dateText(d.payroll.finalizedAt)}`
+                    : "No month finalised yet"}
+                </p>
+              </div>
+            </div>
             <WaitingRow
               icon="cap"
               label="New students paid, not linked"

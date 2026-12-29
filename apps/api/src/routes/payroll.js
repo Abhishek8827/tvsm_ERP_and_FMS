@@ -140,7 +140,7 @@ const shapeSettings = (month, doc, source) => {
 
 /**
  * Staff & Payroll, part 1: monthly settings and the e-Time Office attendance upload.
- * Admin writes; the Principal only reads; the Cashier has no access.
+ * Admin and Accountant write (the Accountant cannot reopen a finalised month); the Principal only reads; the Cashier and Teacher have no access.
  */
 export function payrollRouter(deps, authenticate) {
   const router = Router();
@@ -695,45 +695,50 @@ export function payrollRouter(deps, authenticate) {
   });
 
   // Reopen: unlock the month so it can be corrected. The old snapshot stays as history; a reason is required.
-  router.post("/payroll/reopen", ...write, async (req, res, next) => {
-    try {
-      const { month, reason } = reopenBody.parse(req.body);
-      const tenantId = req.user.tenantId;
-      const run = await deps.payrollStore.findFinalRun(tenantId, month);
-      if (!run) {
-        // Heal a half-finished reopen (the snapshot was released but the lock stayed): press again and it unlocks.
-        const stuck = await deps.payrollStore.getAttendance(tenantId, month);
-        if (stuck?.finalizedAt) {
-          await deps.payrollStore.setFinalized(tenantId, month, null);
-          return res.json({ month, finalized: false });
+  router.post(
+    "/payroll/reopen",
+    authenticate,
+    requirePermission("payroll.reopen"),
+    async (req, res, next) => {
+      try {
+        const { month, reason } = reopenBody.parse(req.body);
+        const tenantId = req.user.tenantId;
+        const run = await deps.payrollStore.findFinalRun(tenantId, month);
+        if (!run) {
+          // Heal a half-finished reopen (the snapshot was released but the lock stayed): press again and it unlocks.
+          const stuck = await deps.payrollStore.getAttendance(tenantId, month);
+          if (stuck?.finalizedAt) {
+            await deps.payrollStore.setFinalized(tenantId, month, null);
+            return res.json({ month, finalized: false });
+          }
+          throw new AppError(
+            "NOT_FINALIZED",
+            409,
+            "This month is not finalised.",
+          );
         }
-        throw new AppError(
-          "NOT_FINALIZED",
-          409,
-          "This month is not finalised.",
-        );
+        await deps.payrollStore.markReopened(tenantId, month, {
+          reopenedAt: new Date(),
+          reopenedByName: req.user.name,
+          reopenReason: reason,
+        });
+        await deps.payrollStore.setFinalized(tenantId, month, null);
+        await recordAudit(deps, req, {
+          action: "reopen",
+          entity: "payroll_run",
+          entityId: month,
+          oldValue: {
+            finalizedAt: run.finalizedAt,
+            netPaise: run.totals?.netPaise ?? null,
+          },
+          newValue: { reason },
+        });
+        res.json({ month, finalized: false });
+      } catch (err) {
+        next(err);
       }
-      await deps.payrollStore.markReopened(tenantId, month, {
-        reopenedAt: new Date(),
-        reopenedByName: req.user.name,
-        reopenReason: reason,
-      });
-      await deps.payrollStore.setFinalized(tenantId, month, null);
-      await recordAudit(deps, req, {
-        action: "reopen",
-        entity: "payroll_run",
-        entityId: month,
-        oldValue: {
-          finalizedAt: run.finalizedAt,
-          netPaise: run.totals?.netPaise ?? null,
-        },
-        newValue: { reason },
-      });
-      res.json({ month, finalized: false });
-    } catch (err) {
-      next(err);
-    }
-  });
+    },
+  );
 
   // The payroll sheet (one list, every employee). Only for a finalised month. No bank details.
   router.get("/payroll/export", ...read, async (req, res, next) => {

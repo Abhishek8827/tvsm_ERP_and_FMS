@@ -102,6 +102,13 @@ export function makePayrollStore() {
     findFinalRun: (tenantId, month) =>
       PayrollRun.findOne({ tenantId, month, status: "final" }).lean(),
 
+    /** The newest finalised month (the Admin dashboard shows who finalised it). */
+    latestFinal: (tenantId) =>
+      PayrollRun.findOne({ tenantId, status: "final" })
+        .sort({ month: -1 })
+        .select("month finalizedAt finalizedByName")
+        .lean(),
+
     /** Saves the snapshot. A second final run for the same month fails with code 11000 (unique index). */
     createRun: async (tenantId, data) =>
       (await PayrollRun.create({ ...data, tenantId })).toObject(),

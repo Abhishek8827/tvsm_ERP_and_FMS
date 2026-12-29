@@ -78,12 +78,13 @@ describe("the permission map", () => {
       "petty.write",
       "transfer.write",
       "receipt.export",
+      "payroll.read",
+      "payroll.write",
     ])
       expect(can("accountant", p), p).toBe(true);
     for (const p of [
       "receipt.collect",
-      "payroll.write",
-      "payroll.read",
+      "payroll.reopen",
       "student.read",
       "student.write",
       "user.manage",
@@ -108,10 +109,10 @@ describe("the permission map", () => {
     for (const p of [
       "user.manage",
       "backup.manage",
+      "payroll.reopen",
       "system.hardreset",
       "session.close",
       "feestructure.manage",
-      "payroll.write",
       "employee.write",
     ])
       expect(rolesWith(p), p).toEqual(["admin"]);

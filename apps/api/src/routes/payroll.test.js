@@ -15,7 +15,7 @@ const env = loadEnv({
 const mk = (id, role) => ({
   _id: id, firebaseUid: id, email: `${id}@x.com`, name: id, role, tenantId: TENANT, isActive: true,
 }); // prettier-ignore
-const users = { admin: mk("admin", "admin"), principal: mk("principal", "principal"), cashier: mk("cashier", "cashier") }; // prettier-ignore
+const users = { admin: mk("admin", "admin"), principal: mk("principal", "principal"), cashier: mk("cashier", "cashier"), accountant: mk("accountant", "accountant"), teacher: mk("teacher", "teacher") }; // prettier-ignore
 const as = (role) => ({ Authorization: `Bearer ${role}` });
 
 let app, audit, settings, attendance, people, parsed, salary, entries, openings, runs, advPaid, vouchered; // prettier-ignore
@@ -864,6 +864,22 @@ describe("finalise, reopen and the Excel sheet", () => {
       grossPaise: 2000000,
     }); // everyone has a salary
   }
+
+  it("the Accountant prepares and finalises; only the Admin reopens; Principal, Cashier, Teacher are refused", async () => {
+    await ready();
+    for (const who of ["principal", "cashier", "teacher"])
+      expect((await fin(who)).status, who).toBe(403);
+    expect((await fin("accountant")).status).toBe(201);
+    expect((await xlsx("accountant")).status).toBe(200);
+    expect((await xlsx("teacher")).status).toBe(403);
+    for (const who of ["accountant", "principal", "cashier", "teacher"])
+      expect((await reopen({ month: "2026-10", reason: "Fix leave" }, who)).status, who).toBe(403); // prettier-ignore
+    expect(runs[0].status).toBe("final");
+    expect((await reopen({ month: "2026-10", reason: "Fix leave" })).status).toBe(200); // prettier-ignore
+    expect(audit.some((e) => e.action === "finalize")).toBe(true);
+    expect((await rev("accountant")).status).toBe(200);
+    expect((await rev("teacher")).status).toBe(403);
+  });
 
   it("needs attendance, and a salary line for everyone", async () => {
     expect((await fin()).status).toBe(409);

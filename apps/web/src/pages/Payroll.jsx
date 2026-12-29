@@ -86,7 +86,7 @@ function DateList({
   );
 }
 
-function SettingsTab({ month, isAdmin }) {
+function SettingsTab({ month, canWrite }) {
   const { notify } = useToast();
   const qc = useQueryClient();
   const query = useQuery({
@@ -167,7 +167,7 @@ function SettingsTab({ month, isAdmin }) {
                     label={`${EMPLOYEE_GROUP_LABEL[g]}: ${f.label}`}
                     type={f.type}
                     value={view.timings[g][f.key]}
-                    disabled={!isAdmin}
+                    disabled={!canWrite}
                     onChange={(e) => setTiming(g, f.key, e.target.value)}
                     error={errors[`timings.${g}.${f.key}`]}
                   />
@@ -185,7 +185,7 @@ function SettingsTab({ month, isAdmin }) {
         listKey="holidays"
         rows={view.holidays}
         errors={errors}
-        disabled={!isAdmin}
+        disabled={!canWrite}
         onChange={(holidays) => edit({ holidays })}
       />
       <DateList
@@ -196,7 +196,7 @@ function SettingsTab({ month, isAdmin }) {
         listKey="relaxationDays"
         rows={view.relaxationDays}
         errors={errors}
-        disabled={!isAdmin}
+        disabled={!canWrite}
         onChange={(relaxationDays) => edit({ relaxationDays })}
       />
       <DateList
@@ -207,7 +207,7 @@ function SettingsTab({ month, isAdmin }) {
         listKey="missedPunchRelaxationDays"
         rows={view.missedPunchRelaxationDays}
         errors={errors}
-        disabled={!isAdmin}
+        disabled={!canWrite}
         onChange={(missedPunchRelaxationDays) =>
           edit({ missedPunchRelaxationDays })
         }
@@ -217,7 +217,7 @@ function SettingsTab({ month, isAdmin }) {
           {formError}
         </p>
       )}
-      {isAdmin && (
+      {canWrite && (
         <div>
           <Button loading={save.isPending} onClick={() => save.mutate()}>
             Save settings
@@ -228,7 +228,7 @@ function SettingsTab({ month, isAdmin }) {
   );
 }
 
-function AttendanceTab({ month, isAdmin }) {
+function AttendanceTab({ month, canWrite }) {
   const { notify } = useToast();
   const qc = useQueryClient();
   const input = useRef(null);
@@ -288,7 +288,7 @@ function AttendanceTab({ month, isAdmin }) {
         ) : saved.isError ? (
           <ErrorState message={saved.error.message} onRetry={saved.refetch} />
         ) : !s.saved ? (
-          <EmptyState title="No attendance uploaded for this month" description={isAdmin ? "Upload the e-Time Office monthly PDF below." : "The Admin has not uploaded it yet."} /> // prettier-ignore
+          <EmptyState title="No attendance uploaded for this month" description={canWrite ? "Upload the e-Time Office monthly PDF below." : "The Admin has not uploaded it yet."} /> // prettier-ignore
         ) : (
           <div className="flex flex-col gap-1 text-sm">
             <p>
@@ -309,7 +309,7 @@ function AttendanceTab({ month, isAdmin }) {
         )}
       </Card>
 
-      {isAdmin && (
+      {canWrite && (
         <Card title="Upload e-Time Office PDF">
           <p className="mb-3 text-xs text-ink-muted">
             Choose the monthly PDF. It is checked first and nothing is saved
@@ -434,8 +434,8 @@ function AttendanceTab({ month, isAdmin }) {
 
 /** Staff & Payroll, part 1: monthly settings and the e-Time attendance upload. */
 export function Payroll() {
-  const { role } = useAuth();
-  const isAdmin = role === "admin";
+  const { canDo } = useAuth();
+  const canWrite = canDo("payroll.write");
   const [month, setMonth] = useState(todayInput().slice(0, 7));
   const [tab, setTab] = useState("settings");
   return (
@@ -445,7 +445,7 @@ export function Payroll() {
         <p className="text-sm text-ink-muted">
           Set the month's timings and holidays, upload the e-Time Office
           attendance PDF, then review the pay.
-          {!isAdmin && " You can look only."}
+          {!canWrite && " You can look only."}
         </p>
       </div>
       <div className="flex flex-wrap items-end gap-3">
@@ -475,10 +475,10 @@ export function Payroll() {
         </div>
       </div>
       {tab === "settings" && (
-        <SettingsTab key={month} month={month} isAdmin={isAdmin} />
+        <SettingsTab key={month} month={month} canWrite={canWrite} />
       )}
       {tab === "attendance" && (
-        <AttendanceTab key={month} month={month} isAdmin={isAdmin} />
+        <AttendanceTab key={month} month={month} canWrite={canWrite} />
       )}
       {tab === "entries" && <PayrollEntries key={month} month={month} />}
       {tab === "review" && <PayrollReview key={month} month={month} />}

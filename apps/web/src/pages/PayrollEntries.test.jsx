@@ -1,3 +1,4 @@
+import { canWith } from "@erp/shared";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -6,7 +7,12 @@ import { ToastProvider } from "../components/ui";
 import { PayrollEntries } from "./PayrollEntries";
 
 vi.mock("../api/client", () => ({ api: vi.fn() }));
-vi.mock("../auth/AuthContext", () => ({ useAuth: () => ({ role: mockRole }) }));
+vi.mock("../auth/AuthContext", () => ({
+  useAuth: () => ({
+    role: mockRole,
+    canDo: (p) => canWith(mockRole, p, []),
+  }),
+}));
 import { api } from "../api/client";
 
 let mockRole = "admin";

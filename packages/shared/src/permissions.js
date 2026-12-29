@@ -82,8 +82,9 @@ export const PERMISSIONS = {
   // ---- Staff and payroll
   "employee.read": [A, P, AC], // Accountant: view only (OPEN item 5, default from ROLES.md)
   "employee.write": [A],
-  "payroll.read": [A, P],
-  "payroll.write": [A], // P5: Accountant prepares and sends, Admin approves
+  "payroll.read": [A, P, AC], // includes the Excel payroll sheet
+  "payroll.write": [A, AC], // owner 2026-12-28: Accountant prepares and finalises, no approval step
+  "payroll.reopen": [A], // unlocking a finalised month stays with the Admin (reason required)
   // ---- Administration
   "user.manage": [A],
   "backup.manage": [A],

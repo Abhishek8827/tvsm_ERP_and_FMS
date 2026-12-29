@@ -151,7 +151,7 @@ function EntryForm({ month, employees, onSaved }) {
   );
 }
 
-function ClOpening({ month, employees, isAdmin }) {
+function ClOpening({ month, employees, canWrite }) {
   const { notify } = useToast();
   const qc = useQueryClient();
   const session = sessionOfMonth(month);
@@ -208,7 +208,7 @@ function ClOpening({ month, employees, isAdmin }) {
           ))}
         </ul>
       )}
-      {isAdmin && (
+      {canWrite && (
         <div className="flex flex-wrap items-end gap-3">
           <Select
             label="Employee (CL)"
@@ -236,10 +236,10 @@ function ClOpening({ month, employees, isAdmin }) {
   );
 }
 
-/** Approved leave, forgiven punches, advances and extras for one month. Admin types; Principal looks. */
+/** Approved leave, forgiven punches, advances and extras for one month. Admin and Accountant type; Principal looks. */
 export function PayrollEntries({ month }) {
-  const { role } = useAuth();
-  const isAdmin = role === "admin";
+  const { canDo } = useAuth();
+  const canWrite = canDo("payroll.write");
   const { notify } = useToast();
   const qc = useQueryClient();
   const [removing, setRemoving] = useState(null);
@@ -274,7 +274,7 @@ export function PayrollEntries({ month }) {
           This month is finalised, so entries cannot be changed.
         </p>
       )}
-      {isAdmin && !d.locked && (
+      {canWrite && !d.locked && (
         <EntryForm month={month} employees={d.employees} onSaved={refresh} />
       )}
       <Card title="Entries this month">
@@ -313,7 +313,7 @@ export function PayrollEntries({ month }) {
                     </td>
                     <td className="px-3 py-2">{x.note || "-"}</td>
                     <td className="px-3 py-2">
-                      {isAdmin && !d.locked && (
+                      {canWrite && !d.locked && (
                         <Button
                           variant="secondary"
                           aria-label={`Remove ${x.employeeName} ${TYPE_LABEL[x.type]}`}
@@ -330,7 +330,7 @@ export function PayrollEntries({ month }) {
           </div>
         )}
       </Card>
-      <ClOpening month={month} employees={d.employees} isAdmin={isAdmin} />
+      <ClOpening month={month} employees={d.employees} canWrite={canWrite} />
       <ConfirmDialog
         open={!!removing}
         title="Remove this entry?"

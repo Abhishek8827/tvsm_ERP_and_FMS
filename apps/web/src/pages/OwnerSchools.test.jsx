@@ -132,4 +132,105 @@ describe("Owner: Schools page", () => {
       "/owner/schools/tvsm",
     );
   });
+
+  const status = (over = {}) => ({
+    enabled: true,
+    name: "TVSM School",
+    question: "First school?",
+    phrase: "ERASE ALL DATA",
+    backupFresh: true,
+    backupMinutes: 15,
+    ...over,
+  });
+  const openErase = async () => {
+    show();
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Erase data" }),
+    );
+    return screen.findByRole("dialog");
+  };
+
+  it("Erase data says so when the server has hard reset switched off, and offers no way to erase", async () => {
+    const usual = api.getMockImplementation();
+    api.mockImplementation(async (url, opts) =>
+      url.endsWith("/hard-reset/status")
+        ? { enabled: false, name: "TVSM School" }
+        : usual(url, opts),
+    );
+    const d = await openErase();
+    expect(
+      await within(d).findByText(/switched off on this server/),
+    ).toBeInTheDocument();
+    expect(
+      within(d).getByRole("button", { name: "Erase all data" }),
+    ).toBeDisabled();
+  });
+
+  it("Erase data stays off until the backup, password, key, answer, reason and exact phrase are all given; then sends them", async () => {
+    const usual = api.getMockImplementation();
+    api.mockImplementation(async (url, opts) =>
+      url.endsWith("/hard-reset/status")
+        ? status()
+        : url.endsWith("/hard-reset") && opts?.method === "POST"
+          ? (calls.push([url, opts]), { removed: { Student: 2 }, reset: [] })
+          : usual(url, opts),
+    );
+    const d = await openErase();
+    const erase = within(d).getByRole("button", { name: "Erase all data" });
+    await within(d).findByText("Backup taken");
+    expect(erase).toBeDisabled();
+    await userEvent.type(within(d).getByLabelText("Your password"), "pw");
+    await userEvent.type(within(d).getByLabelText("Reset key"), "Key-123");
+    await userEvent.type(
+      within(d).getByLabelText("First school?"),
+      "Nepanagar",
+    );
+    await userEvent.type(
+      within(d).getByLabelText("Why are you erasing everything?"),
+      "Go live clean",
+    );
+    await userEvent.type(
+      within(d).getByLabelText("Type ERASE ALL DATA to confirm"),
+      "erase all data",
+    );
+    expect(erase).toBeDisabled(); // the phrase must match exactly
+    await userEvent.clear(
+      within(d).getByLabelText("Type ERASE ALL DATA to confirm"),
+    );
+    await userEvent.type(
+      within(d).getByLabelText("Type ERASE ALL DATA to confirm"),
+      "ERASE ALL DATA",
+    );
+    expect(erase).toBeEnabled();
+    await userEvent.click(erase);
+    await waitFor(() =>
+      expect(
+        posts().some(([u]) => u === "/api/owner/schools/tvsm/hard-reset"),
+      ).toBe(true),
+    );
+    expect(
+      posts().find(([u]) => u.endsWith("/hard-reset"))[1].body,
+    ).toMatchObject({
+      password: "pw",
+      key: "Key-123",
+      phrase: "ERASE ALL DATA",
+    });
+  });
+
+  it("without a fresh backup the Erase button stays off and says the Admin must take one", async () => {
+    const usual = api.getMockImplementation();
+    api.mockImplementation(async (url, opts) =>
+      url.endsWith("/hard-reset/status")
+        ? status({ backupFresh: false })
+        : usual(url, opts),
+    );
+    const d = await openErase();
+    expect(await within(d).findByText("Backup needed")).toBeInTheDocument();
+    expect(
+      within(d).getByText(/Admin must download a backup/),
+    ).toBeInTheDocument();
+    expect(
+      within(d).getByRole("button", { name: "Erase all data" }),
+    ).toBeDisabled();
+  });
 });

@@ -37,7 +37,7 @@ Last updated: 2026-12-13
 
 ## 5. Dangerous actions
 
-- Hard reset (erases school data): Owner only, off in production by default. Since P0 no school role can run it (the server answers 403 `OWNER_ONLY`). The Owner's screen for it is not built yet (P6); the reset code and its locks (key, security answer, password, fresh backup, audit) are kept for that.
+- Hard reset (erases school data): Owner only, off in production by default. Since P0 no school role can run it (the server answers 403 `OWNER_ONLY`). The Owner runs it for one school from Owner > Schools > Erase data (P6). Locks: switched on in the server settings, reset key, security answer, the Owner's own password, the exact phrase, and a backup of that school made in the last 15 minutes by its Admin. Written to the Owner audit before the erase.
 - Receipt cancellation: direct, same IST day only, for Admin, Cashier and Accountant (ROLES.md). Every cancel is audited with who, when and the reason, and the Admin dashboard shows the day's cancellations. There is no approval, so this is the control.
 - One email, one account: an Owner and a school login never share a sign-in account. The "Separate login" repair was **removed on 2026-12-20** (owner decision): it let an email be swapped on a person who already has history. Never change the Owner's account from a school action; a school action on a shared account is refused.
 - Bulk student delete: Admin only, audited before the delete.
@@ -48,8 +48,8 @@ Last updated: 2026-12-13
 
 ## 6. Rate limits
 
-- Current: 300 requests per minute per IP. This is too low for a school behind one shared IP on fee days.
-- Target: limits per signed-in user (and per IP only for sign-in). Test with 50 concurrent staff.
+- Per signed-in user: 600 requests a minute (owner decision, P6). It runs after sign-in, so a made-up token cannot choose a bucket.
+- Per IP: 3000 a minute, only as a flood guard, so a school behind one IP is not locked out. Sign-in has its own strict limit (30 a minute per IP).
 - Strict limits on sign-in, password reset, and money routes.
 
 ## 7. Audit and logs
@@ -60,12 +60,12 @@ Last updated: 2026-12-13
 
 ## 8. Known weak points (from the code review, 2026-12-12)
 
-1. Password minimum falls back to Admin's length for unknown roles. Fix: explicit list, fail on unknown.
-2. School creation: if the database fails halfway, the sign-in account is removed, but the school record may stay. Fix: clean up database records too.
-3. User edit: the sign-in email changes before the database record. If the database step fails, the two get out of sync. Fix: change database first, or roll back.
-4. The list of protected URL prefixes in the app is typed by hand and already incomplete (for example, ledger). Fix: generate it from the routers and test it.
-5. Hard reset: school roles are refused since P0. The Owner's own screen is still to be built (P6).
-6. Rate limit per IP (see section 6).
+1. Password minimum falls back to Admin's length for unknown roles. FIXED (P0): explicit list, fails on unknown (tested).
+2. School creation: if the database fails halfway, the sign-in account is removed, but the school record may stay. FIXED (P6): the school and its profile made by that request are removed too (real DB test).
+3. User edit: the sign-in email changes before the database record. FIXED: the email can never be edited after creation (an email in an edit is refused), so the two cannot differ. Roles and on/off are saved in the database first and are re-read from it on every request.
+4. The list of protected URL prefixes in the app was typed by hand and incomplete. FIXED (P6): the list is gone. When sign-in is not set up, every /api path answers 503 (tested with routes the old list missed).
+5. Hard reset: school roles are refused since P0. FIXED (P6): the Owner's screen and route are built and tested; off by default.
+6. Rate limit per IP. FIXED (P6): per signed-in user, see section 6.
 
 ## 9. Before selling (pre-sale checklist)
 
@@ -73,7 +73,7 @@ Last updated: 2026-12-13
 - [ ] Teacher scope tested with a student outside the class (must return 404).
 - [ ] Principal write attempts refused on every write route.
 - [ ] Known weak points in section 8 fixed or accepted in writing.
-- [ ] Hard reset: Owner's screen built (school roles already refused) and tested in staging.
+- [x] Hard reset: Owner's screen built (school roles already refused). Still to do: test in staging.
 - [ ] `FIELD_ENCRYPTION_KEY` set, key backed up outside the system, restore tested.
 - [ ] Daily backup on, restore tested on a copy.
 - [ ] No secrets in the repo (run a secret scan).

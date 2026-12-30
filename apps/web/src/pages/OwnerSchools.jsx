@@ -30,11 +30,13 @@ const ACTION_TEXT = {
   update_user: "User changed",
   reset_user_password: "Password reset",
   delete_user: "User deleted",
+  hard_reset: "School data erased",
+  hard_reset_refused: "Erase refused",
 };
 
 /** The Owner's one page: every school, add a school, switch one off or on, reset an Admin's password. */
 export function OwnerSchools() {
-  const [dialog, setDialog] = useState(null); // { type: 'add' | 'off', school? }
+  const [dialog, setDialog] = useState(null); // { type: 'add' | 'off' | 'erase', school? }
   const { notify } = useToast();
   const qc = useQueryClient();
   const q = useQuery({
@@ -119,6 +121,13 @@ export function OwnerSchools() {
           >
             Users
           </Link>
+          <Button
+            variant="secondary"
+            className="!min-h-8 !px-3 text-xs"
+            onClick={() => setDialog({ type: "erase", school: s })}
+          >
+            Erase data
+          </Button>
           {s.status === "active" ? (
             <Button
               variant="danger"
@@ -213,6 +222,13 @@ export function OwnerSchools() {
 
       {dialog?.type === "add" && (
         <AddSchoolDialog onClose={() => setDialog(null)} onDone={done} />
+      )}
+      {dialog?.type === "erase" && (
+        <EraseDataDialog
+          school={dialog.school}
+          onClose={() => setDialog(null)}
+          onDone={done}
+        />
       )}
       {dialog?.type === "off" && (
         <SwitchOffDialog
@@ -369,6 +385,131 @@ function SwitchOffDialog({ school, onClose, onDone }) {
         maxLength={300}
         onChange={(e) => setReason(e.target.value)}
       />
+    </Dialog>
+  );
+}
+
+/**
+ * The Owner erases ONE school's data (students, fees, receipts, vouchers, certificates). Off unless the
+ * server allows it. The school's Admin must download a backup first; the Owner never sees that data.
+ */
+function EraseDataDialog({ school, onClose, onDone }) {
+  const { notify } = useToast();
+  const base = `/api/owner/schools/${school.tenantId}/hard-reset`;
+  const status = useQuery({
+    queryKey: ["owner-hard-reset", school.tenantId],
+    queryFn: () => api(`${base}/status`),
+    retry: false,
+  });
+  const [f, setF] = useState({
+    password: "",
+    key: "",
+    answer: "",
+    reason: "",
+    phrase: "",
+  });
+  const set = (k) => (e) => setF((x) => ({ ...x, [k]: e.target.value }));
+  const erase = useMutation({
+    mutationFn: () => api(base, { method: "POST", body: f }),
+    onSuccess: () => onDone(`${school.name}: all data erased.`),
+    onError: (e) => notify(errorText(e), "error"),
+  });
+  const st = status.data;
+  const ready =
+    st?.enabled &&
+    st.backupFresh &&
+    f.password &&
+    f.key &&
+    f.answer &&
+    f.reason.trim().length >= 5 &&
+    f.phrase === st.phrase;
+  return (
+    <Dialog
+      open
+      title={`Erase all data of ${school.name}?`}
+      onClose={onClose}
+      footer={
+        <Footer
+          onClose={onClose}
+          pending={erase.isPending}
+          ready={ready}
+          onSave={() => erase.mutate()}
+          label="Erase all data"
+          danger
+        />
+      }
+    >
+      {status.isPending && <Spinner label="Checking" />}
+      {status.isError && (
+        <ErrorState
+          message={errorText(status.error)}
+          onRetry={() => void status.refetch()}
+        />
+      )}
+      {st && !st.enabled && (
+        <p className="text-ink-muted">
+          Hard reset is switched off on this server. Nothing can be erased.
+        </p>
+      )}
+      {st?.enabled && (
+        <div className="flex flex-col gap-3">
+          <p className="text-ink-muted">
+            Erases this school&apos;s students, fees, receipts, vouchers,
+            certificates, admissions and numbers. Its users, Fee Structure,
+            settings and audit log stay. This cannot be undone.
+          </p>
+          <div className="flex flex-wrap items-center gap-3">
+            {st.backupFresh ? (
+              <Badge tone="success">Backup taken</Badge>
+            ) : (
+              <Badge tone="warning">Backup needed</Badge>
+            )}
+            <span className="text-sm text-ink-muted">
+              The school&apos;s Admin must download a backup (Backup page) in
+              the last {st.backupMinutes} minutes.
+            </span>
+            <Button
+              variant="secondary"
+              loading={status.isFetching}
+              onClick={() => void status.refetch()}
+            >
+              Check again
+            </Button>
+          </div>
+          <Input
+            label="Your password"
+            type="password"
+            autoComplete="current-password"
+            value={f.password}
+            onChange={set("password")}
+          />
+          <Input
+            label="Reset key"
+            type="password"
+            autoComplete="off"
+            value={f.key}
+            onChange={set("key")}
+          />
+          <Input
+            label={st.question}
+            autoComplete="off"
+            value={f.answer}
+            onChange={set("answer")}
+          />
+          <Input
+            label="Why are you erasing everything?"
+            value={f.reason}
+            maxLength={300}
+            onChange={set("reason")}
+          />
+          <Input
+            label={`Type ${st.phrase} to confirm`}
+            autoComplete="off"
+            value={f.phrase}
+            onChange={set("phrase")}
+          />
+        </div>
+      )}
     </Dialog>
   );
 }

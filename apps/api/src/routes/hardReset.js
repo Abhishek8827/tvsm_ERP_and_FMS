@@ -14,7 +14,7 @@ import {
 } from "../services/hardReset.js";
 import { AppError } from "../utils/errors.js";
 
-const body = z.object({
+export const hardResetBody = z.object({
   password: z.string().min(1, "Enter your password"),
   key: z.string().min(1, "Enter the reset key"),
   answer: z.string().min(1, "Answer the security question"),
@@ -99,7 +99,7 @@ export function hardResetRouter(deps, authenticate) {
           403,
           "Hard reset is switched off on this server.",
         );
-      const b = body.parse(req.body);
+      const b = hardResetBody.parse(req.body);
       const tenantId = req.user.tenantId;
       const refuse = async (what) => {
         await recordAudit(deps, req, {

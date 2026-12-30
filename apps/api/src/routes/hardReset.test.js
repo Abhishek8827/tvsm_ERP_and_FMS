@@ -195,3 +195,118 @@ describe("secret comparison and settings", () => {
     expect(loadEnv(base).HARD_RESET_ENABLED).toBe("no");
   });
 });
+
+describe("Owner hard reset of one school (P6)", () => {
+  let plat;
+  let ownerApp;
+  const school = { tenantId: "s-sps", name: "Sunrise Public School" };
+  const buildOwner = (hardReset = CFG) => {
+    plat = [];
+    ownerApp = createApp(loadEnv(base), createLogger("silent"), {
+      verifyToken: async (t) => ({
+        uid: t,
+        role: t === "owner" ? "owner" : t,
+        tenantId: t === "owner" ? undefined : T,
+      }),
+      sessionStore: { isClosed: async () => false },
+      userStore: {
+        findByFirebaseUid: async (_t, uid) => users[uid],
+        touchLogin: async () => {},
+      },
+      platformStore: {
+        findOwnerByUid: async () => ({
+          _id: "o1",
+          email: "owner@aksoftech.in",
+          name: "Owner",
+          isActive: true,
+        }),
+        schoolStatus: async () => "active",
+        getSchool: async (t) => (t === school.tenantId ? school : null),
+        audit: async (e) => plat.push(e),
+      },
+      auditStore: {
+        append: async () => {},
+        list: async () => ({
+          rows: backupAt ? [{ at: backupAt }] : [],
+          total: 0,
+        }),
+      },
+      hardReset,
+      hardResetLimit: 100,
+      verifyPassword: async () => passwordOk,
+      runWipe: async (t, opts) => {
+        wiped.push({ tenantId: t, ...opts });
+        return { removed: { Student: 3 }, reset: [] };
+      },
+    });
+  };
+  const run = (who = "owner", over = {}, t = school.tenantId) =>
+    request(ownerApp)
+      .post(`/api/owner/schools/${t}/hard-reset`)
+      .set(as(who))
+      .send({ ...good, ...over });
+  beforeEach(() => buildOwner());
+
+  it("the Owner erases that one school; the Owner audit is written first, with the reason and no values", async () => {
+    const r = await run();
+    expect(r.status).toBe(200);
+    expect(r.body.removed).toEqual({ Student: 3 });
+    expect(wiped).toHaveLength(1);
+    expect(wiped[0]).toMatchObject({ tenantId: "s-sps", role: "owner" });
+    expect(plat[0]).toMatchObject({
+      action: "hard_reset",
+      targetTenantId: "s-sps",
+    });
+    expect(JSON.stringify(plat)).not.toMatch(/pw|Key-123|nepanagar/i);
+  });
+  it("no school role can use the Owner route, and the Owner cannot use school routes", async () => {
+    for (const who of ["admin", "principal", "cashier"])
+      expect((await run(who)).status, who).toBe(403);
+    expect(
+      (await request(ownerApp).post("/api/system/hard-reset").set(as("owner")).send(good)).status,
+    ).toBe(403); // prettier-ignore
+    expect(wiped).toHaveLength(0);
+  });
+  it("is off by default; unknown school is 404", async () => {
+    buildOwner({ enabled: false });
+    const r = await run();
+    expect(r.status).toBe(403);
+    expect(r.body.error.code).toBe("HARD_RESET_DISABLED");
+    buildOwner();
+    expect((await run("owner", {}, "s-nope")).status).toBe(404);
+    expect(wiped).toHaveLength(0);
+  });
+  it("each lock refuses on its own: key, answer, password, phrase, and a backup of that school within 15 minutes", async () => {
+    expect((await run("owner", { key: "key-123" })).status).toBe(403);
+    expect((await run("owner", { answer: "wrong" })).status).toBe(403);
+    passwordOk = false;
+    expect((await run()).status).toBe(403);
+    passwordOk = true;
+    expect((await run("owner", { phrase: "erase all data" })).status).toBe(422);
+    backupAt = new Date(Date.now() - 16 * 60_000);
+    const old = await run();
+    expect(old.status).toBe(409);
+    expect(old.body.error.code).toBe("BACKUP_REQUIRED");
+    backupAt = null;
+    expect((await run()).status).toBe(409);
+    expect(wiped).toHaveLength(0);
+    // refusals of the three secrets are recorded, never the secrets themselves
+    expect(plat.filter((e) => e.action === "hard_reset_refused")).toHaveLength(
+      3,
+    );
+  });
+  it("status shows the school name, the question (never the answer) and whether a fresh backup exists", async () => {
+    const s = (
+      await request(ownerApp)
+        .get("/api/owner/schools/s-sps/hard-reset/status")
+        .set(as("owner"))
+    ).body;
+    expect(s).toMatchObject({
+      enabled: true,
+      name: "Sunrise Public School",
+      question: "First school?",
+      backupFresh: true,
+    });
+    expect(JSON.stringify(s)).not.toMatch(/nepanagar|Key-123/i);
+  });
+});

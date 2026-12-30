@@ -116,6 +116,12 @@ export function makePlatformStore() {
       forget(tenantId);
       return doc.toObject();
     },
+    /** Undo of a school creation that failed halfway. Only called for records this request just created. */
+    async discardNewSchool(tenantId, { school, profile }) {
+      if (profile) await SchoolProfile.deleteOne({ tenantId });
+      if (school) await School.deleteOne({ tenantId });
+      forget(tenantId);
+    },
     /** The school's printed identity starts with its own name and affiliation number, never TVSM's. */
     createProfile: ({ tenantId, name, affiliationNo, updatedByName }) =>
       SchoolProfile.create({

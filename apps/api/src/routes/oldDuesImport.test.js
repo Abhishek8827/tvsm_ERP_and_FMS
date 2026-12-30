@@ -88,6 +88,24 @@ describe("old fees Excel import", () => {
     }
   });
 
+  it("refuses a sheet of more than 5000 rows and a file over 5 MB, and saves nothing", async () => {
+    const { app, charges } = build();
+    const rows = Array.from({ length: 5001 }, () => ["1", 100, null]);
+    const many = await send(app, await file(rows), "true");
+    expect(many.status).toBe(400);
+    expect(many.body.error.code).toBe("TOO_MANY_ROWS");
+    // a file exactly at the row limit is still read (5000 data rows)
+    const edge = await send(app, await file(rows.slice(0, 5000)), "false");
+    expect(edge.status).toBe(200);
+    const huge = await send(
+      app,
+      Buffer.alloc(5 * 1024 * 1024 + 1024, 1),
+      "true",
+    );
+    expect(huge.status).toBe(413);
+    expect(charges).toEqual([]);
+  }, 60_000);
+
   it("is Admin only", async () => {
     const { app } = build();
     const buf = await file([["1", 100, null]]);

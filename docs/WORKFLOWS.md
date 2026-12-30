@@ -173,4 +173,9 @@ Owner decision 2026-12-28: no approval step.
 
 ## W19. Hard reset
 
-Owner only. Off in production by default. See docs/SECURITY.md section 5.
+Owner only. Off in production by default (server setting). See docs/SECURITY.md section 5.
+
+1. The school's Admin downloads a backup (Backup page).
+2. Within 15 minutes the Owner opens Owner > Schools, clicks "Erase data" on that school, and fills in: own password, reset key, security answer, the reason, and the exact phrase.
+3. The server checks every lock, writes the Owner audit, then erases the school's students, fees, receipts, vouchers, certificates, admissions and numbers. Users, Fee Structure, settings and audit log stay.
+4. A refused try (wrong key, answer or password) is written to the Owner audit, never the secret.

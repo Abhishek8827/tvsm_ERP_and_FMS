@@ -11,6 +11,10 @@ Done: Teacher can be assigned; the Admin links a Teacher login to a staff record
 Not done: photo (P8); P4 and P5.
 P1 (#64) and P1b (#65) wait for the owner to merge.
 
+## P6 (in review): security hardening
+
+On `feat/p6-security-hardening`. Per-user rate limits, school-creation cleanup, no hand-typed route list, Owner hard-reset screen and route, tests for the import size limits.
+
 ## P5 (in review): payroll without approval
 
 On `feat/p5-payroll-accountant`, stacked on P4b (PR #73). Accountant prepares, finalises and exports payroll. Only the Admin reopens. The Admin dashboard shows the latest finalised month.
@@ -41,7 +45,7 @@ Not verified: a browser click-through on the live site. Children admitted for ne
 | P3. Accountant screens               | Expenses, reversal, deposit to bank, receipts (all), accounts reports. Confirm direct entry rules.                                                  | Built (not verified) |
 | P4. Cancellation requests            | Cashier and Accountant request. Admin approve or reject. Admin direct cancel. Verify existing code (kept from main).                                | Built (not verified) |
 | P5. Payroll approval                 | Accountant prepares and finalises, no approval. Admin reopens.                                                                                      | Built (not verified) |
-| P6. Security hardening               | Known weak points (SECURITY.md section 8). Per-user rate limits. Import size limit. Hard reset decision and change. Generated protected-route list. | Not started          |
+| P6. Security hardening               | Known weak points (SECURITY.md section 8). Per-user rate limits. Import size limit. Hard reset decision and change. Generated protected-route list. | Built (not verified) |
 | P7. Licence and limits               | Plan, student limit, expiry, read-only when expired.                                                                                                | Not started          |
 | P8. Photos and documents             | Storage decision. Student photo.                                                                                                                    | Not started          |
 | P9. WhatsApp sharing                 | Mechanism decided. Receipt share. Due reminders.                                                                                                    | Not started          |
@@ -60,7 +64,7 @@ Not verified: a browser click-through on the live site. Children admitted for ne
 | Payroll                                  | Built (approval to change)                                                                |                                 |
 | Students, import, promotion              | Built (not verified)                                                                      |                                 |
 | Owner panel, school users, Owners screen | Built. "Separate login" removed 2026-12-20. Owners screen: PR open (not browser-verified) |                                 |
-| Hard reset                               | School roles refused (P0)                                                                 | Owner screen in P6              |
+| Hard reset                               | School roles refused (P0)                                                                 | Owner screen built (P6)         |
 | TC and Bonafide                          | Built (not verified)                                                                      |                                 |
 | Field encryption                         | Built. Key setup and data encryption run status unknown                                   | Check Railway                   |
 | Dependency audit                         | PR #45 on `main`                                                                          |                                 |

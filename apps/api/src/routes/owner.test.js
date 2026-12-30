@@ -102,6 +102,10 @@ function build() {
       return s;
     }),
     createProfile: vi.fn(async (p) => profiles.push(p)),
+    discardNewSchool: vi.fn(async (t, made) => {
+      if (made.profile) profiles.splice(0, profiles.length);
+      if (made.school) schools.delete(t);
+    }),
     setStatus: async (t, { status, reason }) => {
       const s = schools.get(t);
       Object.assign(s, {
@@ -347,6 +351,12 @@ describe("Owner panel: create a school", () => {
     expect(r.status).toBe(500);
     expect(firebaseAuth.deleteUser).toHaveBeenCalled();
     expect(fbUsers.size).toBe(0);
+    // the school record made before the failure is removed too; the profile never existed
+    expect(platformStore.discardNewSchool).toHaveBeenCalledWith("s-sps123", {
+      school: true,
+      profile: false,
+    });
+    expect(await platformStore.findBySchoolId(newSchool.schoolId)).toBeNull();
   });
 });
 

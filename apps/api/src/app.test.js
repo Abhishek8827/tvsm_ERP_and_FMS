@@ -28,7 +28,8 @@ describe("app foundation", () => {
     expect(res.headers["x-powered-by"]).toBeUndefined();
   });
   it("returns a JSON 404 for unknown routes", async () => {
-    const res = await request(app).get("/api/nope");
+    // Outside /api: when sign-in is not set up, every /api path answers 503 (see auth.test.js).
+    const res = await request(app).get("/nope");
     expect(res.status).toBe(404);
     expect(res.body.error.code).toBe("NOT_FOUND");
   });

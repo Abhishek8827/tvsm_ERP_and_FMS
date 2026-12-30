@@ -232,6 +232,8 @@ export function ownerRouter(deps, authenticate) {
           );
         throw err;
       }
+      // What this request has created so far, so a failure halfway leaves nothing behind.
+      const made = { school: false, profile: false };
       try {
         await auth.setCustomUserClaims(fbUser.uid, { role: "admin", tenantId });
         const school = await store.createSchool({
@@ -240,12 +242,14 @@ export function ownerRouter(deps, authenticate) {
           name: body.name,
           createdByName: req.user.name,
         });
+        made.school = true;
         await store.createProfile({
           tenantId,
           name: body.name,
           affiliationNo: body.schoolId,
           updatedByName: req.user.name,
         });
+        made.profile = true;
         await deps.userStore.create(tenantId, {
           firebaseUid: fbUser.uid,
           email: body.adminEmail,
@@ -260,8 +264,23 @@ export function ownerRouter(deps, authenticate) {
         });
         res.status(201).json(shape(school));
       } catch (err) {
-        // Do not leave a sign-in account behind that belongs to no school.
-        await auth.deleteUser(fbUser.uid).catch(() => {});
+        // Do not leave a sign-in account, a school or a profile behind that belongs to nobody.
+        await auth
+          .deleteUser(fbUser.uid)
+          .catch((e) =>
+            deps.logger?.error(
+              { err: e },
+              "school create: sign-in cleanup failed",
+            ),
+          );
+        await store
+          .discardNewSchool(tenantId, made)
+          .catch((e) =>
+            deps.logger?.error(
+              { err: e },
+              "school create: record cleanup failed",
+            ),
+          );
         throw err;
       }
     } catch (err) {

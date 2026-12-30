@@ -343,3 +343,10 @@ See the Step 1 report for the list with the step each one blocks.
 - Safeguard: the Admin dashboard shows the latest finalised month, by whom and when.
 - Owner: "do not allow payment more than the voucher". Kept as the existing rules (salary voucher not above net pay; payment not above voucher). The old "re-finalise at a lower net" block was only written in the docs, never in code, so nothing was removed. OPEN: whether a re-finalise below an already paid voucher needs its own block.
 - Wrong receipt found on a later day (P4b OPEN): owner says keep it wrong, decide later.
+
+## 2026-12-30: Security hardening (owner, P6)
+
+- Hard reset: an Owner-only screen (Owner > Schools > Erase data), off in production by default. All locks stay: server switch, reset key, security answer, the Owner's password, exact phrase, and a backup of that school in the last 15 minutes taken by its Admin.
+- Rate limits: 600 requests a minute per signed-in user. A per-IP flood guard of 3000 a minute stays. Sign-in stays at 30 a minute per IP. (Numbers chosen with the owner's yes.)
+- The hand-typed protected-route list is removed; with no sign-in set up every /api path answers 503.
+- A failed school creation now removes the school and its profile as well as the sign-in account.

@@ -9,6 +9,7 @@ import {
 } from "./middleware/errorHandler.js";
 import { requestId } from "./middleware/requestId.js";
 import { createAuthenticate } from "./middleware/authenticate.js";
+import { IP_LIMIT_PER_MIN, withUserLimit } from "./middleware/userRateLimit.js";
 import { GUARDED_PREFIXES, sessionGuard } from "./services/sessionLock.js";
 import { AppError } from "./utils/errors.js";
 import { adminDashboardRouter } from "./routes/adminDashboard.js";
@@ -23,6 +24,7 @@ import { classTeachersRouter } from "./routes/classTeachers.js";
 import { promotionRouter } from "./routes/promotion.js";
 import { sessionRouter } from "./routes/session.js";
 import { hardResetRouter } from "./routes/hardReset.js";
+import { ownerHardResetRouter } from "./routes/ownerHardReset.js";
 import { authRouter } from "./routes/auth.js";
 import { cashbookRouter } from "./routes/cashbook.js";
 import { classesRouter } from "./routes/classes.js";
@@ -46,51 +48,6 @@ import { payrollRouter } from "./routes/payroll.js";
 import { studentsRouter } from "./routes/students.js";
 import { transportRouter } from "./routes/transport.js";
 import { usersRouter } from "./routes/users.js";
-
-// Every protected area. Used for the 503 answer when sign-in is not configured.
-const PROTECTED_PREFIXES = [
-  "/api/owner",
-  "/api/admissions",
-  "/api/audit-log",
-  "/api/backup",
-  "/api/settings-lock",
-  "/api/access-rules",
-  "/api/teacher",
-  "/api/class-teachers",
-  "/api/session",
-  "/api/promotion",
-  "/api/system",
-  "/api/auth",
-  "/api/banks",
-  "/api/bonafide",
-  "/api/cashbook",
-  "/api/classes",
-  "/api/certificate-requests",
-  "/api/certificates",
-  "/api/dashboard",
-  "/api/employees",
-  "/api/payroll",
-  "/api/expense-heads",
-  "/api/expense-payments",
-  "/api/expense-reversals",
-  "/api/fee-plan",
-  "/api/fee-structure",
-  "/api/fees-database",
-  "/api/money",
-  "/api/old-dues",
-  "/api/petty",
-  "/api/rebates",
-  "/api/receipts",
-  "/api/reports",
-  "/api/search",
-  "/api/school",
-  "/api/students",
-  "/api/tc",
-  "/api/transfers",
-  "/api/transport",
-  "/api/users",
-  "/api/vouchers",
-];
 
 /**
  * `auth` = { verifyToken, userStore, auditStore, ...stores }. When it is missing (Firebase not
@@ -129,12 +86,13 @@ export function createApp(env, logger, auth) {
   );
   // Request size limit (Rule 15).
   app.use(express.json({ limit: "100kb" }));
-  // Generous default; strict limiters for login and money routes live with those routes.
+  // A flood guard per IP only. The real limit is per signed-in user (userRateLimit.js), because a whole
+  // school sits behind one IP. Strict limiters for login and money routes live with those routes.
   app.use(
     "/api",
     rateLimit({
       windowMs: 60_000,
-      limit: 300,
+      limit: IP_LIMIT_PER_MIN,
       standardHeaders: "draft-7",
       legacyHeaders: false,
     }),
@@ -190,11 +148,17 @@ export function createApp(env, logger, auth) {
       sessionRouter,
       promotionRouter,
       hardResetRouter,
+      ownerHardResetRouter,
       admissionsRouter,
     ];
-    for (const make of routers) app.use("/api", make(deps, authenticate));
+    // Every route signs the user in through this, so the per-user limit covers all of them.
+    const limitedAuthenticate = withUserLimit(authenticate);
+    for (const make of routers)
+      app.use("/api", make(deps, limitedAuthenticate));
   } else {
-    app.use(PROTECTED_PREFIXES, (req, res) => {
+    // Sign-in is not configured: every /api area answers 503. This is a catch-all (health is mounted
+    // above), so a new router can never be left out of a hand-typed list.
+    app.use("/api", (req, res) => {
       res.status(503).json({
         error: {
           code: "AUTH_NOT_CONFIGURED",

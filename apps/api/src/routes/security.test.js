@@ -1,4 +1,5 @@
 import request from "supertest";
+import { IP_LIMIT_PER_MIN } from "../middleware/userRateLimit.js";
 import { describe, expect, it } from "vitest";
 import { createApp } from "../app.js";
 import { loadEnv } from "../config/env.js";
@@ -238,12 +239,12 @@ describe("browser protections", () => {
 });
 
 describe("limits", () => {
-  it("rate limit: the 301st call in a minute gets 429 and a Retry-After", async () => {
+  it("flood guard: the 3001st call from one IP in a minute gets 429 and a Retry-After (the per-user limit is in userRateLimit.test.js)", async () => {
     const { app } = build();
     let last;
-    for (let i = 0; i < 301; i += 1)
+    for (let i = 0; i < IP_LIMIT_PER_MIN + 1; i += 1)
       last = await request(app).get("/api/health");
     expect(last.status).toBe(429);
     expect(last.headers["retry-after"]).toBeTruthy();
-  }, 60_000);
+  }, 120_000);
 });

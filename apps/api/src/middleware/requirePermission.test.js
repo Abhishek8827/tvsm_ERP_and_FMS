@@ -56,11 +56,15 @@ describe("requirePermission", () => {
 });
 
 describe("route files", () => {
-  it("only routes/owner.js still uses requireRole", () => {
+  // The platform Owner has no school permissions, so the Owner routes check the role itself.
+  it("only the Owner route files (owner.js, ownerHardReset.js) still use requireRole", () => {
     const dir = join(import.meta.dirname, "../routes");
     const bad = readdirSync(dir)
       .filter(
-        (f) => f.endsWith(".js") && !f.endsWith(".test.js") && f !== "owner.js",
+        (f) =>
+          f.endsWith(".js") &&
+          !f.endsWith(".test.js") &&
+          !["owner.js", "ownerHardReset.js"].includes(f),
       )
       .filter((f) => /requireRole/.test(readFileSync(join(dir, f), "utf8")));
     expect(bad).toEqual([]);

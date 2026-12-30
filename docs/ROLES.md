@@ -75,7 +75,7 @@ Admin only. Admission and scholar numbers are unique per school. The admission n
 
 ### 5a. Hard reset
 
-Owner only, and off in production by default.
+Owner only (Owner > Schools > Erase data), and off in production by default. No school role can run it.
 
 ## 5. Passwords by role (minimum length)
 

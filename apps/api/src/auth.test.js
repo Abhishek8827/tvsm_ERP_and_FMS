@@ -253,6 +253,19 @@ describe("when Firebase is not configured", () => {
     expect(res.body.error.code).toBe("AUTH_NOT_CONFIGURED");
     expect((await request(app).get("/api/health")).status).toBe(503); // db down in tests, route exists
   });
+  it("every other /api area answers 503 too, including routers the old hand-typed list missed", async () => {
+    for (const path of [
+      "/api/ledger/x",
+      "/api/student-import/x",
+      "/api/receipt-import/x",
+      "/api/old-fee-adjustments",
+      "/api/a-brand-new-area",
+    ]) {
+      const res = await request(app).get(path);
+      expect(res.status, path).toBe(503);
+      expect(res.body.error.code).toBe("AUTH_NOT_CONFIGURED");
+    }
+  });
 });
 
 describe("token verifier cache", () => {

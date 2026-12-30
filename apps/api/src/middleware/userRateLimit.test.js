@@ -1,4 +1,5 @@
 import express from "express";
+import rateLimit from "express-rate-limit";
 import request from "supertest";
 import { describe, expect, it } from "vitest";
 import { perUserLimiter, withUserLimit } from "./userRateLimit.js";
@@ -13,8 +14,11 @@ function build(limit) {
     req.user = { id: who, tenantId: who.startsWith("o") ? null : "s-a" };
     next();
   };
+  // Same shape as production: a per-IP flood guard first, then the per-user limit.
+  const floodGuard = rateLimit({ windowMs: 60_000, limit: 1000 });
   app.get(
     "/x",
+    floodGuard,
     withUserLimit(authenticate, perUserLimiter({ limit })),
     (_q, r) => r.json({ ok: true }),
   );

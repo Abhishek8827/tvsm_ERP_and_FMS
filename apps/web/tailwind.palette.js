@@ -3,16 +3,19 @@
  * Use these names (bg-blue-600, text-slate-700 ...) or the semantic names in tokens.css.
  */
 export const palette = {
+  // "blue" is the brand scale: it follows the AKSOFTECH purple (#654EA3 is 600), so every page that
+  // uses blue-* follows the brand without its own edit.
   blue: {
-    100: "#eff6ff",
-    200: "#dbeafe",
-    300: "#bfdbfe",
-    400: "#60a5fa",
-    500: "#3b82f6",
-    600: "#2563eb",
-    700: "#1d4ed8",
-    800: "#1e40af",
-    900: "#1e3a8a",
+    50: "#f7f4fc",
+    100: "#efeaf8",
+    200: "#e0d7f1",
+    300: "#c9bbe5",
+    400: "#a592d1",
+    500: "#8670bc",
+    600: "#654ea3",
+    700: "#523f86",
+    800: "#41326b",
+    900: "#312654",
   },
   indigo: {
     100: "#eef2ff",

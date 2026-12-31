@@ -350,3 +350,12 @@ See the Step 1 report for the list with the step each one blocks.
 - Rate limits: 600 requests a minute per signed-in user. A per-IP flood guard of 3000 a minute stays. Sign-in stays at 30 a minute per IP. (Numbers chosen with the owner's yes.)
 - The hand-typed protected-route list is removed; with no sign-in set up every /api path answers 503.
 - A failed school creation now removes the school and its profile as well as the sign-in account.
+
+## 2026-12-31: UI standard (owner, AKSOFTECH UI Standard v2)
+
+- The standard is adopted for the web app. It names React + MUI; the owner chose to keep Tailwind (no MUI, no new library). Same look, built with Tailwind tokens.
+- Brand is purple (#654EA3, dark theme #9B85DE) for TVSM too. The sidebar becomes light. Order: U1 tokens, U2 shell, U3 shared components, U4 screens, U5 QA. Owner's fix list comes after the design work.
+- Mobile bottom bar: the first 4 items of the role's own sidebar plus "More". Nothing is invented; each role sees only what the permission map allows.
+- Dates still go through the date helpers (IST). Only the look of today's date changes (a small pill in the page header).
+- Printed receipts and certificates are separate documents and are not restyled.
+- U1 note: the "blue" colour scale is now the brand purple scale, so every page that used blue-* follows the brand. Text on the soft brand fill uses its own token (brand-ink) because plain brand text failed contrast in dark mode.

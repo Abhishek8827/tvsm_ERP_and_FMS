@@ -66,6 +66,9 @@ export function AuthProvider({ service, idleMs = IDLE_TIMEOUT_MS, children }) {
   const [user, setUser] = useState(null);
   const [notice, setNotice] = useState(null);
   const [loadError, setLoadError] = useState(null);
+  // Goes up each time the server refuses a sign-in that Firebase accepted (wrong School ID, no
+  // access). The login screen watches it to stop its spinner and show the reason.
+  const [refusedCount, setRefusedCount] = useState(0);
   const announceLogin = useRef(false);
   const pendingSchoolId = useRef(""); // the School ID typed at this sign-in, checked by the server once
   const [attempt, setAttempt] = useState(0);
@@ -138,6 +141,11 @@ export function AuthProvider({ service, idleMs = IDLE_TIMEOUT_MS, children }) {
         if (err.status === 401 || err.status === 403) {
           // Signed in with Firebase but not allowed into this school's system.
           setNotice(err.message);
+          if (announceLogin.current) {
+            announceLogin.current = false;
+            pendingSchoolId.current = "";
+            setRefusedCount((n) => n + 1);
+          }
           await service.signOut();
         } else {
           // 502/503/504 or no answer = the API is not up (still starting, or restarting).
@@ -239,6 +247,7 @@ export function AuthProvider({ service, idleMs = IDLE_TIMEOUT_MS, children }) {
       canDo: (permission) =>
         canWith(user?.role, permission, user?.access ?? []),
       notice,
+      refusedCount,
       loadError,
       reconnecting,
       welcome,
@@ -253,6 +262,7 @@ export function AuthProvider({ service, idleMs = IDLE_TIMEOUT_MS, children }) {
       status,
       user,
       notice,
+      refusedCount,
       loadError,
       reconnecting,
       welcome,

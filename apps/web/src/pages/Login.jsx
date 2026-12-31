@@ -46,7 +46,7 @@ function Field({ label, error, trailing, ...input }) {
  * message are shown in plain words. Built with Tailwind like every other screen.
  */
 export function Login() {
-  const { signIn, sendPasswordReset, notice } = useAuth();
+  const { signIn, sendPasswordReset, notice, refusedCount } = useAuth();
   const [schoolId, setSchoolId] = useState(getRememberedSchoolId);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -56,6 +56,15 @@ export function Login() {
   const [busy, setBusy] = useState(false);
   const [forgot, setForgot] = useState(false); // the "Forgot password" form instead of sign in
   const [resetSent, setResetSent] = useState(false);
+
+  // Firebase accepted the password but the server refused the sign-in (for example a wrong
+  // School ID): stop the spinner and show the reason in red, where people look for errors.
+  const [seenRefusals, setSeenRefusals] = useState(refusedCount);
+  if (seenRefusals !== refusedCount) {
+    setSeenRefusals(refusedCount);
+    setBusy(false);
+    setFormError(notice ?? "");
+  }
 
   async function onForgot(e) {
     e.preventDefault();
@@ -242,7 +251,7 @@ export function Login() {
                 </p>
               </div>
 
-              {notice && (
+              {notice && notice !== formError && (
                 <p
                   role="status"
                   className="rounded-md bg-[#eff6ff] px-3 py-2 text-sm text-[#1e3a8a]"

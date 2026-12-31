@@ -147,6 +147,18 @@ export function AuthProvider({ service, idleMs = IDLE_TIMEOUT_MS, children }) {
             setRefusedCount((n) => n + 1);
           }
           await service.signOut();
+        } else if (announceLogin.current) {
+          // A fresh sign-in the server could not complete (not running, busy, or an error): say so
+          // on the login screen and let the person try again, instead of spinning for ever.
+          announceLogin.current = false;
+          pendingSchoolId.current = "";
+          setNotice(
+            [502, 503, 504, 0].includes(err.status)
+              ? "The server is not responding right now. Please wait a minute and try again."
+              : err.message,
+          );
+          setRefusedCount((n) => n + 1);
+          await service.signOut();
         } else {
           // 502/503/504 or no answer = the API is not up (still starting, or restarting).
           const down = [502, 503, 504, 0].includes(err.status);

@@ -1,3 +1,4 @@
+import { CircleAlert } from "lucide-react";
 import { useId, useState } from "react";
 import { useForceLight } from "../layout/theme";
 import { SOFTWARE } from "@erp/shared";
@@ -5,7 +6,20 @@ import { getRememberedSchoolId } from "../auth/rememberedSchool";
 import { useAuth } from "../auth/AuthContext";
 
 /** One labelled field with its own error line (the line keeps its height, so the card never jumps). */
-function Field({ label, error, trailing, ...input }) {
+/** The red message above the button: icon + words (never colour alone), read out when it appears. */
+function ErrorNote({ children }) {
+  return (
+    <p
+      role="alert"
+      className="flex items-start gap-2 rounded-input border border-danger/30 bg-danger-soft px-3 py-2 text-secondary text-danger"
+    >
+      <CircleAlert size={18} className="mt-0.5 shrink-0" aria-hidden="true" />
+      <span>{children}</span>
+    </p>
+  );
+}
+
+function Field({ label, error, invalid, trailing, ...input }) {
   const id = useId();
   return (
     <div>
@@ -15,10 +29,12 @@ function Field({ label, error, trailing, ...input }) {
       <div className="relative">
         <input
           id={id}
-          aria-invalid={error ? true : undefined}
+          aria-invalid={error || invalid ? true : undefined}
           aria-describedby={error ? `${id}-err` : undefined}
           className={`min-h-11 w-full rounded-input border bg-surface px-3.5 text-base text-ink outline-none transition-shadow focus:border-brand focus:ring-4 focus:ring-brand/15 ${
-            error ? "border-danger" : "border-line hover:border-brand/40"
+            error || invalid
+              ? "border-danger"
+              : "border-line hover:border-brand/40"
           } ${trailing ? "pr-16" : ""}`}
           {...input}
         />
@@ -119,47 +135,22 @@ export function Login() {
       className="flex min-h-dvh flex-col items-center justify-center overflow-x-hidden px-4 py-6 sm:px-6"
       style={{ backgroundColor: "rgb(var(--bg-app))" }}
     >
-      <div className="grid w-full max-w-sm overflow-hidden rounded-card border border-line bg-surface shadow-lift lg:max-w-4xl lg:grid-cols-[1.1fr_1fr]">
-        {/* Company panel: a slim header on phones, a full side panel on desktop */}
-        <section className="flex items-center gap-3 border-b border-line bg-app px-5 py-3 lg:flex-col lg:items-start lg:justify-between lg:gap-8 lg:border-b-0 lg:border-r lg:px-9 lg:py-9">
-          <div className="flex items-center gap-3 lg:flex-col lg:items-start lg:gap-5">
-            <img
-              src="/ak.jpg"
-              alt="Aksoftech logo"
-              className="h-10 w-10 shrink-0 rounded-full bg-white object-contain lg:h-20 lg:w-20"
-            />
-            <div>
-              <h1 className="text-lg font-extrabold leading-tight tracking-tight text-brand-ink lg:text-3xl">
-                Aksoftech ERP
-              </h1>
-              <p className="text-xs text-ink-muted lg:mt-2 lg:text-base">
-                School ERP &amp; fee management
-              </p>
-            </div>
-          </div>
-          <dl className="ml-auto hidden text-sm text-ink lg:ml-0 lg:block">
-            <dt className="text-xs font-bold text-ink-muted">Developed by</dt>
-            <dd className="font-semibold text-ink">{SOFTWARE.madeBy}</dd>
-            <dd>
-              <a
-                className="hover:text-brand-ink"
-                href={`tel:${SOFTWARE.phone.replace(/\s/g, "")}`}
-              >
-                {SOFTWARE.phone}
-              </a>
-            </dd>
-            <dd>
-              <a
-                className="break-all hover:text-brand-ink"
-                href={`mailto:${SOFTWARE.email}`}
-              >
-                {SOFTWARE.email}
-              </a>
-            </dd>
-          </dl>
-        </section>
+      <div className="w-full max-w-md">
+        <header className="mb-6 flex flex-col items-center text-center">
+          <img
+            src="/ak.jpg"
+            alt="Aksoftech logo"
+            className="h-16 w-16 rounded-full bg-white object-contain shadow-card"
+          />
+          <h1 className="mt-3 text-hero text-ink md:text-hero-wide">
+            Aksoftech ERP
+          </h1>
+          <p className="text-secondary text-ink-muted">
+            School ERP &amp; fee management
+          </p>
+        </header>
 
-        <div className="px-5 pb-4 pt-5 text-ink sm:px-8 sm:pb-6 sm:pt-7 lg:px-10 lg:py-10">
+        <div className="rounded-card bg-surface p-5 text-ink shadow-card sm:p-8">
           {forgot ? (
             <form
               onSubmit={onForgot}
@@ -197,14 +188,7 @@ export function Login() {
                   once and for a short time only.
                 </p>
               )}
-              {formError && (
-                <p
-                  role="alert"
-                  className="rounded-input border border-danger/30 bg-danger-soft px-3 py-2 text-sm text-danger"
-                >
-                  {formError}
-                </p>
-              )}
+              {formError && <ErrorNote>{formError}</ErrorNote>}
               <button
                 type="submit"
                 disabled={busy}
@@ -255,6 +239,7 @@ export function Login() {
               <div className="flex flex-col">
                 <Field
                   label="School ID"
+                  invalid={!!formError}
                   name="schoolId"
                   autoComplete="organization"
                   autoFocus={!schoolId}
@@ -269,6 +254,7 @@ export function Login() {
                 />
                 <Field
                   label="Email"
+                  invalid={!!formError}
                   type="email"
                   name="email"
                   autoComplete="username"
@@ -282,6 +268,7 @@ export function Login() {
                 />
                 <Field
                   label="Password"
+                  invalid={!!formError}
                   type={showPassword ? "text" : "password"}
                   name="password"
                   autoComplete="current-password"
@@ -311,14 +298,7 @@ export function Login() {
                 </button>
               </div>
 
-              {formError && (
-                <p
-                  role="alert"
-                  className="rounded-input border border-danger/30 bg-danger-soft px-3 py-2 text-sm text-danger"
-                >
-                  {formError}
-                </p>
-              )}
+              {formError && <ErrorNote>{formError}</ErrorNote>}
 
               <button
                 type="submit"
@@ -336,15 +316,28 @@ export function Login() {
               </button>
             </form>
           )}
-          <p className="mt-3 text-center text-[11px] leading-relaxed text-ink-muted lg:hidden">
-            {SOFTWARE.madeBy} · {SOFTWARE.phone}
-            <br />© {SOFTWARE.year} Aksoftech · All rights reserved.
-          </p>
         </div>
+
+        <p className="mt-5 text-center text-label font-normal text-ink-muted">
+          Need help? Call{" "}
+          <a
+            className="font-semibold text-brand-ink hover:underline"
+            href={`tel:${SOFTWARE.phone.replace(/\s/g, "")}`}
+          >
+            {SOFTWARE.phone}
+          </a>{" "}
+          or write to{" "}
+          <a
+            className="break-all font-semibold text-brand-ink hover:underline"
+            href={`mailto:${SOFTWARE.email}`}
+          >
+            {SOFTWARE.email}
+          </a>
+        </p>
+        <p className="mt-2 text-center text-label font-normal text-ink-muted">
+          © {SOFTWARE.year} Aksoftech · All rights reserved.
+        </p>
       </div>
-      <p className="mt-4 hidden text-xs text-ink-muted lg:block">
-        © {SOFTWARE.year} Aksoftech · All rights reserved.
-      </p>
     </main>
   );
 }

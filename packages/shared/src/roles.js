@@ -353,3 +353,25 @@ export function navLayoutForRole(role) {
   }
   return out;
 }
+
+/**
+ * The phone's bottom bar: the pages each role uses most, in the order shown. Only pages the
+ * person's own sidebar contains are used, so this never gives access; it only picks a shortcut.
+ * If fewer than `max` of these are available, the rest are filled from the sidebar order.
+ */
+export const BOTTOM_NAV_PRIORITY = {
+  admin: ["dashboard", "collect-fee", "students", "reports"],
+  principal: ["dashboard", "students", "reports", "fees-receipts"],
+  cashier: ["dashboard", "collect-fee", "receipts", "students"],
+  accountant: ["dashboard", "fees-receipts", "expense-vouchers", "cashbook"],
+  teacher: ["dashboard", "my-class", "students"],
+};
+
+/** Which page keys go in the bottom bar. `availableKeys` is the role's sidebar, in sidebar order. */
+export function bottomNavKeys(role, availableKeys, max = 4) {
+  const wanted = (BOTTOM_NAV_PRIORITY[role] ?? []).filter((k) =>
+    availableKeys.includes(k),
+  );
+  const rest = availableKeys.filter((k) => !wanted.includes(k));
+  return [...wanted, ...rest].slice(0, max);
+}

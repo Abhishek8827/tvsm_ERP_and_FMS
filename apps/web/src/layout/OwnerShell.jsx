@@ -1,8 +1,8 @@
-import { LogOut } from "lucide-react";
+import { Landmark, LogOut, Users } from "lucide-react";
 import { Suspense } from "react";
 import { NavLink, Outlet } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
-import { Button, Spinner } from "../components/ui";
+import { BottomNav, Button, Spinner } from "../components/ui";
 import { ThemeToggle } from "./ThemeToggle";
 
 /**
@@ -22,7 +22,10 @@ export function OwnerShell() {
             Owner
           </span>
         </div>
-        <nav aria-label="Owner menu" className="flex items-center gap-1">
+        <nav
+          aria-label="Owner menu"
+          className="hidden items-center gap-1 md:flex"
+        >
           {[
             ["/owner/schools", "Schools"],
             ["/owner/owners", "Owners"],
@@ -31,7 +34,7 @@ export function OwnerShell() {
               key={to}
               to={to}
               className={({ isActive }) =>
-                `rounded-md px-3 py-1.5 text-sm font-medium ${isActive ? "bg-blue-100 font-semibold text-brand-dark" : "text-ink-muted hover:text-ink"}`
+                `rounded-md px-3 py-1.5 text-sm font-medium ${isActive ? "bg-brand-soft font-semibold text-brand-ink" : "text-ink-muted hover:text-ink"}`
               }
             >
               {label}
@@ -52,11 +55,26 @@ export function OwnerShell() {
           </Button>
         </div>
       </header>
-      <main className="mx-auto w-full max-w-6xl flex-1 p-4 md:p-6">
+      <main className="mx-auto w-full max-w-6xl flex-1 p-4 pb-24 md:p-6">
         <Suspense fallback={<Spinner />}>
           <Outlet />
         </Suspense>
       </main>
+      <BottomNav
+        label="Owner pages"
+        items={[
+          {
+            to: "/owner/schools",
+            label: "Schools",
+            icon: <Landmark size={20} strokeWidth={1.8} aria-hidden="true" />,
+          },
+          {
+            to: "/owner/owners",
+            label: "Owners",
+            icon: <Users size={20} strokeWidth={1.8} aria-hidden="true" />,
+          },
+        ]}
+      />
     </div>
   );
 }

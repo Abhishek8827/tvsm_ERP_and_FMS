@@ -3,7 +3,7 @@
 :root {
   --bg-app: 245 245 247; /* page #F5F5F7 */
   --bg-surface: 255 255 255; /* card, dialog, menu #FFFFFF */
-  --bg-sidebar: 30 58 138; /* sidebar: moves to the light "side" colour with the shell update (U2) */
+  --bg-sidebar: 251 251 253; /* side #FBFBFD */
   --brand: 101 78 163; /* #654EA3 */
   --brand-dark: 82 63 134; /* #523F86 hover / pressed */
   --on-brand: 255 255 255; /* text and icons on brand */
@@ -30,7 +30,7 @@
 html.dark {
   --bg-app: 23 23 28; /* #17171C */
   --bg-surface: 34 34 40; /* #222228 */
-  --bg-sidebar: 15 27 61;
+  --bg-sidebar: 29 29 34; /* side #1D1D22 */
   --brand: 155 133 222; /* #9B85DE */
   --brand-dark: 195 179 240; /* lighter on dark: hover */
   --on-brand: 20 16 31; /* #14101F */

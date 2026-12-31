@@ -36,7 +36,7 @@ function Balances({ data }) {
       {data.unassignedReceiptsPaise > 0 && (
         <div
           role="alert"
-          className="rounded-card border border-amber-200 bg-amber-50 p-4 text-sm text-ink"
+          className="rounded-card border border-warning/30 bg-warning-soft p-4 text-sm text-ink"
         >
           {money(data.unassignedReceiptsPaise)} of UPI / QR receipts have no
           bank account chosen, so they are not counted in any bank balance.
@@ -68,16 +68,16 @@ function Balances({ data }) {
             </p>
           )}
         </div>
-        <div className="flex items-center gap-4 rounded-card bg-linear-to-br from-blue-600 to-blue-800 p-5 text-white shadow-glow">
-          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-md bg-white/20">
+        <div className="flex items-center gap-4 rounded-card bg-brand p-5 text-on-brand shadow-card">
+          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-input bg-on-brand/20">
             <Icon name="layers" size={26} />
           </span>
           <div className="min-w-0">
-            <p className="text-sm font-medium text-white">School funds</p>
-            <p className="text-3xl font-bold leading-tight">
+            <p className="text-secondary font-semibold">School funds</p>
+            <p className="text-big-number">
               {money(data.cashPaise + bankTotal)}
             </p>
-            <p className="text-xs text-white/80">
+            <p className="text-label font-normal text-on-brand/80">
               Cash {money(data.cashPaise)} + banks {money(bankTotal)}
             </p>
           </div>
@@ -163,6 +163,7 @@ function TransferDialog({ open, onClose, overview, preset }) {
   });
   return (
     <Dialog
+      fullOnPhone
       open={open}
       title={TITLE[preset] ?? "Transfer between accounts"}
       onClose={onClose}

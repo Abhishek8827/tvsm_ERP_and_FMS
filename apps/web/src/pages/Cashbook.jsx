@@ -22,7 +22,7 @@ function Grid({ head, rows, foot, empty }) {
   return (
     <div className="overflow-x-auto rounded-card border border-line">
       <table className="w-full text-left text-sm">
-        <thead className="bg-app text-xs uppercase text-ink-muted">
+        <thead className="bg-app text-xs text-ink-muted">
           <tr>
             {head.map((h) => (
               <th

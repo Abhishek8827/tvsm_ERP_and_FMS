@@ -109,7 +109,7 @@ export function PreviewDialog({
         {notice}
         <iframe
           title="Certificate preview"
-          className="min-h-0 flex-1 rounded border border-line bg-white"
+          className="min-h-0 flex-1 rounded border border-line bg-surface"
           srcDoc={`<!doctype html><html><head><meta charset="utf-8"><style>${CERT_CSS} body{padding:8px}</style></head><body>${html}</body></html>`}
         />
         {footer !== null && !canPrint && (

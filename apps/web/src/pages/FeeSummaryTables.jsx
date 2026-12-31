@@ -67,12 +67,12 @@ function SummaryTable({ title, data }) {
       aria-label={title}
       className="overflow-hidden rounded-card border border-line bg-surface shadow-sm"
     >
-      <h2 className="bg-brand px-4 py-2 text-center text-sm font-semibold tracking-wide text-white">
+      <h2 className="bg-brand px-4 py-2 text-center text-sm font-semibold text-white">
         {title}
       </h2>
       <div className="overflow-x-auto">
         <table className="w-full text-sm">
-          <thead className="bg-app text-xs uppercase tracking-wide text-ink-muted">
+          <thead className="bg-app text-xs text-ink-muted">
             <tr>
               {head.map((h, i) => (
                 <th

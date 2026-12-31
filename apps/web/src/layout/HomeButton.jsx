@@ -10,7 +10,7 @@ export function HomeButton({ className = "", highlight = false }) {
       className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-md transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 ${
         highlight
           ? "bg-brand text-white hover:bg-brand-dark"
-          : "text-ink hover:bg-blue-100 hover:text-brand-dark"
+          : "text-ink hover:bg-brand-soft hover:text-brand-dark"
       } ${className}`}
     >
       <svg

@@ -157,7 +157,11 @@ export function OwnerOwners() {
       <PageHeader
         title="Owners"
         icon={
-          <ShieldCheck size={24} className="text-brand" aria-hidden="true" />
+          <ShieldCheck
+            size={24}
+            className="text-brand-ink"
+            aria-hidden="true"
+          />
         }
         actions={
           <Button onClick={() => setDialog({ type: "add" })}>Add Owner</Button>
@@ -193,7 +197,7 @@ export function OwnerOwners() {
           <p className="text-sm text-ink-muted">Nothing yet.</p>
         )}
         {log.data && log.data.rows.length > 0 && (
-          <ul className="divide-y divide-line rounded-lg border border-line bg-white text-sm">
+          <ul className="divide-y divide-line rounded-lg border border-line bg-surface text-sm">
             {log.data.rows.map((r) => (
               <li
                 key={`${r.at}-${r.action}-${r.detail?.email}`}

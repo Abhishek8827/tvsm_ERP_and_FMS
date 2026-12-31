@@ -72,7 +72,10 @@ export function ImportStudents() {
     <div className="flex max-w-4xl flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-semibold text-ink">Import students</h1>
-        <Link className="text-sm text-brand hover:underline" to="/data-import">
+        <Link
+          className="text-sm text-brand-ink hover:underline"
+          to="/data-import"
+        >
           ← Data import
         </Link>
       </div>
@@ -184,7 +187,7 @@ export function ImportStudents() {
           {result.errors.length > 0 && (
             <div className="mt-4 overflow-x-auto rounded-card border border-line">
               <table className="w-full text-left text-sm">
-                <thead className="bg-app text-xs uppercase text-ink-muted">
+                <thead className="bg-app text-xs text-ink-muted">
                   <tr>
                     <th className="px-4 py-3 font-medium">Excel row</th>
                     <th className="px-4 py-3 font-medium">Problem</th>

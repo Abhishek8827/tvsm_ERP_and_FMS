@@ -161,13 +161,13 @@ export function OwnerSchoolUsers() {
     <div className="flex flex-col gap-5">
       <Link
         to="/owner/schools"
-        className="flex items-center gap-1 text-sm text-brand"
+        className="flex items-center gap-1 text-sm text-brand-ink"
       >
         <ArrowLeft size={16} aria-hidden="true" /> All schools
       </Link>
       <PageHeader
         title={q.data ? `${q.data.school.name}: users` : "School users"}
-        icon={<Users size={24} className="text-brand" aria-hidden="true" />}
+        icon={<Users size={24} className="text-brand-ink" aria-hidden="true" />}
         actions={
           <Button onClick={() => setDialog({ type: "add" })}>Add user</Button>
         }
@@ -207,7 +207,7 @@ export function OwnerSchoolUsers() {
           </p>
         )}
         {mine.data && mine.data.rows.length > 0 && (
-          <ul className="divide-y divide-line rounded-lg border border-line bg-white text-sm">
+          <ul className="divide-y divide-line rounded-lg border border-line bg-surface text-sm">
             {mine.data.rows.map((r) => (
               <li
                 key={`${r.at}-${r.action}`}

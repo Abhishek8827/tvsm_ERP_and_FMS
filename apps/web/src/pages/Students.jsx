@@ -51,7 +51,7 @@ function SortHeader({ label, field, sort, dir, onSort }) {
     <button
       type="button"
       onClick={() => onSort(field)}
-      className="inline-flex items-center gap-1 font-medium uppercase hover:text-ink"
+      className="inline-flex items-center gap-1 font-medium hover:text-ink"
       aria-label={`Sort by ${label}`}
     >
       {label}
@@ -200,7 +200,7 @@ export function Students() {
       render: (s) => (
         <div>
           <Link
-            className="font-medium text-brand hover:underline"
+            className="font-medium text-brand-ink hover:underline"
             to={`/students/${s.id}`}
           >
             {s.name}
@@ -292,14 +292,14 @@ export function Students() {
     render: (s) => (
       <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <Link
-          className="text-brand hover:underline"
+          className="text-brand-ink hover:underline"
           to={`/fees-database/students/${s.id}`}
         >
           Fees
         </Link>
         {canCollect && s.status === "active" && (
           <Link
-            className="text-brand hover:underline"
+            className="text-brand-ink hover:underline"
             to={`/collect-fee?student=${s.id}`}
           >
             Collect
@@ -307,7 +307,7 @@ export function Students() {
         )}
         {canEdit && (
           <Link
-            className="text-brand hover:underline"
+            className="text-brand-ink hover:underline"
             to={`/students/${s.id}/edit`}
           >
             Edit

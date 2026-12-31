@@ -182,7 +182,7 @@ function PictureBox({ kind, title, hint, max }) {
   const busy = up.isPending || del.isPending;
   return (
     <div className="flex items-center gap-3 rounded-lg border border-line p-3">
-      <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-white ring-1 ring-line">
+      <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-surface ring-1 ring-line">
         {src ? (
           <img
             src={src}
@@ -197,7 +197,7 @@ function PictureBox({ kind, title, hint, max }) {
         <p className="text-sm font-semibold">{title}</p>
         <p className="text-xs text-ink-muted">{hint}</p>
         {problem && (
-          <p role="alert" className="text-xs text-red-600">
+          <p role="alert" className="text-xs text-danger">
             {problem}
           </p>
         )}

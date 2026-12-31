@@ -281,7 +281,7 @@ export function ExpenseVoucher() {
         <div>
           <Link
             to="/expense-vouchers"
-            className="text-sm text-brand hover:underline"
+            className="text-sm text-brand-ink hover:underline"
           >
             ← All expenses
           </Link>

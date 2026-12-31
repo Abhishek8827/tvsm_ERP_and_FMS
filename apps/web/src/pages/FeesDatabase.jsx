@@ -162,7 +162,7 @@ function buildColumnDefs({ head }) {
       render: (r) => (
         <div>
           <Link
-            className="font-medium text-brand hover:underline"
+            className="font-medium text-brand-ink hover:underline"
             to={`/fees-database/students/${r.id}`}
           >
             {r.name}
@@ -411,7 +411,7 @@ const KPI_ICON = {
   alert: "M12 4l9 16H3zM12 10v4M12 17v.5",
 };
 const KPI_TONE = {
-  brand: "bg-brand/10 text-brand",
+  brand: "bg-brand/10 text-brand-ink",
   success: "bg-success/10 text-success",
   danger: "bg-danger/10 text-danger",
   warning: "bg-warning/15 text-warning",
@@ -517,7 +517,7 @@ export function FeesDatabase() {
     (label, field) => (
       <button
         type="button"
-        className="inline-flex items-center gap-1 font-medium uppercase hover:text-ink"
+        className="inline-flex items-center gap-1 font-medium hover:text-ink"
         aria-label={`Sort by ${label}`}
         onClick={() => {
           setDir(sort === field && dir === "asc" ? "desc" : "asc");
@@ -653,7 +653,7 @@ export function FeesDatabase() {
             </p>
             <button
               type="button"
-              className="text-sm text-brand hover:underline"
+              className="text-sm text-brand-ink hover:underline"
               onClick={resetCols}
             >
               Reset to default
@@ -662,7 +662,7 @@ export function FeesDatabase() {
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {groups.map((g) => (
               <fieldset key={g} className="flex flex-col gap-1">
-                <legend className="mb-1 text-xs font-medium uppercase text-ink-muted">
+                <legend className="mb-1 text-xs font-medium text-ink-muted">
                   {g}
                 </legend>
                 {defs
@@ -806,7 +806,7 @@ export function FeesDatabase() {
         <button
           type="button"
           aria-expanded={advanced}
-          className="text-sm font-medium text-brand hover:underline"
+          className="text-sm font-medium text-brand-ink hover:underline"
           onClick={() => setAdvanced((a) => !a)}
         >
           {advanced ? "Hide more filters" : "More filters"}

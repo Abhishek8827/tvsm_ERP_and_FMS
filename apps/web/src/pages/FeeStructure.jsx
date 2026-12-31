@@ -508,13 +508,11 @@ function FeeForm({ fy, initial, saved }) {
       <fieldset disabled={readOnly} className="flex flex-col gap-4">
         <Card title="Class fees">
           <div className="grid grid-cols-[1fr_1fr_1fr] items-end gap-3">
-            <span className="text-xs font-medium uppercase text-ink-muted">
-              Class
-            </span>
-            <span className="text-xs font-medium uppercase text-ink-muted">
+            <span className="text-xs font-medium text-ink-muted">Class</span>
+            <span className="text-xs font-medium text-ink-muted">
               Monthly tuition (₹)
             </span>
-            <span className="text-xs font-medium uppercase text-ink-muted">
+            <span className="text-xs font-medium text-ink-muted">
               Admission fee (₹)
             </span>
             {form.classFees.map((c, i) =>

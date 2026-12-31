@@ -51,7 +51,7 @@ function Hamburger({ className = "", ...props }) {
   return (
     <button
       type="button"
-      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-md text-ink transition-colors hover:bg-slate-100 ${className}`}
+      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-md text-ink transition-colors hover:bg-ink/5 ${className}`}
       {...props}
     >
       <svg
@@ -182,7 +182,7 @@ export function AppShell() {
           <img
             src={school.logoSrc}
             alt={`${school.shortName} School logo`}
-            className="h-10 w-10 shrink-0 rounded-full bg-white object-contain ring-1 ring-line"
+            className="h-10 w-10 shrink-0 rounded-full bg-surface object-contain ring-1 ring-line"
           />
           {!rail && (
             <span
@@ -200,7 +200,7 @@ export function AppShell() {
             aria-label={rail ? "Expand sidebar" : "Collapse sidebar"}
             aria-expanded={!rail}
             title={rail ? "Expand sidebar" : "Collapse sidebar"}
-            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-blue-50 text-brand-dark transition-colors hover:bg-blue-100"
+            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand-soft text-brand-dark transition-colors hover:bg-brand-soft"
           >
             <svg
               width="14"
@@ -264,7 +264,7 @@ export function AppShell() {
           type="button"
           onClick={() => void signOut()}
           aria-label="Sign out"
-          className={`flex min-h-10 w-full items-center rounded-md text-sm font-medium text-ink transition-colors duration-150 hover:bg-red-50 hover:text-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger focus-visible:ring-offset-2 ${
+          className={`flex min-h-10 w-full items-center rounded-md text-sm font-medium text-ink transition-colors duration-150 hover:bg-danger-soft hover:text-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger focus-visible:ring-offset-2 ${
             rail ? "justify-center px-0" : "gap-3 px-3"
           }`}
         >

@@ -68,6 +68,7 @@ export function RefundDialog({ voucher, payment, open, onClose }) {
     (f.mode === "cash" || f.bankId);
   return (
     <Dialog
+      fullOnPhone
       open={open}
       title={`Refund received on ${voucher.number}`}
       onClose={onClose}

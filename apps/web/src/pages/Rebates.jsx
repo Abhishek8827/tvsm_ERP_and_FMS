@@ -151,7 +151,7 @@ export function Rebates() {
       render: (r) =>
         r.studentId ? (
           <Link
-            className="font-medium text-brand hover:underline"
+            className="font-medium text-brand-ink hover:underline"
             to={`/students/${r.studentId}`}
           >
             {r.student?.name ?? "Student"}
@@ -771,7 +771,7 @@ function ImportPanel({ onDone }) {
           {result.errors.length > 0 && (
             <div className="mt-4 overflow-x-auto rounded-card border border-line">
               <table className="w-full text-left text-sm">
-                <thead className="bg-app text-xs uppercase text-ink-muted">
+                <thead className="bg-app text-xs text-ink-muted">
                   <tr>
                     <th className="px-4 py-3 font-medium">Excel row</th>
                     <th className="px-4 py-3 font-medium">Problem</th>

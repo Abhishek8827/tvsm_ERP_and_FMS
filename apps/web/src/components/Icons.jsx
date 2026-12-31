@@ -55,15 +55,15 @@ export function Icon({ name, size = 22, className = "" }) {
   );
 }
 
-/** Icon in a soft tinted square (blue by default; purple / green / amber / red / teal / indigo allowed). */
+/** Icon in a soft tinted square. Brand by default; green / amber / red only for a status. The old purple / teal / indigo names are kept so existing screens work, and show the brand tint (the standard does not allow decorative colour). */
 const TINT = {
-  blue: "bg-blue-50 text-blue-600 ring-1 ring-blue-100",
-  purple: "bg-purple-50 text-purple-600 ring-1 ring-purple-100",
-  green: "bg-green-50 text-green-600 ring-1 ring-green-100",
-  amber: "bg-amber-50 text-amber-600 ring-1 ring-amber-100",
-  red: "bg-red-50 text-red-600 ring-1 ring-red-100",
-  teal: "bg-teal-50 text-teal-600 ring-1 ring-teal-100",
-  indigo: "bg-indigo-50 text-indigo-600 ring-1 ring-indigo-100",
+  blue: "bg-brand-soft text-brand-ink ring-1 ring-brand/20",
+  purple: "bg-brand-soft text-brand-ink ring-1 ring-brand/20",
+  green: "bg-success-soft text-success ring-1 ring-success/20",
+  amber: "bg-warning-soft text-warning ring-1 ring-warning/20",
+  red: "bg-danger-soft text-danger ring-1 ring-danger/20",
+  teal: "bg-brand-soft text-brand-ink ring-1 ring-brand/20",
+  indigo: "bg-brand-soft text-brand-ink ring-1 ring-brand/20",
 };
 export function IconTile({
   name,

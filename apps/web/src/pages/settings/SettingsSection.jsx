@@ -6,7 +6,7 @@ export function SettingsSection({ no, id, title, children }) {
       aria-labelledby={`sec-${id}`}
     >
       <header className="mb-4 flex items-start gap-3">
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blue-50 text-sm font-semibold text-brand-dark ring-1 ring-blue-100">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-soft text-sm font-semibold text-brand-dark ring-1 ring-brand/20">
           {no}
         </span>
         <div className="min-w-0 flex-1">

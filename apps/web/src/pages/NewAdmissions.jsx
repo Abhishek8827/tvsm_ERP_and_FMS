@@ -407,7 +407,7 @@ function AdmissionForm({ row, onClose, settings }) {
             type="button"
             onClick={onClose}
             disabled={busy}
-            className="mb-2 text-sm font-medium text-brand hover:underline"
+            className="mb-2 text-sm font-medium text-brand-ink hover:underline"
           >
             ← Back to New Admissions
           </button>
@@ -426,7 +426,7 @@ function AdmissionForm({ row, onClose, settings }) {
       {similar && (
         <div
           role="alert"
-          className="rounded-md border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900"
+          className="rounded-md border border-warning/30 bg-warning-soft p-4 text-sm text-warning"
         >
           <p className="font-medium">
             A child like this is already in the system:
@@ -563,7 +563,7 @@ function AdmissionForm({ row, onClose, settings }) {
           ))}
         </div>
       </Card>
-      <div className="sticky bottom-0 z-10 -mx-1 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line bg-white px-4 py-3 shadow-card">
+      <div className="sticky bottom-0 z-10 -mx-1 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line bg-surface px-4 py-3 shadow-card">
         <p className="text-sm text-ink-muted">
           {ruleMsg ?? "Check the details, then save."}
         </p>
@@ -907,7 +907,7 @@ function ViewDialog({ id, onClose }) {
                   <li key={r.id} className="flex items-center justify-between">
                     <Link
                       to={`/receipts/${r.id}`}
-                      className="font-medium text-brand underline"
+                      className="font-medium text-brand-ink underline"
                     >
                       {r.number}
                     </Link>

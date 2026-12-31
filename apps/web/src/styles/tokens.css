@@ -1,24 +1,54 @@
-/* Design tokens from the Figma variables (TDD 12.4). Values are "R G B" so Tailwind can add alpha. */
+/* AKSOFTECH UI Standard v2 tokens. Values are "R G B" so Tailwind can add alpha.
+   Light is the default; the dark values are in the html.dark block below. Pages never use raw colours. */
 :root {
-  --bg-app: 241 245 249; /* slate-100 #f1f5f9 page: light grey-blue */
-  --bg-surface: 255 255 255; /* #FFFFFF */
-  --bg-sidebar: 30 58 138; /* blue-900 #1e3a8a sidebar */
-  --brand: 37 99 235; /* blue-600 #2563eb */
-  --brand-dark: 30 64 175; /* blue-800 #1e40af */
-  --success: 21 128 61; /* green-700 #15803d */
-  --warning: 180 83 9; /* amber-700 #b45309 (amber-500 is too light for text) */
-  --danger: 185 28 28; /* red-700 #b91c1c */
-  --info: 79 70 229; /* indigo-600 #4f46e5 */
-  --text: 15 23 42; /* slate-900 #0f172a */
-  --text-muted: 71 85 105; /* slate-600 #475569 */
-  --border: 226 232 240; /* slate-300 #e2e8f0 */
+  --bg-app: 245 245 247; /* page #F5F5F7 */
+  --bg-surface: 255 255 255; /* card, dialog, menu #FFFFFF */
+  --bg-sidebar: 30 58 138; /* sidebar: moves to the light "side" colour with the shell update (U2) */
+  --brand: 101 78 163; /* #654EA3 */
+  --brand-dark: 82 63 134; /* #523F86 hover / pressed */
+  --on-brand: 255 255 255; /* text and icons on brand */
+  --brand-soft: 239 234 248; /* #EFEAF8 selected row, soft pill */
+  --brand-soft-a: 1;
+  --brand-ink: 101 78 163; /* brand-coloured text on brand-soft (active item, selected row) */
+  --success: 20 108 50; /* #146C32 */
+  --success-soft: 227 248 233; /* #E3F8E9 */
+  --success-soft-a: 1;
+  --warning: 138 82 0; /* #8A5200 */
+  --warning-soft: 255 244 224; /* #FFF4E0 */
+  --warning-soft-a: 1;
+  --danger: 179 38 30; /* #B3261E */
+  --danger-soft: 255 229 227; /* #FFE5E3 */
+  --danger-soft-a: 1;
+  --info: 79 70 229; /* indigo-600 */
+  --text: 29 29 31; /* ink #1D1D1F */
+  --text-muted: 110 110 115; /* mute #6E6E73 */
+  --border: 235 235 235; /* line: rgba(0,0,0,.08) on a white card */
+  --track: 229 225 240; /* progress background #E5E1F0 */
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.04), 0 8px 24px rgb(0 0 0 / 0.05);
 }
 
-/* Shared "glass" look: translucent white cards over a soft gradient page. Changing these three
-   lines restyles every page, because all cards, tables and fields use them. */
-:root {
-  --glass: 255 255 255 / 0.78;
-  --glass-border: 255 255 255 / 0.7;
-  --page-glow-1: 37 99 235 / 0.14;
-  --page-glow-2: 147 51 234 / 0.08;
+html.dark {
+  --bg-app: 23 23 28; /* #17171C */
+  --bg-surface: 34 34 40; /* #222228 */
+  --bg-sidebar: 15 27 61;
+  --brand: 155 133 222; /* #9B85DE */
+  --brand-dark: 195 179 240; /* lighter on dark: hover */
+  --on-brand: 20 16 31; /* #14101F */
+  --brand-soft: 155 133 222;
+  --brand-soft-a: 0.18;
+  --brand-ink: 195 179 240; /* lighter, so it passes on the dark soft fill */
+  --success: 93 220 127; /* #5DDC7F */
+  --success-soft: 52 199 89;
+  --success-soft-a: 0.16;
+  --warning: 255 184 77; /* #FFB84D */
+  --warning-soft: 255 159 10;
+  --warning-soft-a: 0.16;
+  --danger: 255 107 97; /* #FF6B61 */
+  --danger-soft: 255 59 48;
+  --danger-soft-a: 0.18;
+  --text: 238 238 242; /* #EEEEF2 */
+  --text-muted: 168 168 179; /* #A8A8B3 */
+  --border: 60 60 66; /* rgba(255,255,255,.12) on a dark card */
+  --track: 58 54 82; /* #3A3652 */
+  --shadow-card: 0 0 0 1px rgb(255 255 255 / 0.05);
 }

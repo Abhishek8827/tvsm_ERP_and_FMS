@@ -11,7 +11,11 @@ Done: Teacher can be assigned; the Admin links a Teacher login to a staff record
 Not done: photo (P8); P4 and P5.
 P1 (#64) and P1b (#65) wait for the owner to merge.
 
-## P6 (in review): security hardening
+## UI standard U1 (in review): tokens, typography, radius, shadow, contrast tests
+
+U2 shell, U3 components, U4 screens, U5 QA follow (see DECISIONS.md 2026-12-31).
+
+## P6 (merged): security hardening
 
 On `feat/p6-security-hardening`. Per-user rate limits, school-creation cleanup, no hand-typed route list, Owner hard-reset screen and route, tests for the import size limits.
 

@@ -71,6 +71,17 @@
 .welcome-text {
   animation: welcome-rise 700ms ease-out both;
 }
+/* The logo comes in a light-page and a dark-page version; the theme shows one of them. */
+.brand-logo-dark {
+  display: none;
+}
+html.dark .brand-logo-dark {
+  display: block;
+}
+html.dark .brand-logo-light {
+  display: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .welcome-screen {
     animation-duration: 1ms;

@@ -1,4 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
+import { BrandLogo } from "./components/BrandLogo";
 import { lazy, useEffect, useState } from "react";
 import {
   Navigate,
@@ -241,11 +242,7 @@ function StartScreen({ reconnecting = false, onRetry, onSignOut }) {
       aria-live="polite"
       className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-5 bg-surface"
     >
-      <img
-        src="/ak.jpg"
-        alt="Aksoftech ERP"
-        className="h-24 w-24 object-contain"
-      />
+      <BrandLogo className="h-28 w-auto" />
       <span
         aria-hidden
         className="h-8 w-8 animate-spin rounded-full border-[3px] border-line border-t-brand"

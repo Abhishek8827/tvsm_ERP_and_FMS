@@ -5,7 +5,7 @@
  * - Icons and other static files: show the cached copy, refresh it in the background.
  * - A new version waits until the user taps "Update" (the page sends SKIP_WAITING).
  */
-const VERSION = "v2"; // v2: new icons
+const VERSION = "v3"; // v3: Aksoftech logos
 const SHELL = "tvsm-shell-" + VERSION;
 const ASSETS = "tvsm-assets-" + VERSION;
 const PRECACHE = [
@@ -13,6 +13,7 @@ const PRECACHE = [
   "/icon-192.png",
   "/icon-512.png",
   "/favicon.ico",
+  "/favicon-64.png",
 ];
 
 self.addEventListener("install", (event) => {

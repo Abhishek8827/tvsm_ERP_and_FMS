@@ -2,6 +2,7 @@ import { CircleAlert } from "lucide-react";
 import { useId, useState } from "react";
 import { useForceLight } from "../layout/theme";
 import { SOFTWARE } from "@erp/shared";
+import { BrandLogo } from "../components/BrandLogo";
 import { getRememberedSchoolId } from "../auth/rememberedSchool";
 import { useAuth } from "../auth/AuthContext";
 
@@ -137,15 +138,9 @@ export function Login() {
     >
       <div className="w-full max-w-md">
         <header className="mb-6 flex flex-col items-center text-center">
-          <img
-            src="/ak.jpg"
-            alt="Aksoftech logo"
-            className="h-16 w-16 rounded-full bg-white object-contain shadow-card"
-          />
-          <h1 className="mt-3 text-hero text-ink md:text-hero-wide">
-            Aksoftech ERP
-          </h1>
-          <p className="text-secondary text-ink-muted">
+          <BrandLogo className="h-32 w-auto" />
+          <h1 className="sr-only">Aksoftech</h1>
+          <p className="mt-2 text-secondary text-ink-muted">
             School ERP &amp; fee management
           </p>
         </header>

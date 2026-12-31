@@ -2,7 +2,7 @@ import { forwardRef, useId } from "react";
 function FieldShell({ label, error, hint, id, required, children }) {
   return (
     <div className="flex flex-col gap-1">
-      <label htmlFor={id} className="text-sm font-medium text-ink">
+      <label htmlFor={id} className="text-secondary font-medium text-ink">
         {label}
         {required && (
           <span className="text-danger" aria-hidden>
@@ -13,17 +13,23 @@ function FieldShell({ label, error, hint, id, required, children }) {
       </label>
       {children}
       {error ? (
-        <p id={`${id}-error`} role="alert" className="text-xs text-danger">
+        <p
+          id={`${id}-error`}
+          role="alert"
+          className="text-label font-normal text-danger"
+        >
           {error}
         </p>
       ) : hint ? (
-        <p className="text-xs text-ink-muted">{hint}</p>
+        <p id={`${id}-hint`} className="text-label font-normal text-ink-muted">
+          {hint}
+        </p>
       ) : null}
     </div>
   );
 }
 const control =
-  "min-h-10 w-full rounded-md border bg-white px-3 text-sm text-ink transition placeholder:text-ink-muted hover:border-brand/40 focus:border-brand disabled:bg-app";
+  "min-h-10 w-full rounded-input border bg-surface px-3 text-body text-ink transition placeholder:text-ink-muted hover:border-brand/40 focus:border-brand disabled:bg-app";
 /** Field-level error support (rule 15): the server's `fields` map is passed straight to `error`. */
 export const Input = forwardRef(function Input(
   { label, error, hint, id, className = "", ...rest },
@@ -43,7 +49,9 @@ export const Input = forwardRef(function Input(
         ref={ref}
         id={fieldId}
         aria-invalid={error ? true : undefined}
-        aria-describedby={error ? `${fieldId}-error` : undefined}
+        aria-describedby={
+          error ? `${fieldId}-error` : hint ? `${fieldId}-hint` : undefined
+        }
         className={`${control} ${error ? "border-danger" : "border-line"} ${className}`}
         {...rest}
       />
@@ -67,6 +75,7 @@ export const Select = forwardRef(function Select(
         ref={ref}
         id={fieldId}
         aria-invalid={error ? true : undefined}
+        aria-describedby={error ? `${fieldId}-error` : undefined}
         className={`${control} ${error ? "border-danger" : "border-line"} ${className}`}
         {...rest}
       >

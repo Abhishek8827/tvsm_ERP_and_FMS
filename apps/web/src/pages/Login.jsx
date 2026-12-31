@@ -138,9 +138,7 @@ export function Login() {
             </div>
           </div>
           <dl className="ml-auto hidden text-sm text-ink lg:ml-0 lg:block">
-            <dt className="text-xs font-bold text-ink-muted">
-              Developed by
-            </dt>
+            <dt className="text-xs font-bold text-ink-muted">Developed by</dt>
             <dd className="font-semibold text-ink">{SOFTWARE.madeBy}</dd>
             <dd>
               <a

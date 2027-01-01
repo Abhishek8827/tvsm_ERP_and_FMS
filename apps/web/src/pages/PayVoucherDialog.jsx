@@ -71,6 +71,7 @@ export function PaymentDialog({ voucher, open, onClose }) {
     (f.mode === "cash" || f.bankId);
   return (
     <Dialog
+      fullOnPhone
       open={open}
       title={`Pay ${voucher.number}`}
       onClose={onClose}

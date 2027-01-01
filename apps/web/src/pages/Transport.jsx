@@ -103,7 +103,7 @@ export function Transport() {
       header: "Student",
       render: (r) => (
         <Link
-          className="font-medium text-brand hover:underline"
+          className="font-medium text-brand-ink hover:underline"
           to={`/students/${r.id}`}
         >
           {r.name}

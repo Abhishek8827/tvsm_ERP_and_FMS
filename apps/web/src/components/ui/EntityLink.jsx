@@ -9,7 +9,7 @@ export function EntityLink({ to, children, className = "" }) {
   return (
     <Link
       to={to}
-      className={`font-medium text-brand hover:underline focus-visible:underline ${className}`}
+      className={`font-medium text-brand-ink hover:underline focus-visible:underline ${className}`}
     >
       {children}
     </Link>

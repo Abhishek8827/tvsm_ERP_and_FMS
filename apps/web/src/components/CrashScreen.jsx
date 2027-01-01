@@ -17,7 +17,7 @@ export class CrashScreen extends Component {
     return (
       <div
         role="alert"
-        className="flex min-h-screen flex-col items-center justify-center gap-4 bg-white p-6 text-center"
+        className="flex min-h-screen flex-col items-center justify-center gap-4 bg-surface p-6 text-center"
       >
         <h1 className="text-lg font-semibold">
           Something went wrong on this screen

@@ -286,7 +286,7 @@ export function PayrollEntries({ month }) {
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="text-xs uppercase tracking-wide text-ink-muted">
+              <thead className="text-xs text-ink-muted">
                 <tr>
                   {["Employee", "Type", "Date", "Amount", "Note", ""].map(
                     (h) => (

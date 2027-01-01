@@ -1,6 +1,6 @@
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { Link, Outlet, useLocation } from "react-router-dom";
-import { navLayoutForRole } from "@erp/shared";
+import { bottomNavKeys, navLayoutForRole } from "@erp/shared";
 import { useAuth } from "../auth/AuthContext";
 import {
   BottomNav,
@@ -51,7 +51,7 @@ function Hamburger({ className = "", ...props }) {
   return (
     <button
       type="button"
-      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-md text-ink transition-colors hover:bg-slate-100 ${className}`}
+      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-md text-ink transition-colors hover:bg-ink/5 ${className}`}
       {...props}
     >
       <svg
@@ -109,19 +109,19 @@ export function AppShell() {
     [layout],
   );
 
-  // The phone's bottom bar: the first four pages of this person's own sidebar, then "More".
-  const bottomItems = useMemo(
-    () =>
-      flatLayout
-        .filter((e) => e.type === "link" && !e.item.soon)
-        .slice(0, 4)
-        .map((e) => ({
-          to: e.item.path,
-          label: e.item.label,
-          icon: <NavIcon name={e.item.key} />,
-        })),
-    [flatLayout],
-  );
+  // The phone's bottom bar: the pages this role uses most (from the shared list), then "More".
+  const bottomItems = useMemo(() => {
+    const pages = flatLayout
+      .filter((e) => e.type === "link" && !e.item.soon)
+      .map((e) => e.item);
+    return bottomNavKeys(
+      role,
+      pages.map((i) => i.key),
+    ).map((key) => {
+      const i = pages.find((p) => p.key === key);
+      return { to: i.path, label: i.label, icon: <NavIcon name={i.key} /> };
+    });
+  }, [flatLayout, role]);
 
   // Arriving on a page opens its category (a category the person closed earlier opens again).
   const activeKey = layout.find(
@@ -182,7 +182,7 @@ export function AppShell() {
           <img
             src={school.logoSrc}
             alt={`${school.shortName} School logo`}
-            className="h-10 w-10 shrink-0 rounded-full bg-white object-contain ring-1 ring-line"
+            className="h-10 w-10 shrink-0 rounded-full bg-surface object-contain ring-1 ring-line"
           />
           {!rail && (
             <span
@@ -200,7 +200,7 @@ export function AppShell() {
             aria-label={rail ? "Expand sidebar" : "Collapse sidebar"}
             aria-expanded={!rail}
             title={rail ? "Expand sidebar" : "Collapse sidebar"}
-            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-blue-50 text-brand-dark transition-colors hover:bg-blue-100"
+            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand-soft text-brand-dark transition-colors hover:bg-brand-soft"
           >
             <svg
               width="14"
@@ -264,7 +264,7 @@ export function AppShell() {
           type="button"
           onClick={() => void signOut()}
           aria-label="Sign out"
-          className={`flex min-h-10 w-full items-center rounded-md text-sm font-medium text-ink transition-colors duration-150 hover:bg-red-50 hover:text-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger focus-visible:ring-offset-2 ${
+          className={`flex min-h-10 w-full items-center rounded-md text-sm font-medium text-ink transition-colors duration-150 hover:bg-danger-soft hover:text-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger focus-visible:ring-offset-2 ${
             rail ? "justify-center px-0" : "gap-3 px-3"
           }`}
         >

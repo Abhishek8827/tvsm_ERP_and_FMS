@@ -47,7 +47,7 @@ export function CertificatePage({ kind, title }) {
             role="tab"
             aria-selected={sub === key}
             onClick={() => setSub(key)}
-            className={`rounded-full border px-4 py-1.5 text-sm font-medium ${sub === key ? "border-brand bg-brand/10 text-brand" : "border-line text-ink-muted hover:text-ink"}`}
+            className={`rounded-full border px-4 py-1.5 text-sm font-medium ${sub === key ? "border-brand bg-brand/10 text-brand-ink" : "border-line text-ink-muted hover:text-ink"}`}
           >
             {text}
           </button>

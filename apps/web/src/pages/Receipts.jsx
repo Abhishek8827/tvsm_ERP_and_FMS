@@ -125,7 +125,7 @@ export function Receipts() {
       header: "Receipt no.",
       render: (r) => (
         <Link
-          className="font-medium text-brand hover:underline"
+          className="font-medium text-brand-ink hover:underline"
           to={`/receipts/${r.id}`}
         >
           {r.number}

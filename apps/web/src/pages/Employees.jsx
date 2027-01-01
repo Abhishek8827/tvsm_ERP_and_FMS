@@ -62,7 +62,7 @@ export function Employees() {
       render: (e) => (
         <div>
           <Link
-            className="font-medium text-brand hover:underline"
+            className="font-medium text-brand-ink hover:underline"
             to={`/employees/${e.id}`}
           >
             {e.name}
@@ -101,7 +101,7 @@ export function Employees() {
       header: "",
       render: (e) => (
         <Link
-          className="text-brand hover:underline"
+          className="text-brand-ink hover:underline"
           to={`/employees/${e.id}/edit`}
         >
           Edit

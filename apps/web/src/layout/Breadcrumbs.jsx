@@ -81,7 +81,7 @@ export function Breadcrumbs() {
               {c.to ? (
                 <Link
                   to={c.to}
-                  className="font-medium text-brand hover:underline"
+                  className="font-medium text-brand-ink hover:underline"
                 >
                   {c.label}
                 </Link>

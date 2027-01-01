@@ -179,7 +179,7 @@ export function TcForm({ draft, student, onSent, onBack }) {
       {older.length > 0 && (
         <div
           role="alert"
-          className="rounded-card border border-red-200 bg-red-50 p-4 text-sm text-danger"
+          className="rounded-card border border-danger/30 bg-danger-soft p-4 text-sm text-danger"
         >
           {older.map((o) => `${money(o.duePaise)} of ${o.fy}`).join(", ")} is
           unpaid and that year is not closed. Close {older[0].fy} first (Session
@@ -190,14 +190,14 @@ export function TcForm({ draft, student, onSent, onBack }) {
       {due > 0 ? (
         <div
           role="alert"
-          className="rounded-card border border-red-200 bg-red-50 p-4 text-sm"
+          className="rounded-card border border-danger/30 bg-danger-soft p-4 text-sm"
         >
           <p className="font-medium text-danger">
             Fees are still due: {money(due)}.
           </p>
           {draft.unpaid?.length > 0 && (
             <table className="mb-3 w-full text-left" aria-label="Unpaid months">
-              <thead className="text-xs uppercase text-ink-muted">
+              <thead className="text-xs text-ink-muted">
                 <tr>
                   <th className="py-1 pr-3 font-medium">Month</th>
                   <th className="py-1 pr-3 font-medium">Unpaid</th>
@@ -466,7 +466,7 @@ export function TcRequestForm({ student, onSent, onBack }) {
       {draft.data?.existingTc && (
         <div
           role="alert"
-          className="rounded-card border border-red-200 bg-red-50 p-4 text-sm"
+          className="rounded-card border border-danger/30 bg-danger-soft p-4 text-sm"
         >
           A Transfer Certificate (Sl. No. {slText(draft.data.existingTc.slNo)})
           is already issued for this student. Cancel it from the Issued list

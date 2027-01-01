@@ -80,6 +80,7 @@ function EntryDialog({ open, onClose }) {
     amount.paise > 0;
   return (
     <Dialog
+      fullOnPhone
       open={open}
       title="New petty cash entry"
       onClose={onClose}

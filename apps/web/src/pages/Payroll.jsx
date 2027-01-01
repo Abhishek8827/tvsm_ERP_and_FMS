@@ -369,7 +369,7 @@ function AttendanceTab({ month, canWrite }) {
           )}
           <div className="glass overflow-x-auto rounded-lg shadow-card">
             <table className="w-full text-left text-sm">
-              <thead className="bg-slate-50 text-xs uppercase tracking-wide text-ink-muted">
+              <thead className="bg-app text-xs text-ink-muted">
                 <tr>
                   {[
                     "Code",

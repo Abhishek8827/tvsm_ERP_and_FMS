@@ -197,7 +197,7 @@ export function Promotion() {
           <div className="flex flex-wrap items-center gap-2">
             <select
               aria-label={`Outcome for ${r.name}`}
-              className="min-h-9 rounded-lg border border-line bg-white px-2 text-sm"
+              className="min-h-9 rounded-lg border border-line bg-surface px-2 text-sm"
               value={cur.outcome ?? ""}
               onChange={(e) => setOutcome(r, e.target.value)}
             >
@@ -211,7 +211,7 @@ export function Promotion() {
             {needsStream(r, cur.outcome) && (
               <select
                 aria-label={`Stream for ${r.name}`}
-                className="min-h-9 rounded-lg border border-line bg-white px-2 text-sm"
+                className="min-h-9 rounded-lg border border-line bg-surface px-2 text-sm"
                 value={cur.toStream ?? ""}
                 onChange={(e) => setStream(r, e.target.value)}
               >

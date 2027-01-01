@@ -75,7 +75,7 @@ Admin only. Admission and scholar numbers are unique per school. The admission n
 
 ### 5a. Hard reset
 
-Owner only (Owner > Schools > Erase data), and off in production by default. No school role can run it.
+Owner only (Owner > Schools > Erase data), and off in production by default. No school role can run it. The old Admin "Danger zone" card in System Settings is removed.
 
 ## 5. Passwords by role (minimum length)
 
@@ -97,6 +97,8 @@ Existing shorter passwords keep working until changed. Every role must be listed
 - Accountant: Dashboard, Receipts (all), Expenses, Petty Cash, Bank & Cash, Cashbook, Payroll (prepare, finalise, export), Accounts reports, Fee and receipt reports.
 - Teacher: Dashboard (own class), Students (own class, basic edit), Class fee view. Later: marks, admit cards, results, attendance.
 - Principal: view everything in scope, download reports. No writes.
+
+Phone bottom bar (four pages plus More, only from the role's own sidebar): Admin: Dashboard, Collect Fee, Students, Reports. Principal: Dashboard, Students, Reports, Fees & Receipts. Cashier: Dashboard, Collect Fee, Receipts, Students. Accountant: Dashboard, Fees & Receipts, Expenses, Cashbook. Teacher: Dashboard, My Class, Students.
 
 ## 7. Dual role
 

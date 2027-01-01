@@ -73,6 +73,7 @@ export function EditOldFeesDialog({ student, onClose }) {
 
   return (
     <Dialog
+      fullOnPhone
       open
       title={`Edit Old Fees: ${student.name}`}
       onClose={onClose}

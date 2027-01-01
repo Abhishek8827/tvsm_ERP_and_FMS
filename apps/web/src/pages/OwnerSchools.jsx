@@ -161,7 +161,9 @@ export function OwnerSchools() {
     <div className="flex flex-col gap-5">
       <PageHeader
         title="Schools"
-        icon={<Building2 size={24} className="text-brand" aria-hidden="true" />}
+        icon={
+          <Building2 size={24} className="text-brand-ink" aria-hidden="true" />
+        }
         actions={
           <Button onClick={() => setDialog({ type: "add" })}>Add school</Button>
         }
@@ -196,7 +198,7 @@ export function OwnerSchools() {
           <p className="text-sm text-ink-muted">Nothing yet.</p>
         )}
         {log.data && log.data.rows.length > 0 && (
-          <ul className="divide-y divide-line rounded-lg border border-line bg-white text-sm">
+          <ul className="divide-y divide-line rounded-lg border border-line bg-surface text-sm">
             {log.data.rows.map((r) => (
               <li
                 key={`${r.at}-${r.action}-${r.targetTenantId}`}

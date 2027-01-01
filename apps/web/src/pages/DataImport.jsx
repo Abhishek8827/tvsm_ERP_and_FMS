@@ -93,7 +93,7 @@ function ImportCard({ item }) {
       <div className="flex items-center gap-3">
         <span
           aria-hidden="true"
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-blue-50 text-brand ring-1 ring-blue-100"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-brand-soft text-brand-ink ring-1 ring-brand/20"
         >
           <item.Icon size={20} />
         </span>
@@ -101,7 +101,7 @@ function ImportCard({ item }) {
           {item.title}
         </h2>
         {item.soon && (
-          <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-600 ring-1 ring-slate-200">
+          <span className="rounded-full bg-ink/5 px-2.5 py-0.5 text-xs font-medium text-ink-muted ring-1 ring-line">
             Soon
           </span>
         )}
@@ -120,7 +120,7 @@ function ImportCard({ item }) {
             <button
               type="button"
               onClick={() => void download()}
-              className="inline-flex min-h-10 items-center gap-2 rounded-md px-2 text-sm font-medium text-brand transition hover:bg-blue-50"
+              className="inline-flex min-h-10 items-center gap-2 rounded-md px-2 text-sm font-medium text-brand-ink transition hover:bg-brand-soft"
             >
               <Download size={16} />
               Download Sample
@@ -149,7 +149,7 @@ function RecentImports() {
         const t = TYPE[r.entity];
         return (
           <span className="inline-flex items-center gap-2">
-            <t.Icon size={16} className="text-brand" />
+            <t.Icon size={16} className="text-brand-ink" />
             {t.label}
           </span>
         );

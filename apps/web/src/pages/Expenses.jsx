@@ -127,6 +127,7 @@ function NewVoucherDialog({ open, onClose, onSaveAndPay }) {
     amount.paise > 0;
   return (
     <Dialog
+      fullOnPhone
       open={open}
       title="New expense voucher"
       onClose={onClose}
@@ -294,7 +295,7 @@ function VouchersTab({ canWrite }) {
       header: "Voucher no.",
       render: (r) => (
         <Link
-          className="font-medium text-brand hover:underline"
+          className="font-medium text-brand-ink hover:underline"
           to={`/expense-vouchers/${r.id}`}
         >
           {r.number}
@@ -479,7 +480,7 @@ function PaymentsTab() {
       header: "Voucher no.",
       render: (r) => (
         <Link
-          className="text-brand hover:underline"
+          className="text-brand-ink hover:underline"
           to={`/expense-vouchers/${r.voucherId}`}
         >
           {r.voucherNumber}
@@ -587,7 +588,7 @@ function HeadsOverview({ selected, onPick }) {
   return (
     <div className="overflow-x-auto rounded-card border border-line bg-surface">
       <table className="w-full text-left text-sm">
-        <thead className="bg-app text-xs uppercase text-ink-muted">
+        <thead className="bg-app text-xs text-ink-muted">
           <tr>
             <th className="px-4 py-2 font-medium">Head</th>
             <th className="px-4 py-2 text-right font-medium">
@@ -604,7 +605,7 @@ function HeadsOverview({ selected, onPick }) {
                 <button
                   type="button"
                   aria-pressed={selected === h.id}
-                  className="font-medium text-brand hover:underline"
+                  className="font-medium text-brand-ink hover:underline"
                   onClick={() => onPick(selected === h.id ? "" : h.id)}
                 >
                   {h.name}

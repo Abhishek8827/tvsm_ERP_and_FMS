@@ -343,7 +343,7 @@ export function EmployeeProfile() {
           />
         ) : (
           <table className="w-full text-sm">
-            <thead className="text-left text-xs uppercase text-ink-muted">
+            <thead className="text-left text-xs text-ink-muted">
               <tr>
                 <th className="py-1">From</th>
                 <th className="py-1 text-right">Gross / month</th>

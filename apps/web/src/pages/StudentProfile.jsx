@@ -93,7 +93,10 @@ export function StudentProfile() {
     <div className="flex max-w-5xl flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <Link to="/students" className="text-sm text-brand hover:underline">
+          <Link
+            to="/students"
+            className="text-sm text-brand-ink hover:underline"
+          >
             Back to students
           </Link>
           <h1 className="text-2xl font-semibold text-ink">{s.name}</h1>
@@ -210,7 +213,7 @@ export function StudentProfile() {
             </div>
             <div className="overflow-x-auto rounded-card border border-line">
               <table className="w-full text-left text-sm">
-                <thead className="bg-app text-xs uppercase text-ink-muted">
+                <thead className="bg-app text-xs text-ink-muted">
                   <tr>
                     <th className="px-4 py-3 font-medium">Month</th>
                     <th className="px-4 py-3 font-medium">Due date</th>

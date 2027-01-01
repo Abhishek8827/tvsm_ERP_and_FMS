@@ -65,4 +65,30 @@ describe("Login when the server refuses a sign-in Firebase accepted", () => {
       expect(screen.getByRole("button", { name: /^sign in$/i })).toBeEnabled(),
     );
   });
+
+  it("says the server is not responding when it is down, instead of spinning for ever", async () => {
+    api.mockRejectedValueOnce(
+      Object.assign(new Error("Service unavailable"), { status: 503 }),
+    );
+    render(
+      <AuthProvider service={fakeService()}>
+        <Login />
+      </AuthProvider>,
+    );
+    const user = userEvent.setup();
+    await user.type(await screen.findByLabelText(/school id/i), "572078");
+    await user.type(screen.getByLabelText(/email/i), "a@b.co");
+    await user.type(screen.getByLabelText(/^password/i), "secret-pass");
+    await user.click(screen.getByRole("button", { name: /^sign in$/i }));
+
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toMatch(/server is not responding/i);
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: /^sign in$/i })).toBeEnabled(),
+    );
+    expect(screen.getByLabelText(/school id/i)).toHaveAttribute(
+      "aria-invalid",
+      "true",
+    );
+  });
 });

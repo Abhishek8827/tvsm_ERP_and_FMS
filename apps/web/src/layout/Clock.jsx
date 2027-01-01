@@ -27,10 +27,10 @@ export function Clock() {
       dateTime={now.toISOString()}
       className="inline-flex items-center gap-2 whitespace-nowrap rounded-full bg-brand-soft px-3 py-1.5 text-xs lg:text-sm"
     >
-      <CalendarDays size={16} className="text-brand" aria-hidden="true" />
+      <CalendarDays size={16} className="text-brand-ink" aria-hidden="true" />
       <span className="font-medium text-ink">{dateFmt.format(now)}</span>
       <span aria-hidden="true" className="h-4 w-px bg-brand/30" />
-      <Clock3 size={16} className="text-brand" aria-hidden="true" />
+      <Clock3 size={16} className="text-brand-ink" aria-hidden="true" />
       <span className="font-semibold tabular-nums text-brand-ink">
         {timeFmt.format(now).toUpperCase()}
       </span>

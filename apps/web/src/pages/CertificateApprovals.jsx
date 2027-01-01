@@ -69,7 +69,7 @@ export function PendingCertificates() {
       header: "",
       render: (r) => (
         <Link
-          className="text-brand hover:underline"
+          className="text-brand-ink hover:underline"
           to={
             r.kind === "tc" ? "/transfer-certificate" : "/bonafide-certificate"
           }

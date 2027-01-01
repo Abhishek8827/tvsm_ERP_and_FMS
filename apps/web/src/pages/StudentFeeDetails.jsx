@@ -86,7 +86,7 @@ export function StudentFeeDetails() {
       header: "Receipt No.",
       render: (r) => (
         <Link
-          className="font-medium text-brand hover:underline"
+          className="font-medium text-brand-ink hover:underline"
           to={`/receipts/${r.id}`}
         >
           {r.number}
@@ -211,7 +211,7 @@ export function StudentFeeDetails() {
           </Link>
           {role === "admin" && (
             <div className="relative">
-              <span className="absolute -top-2.5 right-2 rounded-full bg-danger px-2 text-[10px] font-semibold uppercase text-white shadow-sm">
+              <span className="absolute -top-2.5 right-2 rounded-full bg-danger px-2 text-[10px] font-semibold text-white shadow-sm">
                 Admin only
               </span>
               <Button variant="secondary" onClick={() => setEditing(true)}>
@@ -238,14 +238,12 @@ export function StudentFeeDetails() {
           <div className="flex items-center gap-4">
             <span
               aria-hidden="true"
-              className="flex h-16 w-16 items-center justify-center rounded-full bg-brand/10 text-2xl font-semibold text-brand ring-4 ring-white/70"
+              className="flex h-16 w-16 items-center justify-center rounded-full bg-brand/10 text-2xl font-semibold text-brand-ink ring-4 ring-white/70"
             >
               {(s.name ?? "?").trim().charAt(0).toUpperCase()}
             </span>
             <div>
-              <p className="text-xl font-semibold uppercase text-ink">
-                {s.name}
-              </p>
+              <p className="text-xl font-semibold text-ink">{s.name}</p>
               <p className="text-sm text-ink-muted">
                 Scholar ID: {s.admissionNo}
               </p>
@@ -361,7 +359,7 @@ export function StudentFeeDetails() {
           ) : (
             <div className="overflow-x-auto rounded-card border border-line">
               <table className="w-full text-left text-sm">
-                <thead className="bg-brand/[0.06] text-xs uppercase text-ink-muted">
+                <thead className="bg-brand/[0.06] text-xs text-ink-muted">
                   <tr>
                     <th className="px-4 py-2 font-medium">Fee</th>
                     <th className="px-4 py-2 text-right font-medium">Billed</th>

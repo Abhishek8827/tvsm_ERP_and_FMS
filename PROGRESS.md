@@ -11,9 +11,13 @@ Done: Teacher can be assigned; the Admin links a Teacher login to a staff record
 Not done: photo (P8); P4 and P5.
 P1 (#64) and P1b (#65) wait for the owner to merge.
 
-## UI standard U1 (in review): tokens, typography, radius, shadow, contrast tests
+## UI standard (AKSOFTECH UI Standard v2): U1 merged, U2 to U4 in review
 
-U2 shell, U3 components, U4 screens, U5 QA follow (see DECISIONS.md 2026-12-31).
+- U1 merged (#78): tokens, type scale, radius, shadow, contrast tests.
+- U2 (#79): shell, phone bottom bar, date pill, page header.
+- U3 (#80): shared components (buttons, fields, chips, stat tile, filters fold on phones, full-screen dialogs).
+- U4 (#81): screens on the tokens, Login and Collect Fee without hex, banners solid, sentence case.
+- U5 (QA): contrast tests in both themes, real build checked at 360 px and 1280 px in light and dark (Login and the Students screen with mocked sign-in). Not checked: other screens with real data, printed documents.
 
 ## P6 (merged): security hardening
 

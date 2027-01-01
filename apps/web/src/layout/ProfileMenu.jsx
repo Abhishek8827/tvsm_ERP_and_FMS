@@ -27,7 +27,7 @@ export function Avatar({ user, className = "h-10 w-10 text-base" }) {
   ) : (
     <span
       aria-hidden="true"
-      className={`${className} flex items-center justify-center rounded-full bg-blue-50 font-semibold text-brand-dark ring-1 ring-blue-100`}
+      className={`${className} flex items-center justify-center rounded-full bg-brand-soft font-semibold text-brand-dark ring-1 ring-brand/20`}
     >
       {(user.name ?? "").trim().charAt(0).toUpperCase() || "?"}
     </span>
@@ -120,7 +120,7 @@ export function ProfileMenu({ layout = [] }) {
                     to={i.path}
                     aria-label={i.label}
                     onClick={() => setOpen(false)}
-                    className="flex h-10 w-10 items-center justify-center rounded-md border border-line text-ink transition-colors hover:bg-blue-100 hover:text-brand-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+                    className="flex h-10 w-10 items-center justify-center rounded-md border border-line text-ink transition-colors hover:bg-brand-soft hover:text-brand-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
                   >
                     <NavIcon name={i.key} />
                   </Link>
@@ -132,7 +132,7 @@ export function ProfileMenu({ layout = [] }) {
             <button
               type="button"
               role="menuitem"
-              className={`${item} hover:bg-blue-100 hover:text-brand-dark`}
+              className={`${item} hover:bg-brand-soft hover:text-brand-dark`}
               onClick={() => {
                 setOpen(false);
                 setEditing(true);
@@ -145,7 +145,7 @@ export function ProfileMenu({ layout = [] }) {
               <button
                 type="button"
                 role="menuitem"
-                className={`${item} hover:bg-blue-100 hover:text-brand-dark`}
+                className={`${item} hover:bg-brand-soft hover:text-brand-dark`}
                 onClick={() => {
                   setOpen(false);
                   void install();
@@ -158,7 +158,7 @@ export function ProfileMenu({ layout = [] }) {
             <button
               type="button"
               role="menuitem"
-              className={`${item} hover:bg-red-50 hover:text-danger`}
+              className={`${item} hover:bg-danger-soft hover:text-danger`}
               onClick={() => void signOut()}
             >
               <LogOut size={18} aria-hidden="true" />

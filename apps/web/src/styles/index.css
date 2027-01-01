@@ -31,7 +31,10 @@
   }
   /* The top bar: full width, flat, one hairline under it. */
   .bar {
-    @apply border-b border-line bg-white shadow-sm;
+    @apply border-b border-line;
+    /* the standard's translucent bar: the page colour at 82%, softly blurred */
+    background-color: rgb(var(--bg-app) / 0.82);
+    backdrop-filter: blur(12px);
   }
   .glass-lift {
     transition:
@@ -85,7 +88,6 @@
    needs its own dark styles. Printed receipts and certificates are separate documents and stay white. */
 html.dark .glass,
 html.dark .panel,
-html.dark .bar,
 html.dark .bg-white {
   background-color: rgb(var(--bg-surface));
 }
@@ -259,13 +261,9 @@ html.dark option {
 html.dark .shadow-card,
 html.dark .shadow-lift,
 html.dark .shadow-sm,
-html.dark .panel,
-html.dark .bar {
+html.dark .panel {
   --tw-shadow-color: rgb(255 255 255 / 0.05);
   box-shadow: var(--shadow-card);
-}
-html.dark .bar {
-  box-shadow: 0 1px 0 rgb(var(--border));
 }
 html.dark .text-teal-600,
 html.dark .text-purple-600 {

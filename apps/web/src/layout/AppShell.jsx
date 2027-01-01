@@ -2,7 +2,14 @@ import { Suspense, useEffect, useMemo, useState } from "react";
 import { Link, Outlet, useLocation } from "react-router-dom";
 import { navLayoutForRole } from "@erp/shared";
 import { useAuth } from "../auth/AuthContext";
-import { HoverTip, NavGroup, NavItem, Spinner } from "../components/ui";
+import {
+  BottomNav,
+  HoverTip,
+  NavGroup,
+  NavItem,
+  Spinner,
+} from "../components/ui";
+import { NavIcon } from "./NavIcon";
 import { Breadcrumbs } from "./Breadcrumbs";
 import { Clock } from "./Clock";
 import { ThemeToggle } from "./ThemeToggle";
@@ -100,6 +107,20 @@ export function AppShell() {
           : e.items.map((item) => ({ type: "link", item }))),
       ]),
     [layout],
+  );
+
+  // The phone's bottom bar: the first four pages of this person's own sidebar, then "More".
+  const bottomItems = useMemo(
+    () =>
+      flatLayout
+        .filter((e) => e.type === "link" && !e.item.soon)
+        .slice(0, 4)
+        .map((e) => ({
+          to: e.item.path,
+          label: e.item.label,
+          icon: <NavIcon name={e.item.key} />,
+        })),
+    [flatLayout],
   );
 
   // Arriving on a page opens its category (a category the person closed earlier opens again).
@@ -313,7 +334,7 @@ export function AppShell() {
             aria-label="Sidebar"
             data-testid="sidebar"
             data-collapsed={rail}
-            className="flex h-full flex-col gap-3 border-r border-line bg-white px-3 pb-3 pt-4"
+            className="flex h-full flex-col gap-3 border-r border-line bg-sidebar px-3 pb-3 pt-4"
           >
             {renderMenu(rail)}
             {renderAccount(rail)}
@@ -330,7 +351,7 @@ export function AppShell() {
             />
             <div
               id="mobile-menu"
-              className="relative flex h-full w-72 max-w-[85%] flex-col gap-3 bg-white px-3 pb-4 pt-4"
+              className="relative flex h-full w-72 max-w-[85%] flex-col gap-3 bg-sidebar px-3 pb-4 pt-4"
             >
               {renderMenu(false)}
               {renderAccount(false)}
@@ -358,6 +379,7 @@ export function AppShell() {
           </div>
         </div>
       </div>
+      <BottomNav items={bottomItems} onMore={() => setDrawer(true)} />
     </div>
   );
 }

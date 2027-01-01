@@ -1,3 +1,4 @@
+import { istDateString } from "@erp/shared";
 import { canWith } from "@erp/shared";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor } from "@testing-library/react";
@@ -96,7 +97,7 @@ describe("Monthly settings", () => {
     );
     const put = api.mock.calls.find((c) => c[1]?.method === "PUT");
     expect(put[0]).toBe(
-      "/api/payroll/settings/" + new Date().toISOString().slice(0, 7),
+      "/api/payroll/settings/" + istDateString(new Date()).slice(0, 7), // India time, like the page
     );
     expect(put[1].body.timings.teaching.lcGraceMinutes).toBe(15);
     expect(put[1].body.holidays).toEqual([{ date: "", name: "Diwali" }]);

@@ -1,6 +1,6 @@
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { Link, Outlet, useLocation } from "react-router-dom";
-import { navLayoutForRole } from "@erp/shared";
+import { bottomNavKeys, navLayoutForRole } from "@erp/shared";
 import { useAuth } from "../auth/AuthContext";
 import {
   BottomNav,
@@ -109,19 +109,19 @@ export function AppShell() {
     [layout],
   );
 
-  // The phone's bottom bar: the first four pages of this person's own sidebar, then "More".
-  const bottomItems = useMemo(
-    () =>
-      flatLayout
-        .filter((e) => e.type === "link" && !e.item.soon)
-        .slice(0, 4)
-        .map((e) => ({
-          to: e.item.path,
-          label: e.item.label,
-          icon: <NavIcon name={e.item.key} />,
-        })),
-    [flatLayout],
-  );
+  // The phone's bottom bar: the pages this role uses most (from the shared list), then "More".
+  const bottomItems = useMemo(() => {
+    const pages = flatLayout
+      .filter((e) => e.type === "link" && !e.item.soon)
+      .map((e) => e.item);
+    return bottomNavKeys(
+      role,
+      pages.map((i) => i.key),
+    ).map((key) => {
+      const i = pages.find((p) => p.key === key);
+      return { to: i.path, label: i.label, icon: <NavIcon name={i.key} /> };
+    });
+  }, [flatLayout, role]);
 
   // Arriving on a page opens its category (a category the person closed earlier opens again).
   const activeKey = layout.find(

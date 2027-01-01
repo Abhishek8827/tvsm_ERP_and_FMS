@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { NAV_ITEMS, navForRole, navLayoutForRole } from "./roles.js";
+import {
+  BOTTOM_NAV_PRIORITY,
+  NAV_ITEMS,
+  bottomNavKeys,
+  navForRole,
+  navLayoutForRole,
+} from "./roles.js";
 describe("navForRole", () => {
   it("cashier never sees admin-only screens (the fee chart is view-only for cashier)", () => {
     const keys = navForRole("cashier").map((n) => n.key);
@@ -105,5 +111,47 @@ describe("planned modules", () => {
       "admissions",
     );
     expect(NAV_ITEMS.find((i) => i.path === "/reports").label).toBe("MIS");
+  });
+});
+
+describe("bottomNavKeys (phone bottom bar)", () => {
+  const sidebar = (role) => navForRole(role).map((i) => i.key);
+
+  it("gives each role only pages from its own sidebar, at most four", () => {
+    for (const role of Object.keys(BOTTOM_NAV_PRIORITY)) {
+      const keys = bottomNavKeys(role, sidebar(role));
+      expect(keys.length).toBeGreaterThan(0);
+      expect(keys.length).toBeLessThanOrEqual(4);
+      for (const k of keys) expect(sidebar(role)).toContain(k);
+    }
+  });
+
+  it("puts the most used pages first for the cashier and the accountant", () => {
+    expect(bottomNavKeys("cashier", sidebar("cashier"))).toEqual([
+      "dashboard",
+      "collect-fee",
+      "receipts",
+      "students",
+    ]);
+    expect(bottomNavKeys("accountant", sidebar("accountant"))).toEqual([
+      "dashboard",
+      "fees-receipts",
+      "expense-vouchers",
+      "cashbook",
+    ]);
+  });
+
+  it("skips a favourite the role cannot open and fills from the sidebar", () => {
+    const keys = bottomNavKeys("teacher", ["dashboard", "students", "payroll"]);
+    expect(keys).toEqual(["dashboard", "students", "payroll"]);
+  });
+
+  it("an unknown role just gets the start of its sidebar", () => {
+    expect(bottomNavKeys("nobody", ["a", "b", "c", "d", "e"])).toEqual([
+      "a",
+      "b",
+      "c",
+      "d",
+    ]);
   });
 });

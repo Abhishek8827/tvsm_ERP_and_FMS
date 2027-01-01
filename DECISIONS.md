@@ -359,3 +359,10 @@ See the Step 1 report for the list with the step each one blocks.
 - Dates still go through the date helpers (IST). Only the look of today's date changes (a small pill in the page header).
 - Printed receipts and certificates are separate documents and are not restyled.
 - U1 note: the "blue" colour scale is now the brand purple scale, so every page that used blue-* follows the brand. Text on the soft brand fill uses its own token (brand-ink) because plain brand text failed contrast in dark mode.
+
+## 2027-01-01: Open items decided (owner)
+
+- Wrong receipt found on a later day: the Admin alone can add a "correction note" to the receipt. The receipt and its numbers do not change; the audit log records what was wrong and why. Not built yet; needs a plan and the owner's "approved".
+- Payroll re-finalise below an already paid voucher: blocked with the message "A paid voucher is above the new net pay. Fix the voucher first." Voucher details must be edited first (there are no money reversals). Not built yet; needs a plan and the owner's "approved".
+- Second-person check for large payments (audit B7): not needed. The audit log records every payment.
+- The Admin Danger zone card is removed from System Settings. The school-side reset route stays and always refuses.

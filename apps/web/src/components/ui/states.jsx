@@ -4,7 +4,7 @@ export function Spinner({ label = "Loading" }) {
   return (
     <div
       role="status"
-      className="flex items-center gap-2 text-sm text-ink-muted"
+      className="flex items-center gap-2 text-secondary text-ink-muted"
     >
       <span
         aria-hidden
@@ -17,9 +17,9 @@ export function Spinner({ label = "Loading" }) {
 export function EmptyState({ title, description, action }) {
   return (
     <div className="flex flex-col items-center gap-2 rounded-card border border-dashed border-line bg-surface px-6 py-10 text-center">
-      <p className="font-medium text-ink">{title}</p>
+      <p className="text-card-title text-ink">{title}</p>
       {description && (
-        <p className="max-w-md text-sm text-ink-muted">{description}</p>
+        <p className="max-w-md text-secondary text-ink-muted">{description}</p>
       )}
       {action}
     </div>
@@ -29,9 +29,9 @@ export function ErrorState({ message, onRetry }) {
   return (
     <div
       role="alert"
-      className="flex flex-col items-start gap-3 rounded-md border border-red-200 bg-red-50 p-4"
+      className="flex flex-col items-start gap-3 rounded-input border border-danger/30 bg-danger-soft p-4"
     >
-      <p className="text-sm text-red-800">{message}</p>
+      <p className="text-secondary text-danger">{message}</p>
       {onRetry && (
         <Button variant="secondary" onClick={onRetry}>
           Try again

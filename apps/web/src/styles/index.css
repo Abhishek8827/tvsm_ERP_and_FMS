@@ -24,10 +24,9 @@
   .panel {
     @apply rounded-lg border border-line bg-white shadow-card;
   }
-  /* White card with a hairline, same family as the sidebar. Shadow comes from shadow-card / shadow-lift. */
+  /* Card surface: no border (standard 5.3); the shadow comes from shadow-card / shadow-lift. */
   .glass {
-    background-color: #fff;
-    border: 1px solid rgb(var(--border));
+    background-color: rgb(var(--bg-surface));
   }
   /* The top bar: full width, flat, one hairline under it. */
   .bar {

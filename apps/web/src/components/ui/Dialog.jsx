@@ -22,7 +22,14 @@ function trapTab(e, panel) {
 }
 
 /** Accessible modal: Escape closes, focus moves in and stays in, then returns to the opener. */
-export function Dialog({ open, title, onClose, children, footer }) {
+export function Dialog({
+  open,
+  title,
+  onClose,
+  children,
+  footer,
+  fullOnPhone = false,
+}) {
   const titleId = useId();
   const panelRef = useRef(null);
   // WHY a ref: parents often pass a new onClose function on every render. If the effect depended
@@ -47,7 +54,9 @@ export function Dialog({ open, title, onClose, children, footer }) {
   }, [open]);
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div
+      className={`fixed inset-0 z-50 flex items-center justify-center p-4 ${fullOnPhone ? "max-sm:p-0" : ""}`}
+    >
       <div
         className="absolute inset-0 bg-black/50 backdrop-blur-sm"
         onClick={onClose}
@@ -59,12 +68,12 @@ export function Dialog({ open, title, onClose, children, footer }) {
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        className="relative flex max-h-[calc(100dvh-2rem)] w-full max-w-md flex-col rounded-lg bg-white p-5 shadow-lift ring-1 ring-line sm:p-6"
+        className={`relative flex w-full max-w-md flex-col rounded-card bg-surface p-5 shadow-lift ring-1 ring-line sm:p-6 ${fullOnPhone ? "max-sm:h-dvh max-sm:max-h-none max-sm:max-w-none max-sm:rounded-none" : ""} max-h-[calc(100dvh-2rem)] ${fullOnPhone ? "max-sm:max-h-none" : ""}`}
       >
-        <h2 id={titleId} className="shrink-0 text-lg font-semibold text-ink">
+        <h2 id={titleId} className="shrink-0 text-section text-ink">
           {title}
         </h2>
-        <div className="mt-3 min-h-0 flex-1 overflow-y-auto overscroll-contain text-sm text-ink">
+        <div className="mt-3 min-h-0 flex-1 overflow-y-auto overscroll-contain text-secondary text-ink">
           {children}
         </div>
         {footer && (

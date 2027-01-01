@@ -1,15 +1,18 @@
 import { forwardRef } from "react";
 const styles = {
+  // Primary: filled brand. Secondary: outlined with brand text. Ghost (tertiary): text only.
+  // Danger: the error colour. `plain` and `solid` are kept for existing screens.
   primary:
-    "bg-brand text-white shadow-sm hover:bg-brand-dark disabled:bg-brand/50",
-  solid: "bg-brand text-white hover:bg-brand-dark disabled:bg-brand/50",
+    "bg-brand text-on-brand shadow-sm hover:bg-brand-dark disabled:bg-brand/50",
+  solid: "bg-brand text-on-brand hover:bg-brand-dark disabled:bg-brand/50",
   plain:
-    "bg-white text-ink border border-line hover:bg-app disabled:text-ink-muted",
+    "bg-surface text-ink border border-line hover:bg-app disabled:text-ink-muted",
   secondary:
-    "bg-white text-ink border border-line hover:bg-slate-50 disabled:text-ink-muted",
+    "bg-transparent text-brand-ink border border-brand/40 hover:bg-brand-soft disabled:text-ink-muted disabled:border-line",
   danger:
     "bg-danger text-white shadow-sm hover:bg-danger/90 hover:shadow-card disabled:bg-danger/50",
-  ghost: "bg-transparent text-brand hover:bg-brand/10 disabled:text-ink-muted",
+  ghost:
+    "bg-transparent text-brand-ink hover:bg-brand-soft disabled:text-ink-muted",
 };
 export const Button = forwardRef(function Button(
   {
@@ -29,7 +32,7 @@ export const Button = forwardRef(function Button(
       type={type}
       disabled={disabled || loading}
       aria-busy={loading || undefined}
-      className={`inline-flex min-h-10 items-center justify-center gap-2 rounded-md px-4 text-sm font-medium transition disabled:cursor-not-allowed ${styles[variant]} ${className}`}
+      className={`inline-flex min-h-10 items-center justify-center gap-2 rounded-full px-4 text-secondary font-semibold transition disabled:cursor-not-allowed ${styles[variant]} ${className}`}
       {...rest}
     >
       {loading && (

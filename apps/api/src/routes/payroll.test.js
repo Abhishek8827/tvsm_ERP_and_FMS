@@ -965,6 +965,24 @@ describe("finalise, reopen and the Excel sheet", () => {
       (await reopen({ month: "2026-09", reason: "Not final" })).status,
     ).toBe(409);
   });
+  it("a re-finalise is blocked while a salary voucher is above the new net pay, and allowed when it is equal or below", async () => {
+    await ready();
+    await fin();
+    await reopen({ month: "2026-10", reason: "Fix leave" });
+    const net = (await rev()).body.rows[0].summary.netPaise;
+    const message =
+      "A paid voucher is above the new net pay. Fix the voucher first.";
+    vouchered = new Map([["e1", net + 1]]);
+    const blocked = await fin();
+    expect(blocked.status).toBe(409);
+    expect(blocked.body.error.code).toBe("CANNOT_FINALIZE");
+    expect(blocked.body.error.message).toContain(message);
+    expect((await rev()).body.blockers.join(" ")).toContain(message);
+    expect(runs.filter((r) => r.status === "final")).toHaveLength(0);
+    vouchered = new Map([["e1", net]]);
+    expect((await rev()).body.blockers).toEqual([]);
+    expect((await fin()).status).toBe(201);
+  });
   it("a finalise that stopped half-way (snapshot saved, month not locked) is completed by pressing again", async () => {
     await ready();
     await fin();

@@ -23,6 +23,7 @@ import {
   useToast,
 } from "../components/ui";
 import { dateTimeText } from "../lib/dates";
+import { CorrectionNotes } from "../components/CorrectionNotes";
 
 const AUTO_PRINT_KEY = "erp.autoPrintReceipt";
 
@@ -545,6 +546,7 @@ export function ReceiptView() {
           />
         </div>
       </div>
+      <CorrectionNotes receiptId={id} />
       <ConfirmDialog
         open={cancelOpen}
         tone="danger"

@@ -42,6 +42,7 @@ import { Rebate } from "../models/Rebate.js";
 import { RebateHead } from "../models/RebateHead.js";
 import { Receipt } from "../models/Receipt.js";
 import { ReceiptCancellation } from "../models/ReceiptCancellation.js";
+import { ReceiptNote } from "../models/ReceiptNote.js";
 import { ReportSettings } from "../models/ReportSettings.js";
 import { Student } from "../models/Student.js";
 import { TransferCertificate } from "../models/TransferCertificate.js";
@@ -209,6 +210,7 @@ export const PLAN = [
   { name: "FeeRevision", model: FeeRevision, action: "wipe" },
   { name: "Receipt", model: Receipt, action: "wipe" },
   { name: "ReceiptCancellation", model: ReceiptCancellation, action: "wipe" },
+  { name: "ReceiptNote", model: ReceiptNote, action: "wipe" },
   { name: "Rebate", model: Rebate, action: "wipe" },
   { name: "RebateHead", model: RebateHead, action: "keep", why: "setup" },
   { name: "PromotionDecision", model: PromotionDecision, action: "wipe" },

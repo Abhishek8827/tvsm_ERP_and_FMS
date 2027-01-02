@@ -23,6 +23,7 @@ import { Rebate } from "../models/Rebate.js";
 import { TransferCertificate } from "../models/TransferCertificate.js";
 import { Receipt } from "../models/Receipt.js";
 import { ReceiptCancellation } from "../models/ReceiptCancellation.js";
+import { ReceiptNote } from "../models/ReceiptNote.js";
 import { Student } from "../models/Student.js";
 import { User } from "../models/User.js";
 import { SPLIT_STAGES } from "./receiptSplits.js";
@@ -1346,6 +1347,44 @@ export function makeReceiptStore() {
         pageSize: limit,
       });
       return out.rows;
+    },
+    /** Correction notes of one receipt, oldest first. */
+    async listNotes(tenantId, receiptId) {
+      return ReceiptNote.find({ tenantId, receiptId })
+        .sort({ createdAt: 1 })
+        .lean();
+    },
+    /**
+     * Adds a correction note beside a receipt (Admin only, any day). The receipt is not touched.
+     * `audit(saved, session)` runs in the same transaction, so the note and its audit record
+     * are saved together or not at all.
+     */
+    async addNote({ tenantId, receipt, note, user, audit }) {
+      const session = await mongoose.startSession();
+      try {
+        let saved;
+        await session.withTransaction(async () => {
+          const [created] = await ReceiptNote.create(
+            [
+              {
+                tenantId,
+                receiptId: receipt._id,
+                studentId: receipt.studentId,
+                receiptNumber: receipt.number,
+                note,
+                createdBy: user.id,
+                createdByName: user.name,
+              },
+            ],
+            { session },
+          );
+          saved = created.toObject();
+          if (audit) await audit(saved, session);
+        });
+        return saved;
+      } finally {
+        await session.endSession();
+      }
     },
     /**
      * Receipts cancelled on one IST day (the Admin dashboard watches this): how many and their total.

@@ -179,6 +179,44 @@ describe.skipIf(!haveDb)("receipt store on a real database", () => {
     expect(row.cancellation.decidedByName).toBe("Cashier");
   });
 
+  it("a correction note sits beside the receipt: the receipt is unchanged, notes are insert-only, and a failed audit saves nothing", async () => {
+    const sid = new mongoose.Types.ObjectId();
+    const { receipt } = await issue(sid, "school", "k-note");
+    const user = { id: "a1", name: "Admin" };
+    const note = await store.addNote({
+      tenantId: T,
+      receipt,
+      note: "Wrong head",
+      user,
+    });
+    expect(note.receiptNumber).toBe(receipt.number);
+    const list = await store.listNotes(T, receipt._id);
+    expect(list.map((n) => n.note)).toEqual(["Wrong head"]);
+    expect(await store.listNotes("other-tenant", receipt._id)).toHaveLength(0);
+    const after = await store.findById(T, receipt._id);
+    expect(after.totalPaise).toBe(receipt.totalPaise);
+    expect(after.cancellation).toBeNull();
+    const { ReceiptNote } = await import("../models/ReceiptNote.js");
+    await expect(
+      ReceiptNote.updateOne({ tenantId: T, _id: note._id }, { note: "x" }),
+    ).rejects.toThrow(/immutable/);
+    await expect(
+      ReceiptNote.deleteOne({ tenantId: T, _id: note._id }),
+    ).rejects.toThrow(/immutable/);
+    await expect(
+      store.addNote({
+        tenantId: T,
+        receipt,
+        note: "Second",
+        user,
+        audit: async () => {
+          throw new Error("audit down");
+        },
+      }),
+    ).rejects.toThrow("audit down");
+    expect(await store.listNotes(T, receipt._id)).toHaveLength(1);
+  });
+
   it("a receipt of an earlier IST day cannot be cancelled, whoever asks; nothing is written", async () => {
     const sid = new mongoose.Types.ObjectId();
     const { receipt } = await issue(sid, "school", "k-old-day");

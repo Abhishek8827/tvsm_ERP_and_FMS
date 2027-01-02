@@ -42,6 +42,7 @@ function build({
   const audit = [];
   const receipts = [];
   const cancellations = [];
+  const notes = [];
   const counters = {};
   const students = {
     [S1]: {
@@ -208,6 +209,20 @@ function build({
         if (!live) cancellations.push(c);
         return c;
       },
+      // Same as the real store: notes sit beside the receipt, the receipt is never edited.
+      listNotes: async (_t, id) => notes.filter((n) => n.receiptId === id),
+      addNote: async ({ receipt, note, user, audit: log }) => {
+        const n = {
+          _id: `n${notes.length + 1}`,
+          receiptId: String(receipt._id),
+          note,
+          createdByName: user.name,
+          createdAt: new Date(),
+        };
+        if (log) await log(n);
+        notes.push(n);
+        return n;
+      },
       listForStudent: async (_t, id) =>
         receipts.filter((r) => String(r.studentId) === id),
     },
@@ -217,6 +232,7 @@ function build({
     audit,
     receipts,
     cancellations,
+    notes,
     charges,
   };
 }
@@ -631,6 +647,52 @@ describe("collecting fees", () => {
       (await request(app).get(`/api/receipts/${id}`).set(as("admin"))).body
         .status,
     ).toBe("valid");
+  });
+
+  it("only the Admin adds a correction note, on a receipt of any day; everyone who sees receipts reads it; the receipt stays as it was; the audit log has no text", async () => {
+    const { app, audit, receipts } = build();
+    const id = (await collect(app, { input: { newPaise: rs(1000) } })).body.id;
+    receipts.find((r) => r._id === id).issuedAt = new Date(
+      Date.now() - 40 * 24 * 3600 * 1000,
+    );
+    const before = JSON.stringify(receipts.find((r) => r._id === id));
+    const post = (who, note = "Wrong head: tuition, not old fees") =>
+      request(app)
+        .post(`/api/receipts/${id}/correction-notes`)
+        .set(as(who))
+        .send({ note });
+    for (const who of ["cashier", "accountant", "principal", "teacher"])
+      expect((await post(who)).status, who).toBe(403);
+    expect((await post("admin", "x")).status).toBe(400);
+    expect(
+      (
+        await request(app)
+          .post(`/api/receipts/${"b".repeat(24)}/correction-notes`)
+          .set(as("admin"))
+          .send({ note: "Some note" })
+      ).status,
+    ).toBe(404);
+    const made = await post("admin");
+    expect(made.status).toBe(201);
+    expect(made.body.note).toBe("Wrong head: tuition, not old fees");
+    for (const who of ["admin", "cashier", "accountant", "principal"]) {
+      const got = await request(app)
+        .get(`/api/receipts/${id}/correction-notes`)
+        .set(as(who));
+      expect(got.status, who).toBe(200);
+      expect(got.body.rows).toHaveLength(1);
+    }
+    expect(
+      (
+        await request(app)
+          .get(`/api/receipts/${id}/correction-notes`)
+          .set(as("teacher"))
+      ).status,
+    ).toBe(403);
+    expect(JSON.stringify(receipts.find((r) => r._id === id))).toBe(before);
+    const entry = audit.find((e) => e.entity === "receipt_note");
+    expect(entry.action).toBe("create");
+    expect(JSON.stringify(entry)).not.toContain("Wrong head");
   });
 
   it("only the Admin can export; it is audited", async () => {

@@ -29,6 +29,7 @@ export const PERMISSIONS = {
   "receipt.reprint": [A, C],
   "receipt.export": [A, AC],
   "receipt.cancel": [A, C, AC], // owner 2026-12-28: direct, same day only, no approval
+  "receipt.note": [A], // owner 2027-01-01: Admin adds a correction note to a wrong receipt of an earlier day
   "receipt.import": [A],
   "dues.view": [A, P, C], // the "what is due" helper on the collect screen
   "banks.options": [A, P, C, AC], // bank names for cheque and UPI entries

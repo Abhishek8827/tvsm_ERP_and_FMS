@@ -77,6 +77,15 @@ const listQuery = z.object({
 const cancelBody = z.object({
   reason: z.string().trim().min(3, "Please give a reason").max(200),
 });
+const noteBody = z.object({
+  note: z.string().trim().min(3, "Please write the correction").max(500),
+});
+const shapeNote = (n) => ({
+  id: String(n._id),
+  note: n.note,
+  createdByName: n.createdByName ?? null,
+  createdAt: n.createdAt,
+});
 const EXPORT_LIMIT = 20_000;
 const XLSX =
   "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
@@ -607,6 +616,64 @@ export function receiptsRouter(deps, authenticate) {
           { critical: true },
         );
         res.json(shapeReceipt(r, { duplicate: true }));
+      } catch (err) {
+        next(err);
+      }
+    },
+  );
+
+  // Correction notes: read by everyone who can open the receipt, written only by the Admin, on any
+  // day. The receipt is never edited; the audit log records that a note was added, not its text.
+  router.get(
+    "/receipts/:id/correction-notes",
+    ...look,
+    async (req, res, next) => {
+      try {
+        const tenantId = req.user.tenantId;
+        const r = await deps.receiptStore.findById(
+          tenantId,
+          objectId.parse(req.params.id),
+        );
+        if (!r) throw notFound("Receipt");
+        const rows = await deps.receiptStore.listNotes(tenantId, r._id);
+        res.json({ rows: rows.map(shapeNote) });
+      } catch (err) {
+        next(err);
+      }
+    },
+  );
+  router.post(
+    "/receipts/:id/correction-notes",
+    authenticate,
+    requirePermission("receipt.note"),
+    async (req, res, next) => {
+      try {
+        const { note } = noteBody.parse(req.body);
+        const tenantId = req.user.tenantId;
+        const r = await deps.receiptStore.findById(
+          tenantId,
+          objectId.parse(req.params.id),
+        );
+        if (!r) throw notFound("Receipt");
+        const saved = await deps.receiptStore.addNote({
+          tenantId,
+          receipt: r,
+          note,
+          user: req.user,
+          audit: (n, session) =>
+            recordAudit(
+              deps,
+              req,
+              {
+                action: "create",
+                entity: "receipt_note",
+                entityId: String(n._id),
+                newValue: { receiptNumber: r.number },
+              },
+              { critical: true, session },
+            ),
+        });
+        res.status(201).json(shapeNote(saved));
       } catch (err) {
         next(err);
       }

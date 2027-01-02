@@ -122,6 +122,7 @@ Owner decision 2026-12-28: no approval step.
 2. They enter leave, advances and extras, review the pay and click "Finalise month". The month is frozen and who and when are saved and audited.
 3. Excel and salary slips are available after finalising. The Principal can download Excel.
 4. Only the Admin can reopen a finalised month, with a reason. The old snapshot stays as history.
+   4a. After a reopen, finalising again is blocked while a salary voucher of that month is above the new net pay: "A paid voucher is above the new net pay. Fix the voucher first." (owner 2027-01-01).
 5. The product records the run only. Payroll payment is not recorded in the product. A salary voucher cannot be more than the month's net pay, and a payment cannot be more than its voucher.
 6. The Admin dashboard shows the latest finalised month, by whom and when.
 

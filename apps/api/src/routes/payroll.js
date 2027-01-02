@@ -606,7 +606,12 @@ export function payrollRouter(deps, authenticate) {
           ? [`${r.empCode} ${r.name}: ${r.problem}`]
           : r.summary.netPaise === null
             ? [`${r.empCode} ${r.name}: no salary line for this month`]
-            : [],
+            : // Owner 2027-01-01: after a reopen, a salary voucher already made must not be above the new net pay.
+              r.salaryVoucheredPaise > r.summary.netPaise
+              ? [
+                  `${r.empCode} ${r.name}: A paid voucher is above the new net pay. Fix the voucher first.`,
+                ]
+              : [],
       ),
       rows,
       totals: { employees: rows.length, grossPaise: sum("grossPaise"), earnedPaise: sum("earnedPaise"), esiPaise: sum("esiPaise"), advancesPaise: sum("advancesPaise"), extrasPaise: sum("extrasPaise"), clEncashPaise: sum("clEncashPaise"), netPaise: sum("netPaise"), withoutSalary: rows.filter((r) => r.summary && r.summary.netPaise === null).length }, // prettier-ignore

@@ -53,6 +53,10 @@ describe("the permission map", () => {
       expect(can(r, "receipt.cancel"), r).toBe(true);
     for (const r of ["principal", "teacher"])
       expect(can(r, "receipt.cancel"), r).toBe(false);
+    // owner 2027-01-01: only the Admin writes a correction note on a receipt
+    expect(can("admin", "receipt.note")).toBe(true);
+    for (const r of ["cashier", "accountant", "principal", "teacher"])
+      expect(can(r, "receipt.note"), r).toBe(false);
     expect(PERMISSION_NAMES).not.toContain("receipt.cancel.request");
     expect(PERMISSION_NAMES).not.toContain("cancellation.decide");
     expect(PERMISSION_NAMES).not.toContain("cancellation.view");

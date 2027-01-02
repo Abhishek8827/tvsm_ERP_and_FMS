@@ -4,6 +4,10 @@ Status values: Not started / In progress / Built (not verified) / Verified / Don
 Only "Done" means the phase is finished. A phase is Done when its Definition of Done is met (CLAUDE.md) and the owner approves.
 Last updated: 2026-12-28
 
+## Update 2027-01-02
+
+Receipt correction note built on `feat/receipt-correction-note` (Admin only, beside the receipt, insert-only). Payroll re-finalise block is next, on its own branch. The older phase text below is not current.
+
 ## Current phase: P3 (Accountant screens)
 
 On `feat/p3-accountant-screens`, stacked on P2 (PR #66), P1b (PR #65) and P1 (PR #64). P3: the Accountant writes expenses, petty cash, bank moves and exports receipts, all direct; no voucher approval. P3b: all money reversals removed; voucher details can be edited. P3c: refund received. P2c: rebate delete. Built, not verified in a browser.

@@ -84,7 +84,7 @@ Owner decision 2026-12-28: no approval step.
 4. Who cancelled, when and why is saved and written to the audit log.
 5. The Admin watches: "Receipts cancelled today" on the dashboard, and the Receipts list with the Cancelled filter.
 
-W8 (approve or reject a cancellation) and W9 (Admin direct cancel) were removed. A mistake found on a later day is OPEN: the owner has not yet said how to correct it.
+W8 (approve or reject a cancellation) and W9 (Admin direct cancel) were removed. A mistake found on a later day: the Admin adds a correction note to the receipt (permission `receipt.note`, Admin only, any day, 3 to 500 characters). The receipt, its numbers and its print do not change. Notes are insert-only (no edit, no delete), shown under the receipt to everyone who can open it, and the audit log records that a note was added, never its text.
 
 ## W10. Record an expense (Admin or Accountant)
 
